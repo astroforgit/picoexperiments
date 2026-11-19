@@ -1,4 +1,4 @@
-param([string]$OutputDirectory, [switch]$CheckEdges, [switch]$CheckShield, [switch]$LongRun, [switch]$CheckDebugJump, [switch]$CheckSpriteWaves, [switch]$CheckBossActions, [switch]$CheckBossExit, [switch]$CheckBossPerformance, [switch]$CheckBossMeteorDeath, [switch]$CheckMeteorEdges, [switch]$CheckPendingSprites, [switch]$CheckClock, [switch]$CheckBossDefeat, [switch]$CheckWallVariants, [switch]$CheckLaserCleanup, [switch]$PerformanceContinuous, [string]$GamePath, [string]$FirstCycles='1312D00', [ValidateRange(1,8)][int]$DebugKey=1)
+param([string]$OutputDirectory, [switch]$CheckTitle, [switch]$CheckEdges, [switch]$CheckShield, [switch]$LongRun, [switch]$CheckDebugJump, [switch]$CheckSpriteWaves, [switch]$CheckBossActions, [switch]$CheckBossExit, [switch]$CheckBossPerformance, [switch]$CheckBossMeteorDeath, [switch]$CheckMeteorEdges, [switch]$CheckPendingSprites, [switch]$CheckClock, [switch]$CheckBossDefeat, [switch]$CheckWallVariants, [switch]$CheckLaserCleanup, [switch]$PerformanceContinuous, [string]$GamePath, [string]$FirstCycles='1312D00', [ValidateRange(1,8)][int]$DebugKey=1)
 $ErrorActionPreference='Stop'
 $game=Join-Path $PSScriptRoot 'kult-diabolic.xex'
 if ($GamePath) {$game=$GamePath}
@@ -16,15 +16,36 @@ $log=Join-Path $OutputDirectory 'gameplay.log'
 $commands=@(
 ('.logopen "'+$log+'"'),
 ('gcr $'+$FirstCycles),
+('.autotest_saveimage "'+(Join-Path $OutputDirectory 'title.png')+'"'),
+'e C0E7 03','gcr $200000',
 ('.autotest_saveimage "'+(Join-Path $OutputDirectory 'direct-start.png')+'"'),
 'db 2D20 L10','db 2F00 L20','db 7A00 L30','db 7AC0 L30','db 743A L8',
-# No emulator RAM edits: the distributed executable starts flight itself.
+# Enter selects New Game in the distributed title UI. The one-shot command
+# uses the menu's normal input handler; no jump into gameplay or state bypass.
 'gcr $989680',
 ('.autotest_saveimage "'+(Join-Path $OutputDirectory 'flight.png')+'"'),
 '.gtia', 'db 3640 L40', 'db 2C0 L10', 'db 43FF L1','db 4E75 L10', 'db 4000 L10', 'db 22F L1', 'r',
 'gcr $989680',
 ('.autotest_saveimage "'+(Join-Path $OutputDirectory 'flight-later.png')+'"'),
 'db 43FF L1','db 4E75 L10','r','.logclose','.autotest_exit')
+if ($CheckTitle) {
+    $commands=@(foreach ($command in $commands) {
+        if ($command -eq 'e C0E7 03') {
+            'e C0E7 02';'gcr $100000'
+            'e C0E7 03';'gcr $100000'
+            ('.autotest_saveimage "'+(Join-Path $OutputDirectory 'options.png')+'"')
+            'e C0E7 03';'gcr $100000';'db C0E0 L9'
+            ('.autotest_saveimage "'+(Join-Path $OutputDirectory 'sound-off.png')+'"')
+            'e C0E7 03';'gcr $100000'
+            'e C0E7 04';'gcr $100000'
+            'e C0E7 01';'gcr $100000'
+            'e C0E7 03';'gcr $100000'
+            ('.autotest_saveimage "'+(Join-Path $OutputDirectory 'credits.png')+'"')
+            'e C0E7 03';'gcr $100000'
+        }
+        $command
+    })
+}
 if ($CheckDebugJump) {
     # Protect the diagnostic pilot while waiting for the shortcut. A blocking
     # death animation does not poll keyboard shortcuts.

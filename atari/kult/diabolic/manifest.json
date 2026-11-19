@@ -1,7 +1,7 @@
 {
   "original_sha256": "ed2184b5c94871646a306c58702c5128a228776d71a5f5a36adae65522fb72cd",
-  "output_sha256": "4f6776590ed1eac99f746241afb3eaa8b1bdee97d3fa2249e3bf2e978b45d64d",
-  "runtime_changed_bytes": 22918,
+  "output_sha256": "afee7990d003819efbc866e63a06c9d0a65c725e7e05b4fc6ec4aadb8c84ddf6",
+  "runtime_changed_bytes": 27584,
   "patches": {
     "F7FE": {
       "before": "2040f9",
@@ -231,9 +231,29 @@
       "before": "2087e4",
       "after": "eaeaea"
     },
-    "C126": {
-      "before": "2062c3",
-      "after": "4c55c1"
+    "C000": {
+      "before": "4ceec0",
+      "after": "4c60e4"
+    },
+    "C0EE": {
+      "before": "2009c3",
+      "after": "4c60e4"
+    },
+    "C1AC": {
+      "before": "4cf2c5",
+      "after": "4c63e4"
+    },
+    "C160": {
+      "before": "a000b9",
+      "after": "4c60e4"
+    },
+    "C18D": {
+      "before": "ad754e",
+      "after": "4ca5c1"
+    },
+    "F529": {
+      "before": "bd18f6",
+      "after": "2003c0"
     },
     "C23B": {
       "before": "20",
@@ -246,10 +266,6 @@
     "F834": {
       "before": "2008f9",
       "after": "200340"
-    },
-    "C41B": {
-      "before": "adf1c3",
-      "after": "200640"
     },
     "E843": {
       "before": "2005e9",

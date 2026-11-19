@@ -47,13 +47,23 @@ def package(p,ram):
         streams[phase]+=encoded
         if a==0xbb00:
             streams[0]+=rle(bytes(4));phase=1
+    # New title resources bridge gaps absent from the original loader blocks.
+    title_gaps=((0xc7ea,0xc800),(0xda8c,0xdac0),(0xe460,0xe484))
+    for start,end in title_gaps:
+        streams[1]+=rle(struct.pack('<HH',start,end-start))+rle(ram[start:end])
     streams[1]+=rle(struct.pack('<HH',0x7fee,0xffff))
     result=bytearray(p['original'])
-    for base,end,encoded in zip((0x2b00,0x8000),(0x7fee,0xb300),streams):
+    # Extend the compressed input segment up to (but never into) the loader.
+    # The new title bitmap needs more room than the retired text screens.
+    assert result[2:6]==bytes.fromhex('002bffb2')
+    result[4:6]=bytes.fromhex('ffba')
+    result[0x8806:0x8806]=bytes(0x800)
+    for base,end,encoded in zip((0x2b00,0x8000),(0x7fee,0xbb00),streams):
         assert len(encoded)<=end-base,(hex(base),len(encoded),end-base)
         offset=6+base-0x2b00;result[offset:offset+len(encoded)]=encoded
     replay,_,_,_=kult(result)
     assert replay[0x1780:0x2400]==ram[0x1780:0x2400]
+    for start,end in title_gaps:assert replay[start:end]==ram[start:end]
     for b in p['blocks']:
         a=b['start'];n=b['size']
         if a not in (0xd301,0xbb00):assert replay[a:a+n]==ram[a:a+n],hex(a)
@@ -238,12 +248,16 @@ def create_runtime(settings=None,assemble=False,write_files=False):
         0xF764:('73','0c'),
         0xF769:('ea','40'),
         0xC2FF:('2087e4','eaeaea'), # retired title VBI must not interpret reused music data
-        0xC126:('2062c3','4c55c1'), # skip title/menu loop, enter normal game setup
+        0xC000:('4ceec0','4c60e4'), # custom title/menu entry
+        0xC0EE:('2009c3','4c60e4'), # game-over return to new menu
+        0xC1AC:('4cf2c5','4c63e4'), # completion returns to credits
+        0xC160:('a000b9','4c60e4'), # game over goes directly to the new menu
+        0xC18D:('ad754e','4ca5c1'), # retired stage text no longer writes into title art
+        0xF529:('bd18f6','2003c0'), # sound option, preserving the SFX sequencer
         0xC23B:('20','60'),         # skip stage announcement / fire prompt
 
         0xF746:('20d6e9','200040'), # graphics initialization
         0xF834:('2008f9','200340'), # per-game-frame parallax
-        0xC41B:('adf1c3','200640'), # disable hardware scenery in menus
         0xE843:('2005e9','200940'), # replace building tile selection
         0xF75F:('21','3d'),        # enable single-line player DMA
         0xF975:('c900','29aa'),    # pixel 01 stars cannot cause collisions
@@ -278,6 +292,15 @@ def create_runtime(settings=None,assemble=False,write_files=False):
     if assemble:subprocess.run([os.environ.get('MADS','mads'),str(ROOT/'approach.asm'),'-o:'+str(ROOT/'approach.bin')],check=True,stdout=subprocess.PIPE)
     approach=(ROOT/'approach.bin').read_bytes();assert len(approach)<=0x160
     ram[0xe300:0xe300+len(approach)]=approach
+    from title_assets import install as install_title
+    install_title(ram,write_files=write_files)
+    if assemble:subprocess.run([os.environ.get('MADS','mads'),str(ROOT/'title.asm'),'-o:'+str(ROOT/'title.bin')],check=True,stdout=subprocess.PIPE)
+    title=(ROOT/'title.bin').read_bytes();assert len(title)<=0x344
+    ram[0xe460:0xe7a4]=title+bytes(0x344-len(title))
+    # Preserve sound timing while muting all POKEY register output.
+    ram[0xc003:0xc010]=bytes.fromhex('ade0c0f004bd18f660a90060ea')
+    ram[0xc0e0:0xc0e8]=bytes([1,0,0,0,0,0,0,0])
+    assert len(ram)==65536
     return p,ram,patches,frames
 
 def main():
