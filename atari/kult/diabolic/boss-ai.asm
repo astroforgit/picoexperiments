@@ -12,7 +12,13 @@ BombStock=$2DC6
 Direction=$2DC7
 Frame=$2DC8
 Dispatch
+ jsr $2AAB
+ bcc ActiveTick
+ jsr CurtainDone
+ jmp CollisionOnly
+ActiveTick
  jsr Tick
+CollisionOnly
  lda $2D20
  cmp #4
  bne DispatchDone
@@ -377,6 +383,14 @@ NextOrb
 Rocks
  ldx #7
 RockLoop
+ lda $C0E9
+ bne RockEnabled
+ txa
+ and #3
+ cmp #2
+ bne RockEnabled
+ jmp NextRock
+RockEnabled
  lda $1BE0,x
  beq RockWait
  lda $1BE8,x
@@ -435,7 +449,9 @@ RockX
  jsr $1809
 NextRock
  dex
- bpl RockLoop
+ bmi RocksDone
+ jmp RockLoop
+RocksDone
  rts
 Directions dta 1,2,3,6
 Speeds dta 2,4,6,3,5,4,7,5

@@ -7,7 +7,7 @@ from py65.devices.mpu6502 import MPU
 class BossPatterns(unittest.TestCase):
  @classmethod
  def setUpClass(cls):
-  original,cls.ram,_,_=create_runtime()
+  original,cls.ram,_,_=create_runtime();cls.ram[0xc0e9]=2
   cls.original_sine=bytes(original['banks']['ram'][0x7164:0x7264])
   cls.shots=int(re.search(r'^\s*\d+\s+([0-9A-F]{4})\s+Shots\s*$',Path(__file__).with_name('space.lst').read_text(),re.M)[1],16)
  def call(self,c):
@@ -48,7 +48,7 @@ class BossPatterns(unittest.TestCase):
      self.assertEqual(m[0xf398],3,(pattern,intensity,x))
      m[0x2d22]=0
      from boss_lab import call
-     call(c,0xdac0);self.assertEqual(m[0x1be0:0x1be8],[0]*8)
+     call(c,0xdac0);self.assertEqual(m[0x2dc0],9);self.assertEqual(m[0x1be0:0x1be8],[1]*8) # defeat burst replaces hostile shots
  def test_boss_stays_anchored_after_entry(self):
   c=MPU(memory=list(self.ram));m=c.memory;m[0x2d20]=4;m[0x2d22]=80;m[0x2d23]=128;m[0x74e0:0x74e8]=[16]*8;m[0x2d29]=0;m[0x7446]=0
   for tick in range(300):

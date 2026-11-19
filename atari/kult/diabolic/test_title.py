@@ -50,10 +50,10 @@ class TitleTests(unittest.TestCase):
         check(2,{17,13})
         check(1,{13,17})
         self.input(2);self.input(2);self.input(3) # Options
-        check(2,{12,21})
-        check(1,{12,21})
-        check(3,{12}) # OFF
-        check(3,{12}) # ON, with no leftover F
+        check(2,{12,13})
+        check(1,{12,13})
+        check(3,{12,13}) # OFF
+        check(3,{12,13}) # ON, with no leftover F
     def test_display_list_reloads_at_antic_4k_boundary(self):
         pc=0xc010;address=0;rows=[]
         while True:
@@ -85,6 +85,17 @@ class TitleTests(unittest.TestCase):
         self.input(3);self.assertEqual(self.c.memory[0xc0e0],1)
         self.c.x=1;self.call(0xc003);self.assertEqual(self.c.a,0xaf)
         self.input(4);self.assertEqual(self.c.memory[0xc0e2],0)
+    def test_difficulty_cycles_persists_and_back_is_third_option(self):
+        self.assertEqual(self.c.memory[0xc0e9],0)
+        self.input(2);self.input(3);self.input(2)
+        for expected in (1,2,0,1):
+            self.input(3);self.assertEqual(self.c.memory[0xc0e9],expected)
+            incremental=self.c.memory[0x8000:0x9800].copy()
+            self.call(0xe469);self.assertEqual(self.c.memory[0x8000:0x9800],incremental)
+        self.input(2);self.assertEqual(self.c.memory[0xc0e1],2)
+        self.input(3);self.assertEqual(self.c.memory[0xc0e2],0)
+        self.input(2);self.input(3)
+        self.assertEqual(self.c.memory[0xc0e9],1)
     def test_credits_back_and_new_game(self):
         self.input(1);self.input(3);self.assertEqual(self.c.memory[0xc0e2],2)
         self.input(3);self.assertEqual(self.c.memory[0xc0e2],0)
@@ -105,6 +116,7 @@ class TitleTests(unittest.TestCase):
             else:self.fail(f'campaign exit did not reach {target:04x}')
     def test_handoff_does_not_corrupt_art_or_settings(self):
         protected=self.c.memory[0xc362:0xd000].copy()
+        self.c.memory[0xc0e9]=1
         self.c.pc=0xc158
         for i in range(200000):
             if self.c.pc==0xf7c2:break
@@ -113,5 +125,6 @@ class TitleTests(unittest.TestCase):
         else:self.fail(f'game init stuck: {self.c.pc:04x}')
         self.assertEqual(self.c.memory[0xc362:0xd000],protected)
         self.assertEqual(self.c.memory[0xc0e0],1)
+        self.assertEqual(self.c.memory[0xc0e9],1)
         self.assertEqual(self.c.memory[0x4e75],0)
 if __name__=='__main__':unittest.main()

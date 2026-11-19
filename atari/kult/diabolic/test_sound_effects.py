@@ -19,7 +19,9 @@ class SoundEffects(unittest.TestCase):
         return result
 
     def test_effects_are_distinct_and_decay_without_changing_driver(self):
-        self.assertEqual(self.ram[0xF51A:0xF60B],self.original['banks']['ram'][0xF51A:0xF60B])
+        expected=bytearray(self.original['banks']['ram'][0xF51A:0xF60B])
+        expected[0xF529-0xF51A:0xF52C-0xF51A]=bytes.fromhex('2003c0') # title Sound option output gate
+        self.assertEqual(self.ram[0xF51A:0xF60B],expected)
         for instrument,base in ((0,24),(2,8),(3,40),(4,8)):
             trace=self.trace(self.ram,instrument,base)
             self.assertNotEqual(trace,self.trace(self.original['banks']['ram'],instrument,base))

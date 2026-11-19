@@ -194,6 +194,7 @@ ClearShots
     bpl ClearShots
     rts
 Shots
+    jsr $2AA8
     ; Four independent hardware missiles; no star renderer or blitter buffers.
     lda #0
     ldy #127
@@ -231,6 +232,10 @@ BossAlive
     jsr InitShots
     jmp MoveShots
 RegularFire
+    ; Easy ordinary and mixed waves never fire; boss AI is independent.
+    lda $C0E9
+    beq SkipFire
+FireTick
     inc FireClock
     lda FireClock
     ldy $2D20
@@ -323,6 +328,11 @@ MoveActive
 LiveMissile
     lda $2D94
     bne BulletBoundsDone
+    lda $C0E9
+    bne VelocityTick
+    lda $4E6C
+    beq BulletBoundsDone
+VelocityTick
     lda $2D20
     cmp #4
     bne NormalVelocity

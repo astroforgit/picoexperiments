@@ -9,7 +9,7 @@ from workshop import default_project
 class Diagonal(unittest.TestCase):
  @classmethod
  def setUpClass(cls):
-  cls.original,cls.ram,_,_=create_runtime();cls.graph=movement_graph(cls.ram)
+  cls.original,cls.ram,_,_=create_runtime();cls.ram[0xc0e9]=2;cls.graph=movement_graph(cls.ram)
   c=cls.scene();cls.frames=[]
   for tick in range(180):
    call(c,0x3b03)

@@ -59,6 +59,7 @@ ClearActors
  lda #1
  sta Phase
  lda #WarningFrames
+ jsr $38AE
  sta Timer
 Done
  rts
@@ -127,6 +128,7 @@ LaserUpdate
  lda #1
  sta Phase
  lda #WarningFrames
+ jsr $38AE
  sta Timer
  lda #0
  sta Rendered
@@ -155,6 +157,7 @@ Warn
  lda #1
  sta Phase
  lda #WarningFrames
+ jsr $38AE
  sta Timer
  jmp Collision
 Energize

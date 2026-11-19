@@ -8,7 +8,7 @@ from boss_lab import call
 class BossPerformance(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        _, cls.ram, _, _ = create_runtime()
+        _, cls.ram, _, _ = create_runtime(); cls.ram[0xc0e9]=2
 
     def scene(self):
         c = MPU(memory=list(self.ram))

@@ -6,7 +6,7 @@ from workshop import default_project,validate
 from py65.devices.mpu6502 import MPU
 class Encounters(unittest.TestCase):
  @classmethod
- def setUpClass(cls):cls.p,cls.ram,_,_=create_runtime()
+ def setUpClass(cls):cls.p,cls.ram,_,_=create_runtime();cls.ram[0xc0e9]=2
  def cpu(self):return MPU(memory=list(self.ram))
  def call(self,c,address):
   c.pc=address;c.stPushWord(0x1ff)
@@ -129,7 +129,7 @@ class Encounters(unittest.TestCase):
   self.call(c,0x3b18);self.assertEqual(c.a,0)
   c.memory[0x2d61]=0;self.call(c,0x3b18);self.assertEqual(c.a,32)
  def test_shield_pickup_cap(self):
-  for stock,expected in ((0,1),(2,3),(3,3)):
+  for stock,expected in ((0,1),(2,3),(3,4),(8,9),(9,9)):
    c=self.cpu();c.memory[0x4e77]=stock;c.pc=0xf9fd
    for _ in range(12):
     if c.pc==0xfa0a:break

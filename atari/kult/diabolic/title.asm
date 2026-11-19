@@ -5,6 +5,10 @@
  jmp Victory
  jmp Tick
  jmp Draw
+ jmp Glyph
+ jmp MarkOptions
+ jmp TextDone
+ jmp Back
 Sound=$C0E0
 Selected=$C0E1
 Page=$C0E2
@@ -98,24 +102,7 @@ NewInput
  lda Page
  cmp #2
  beq Back
- lda Command
- cmp #1
- beq OptionMove
- cmp #2
- beq OptionMove
- lda Selected
- bne Back
- jsr MarkOptions ; remove old highlight before changing its label
- lda Sound
- eor #1
- sta Sound
- jmp TextDone
-OptionMove
- jsr MarkOptions
- lda Selected
- eor #1
- sta Selected
- jmp MarkOptions
+ jmp $3AA8
 Back
  lda #0
  sta Page
@@ -310,6 +297,7 @@ TextDone
  beq HighlightMain
  cmp #2
  beq HighlightBack
+ jsr $39A8
  lda #23
  sta $82
  lda #$8C
@@ -333,8 +321,10 @@ Off
  jsr Glyph
 MarkOptions
  lda Selected
- bne HighlightBack
- lda #$8C
+ cmp #2
+ beq HighlightBack
+ clc
+ adc #$8C
  bne Wide
 HighlightBack
  lda #$95

@@ -6,10 +6,12 @@
  jmp BombKey
  jmp WeaponPreview
  jmp BossBar
+ jmp BombPressed
 HudInit
  sta $4E77
  sta $2D70
  jsr $2E0F
+ jsr $CE00
  lda #0
  sta $2D71
  rts

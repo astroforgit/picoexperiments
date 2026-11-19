@@ -19,7 +19,7 @@ def beams(pattern,x):
     if 0<=y<125:yield y
 class Lasers(unittest.TestCase):
  @classmethod
- def setUpClass(cls):cls.original,cls.ram,_,_=create_runtime()
+ def setUpClass(cls):cls.original,cls.ram,_,_=create_runtime();cls.ram[0xc0e9]=2
  def scene(self,variant=0):
   c=MPU(memory=list(self.ram));m=c.memory;m[0x4e75]=0;m[0xd20f]=0;m[0xd209]=0x35;m[0xfd04]=0;m[0x2dfc]=variant*15
   call(c,0x3f50)

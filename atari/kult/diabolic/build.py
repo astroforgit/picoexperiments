@@ -38,6 +38,10 @@ def package(p,ram):
         for i in range(len(data)):
             if ram[a+i]!=old[a+i]:data[i]=ram[a+i]
         if a==0x2400:
+            # Load helpers after the in-place first pass, preserving its input gap.
+            for start in (0x28a8,0x29a8,0x2aa8,0x38a8,0x39a8,0x3aa8):
+                data[start-a:start-a+88]=bytes(88)
+            data[0x4000-a:0x4080-a]=bytes(128)
             streams[phase]+=rle(struct.pack('<HH',0x1780,0xc80))+rle(ram[0x1780:0x2400])
         streams[phase]+=rle(struct.pack('<HH',a,len(data)))
         literal=lambda values:b''.join(bytes([0xbf,v,1]) if v in (0xbf,0xcf) else bytes([v]) for v in values)
@@ -48,7 +52,7 @@ def package(p,ram):
         if a==0xbb00:
             streams[0]+=rle(bytes(4));phase=1
     # New title resources bridge gaps absent from the original loader blocks.
-    title_gaps=((0xc7ea,0xc800),(0xda8c,0xdac0),(0xe460,0xe484))
+    title_gaps=tuple((a,a+88) for a in (0x28a8,0x29a8,0x2aa8,0x38a8,0x39a8,0x3aa8))+((0x4000,0x4080),(0x4c50,0x4e75),(0xc7ea,0xc800),(0xda8c,0xdac0),(0xe460,0xe484))
     for start,end in title_gaps:
         streams[1]+=rle(struct.pack('<HH',start,end-start))+rle(ram[start:end])
     streams[1]+=rle(struct.pack('<HH',0x7fee,0xffff))
@@ -162,7 +166,6 @@ def create_runtime(settings=None,assemble=False,write_files=False):
         frame=icon['frames'][0];address=word(ram,0x7264+i*2)
         raw=bytes(sum(frame[y*16+x+k]<<(7-k) for k in range(8)) for y in range(16) for x in (0,8))
         ram[address:address+48]=b''.join(raw[y*2:y*2+2]+b'\x00' for y in range(16))
-    ram[0x70d4:0x7104]=bytes(48) # Retired score-only bonus icon is no longer collectible.
     ring=Image.new('1',(44,20));ImageDraw.Draw(ring).ellipse((0,0,43,19),outline=1)
     points=[(x,y) for y in range(20) for x in range(44) if ring.getpixel((x,y))]
     assert len(points)<128
@@ -177,12 +180,15 @@ def create_runtime(settings=None,assemble=False,write_files=False):
     ram[0x6384:0x6684]=hud+bytes(768-len(hud))
     assert 0x6384+len(hud)<=0x6550
     ram[0x6550:0x6550+len(boss_code)]=boss_code
-    # Replace the top bitmap with 24 blank scanlines, preserving sky timing.
-    for dl in (0x6001,0x61c3):
-        target=dl+26
-        ram[dl:dl+6]=bytes([0x70,0x70,0x70,0x01,target&255,target>>8])
+    from abilities_art import install as install_abilities_art
+    install_abilities_art(ram)
 
     patches={
+        0xFBD0:('8d09fc','20a828'), # difficulty-aware wave HP
+        0xFBDA:('b9004a','20a829'), # optional extra-life drop
+        0xF9EC:('a901f8','4cab29'), # extra-life pickup, replacing retired score bonus
+        0xFE2E:('8d0afd','20ab38'), # Easy guardian HP
+
         0xF7FE:('2040f9','2009df'), # laser timing/collision or ordinary collision
         0xF7E5:('ad98f3','20002e'), # clock activation before movement; preserve death flag
         0xF831:('202ff2','20182e'), # player projectiles keep normal speed during the clock effect
@@ -224,7 +230,7 @@ def create_runtime(settings=None,assemble=False,write_files=False):
 
         0xF7FB:('201af5','20123b'), # Space shield before collision, including guardians
         0xF890:('01','03'),         # start with three shields
-        0xFA04:('05','04'),         # pickup stock cap: three
+        0xFA04:('05','0a'),         # shield pickup stock cap: nine
         0xF420:('a9','60'),         # remove old stacked bomb icons
         0xF46F:('76','77'),         # former bonus digits now display shield count
 
@@ -300,6 +306,19 @@ def create_runtime(settings=None,assemble=False,write_files=False):
     # Preserve sound timing while muting all POKEY register output.
     ram[0xc003:0xc010]=bytes.fromhex('ade0c0f004bd18f660a90060ea')
     ram[0xc0e0:0xc0e8]=bytes([1,0,0,0,0,0,0,0])
+    for name,base,limit in [('abilities',0xce00,0x200),('abilities-hud',0xe380,0xe0)]:
+        if assemble:subprocess.run([os.environ.get('MADS','mads'),str(ROOT/(name+'.asm')),'-o:'+str(ROOT/(name+'.bin'))],check=True,stdout=subprocess.PIPE)
+        code=(ROOT/(name+'.bin')).read_bytes();assert len(code)<=limit
+        ram[base:base+len(code)]=code
+    if assemble:subprocess.run([os.environ.get('MADS','mads'),str(ROOT/'difficulty.asm'),'-o:'+str(ROOT/'difficulty.bin')],check=True,stdout=subprocess.PIPE)
+    data=(ROOT/'difficulty.bin').read_bytes();pos=2
+    assert data[:2]==b'\xff\xff'
+    while pos<len(data):
+        start,end=struct.unpack_from('<HH',data,pos);pos+=4
+        size=end-start+1
+        assert any(start==a and end<b for a,b in [(0x28a8,0x2900),(0x29a8,0x2a00),(0x2aa8,0x2b00),(0x38a8,0x3900),(0x39a8,0x3a00),(0x3aa8,0x3b00)])
+        ram[start:end+1]=data[pos:pos+size];pos+=size
+    ram[0xc0e9]=0 # Easy on load; choice persists across games within this session.
     assert len(ram)==65536
     return p,ram,patches,frames
 

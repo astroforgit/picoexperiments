@@ -1,5 +1,6 @@
  opt h-
  org $2F88
+ jsr $E380
  jsr $F48C
  jsr $F475
  lda $4E78

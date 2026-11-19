@@ -117,7 +117,7 @@ SaveExplosions
  sta SourceHi
  lda #8
 TileCount
- sta TileLimit
+ sta TileCompare+1
  lda #0
  sta SourceLo
  sta Tile
@@ -138,7 +138,8 @@ LoadTile
 SourceReady
  inc Tile
  lda Tile
- cmp TileLimit
+TileCompare
+ cmp #0
  bcc LoadTile
 InitialActors
  ldx #7
@@ -162,8 +163,7 @@ FirstMeteorDelay
  sta $746A,x
  dex
  bpl NoDrops
- rts
-TileLimit dta 0
+ jmp $38A8
 MoveEncounter
  lda Mode
  cmp #7
@@ -223,8 +223,7 @@ MeteorLoop
  sta MeteorWait,x
  jmp HideMeteor
 MeteorWaiting
- lda Age
- cmp #192
+ jsr $38B1
  bcs HideMeteor
  lda MeteorWait,x
  beq SpawnMeteor
@@ -350,9 +349,10 @@ BossMeter
  lda #0
  sta MeterVisible
  sta Filled
+ sta Remainder
  lda $FD04
  beq SkullMeter
- lda #100
+ jsr $2AAE
  sta MeterMax
  lda $FD0A
  jmp HaveHealth
@@ -367,8 +367,6 @@ SkullMeter
 HaveHealth
  sta MeterHealth
  inc MeterVisible
- lda #0
- sta Remainder
  ldx #8
 ScaleHealth
  lda Remainder

@@ -30,7 +30,7 @@ class HudTests(unittest.TestCase):
   from pathlib import Path
   from build import word
   icons=json.loads((Path(__file__).parent/'art/pickups.json').read_text())
-  self.assertEqual(len(icons),7)
+  self.assertEqual(len(icons),8)
   for i,icon in enumerate(icons):
    base=word(self.ram,0x7264+i*2);frame=icon['frames'][0]
    for y in range(16):
@@ -49,9 +49,9 @@ class HudTests(unittest.TestCase):
    self.assertEqual([c.memory[0x680e+i+y*32] for y in range(8)],c.memory[0x4c00+number*8:0x4c08+number*8])
   self.assertEqual(c.memory[0x6384:0x6684],top)
   self.assertEqual(c.memory[0x6a84:0x6f84],ship)
- def test_top_display_list_uses_blank_lines_then_sky(self):
+ def test_top_display_list_uses_ability_strip_then_sky(self):
   for start,target in ((0x6001,0x601b),(0x61c3,0x61dd)):
-   self.assertEqual(bytes(self.ram[start:start+6]),bytes([0x70]*3+[1,target&255,target>>8]))
+   self.assertEqual(bytes(self.ram[start:start+23]),bytes([0x30,0x4f,0x50,0x4c]+[0x0f]*15+[0x30,1,target&255,target>>8]))
  def test_four_distinct_dotted_weapon_previews(self):
   c=self.cpu();patterns=[]
   for weapon in range(4):

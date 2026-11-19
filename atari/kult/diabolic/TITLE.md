@@ -21,7 +21,7 @@ The gameplay ship is unchanged.
 into $8000–$97FF and is rebuilt whenever the page changes, including after game
 over. The display list occupies $C010–$C0D9. Menu state is $C0E0–$C0E8; $C0E7
 accepts one diagnostic input and clears itself (1 up, 2 down, 3 select, 4 back).
-The compressed art uses $C362–$CFFF; the font and submenu text use $D800–$DABF.
+The compressed art uses $C362–$CDFF; the font and submenu text use $D800–$DABF.
 Old stage-text writes and the old completion screen are bypassed so they cannot
 corrupt these resources. Native gameplay initialization and sector progression
 are retained. The sound toggle gates POKEY output while the sequencer advances.
@@ -39,3 +39,6 @@ CPU verification: `PYTHONPATH=diabolic python3 -m unittest diabolic/test_title.p
 Altirra: `diabolic/verify-emulator.ps1 -CheckTitle` captures all menu pages and
 starts gameplay using the normal menu input handler. Existing gameplay checks
 also select New Game before exercising their diagnostic waves.
+
+Difficulty defaults to Easy. Options → Difficulty cycles Easy, Normal and Hard.
+See [DIFFICULTY.md](DIFFICULTY.md) for the gameplay settings and native tests.

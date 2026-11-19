@@ -19,12 +19,12 @@ def install(ram,write_files=False):
     im=Image.open(ROOT/'art/into-the-dark-title.png').convert('L').resize((256,176),Image.Resampling.LANCZOS).point(lambda v:255 if v>=115 else 0,'1')
     raw=im.tobytes()+bytes(512)
     encoded=rle(raw)
-    assert len(encoded)<=0xd000-0xc362
+    assert len(encoded)<=0xce00-0xc362
     ram[0xc362:0xd000]=encoded+bytes(0xd000-0xc362-len(encoded))
     ram[0xd800:0xd800+len(font)]=font
     pages=[
       [(13,'NEW GAME',2),(15,'OPTIONS',2),(17,'CREDITS',2),(22,'W/S SELECT  ENTER GO',None),(23,'FIRE GO / ESC BACK',None)],
-      [(10,'OPTIONS',None),(12,'SOUND EFFECTS',None),(14,'MOVE / JOYSTICK',None),(15,'SHOOT / FIRE',None),(16,'WEAPON / CTRL',None),(17,'BOMB / SHIFT',None),(18,'SHIELD / SPACE',None),(19,'SLOW TIME / Z X C',None),(21,'BACK',None)],
+      [(10,'OPTIONS',None),(12,'SOUND EFFECTS',None),(13,'DIFFICULTY',5),(14,'MOVE / JOYSTICK',None),(15,'SELECT ITEM / TAB',None),(16,'WEAPON / SINGLE FIRE',None),(17,'ITEM / DOUBLE FIRE',None),(18,'TIME / Z X C',None),(19,'SHIELD SPACE / BOMB SHIFT',None),(21,'BACK',None)],
       [(10,'CREDITS',None),(12,'GAME BY ASTROFOR',None),(15,'SPIRITUAL SUCCESSOR TO',None),(17,'KULT BY ASF',None),(19,'THANK YOU FOR PLAYING',None),(21,'BACK',None)]]
     at=0xd800+len(font)
     pointers=[]

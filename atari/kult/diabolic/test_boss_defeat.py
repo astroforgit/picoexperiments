@@ -5,7 +5,7 @@ from boss_lab import call
 
 class BossDefeat(unittest.TestCase):
  @classmethod
- def setUpClass(cls):_,cls.ram,_,_=create_runtime()
+ def setUpClass(cls):_,cls.ram,_,_=create_runtime();cls.ram[0xc0e9]=2
  def scene(self,guardian):
   c=MPU(memory=list(self.ram));m=c.memory
   m[0xfd04]=guardian;m[0xfd0a]=m[0x2d22]=0;m[0x2d20]=4;m[0x2dc0]=1

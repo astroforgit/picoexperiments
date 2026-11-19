@@ -5,7 +5,7 @@ from boss_lab import call
 from workshop import drop_patterns
 class Clock(unittest.TestCase):
  @classmethod
- def setUpClass(cls):cls.p,cls.ram,_,_=create_runtime()
+ def setUpClass(cls):cls.p,cls.ram,_,_=create_runtime();cls.ram[0xc0e9]=2
  def cpu(self):
   c=MPU(memory=list(self.ram));m=c.memory;m[0xf398]=m[0x7460]=0;m[0xd20f]=4
   call(c,0x2e0f);return c
@@ -66,8 +66,8 @@ class Clock(unittest.TestCase):
   self.assertEqual(sum(row.count(6) for row in rows),24)
   self.assertEqual(sum(row.count(7) for row in rows),4)
   for kind,address in ((5,0x2d91),(6,0x2d70)):
-   c=self.cpu();m=c.memory;m[0xf9cc]=0x60;m[address]=2;c.a=kind;call(c,0x2e12)
-   self.assertEqual(m[address],3);c.a=kind;call(c,0x2e12);self.assertEqual(m[address],3)
+   c=self.cpu();m=c.memory;m[0xf9cc]=0x60;m[address]=8;c.a=kind;call(c,0x2e12)
+   self.assertEqual(m[address],9);c.a=kind;call(c,0x2e12);self.assertEqual(m[address],9)
  def test_boss_actions_third_speed_and_frozen_bullets_collide(self):
   for guardian in (False,True):
    a=self.cpu();b=self.cpu()
