@@ -75,9 +75,11 @@ The HI SCORE is the best human score.
 The status bar at the top shows the booster of each player (left and right)
 and, with MAP on, a map of the whole track in the middle: grey, with the next stretch ahead of you (the leading human in
 2-player mode) in yellow, so you can see the coming bends, and every car as
-a dot in its colour. The two lines at the bottom show each
-car's points and lap (or its place), in the car's colour: orange (P1), blue
-(P2 or AI) and green (AI).
+a dot in its colour. The two lines at the bottom have a column per car, in
+the car's colour: orange (P1), blue (P2 or AI) and green (AI). The first line
+shows the car's live place in the race and, in white, its lap (`2ND2/3`:
+second, on lap 2 of 3). Once the car is home, only its finishing place
+stays. The second line shows the car's points.
 
 ## Build and run
 
@@ -135,6 +137,9 @@ file switches BASIC off while loading).
   are redrawn only when the charge changes.
 - **Sound.** Effects play on channel 4, written right after the RMT player
   each frame, so they sound over the music.
+- **Live places.** Every 4th frame `RankCars` puts the cars in order: cars
+  already home by their finishing place, then the others by laps and
+  checkpoints passed, then by how near they are to their next checkpoint.
 - **The rest** is as in the first version: players 0-2 are the cars,
   hardware collisions for walls and cars, respawn from the leader's
   position history, and two text lines under the track.

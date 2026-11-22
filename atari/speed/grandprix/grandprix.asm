@@ -4550,9 +4550,18 @@ Timer	dec tdiv
 	bpl @-
 tm_x	rts
 
-; text under the track: "1:0000 2:0000 3:0000" and "P1 L1  AI L2  AI 1ST"
+; text under the track, a cell of 6 characters per car (columns 0, 7, 14)
+; in the car's colour:
+;   line 1: live place, and the lap in white while racing   "2ND2/3"
+;   line 2: points of this race                             "3910"
 TextLines
-	ldx #0
+	lda frame		; places every 4th frame (and before the first)
+	and #3
+	beq @+
+	lda cRank
+	bne tl_go
+@	jsr RankCars
+tl_go	ldx #0
 tl_car	txa			; column = car * 7
 	asl @
 	asl @
@@ -4563,53 +4572,11 @@ tl_car	txa			; column = car * 7
 	sec
 	adc tmp			; x7
 	tay
-	txa
-	clc
-	adc #$11		; '1'
-	ora carColBits,x
-	sta textLine,y
-	lda #$1A		; ':'
-	ora carColBits,x
-	sta textLine+1,y
-	lda cScHi,x
-	jsr PutTL
-	lda cScLo,x
-	jsr PutTL
-	tya			; second line
-	sec
-	sbc #4
-	tay
-	lda carHuman,x
-	beq tl_ai
-	lda #$30		; 'P'
-	ora carColBits,x
-	sta textLine+20,y
-	txa
-	clc
-	adc #$11
-	ora carColBits,x
-	sta textLine+21,y
-	jmp tl_lap
-tl_ai	lda #$21		; 'A'
-	ora carColBits,x
-	sta textLine+20,y
-	lda #$29		; 'I'
-	ora carColBits,x
-	sta textLine+21,y
-tl_lap	lda cFin,x
-	bne tl_home
-	lda #$2C		; 'L'
-	ora carColBits,x
-	sta textLine+23,y
-	lda cLap,x
-	clc
-	adc #$11		; lap 1..3
-	ora carColBits,x
-	sta textLine+24,y
 	lda #0
+	sta textLine+24,y
 	sta textLine+25,y
-	jmp tl_next
-tl_home	sec			; 1ST / 2ND / 3RD
+	lda cRank,x		; 1ST / 2ND / 3RD
+	sec
 	sbc #1
 	sta tmp
 	asl @
@@ -4617,20 +4584,43 @@ tl_home	sec			; 1ST / 2ND / 3RD
 	sty tmp2
 	tay
 	lda placeTxt,y
-	sta tmp+1
-	lda placeTxt+1,y
 	pha
+	lda placeTxt+1,y
+	sta tmp+1
 	lda placeTxt+2,y
 	ldy tmp2
 	ora carColBits,x
-	sta textLine+25,y
-	pla
-	ora carColBits,x
-	sta textLine+24,y
+	sta textLine+2,y
 	lda tmp+1
 	ora carColBits,x
-	sta textLine+23,y
-tl_next	inx
+	sta textLine+1,y
+	pla
+	ora carColBits,x
+	sta textLine,y
+	lda cFin,x		; lap "2/3" in white, blank once home
+	beq tl_race
+	lda #0
+	sta textLine+3,y
+	sta textLine+4,y
+	sta textLine+5,y
+	beq tl_pts
+tl_race	lda cLap,x
+	clc
+	adc #$11
+	ora #$C0
+	sta textLine+3,y
+	lda #$0F|$C0		; '/'
+	sta textLine+4,y
+	lda optLaps
+	clc
+	adc #$10
+	ora #$C0
+	sta textLine+5,y
+tl_pts	lda cScHi,x		; line 2: the points
+	jsr PutTL
+	lda cScLo,x
+	jsr PutTL
+	inx
 	cpx #NCARS
 	beq @+
 	jmp tl_car
@@ -4638,7 +4628,7 @@ tl_next	inx
 
 placeTxt dta d'1ST2ND3RD'
 
-; two BCD digits of A at textLine+2+Y.., Y += 2 (colour of car X)
+; two BCD digits of A at textLine+20+Y.., Y += 2 (colour of car X)
 PutTL	pha
 	lsr @
 	lsr @
@@ -4647,16 +4637,113 @@ PutTL	pha
 	clc
 	adc #$10
 	ora carColBits,x
-	sta textLine+2,y
+	sta textLine+20,y
 	pla
 	and #$0F
 	clc
 	adc #$10
 	ora carColBits,x
-	sta textLine+3,y
+	sta textLine+21,y
 	iny
 	iny
 	rts
+
+; live place of every car -> cRank (1..3). Cars home keep their place;
+; the others come after them, ordered by progress (laps and checkpoints),
+; then by how near they are to their next checkpoint, then by car number
+RankCars
+	ldx #NCARS-1
+rk_key	jsr Progress		; ptr2 = progress
+	lda ptr2
+	sta rkPL,x
+	lda ptr2+1
+	sta rkPH,x
+	ldy cIdx,x		; distance |dx| + |dy| to the next checkpoint
+	sec
+	lda cPosXL,x
+	sbc cpXLo,y
+	sta tmp
+	lda cPosXH,x
+	sbc cpXHi,y
+	jsr Abs16
+	sta rkDH,x
+	lda tmp
+	sta rkDL,x
+	sec
+	lda cPosYL,x
+	sbc cpYLo,y
+	sta tmp
+	lda cPosYH,x
+	sbc cpYHi,y
+	jsr Abs16
+	sta tmp+1
+	clc
+	lda tmp
+	adc rkDL,x
+	sta rkDL,x
+	lda tmp+1
+	adc rkDH,x
+	sta rkDH,x
+	dex
+	bpl rk_key
+	ldx #NCARS-1
+rk_car	stx tmp
+	lda cFin,x
+	bne rk_set
+	ldy places		; place = cars home + 1 + racing cars ahead
+	iny
+	sty tmp2
+	ldy #NCARS-1
+rk_j	cpy tmp
+	beq rk_nj
+	lda cFin,y
+	bne rk_nj
+	lda rkPL,x		; progress of x < progress of y: y ahead
+	cmp rkPL,y
+	lda rkPH,x
+	sbc rkPH,y
+	bcc rk_ahd
+	lda rkPL,x		; more progress: x ahead
+	cmp rkPL,y
+	bne rk_nj
+	lda rkPH,x
+	cmp rkPH,y
+	bne rk_nj
+	lda rkDL,y		; same: nearer to the checkpoint is ahead
+	cmp rkDL,x
+	lda rkDH,y
+	sbc rkDH,x
+	bcc rk_ahd
+	lda rkDL,y
+	cmp rkDL,x
+	bne rk_nj
+	lda rkDH,y
+	cmp rkDH,x
+	bne rk_nj
+	cpy tmp			; same again: lower car number ahead
+	bcs rk_nj
+rk_ahd	inc tmp2
+rk_nj	dey
+	bpl rk_j
+	lda tmp2
+rk_set	sta cRank,x
+	dex
+	bpl rk_car
+	rts
+
+; A:tmp = |A:tmp| (16 bit), high byte in A
+Abs16	ora #0
+	bpl @+
+	eor #$FF
+	pha
+	lda tmp
+	eor #$FF
+	clc
+	adc #1
+	sta tmp
+	pla
+	adc #0
+@	rts
 
 ; SpeedMaza's colour effects: the walls pulse with the music, later the
 ; road and the borders flash
@@ -4933,6 +5020,7 @@ miniHpos .ds NCARS		; ... and on the minimap (set by DliGame)
 cVis	.ds NCARS		; drawn in this frame
 cVisPrev .ds NCARS		; drawn in the frame before
 cHist	.ds NCARS
+cRank	.ds NCARS		; live place 1..3
 CarVarsEnd
 ; where each car was shown in this frame and in the one before (the
 ; collision registers describe the frame before)
@@ -4944,6 +5032,10 @@ cPrXL	.ds NCARS
 cPrXH	.ds NCARS
 cPrYL	.ds NCARS
 cPrYH	.ds NCARS
+rkPL	.ds NCARS		; RankCars: progress and distance to the checkpoint
+rkPH	.ds NCARS
+rkDL	.ds NCARS
+rkDH	.ds NCARS
 VarsEnd2
 dliColPF0 = $03E8		; same shadows as SpeedMaza
 dliColPF1 = $03E9
