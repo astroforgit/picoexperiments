@@ -166,6 +166,38 @@ LoadInit
 	rts
 	ini LoadInit
 
+; INI while loading: copy rcPages pages from $6000 to the RAM under the OS
+; ROM at page rcDst (interrupts off while the ROM is switched out)
+RomCopy	sei
+	lda #0
+	sta NMIEN
+	lda PORTB
+	and #$FE
+	sta PORTB
+	lda #$60
+	sta rc_lp+2
+	lda rcDst
+	sta rc_lp+5
+	ldy rcPages
+	ldx #0
+rc_lp	lda $6000,x
+	sta $C000,x
+	inx
+	bne rc_lp
+	inc rc_lp+2
+	inc rc_lp+5
+	dey
+	bne rc_lp
+	lda PORTB
+	ora #1
+	sta PORTB
+	lda #$40
+	sta NMIEN
+	cli
+	rts
+rcDst	dta 0
+rcPages	dta 0
+
 	org TITLE
 	ins 'data/title_pic.bin'
 
@@ -214,8 +246,11 @@ ml_race	lda optTrack		; tracks in turn from the chosen one
 	adc raceNo
 	sec
 	sbc #1
-	and #TRACKS-1
-	sta track
+@	cmp #TRACKS
+	bcc @+
+	sbc #TRACKS
+	bcs @-
+@	sta track
 	jsr LoadTrack
 	jsr CountScreens
 	jsr RaceGame
@@ -624,7 +659,14 @@ IT_START = $81
 IT_BACK	= $82
 
 OptionsScreen
-	lda #<DliTitle
+	lda #0			; main menu, first line
+	sta optSel
+	sta optPage
+	jsr OsShow
+	jmp os_music
+
+; show the options screen (again)
+OsShow	lda #<DliTitle
 	sta VDSLST
 	lda #>DliTitle
 	sta VDSLST+1
@@ -659,10 +701,9 @@ OptionsScreen
 	sta textHi+13,x
 	dex
 	bpl @-
-	lda #0			; main menu, first line
-	sta optSel
-	sta optPage
-	jsr DrawMenu
+	jmp DrawMenu
+
+os_music
 	lda #0
 	ldx #<MUSIC_TITLE
 	ldy #>MUSIC_TITLE
@@ -735,7 +776,12 @@ os_in	jsr GetInput
 	beq @+
 	jsr SelItem		; fire: MORE / BACK switch pages, START starts;
 	bmi os_ent		; on a setting line: main page starts, the
-	ldx optPage		; other page goes back
+	cpx #1			; other page goes back; TRACK: the track screen
+	bne @+
+	jsr TrackScreen
+	jsr OsShow
+	jmp os_draw
+@	ldx optPage
 	beq os_go
 	ldx #IT_BACK
 os_ent	jsr MenuEnter
@@ -863,6 +909,26 @@ dm_line	ldx optPage
 	bne @-
 	ldx dmItem		; value of a setting over the last 6 characters
 	bmi dm_next
+	cpx #1			; TRACK: its name over the last 10
+	bne dm_val
+	ldx optTrack
+	dex
+	jsr NameOfs
+	lda tmp+1
+	clc
+	adc #8
+	tay
+	lda #10
+	sta pnCount
+@	lda tdName,x
+	ora colV
+	sta menuText,y
+	inx
+	iny
+	dec pnCount
+	bne @-
+	jmp dm_next
+dm_val
 	lda optVal,x
 	clc
 	adc optStr,x
@@ -955,6 +1021,346 @@ optDL	dta $70,$70,$70,$CE,a(TITLE)
 	:MENU_LINES-1 dta $07
 	dta $70,$46,a(textHi),$06,$41,a(DLBUF)
 OPT_DL_LEN = *-optDL
+
+; X = track * 10: its name in tdName
+NameOfs	txa
+	asl @
+	sta tmp
+	asl @
+	asl @
+	adc tmp
+	tax
+	rts
+
+; copy Y pages from (src) to (dstp) out of the RAM under the OS ROM
+; (interrupts off meanwhile; NMIEN is $40 afterwards)
+FromRom	sei
+	lda #0
+	sta NMIEN
+	lda PORTB
+	and #$FE
+	sta PORTB
+	tya
+	tax
+	ldy #0
+@	lda (src),y
+	sta (dstp),y
+	iny
+	bne @-
+	inc src+1
+	inc dstp+1
+	dex
+	bne @-
+	lda PORTB
+	ora #1
+	sta PORTB
+	lda #$40
+	sta NMIEN
+	cli
+	rts
+
+; ----------------------------------------------------------------------
+; Track screen: an icon of every track, 4 in a row; the joystick picks
+; one, fire (or SPACE / RETURN) takes it, ESC keeps the old one
+
+TRK_BM	= $6000			; mode E bitmap, 3 rows of 24 lines
+ICON_BUF = $7000		; the icons, copied from under the ROM
+TRK_ROWS = 3
+	.if TRACKS <> TRK_ROWS*4
+	.error "the track screen shows 12 tracks"
+	.endif
+
+TrackScreen
+	lda #$40
+	sta NMIEN
+	lda #<ICONS
+	sta src
+	lda #>ICONS
+	sta src+1
+	lda #<ICON_BUF
+	sta dstp
+	lda #>ICON_BUF
+	sta dstp+1
+	ldy #>(ICON_SIZE+255)
+	jsr FromRom
+	ldx #TRK_DL_LEN-1
+@	lda trkDL,x
+	sta DLBUF,x
+	dex
+	bpl @-
+	ldx #4
+@	lda trkColours,x
+	sta COLOR0,x
+	dex
+	bpl @-
+	ldx #19
+@	lda txtTrkHead,x
+	ora #$C0
+	sta menuText,x
+	lda txtTrkHelp,x
+	sta menuText+40,x
+	dex
+	bpl @-
+	lda optTrack
+	sec
+	sbc #1
+	sta trSel
+	jsr TrDraw
+	lda STICK0
+	sta tsStick
+tr_lp	jsr RMT_PLAY
+	jsr SfxTick
+	lda #1
+	jsr Wait
+	lda STICK0		; act when the joystick moves
+	cmp tsStick
+	beq tr_in
+	sta tsStick
+	ldx trSel
+	cmp #11			; left
+	bne @+
+	dex
+	bpl tr_mv
+	ldx #TRACKS-1
+	bne tr_mv
+@	cmp #7			; right
+	bne @+
+	inx
+	cpx #TRACKS
+	bcc tr_mv
+	ldx #0
+	beq tr_mv
+@	cmp #14			; up
+	bne @+
+	txa
+	sec
+	sbc #4
+	bcs tr_mva
+	adc #TRACKS		; (the top row: to the bottom one)
+	jmp tr_mva
+@	cmp #13			; down
+	bne tr_in
+	txa
+	clc
+	adc #4
+	cmp #TRACKS
+	bcc tr_mva
+	sbc #TRACKS
+tr_mva	tax
+tr_mv	stx trSel
+	lda #SFX_BUMP
+	jsr SfxStart
+	jsr TrDraw
+tr_in	jsr GetInput
+	cmp #$1C		; ESC: back, track not changed
+	beq tr_x
+	cmp #$21		; fire or SPACE
+	beq tr_ok
+	cmp #$0C		; RETURN
+	bne tr_lp
+tr_ok	ldx trSel
+	inx
+	stx optTrack
+tr_x	rts
+
+; draw the icons (the chosen one in colour 2 in a frame) and its line
+TrDraw	lda #<TRK_BM		; clear the bitmap (12 pages)
+	sta ptr2
+	lda #>TRK_BM
+	sta ptr2+1
+	ldx #12
+	lda #0
+	tay
+@	sta (ptr2),y
+	iny
+	bne @-
+	inc ptr2+1
+	dex
+	bne @-
+	stx trK
+td_icon	lda trK			; cell: row * 24 lines, column * 10 bytes
+	lsr @
+	lsr @
+	tax
+	lda trRowLo,x
+	sta ptr2
+	lda trRowHi,x
+	sta ptr2+1
+	lda trK
+	and #3
+	tax
+	lda trColOfs,x
+	clc
+	adc ptr2
+	sta ptr2
+	bcc *+4
+	inc ptr2+1
+	lda #$55			; colour 1, the chosen one colour 2
+	ldx trK
+	cpx trSel
+	bne @+
+	jsr TrFrame
+	lda #$AA
+@	sta trCol
+	lda trIcLo,x
+	sta ptr
+	lda trIcHi,x
+	sta ptr+1
+	clc			; icon: 2 lines down, 1 byte in
+	lda ptr2
+	adc #81
+	sta ptr2
+	bcc *+4
+	inc ptr2+1
+	lda #ICON_H
+	sta trRow
+td_row	lda #0
+	sta trB
+td_b	ldy trB			; a byte: 8 pixels -> 2 mode E bytes
+	lda (ptr),y
+	pha
+	lsr @
+	lsr @
+	lsr @
+	lsr @
+	tax
+	tya
+	asl @
+	tay
+	lda expand,x
+	and trCol
+	sta (ptr2),y
+	pla
+	and #$0F
+	tax
+	lda expand,x
+	and trCol
+	iny
+	sta (ptr2),y
+	inc trB
+	lda trB
+	cmp #ICON_W
+	bne td_b
+	clc
+	lda ptr
+	adc #ICON_W
+	sta ptr
+	bcc *+4
+	inc ptr+1
+	clc
+	lda ptr2
+	adc #40
+	sta ptr2
+	bcc *+4
+	inc ptr2+1
+	dec trRow
+	bne td_row
+	inc trK
+	lda trK
+	cmp #TRACKS
+	jne td_icon
+	ldx #19			; line: "12 HAIRPIN    HARD  "
+	lda #0
+@	sta menuText+20,x
+	dex
+	bpl @-
+	ldx trSel
+	inx
+	txa
+	ldy #0
+	cmp #10
+	bcc @+
+	sbc #10
+	ldy #$11|$40		; '1'
+@	sty menuText+20
+	ora #$10|$40
+	sta menuText+21
+	ldx trSel
+	jsr NameOfs
+	ldy #0
+@	lda tdName,x
+	ora #$40
+	sta menuText+23,y
+	inx
+	iny
+	cpy #10
+	bne @-
+	ldx trSel		; level: EASY / MEDIUM / HARD
+	lda tdLevel,x
+	sta tmp
+	asl @
+	adc tmp
+	asl @
+	tax
+	ldy #0
+@	lda lvlStr,x
+	ora #$80
+	sta menuText+34,y
+	inx
+	iny
+	cpy #6
+	bne @-
+	rts
+
+; frame around the cell at (ptr2), 10 bytes x 24 lines, in colour 3
+TrFrame	ldy #9
+	lda #$FF
+@	sta (ptr2),y
+	dey
+	bpl @-
+	clc
+	lda ptr2
+	adc #<920
+	sta dst
+	lda ptr2+1
+	adc #>920
+	sta dst+1
+	ldy #9
+	lda #$FF
+@	sta (dst),y
+	dey
+	bpl @-
+	clc
+	lda ptr2
+	adc #40
+	sta dst
+	lda ptr2+1
+	adc #0
+	sta dst+1
+	ldx #22
+@	ldy #0
+	lda (dst),y
+	ora #$C0
+	sta (dst),y
+	ldy #9
+	lda (dst),y
+	ora #$03
+	sta (dst),y
+	clc
+	lda dst
+	adc #40
+	sta dst
+	bcc *+4
+	inc dst+1
+	dex
+	bne @-
+	ldx trK
+	rts
+
+trRowLo	dta <TRK_BM, <(TRK_BM+960), <(TRK_BM+1920)
+trRowHi	dta >TRK_BM, >(TRK_BM+960), >(TRK_BM+1920)
+trColOfs dta 0,10,20,30
+trIcLo	:TRACKS dta <(ICON_BUF+#*ICON_W*ICON_H)
+trIcHi	:TRACKS dta >(ICON_BUF+#*ICON_W*ICON_H)
+expand	:16 dta [#&8]*$18+[#&4]*$0C+[#&2]*6+[#&1]*3	; 4 bits -> 4 pixels
+trkColours dta $08,$1C,$0E,$3A,$90	; icons, chosen icon, frame, title, back
+txtTrkHead dta d'    SELECT TRACK    '
+txtTrkHelp dta d'JOY:MOVE  FIRE:TAKE '
+lvlStr	dta d'EASY  MEDIUMHARD  '
+trkDL	dta $70,$70,$70,$70,$70,$47,a(menuText),$70,$4E,a(TRK_BM)
+	:TRK_ROWS*24-1 dta $0E
+	dta $70,$46,a(menuText+20),$70,$06,$41,a(DLBUF)
+TRK_DL_LEN = *-trkDL
 
 ; ----------------------------------------------------------------------
 ; Results after each race: "MAZA PASSED!", a header and the cars by
@@ -1491,11 +1897,16 @@ CountText
 	adc #$10
 	ora #$C0
 	sta textLine+15
-@	lda track
-	clc
-	adc #$11
+@	ldx track		; name of the track
+	jsr NameOfs
+	ldy #0
+@	lda tdName,x
 	ora #$C0
-	sta textLine+20+7
+	sta textLine+21,y
+	inx
+	iny
+	cpy #10
+	bne @-
 	lda optLaps
 	clc
 	adc #$10
@@ -1505,7 +1916,7 @@ CountText
 
 txtReady dta d'    GET READY  3    '
 txtGo	dta d'        GO!         '
-txtTrack dta d' TRACK 1    LAPS 3  '
+txtTrack dta d'            LAPS 3  '
 
 ; ----------------------------------------------------------------------
 ; 3, 2, 1, START: four screens like SpeedMaza's crash screen (shaking,
@@ -1823,7 +2234,20 @@ LoadTrack
 	sta src
 	lda tdSrcHi,x
 	sta src+1
-	lda #<UNBUF
+	lda tdRom,x		; under the OS ROM: copy it to PACK_BUF first
+	beq @+
+	tay
+	lda #<PACK_BUF
+	sta dstp
+	lda #>PACK_BUF
+	sta dstp+1
+	jsr FromRom
+	lda #<PACK_BUF
+	sta src
+	lda #>PACK_BUF
+	sta src+1
+	ldx track
+@	lda #<UNBUF
 	sta dstp
 	lda #>UNBUF
 	sta dstp+1
@@ -4866,8 +5290,6 @@ cf_0	lda #$14
 ; ---- tables (loaded with the program)
 	icl 'gen/tables.asm'
 	icl 'gen/speedmaza_data.asm'
-tracksHigh			; packed tracks that did not fit at LOW_AREA
-	ins 'data/tracks_high.bin'
 TablesEnd
 ; status bar picture: 29 x 40 bytes, mode E, one LMS: must not cross 4K
 statusBuf .ds 5*256		; (cleared in whole pages)
@@ -4909,6 +5331,11 @@ colL	.ds 1
 colV	.ds 1
 raceNo	.ds 1
 track	.ds 1
+trSel	.ds 1			; track screen
+trK	.ds 1
+trCol	.ds 1
+trRow	.ds 1
+trB	.ds 1
 tmp3	.ds 2
 dcHpos	.ds 1			; DrawCars / MiniDots: position being worked out
 mdHpos	.ds 1
@@ -5068,6 +5495,7 @@ slotRow	.ds RING_ROWS*2
 	ins 'data/rmt_player.bin'
 	org MUSIC_TITLE
 	ins 'data/music.bin'
+	icl 'gen/rom.asm'		; tracks and icons under the OS ROM
 	org LOW_TEMP			; moved to LOW_AREA by MoveLow at start
 	ins 'data/tracks_low.bin'
 

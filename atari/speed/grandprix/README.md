@@ -3,9 +3,22 @@
 A race for up to three cars on Atari XL/XE, made from
 [SPEEDMAZA RACE](../race). It keeps SpeedMaza's look: status bar, DLI colour
 bands, two-colour tracks with walls pulsing to the music, and the "MAZA
-PASSED!" screen. It races on the four tracks of the PICO-8 "1k racing" game
-([`../picospeed.txt`](../picospeed.txt)), drawn twice the PICO-8 size, with
-S-bends on the straights and a road wide enough for three cars.
+PASSED!" screen. It races on 12 tracks: the four of the PICO-8 "1k racing" game
+([`../picospeed.txt`](../picospeed.txt)) and eight more made in the same
+way. They are drawn twice the PICO-8 size, with a road wide enough for three
+cars, and most have S-bends on the straights.
+
+| # | Track | Level | | # | Track | Level |
+|---|---|---|---|---|---|---|
+| 1 | VALLEY | medium | | 7 | OCTAGON | easy |
+| 2 | SNAKE | medium | | 8 | CHICANE | medium |
+| 3 | CANYON | hard | | 9 | PEBBLE | medium |
+| 4 | KNOT | hard | | 10 | SERPENT | medium |
+| 5 | OVAL | easy | | 11 | DOGBONE | hard |
+| 6 | SPEEDWAY | easy | | 12 | HAIRPIN | hard |
+
+OVAL, SPEEDWAY and OCTAGON have long straights, gentle bends and no
+S-bends: good for learning the game.
 
 ![tracks](gen/tracks_preview.png)
 
@@ -17,11 +30,17 @@ starts the race.
 | Option | Choices |
 |---|---|
 | PLAYERS | 1 (you + 2 computer cars) or 2 (joysticks 1 and 2 + 1 computer car) |
-| TRACK | 1–4 |
+| TRACK | The track's name. Left/right picks the next one; fire opens the **track screen** |
 | LAPS | 1–5 |
 | DIFFICULTY | EASY, NORMAL or HARD: how fast the computer cars drive, how much they brake before bends, how hard they chase you, and how eagerly they use their booster |
 | SPEED | SLOW, NORMAL or FAST: start speed, how fast it grows, and its limit |
 | MORE OPTIONS | Opens the second page (right or fire) |
+
+**Track screen:** a map of every track, 4 in a row, with the chosen one in
+yellow in a frame and its number, name and level below. The joystick moves,
+fire (or SPACE / RETURN) takes the track, ESC goes back without changing it.
+
+![track icons](gen/icons_preview.png)
 
 **MORE OPTIONS page** (BACK or fire returns):
 
@@ -101,7 +120,11 @@ file switches BASIC off while loading).
   the checkpoint tables are packed with a small LZ77 variant, about 2 KB per
   track, 8 KB for all four.
   - Three packed tracks load at `$6000` and are moved to `$0700-$1FFF` at
-    start-up, where DOS was; the fourth sits after the code.
+    start-up, where DOS was. The other nine and the track icons go to the
+    RAM under the OS ROM (`$C000-$CFFF`, `$D800-$FEFF`): they load at `$6000`
+    in pieces, and an INI routine (`RomCopy`) copies each piece there with
+    interrupts off. `LoadTrack` copies such a track back to `$7000`
+    (`FromRom`) before unpacking it.
   - When a race starts, `LoadTrack` unpacks the chosen track to `$6000` and
     rebuilds the rows in the work area at `$3000`. From there they are
     unpacked into the ring of 32 rows as the screen scrolls.
@@ -155,7 +178,12 @@ catching-up car keeps boosting once it is back on the screen. Next to the option
 power-on) and `aiLevel/aiBrake/aiBand` (the DIFFICULTY choices).
 
 In `tools/make_data.py`: `SCALE`, `ROAD_R`, `WIGGLE_*` (track shape), `GRID`
-(starting places) and `OIL` (patches per track).
+(starting places) and `OIL` (patches per track). `PICO_TRACKS` and
+`NEW_TRACKS` give the names and levels; a new track is a PICO-8 style code,
+a character per 32 pixels whose value turns the road (`8` straight, `9` and
+`:` left, `7` and `6` right). A part that turns half way round, repeated
+twice, always closes; so does a quarter turn repeated 4 times. The track
+screen has room for exactly 12 tracks.
 
 For testing, `mads grandprix.asm -d:AUTOPILOT=1 -d:TESTOPT=1` builds a
 self-driving 1-lap race; with `-d:AUTOPILOT=2` car 1 does not steer and

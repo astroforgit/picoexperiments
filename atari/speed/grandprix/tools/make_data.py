@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Build the data of SPEEDMAZA GRAND PRIX from the PICO-8 game and SpeedMaza.
 
-All four tracks of picospeed.txt, each drawn like SPEEDMAZA RACE's track
+The four tracks of picospeed.txt and eight more made here (NEW_TRACKS), each drawn like SPEEDMAZA RACE's track
 (centre line 2x the PICO-8 size, straights turned into S-bends, road of half
 width 42 around it, two colours), with checkpoints, how sharp the road bends
 after each checkpoint (the computer cars brake by it), a starting grid and
@@ -50,9 +50,34 @@ W_SPANS = W_ROWPTR + 2 * MAX_ROWS
 W_END = 0x48DF                    # RMT player starts here
 LOW_AREA = (0x0700, 0x2000)       # packed tracks moved here at start
 LOW_TEMP = 0x6000                 # ... loaded here first (map ring, unused then)
+# the rest go to the RAM under the OS ROM: loaded at LOAD_BUF in pieces, each
+# copied there by RomCopy (an INI routine). The game copies a track from
+# there to PACK_BUF before unpacking it to UNBUF ($6000).
+ROM_AREAS = [(0xC000, 0xD000), (0xD800, 0xFF00)]
+LOAD_BUF = (0x6000, 0x8000)
+UNBUF = 0x6000
+PACK_BUF = 0x7000
+ICON_W, ICON_H = 32, 20          # track icons, 1 bit per mode E pixel
+
+# names (up to 10 characters) and levels (0 easy, 1 medium, 2 hard) of the
+# PICO-8 tracks, then the new tracks: name, code (as PICO-8's: a character
+# per 32 px, ord / 32 - 1.75 turns), S-bends on the straights, level.
+# A part with half a turn, twice, always closes; so does a quarter, 4 times.
+PICO_TRACKS = [("VALLEY", 1), ("SNAKE", 1), ("CANYON", 2), ("KNOT", 2)]
+NEW_TRACKS = [
+    ("OVAL", ("8" * 36 + "9" * 16) * 2, False, 0),
+    ("SPEEDWAY", ("8" * 28 + "9" * 8 + "8" * 10 + "9" * 8) * 2, False, 0),
+    ("OCTAGON", ("8" * 6 + "9" * 4) * 8, False, 0),
+    ("CHICANE", ("8" * 14 + "9" * 3 + "7" * 6 + "9" * 3 + "8" * 14 + "9" * 16) * 2, False, 1),
+    ("PEBBLE", ("8" * 6 + "9" * 12 + "7" * 4) * 4, True, 1),
+    ("SERPENT", ("8" * 8 + "7" * 4 + "9" * 8 + "7" * 4 + "8" * 6 + "9" * 16) * 2, True, 1),
+    ("DOGBONE", ("8" * 22 + "7" * 4 + "9" * 24 + "7" * 4) * 2, True, 2),
+    ("HAIRPIN", ("8" * 16 + "9" * 4 + "8" * 8 + "7" * 4 + "8" * 6 + ":" * 8) * 2, True, 2),
+]
+LEVELS = ["EASY", "MEDIUM", "HARD"]
 
 
-def track_points(code):
+def track_points(code, wiggle=True):
     """Centre line of one PICO-8 track, scaled, with S-bends on the straights."""
     d = e = 64.0
     c = 0.0
@@ -83,7 +108,7 @@ def track_points(code):
     t = np.roll(P, -1, 0) - np.roll(P, 1, 0)
     t /= np.hypot(*t.T)[:, None]
     normal = np.stack([-t[:, 1], t[:, 0]], 1)
-    off = WIGGLE_A * w * np.sin(2 * math.pi * s / WIGGLE_L)
+    off = (WIGGLE_A if wiggle else 0) * w * np.sin(2 * math.pi * s / WIGGLE_L)
     Q = P + normal * off[:, None]
     line = [tuple(q) for q in Q] + [tuple(Q[0])]
     cps = [tuple(Q[i]) for i in range(4, n, 4)] + [tuple(Q[0])]
@@ -98,8 +123,8 @@ def clear_mask(p0, p1):
     return m
 
 
-def build_track(code, number):
-    line, cps = track_points(code)
+def build_track(code, number, wiggle=True):
+    line, cps = track_points(code, wiggle)
     start_x, start_y = line[0]
     reach = ROAD_R + 4
     xs = [p[0] for p in line]
@@ -235,7 +260,25 @@ def build_track(code, number):
     mini_x = (MINI_CX - w // 2 - min(mxs)) & 0xFF
     mini_y = ((MINI_H - h) // 2 - min(mys)) & 0xFF
 
-    return dict(blob=unpacked, cp=n, mini_x=mini_x, mini_y=mini_y, map_bytes=map_bytes, map_rows=map_rows,
+    # icon: the centre line, fitted into ICON_W-2 x ICON_H-2 mode E pixels
+    # (a pixel is 2 colour clocks wide and about as wide as 1.6 lines, like
+    # the world's colour clock, so world x and y share one scale)
+    wl = np.array([to_world(x, y) for x, y in line])
+    dense = []
+    for a, b in zip(wl, wl[1:]):
+        for k in range(8):
+            dense.append(a + (b - a) * k / 8)
+    dense = np.array(dense)
+    lo, hi = dense.min(0), dense.max(0)
+    sc = max((hi[0] - lo[0]) / (ICON_W - 2), (hi[1] - lo[1]) / (ICON_H - 2))
+    ox = (ICON_W - (hi[0] - lo[0]) / sc) / 2
+    oy = (ICON_H - (hi[1] - lo[1]) / sc) / 2
+    icon = np.zeros((ICON_H, ICON_W), bool)
+    for x, y in dense:
+        icon[min(ICON_H - 1, int((y - lo[1]) / sc + oy)), min(ICON_W - 1, int((x - lo[0]) / sc + ox))] = True
+    icon_bytes = np.packbits(icon, axis=1).tobytes()
+
+    return dict(icon=icon_bytes, blob=unpacked, cp=n, mini_x=mini_x, mini_y=mini_y, map_bytes=map_bytes, map_rows=map_rows,
                 cam_x_max=cam_x_max, cam_y_max=cam_y_max, grid=grid, oil=oil,
                 preview=prev)
 
@@ -350,23 +393,56 @@ def main():
     txt = open(pico_txt).read()
     m = re.search(r'w=\{(.*?)\}\n', txt, re.S)
     codes = re.findall(r'"([^"]*)"', m.group(1))
-    tracks = [build_track(c, i) for i, c in enumerate(codes)]
+    defs = [(n, c, True, lv) for (n, lv), c in zip(PICO_TRACKS, codes)] + NEW_TRACKS
+    tracks = []
+    for i, (name, code, wiggle, level) in enumerate(defs):
+        t = build_track(code, i, wiggle)
+        t.update(name=name, level=level)
+        tracks.append(t)
 
-    # pack, then place: as many as fit in the low area, the rest after the code
-    low, high = bytearray(), bytearray()
+    # pack, then place: as many as fit in the low area, the rest (and the
+    # icons) under the OS ROM
+    low = bytearray()
+    rom = [bytearray() for _ in ROM_AREAS]
+    icons = b"".join(t["icon"] for t in tracks)
+    rom[0] += icons
     where = []
     for t in tracks:
         p = lz_pack(t["blob"])
         assert lz_unpack(p, len(t["blob"])) == t["blob"]
+        assert UNBUF + len(t["blob"]) <= PACK_BUF and PACK_BUF + len(p) <= 0x8000, t["name"]
         t["packed"] = p
         if LOW_AREA[0] + len(low) + len(p) <= LOW_AREA[1]:
-            where.append(("low", len(low)))
+            where.append(("low", LOW_AREA[0] + len(low)))
             low += p
+            continue
+        for k, (a0, a1) in enumerate(ROM_AREAS):
+            # (the game copies whole pages: they must stay in the area)
+            if a0 + len(rom[k]) + (len(p) + 255) // 256 * 256 <= a1:
+                where.append(("rom", a0 + len(rom[k])))
+                rom[k] += p
+                break
         else:
-            where.append(("high", len(high)))
-            high += p
+            raise SystemExit(f"no room for track {t['name']}")
     open(os.path.join(out, "data", "tracks_low.bin"), "wb").write(low)
-    open(os.path.join(out, "data", "tracks_high.bin"), "wb").write(high)
+    for old in ("tracks_high.bin",):
+        if os.path.exists(os.path.join(out, "data", old)):
+            os.remove(os.path.join(out, "data", old))
+    # pieces of at most LOAD_BUF size, whole pages, each copied by RomCopy
+    r = ["; generated by tools/make_data.py - do not edit",
+         "; data under the OS ROM: loaded at LOAD_BUF, copied by RomCopy"]
+    piece = LOAD_BUF[1] - LOAD_BUF[0]
+    n = 0
+    for (a0, a1), data in zip(ROM_AREAS, rom):
+        data = bytes(data) + bytes(-len(data) % 256)
+        for o in range(0, len(data), piece):
+            part = data[o:o + piece]
+            fn = f"rom{n}.bin"
+            open(os.path.join(out, "data", fn), "wb").write(part)
+            r += [f"\torg rcDst", f"\tdta >${a0 + o:04X}, {len(part) // 256}",
+                  f"\torg ${LOAD_BUF[0]:04X}", f"\tins 'data/{fn}'", "\tini RomCopy"]
+            n += 1
+    open(os.path.join(out, "gen", "rom.asm"), "w").write("\n".join(r) + "\n")
 
     g = ["; generated by tools/make_data.py - do not edit"]
     g.append(f"TRACKS\t= {len(tracks)}")
@@ -381,16 +457,28 @@ def main():
     g.append(f"LOW_AREA\t= ${LOW_AREA[0]:04X}\t; packed tracks, moved here from LOW_TEMP")
     g.append(f"LOW_TEMP\t= ${LOW_TEMP:04X}")
     g.append(f"LOW_SIZE\t= {len(low)}")
+    g.append(f"PACK_BUF\t= ${PACK_BUF:04X}\t; a track under the ROM is copied here first")
+    g.append(f"ICONS\t= ${ROM_AREAS[0][0]:04X}\t; track icons under the ROM")
+    g.append(f"ICON_W\t= {ICON_W // 8}\t; bytes (1 bit per pixel)")
+    g.append(f"ICON_H\t= {ICON_H}")
+    g.append(f"ICON_SIZE\t= {len(icons)}")
     g.append(f"CP_TABLES\t= {5 * MAX_CP}\t; unpacked: checkpoint tables, then the row stream")
-    g.append("; per track: packed data, unpacked length, map and camera size")
-    srcs = [(f"LOW_AREA+{o}" if w == "low" else f"tracksHigh+{o}") for w, o in where]
-    g.append("tdSrcLo\n\tdta " + ",".join(f"<({s})" for s in srcs))
-    g.append("tdSrcHi\n\tdta " + ",".join(f">({s})" for s in srcs))
+    g.append("; per track: packed data (tdRom: pages under the ROM, 0: in RAM),")
+    g.append("; unpacked length, map and camera size")
+    g.append(dta("tdSrcLo", [a & 0xFF for w, a in where]))
+    g.append(dta("tdSrcHi", [a >> 8 for w, a in where]))
+    g.append(dta("tdRom", [(len(t["packed"]) + 255) // 256 if w == "rom" else 0
+                           for t, (w, a) in zip(tracks, where)]))
     for name, key in (("tdLen", None), ("tdRows", "map_rows"), ("tdCamX", "cam_x_max"),
                       ("tdCamY", "cam_y_max")):
         vals = [len(t["blob"]) if key is None else t[key] for t in tracks]
         g.append(dta(name + "Lo", [v & 0xFF for v in vals]))
         g.append(dta(name + "Hi", [v >> 8 for v in vals]))
+    g.append("; names (10 characters) and levels (0 easy, 1 medium, 2 hard)")
+    g.append("tdName")
+    for t in tracks:
+        g.append(f"\tdta d'{t['name']:<10}'")
+    g.append(dta("tdLevel", [t["level"] for t in tracks]))
     g.append(dta("tdBytes", [t["map_bytes"] for t in tracks]))
     g.append("; minimap: pixel = x / 32 / 3 + tdMiniX, line = y / 32 / 3 + tdMiniY")
     g.append(dta("tdMiniX", [t["mini_x"] for t in tracks]))
@@ -460,15 +548,21 @@ def main():
     s.append(dta("dlWinSrc", list(mem[0x28EE:0x290B])))
     open(os.path.join(out, "gen", "speedmaza_data.asm"), "w").write("\n".join(s) + "\n")
 
-    # previews: the four tracks side by side, and the car
+    # previews: the tracks, 4 in a row, and the car
     ims = [t["preview"] for t in tracks]
-    h = max(i.height for i in ims)
-    sheet = Image.new("RGB", (sum(i.width for i in ims) + 10 * len(ims), h), (40, 40, 40))
-    x = 0
-    for i in ims:
-        sheet.paste(i, (x, 0))
-        x += i.width + 10
+    cw, ch = max(i.width for i in ims) + 10, max(i.height for i in ims) + 10
+    rows = (len(ims) + 3) // 4
+    sheet = Image.new("RGB", (4 * cw, rows * ch), (40, 40, 40))
+    for k, i in enumerate(ims):
+        sheet.paste(i, (k % 4 * cw, k // 4 * ch))
     sheet.save(os.path.join(out, "gen", "tracks_preview.png"))
+    ic = Image.new("RGB", (4 * (ICON_W + 4), rows * (ICON_H + 4)), (0, 0, 64))
+    for k, t in enumerate(tracks):
+        bits = np.unpackbits(np.frombuffer(t["icon"], np.uint8)).reshape(ICON_H, ICON_W)
+        for y, x in zip(*np.nonzero(bits)):
+            ic.putpixel((k % 4 * (ICON_W + 4) + 2 + x, k // 4 * (ICON_H + 4) + 2 + y), (220, 220, 220))
+    ic.resize((ic.width * 6, ic.height * 4), Image.NEAREST).save(
+        os.path.join(out, "gen", "icons_preview.png"))
     sprite = Image.new("RGB", (32 * 10, 12), (0, 0, 0))
     for f in range(32):
         for r in range(10):
@@ -481,9 +575,10 @@ def main():
         if os.path.exists(os.path.join(out, "gen", old)):
             os.remove(os.path.join(out, "gen", old))
     for i, t in enumerate(tracks):
-        print(f"track {i + 1}: map {t['map_bytes']}x{t['map_rows']}, {t['cp']} checkpoints, "
-              f"{len(t['blob'])} -> {len(t['packed'])} bytes, {where[i][0]}")
-    print(f"low area {len(low)} of {LOW_AREA[1] - LOW_AREA[0]}, high {len(high)}")
+        print(f"track {i + 1} {t['name']}: map {t['map_bytes']}x{t['map_rows']}, {t['cp']} checkpoints, "
+              f"{len(t['blob'])} -> {len(t['packed'])} bytes, {where[i][0]} ${where[i][1]:04X}")
+    print(f"low area {len(low)} of {LOW_AREA[1] - LOW_AREA[0]}, under the ROM "
+          + ", ".join(f"{len(d)} of {a1 - a0}" for d, (a0, a1) in zip(rom, ROM_AREAS)))
 
 
 if __name__ == "__main__":
