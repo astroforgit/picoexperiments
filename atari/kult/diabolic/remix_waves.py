@@ -19,6 +19,10 @@ ROOT=Path(__file__).resolve().parent
 SEED=20261122
 OPENING=12
 ROCK=14 # shootable rock formation: looks like the indestructible meteors
+# Hand-picked replacements after the remix: (sector, wave) -> enemy slot.
+# Sector 1 wave 10: the axe (slot 6) becomes the curled creature (slot 2);
+# both are even slots, so the wave can still shoot.
+OVERRIDES={(0,9):2}
 
 def original_pairs():
     ram=original_project('kult')['banks']['ram']
@@ -52,6 +56,9 @@ def remix(project,seed=SEED):
         for s in range(8):
             for w,(slot,motion) in zip(positions[s],result[s]):
                 out['waves'][s][w][0]=slot;out['waves'][s][w][1]=motion
+        for (s,w),slot in OVERRIDES.items():
+            assert kinds[s][w]==0
+            out['waves'][s][w][0]=slot
         return validate(out),attempt
     raise RuntimeError('No remix satisfies the constraints')
 
