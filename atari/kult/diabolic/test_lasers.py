@@ -21,7 +21,7 @@ class Lasers(unittest.TestCase):
  @classmethod
  def setUpClass(cls):cls.original,cls.ram,_,_=create_runtime();cls.ram[0xc0e9]=2
  def scene(self,variant=0):
-  c=MPU(memory=list(self.ram));m=c.memory;m[0x4e75]=0;m[0xd20f]=0;m[0xd209]=0x35;m[0xfd04]=0;m[0x2dfc]=variant*15
+  c=MPU(memory=list(self.ram));m=c.memory;m[0x4e75]=0;m[0x2d7e]=8;m[0xfd04]=0;m[0x2dfc]=variant*15
   call(c,0x3f50)
   self.assertEqual(m[0x2d20],8)
   m[0xf398]=m[0xf0bf]=m[0x2d61]=m[0x7460]=0
@@ -36,7 +36,7 @@ class Lasers(unittest.TestCase):
   return base
  def test_shortcut_and_extended_record_encoding(self):
   for sector in range(8):
-   c=MPU(memory=list(self.ram));m=c.memory;m[0x4e75]=sector;m[0xd20f]=0;m[0xd209]=0x35
+   c=MPU(memory=list(self.ram));m=c.memory;m[0x4e75]=sector;m[0x2d7e]=8
    call(c,0x3f50);self.assertEqual(m[0x2d20],8);self.assertEqual(m[0xfb8a],21)
    self.assertFalse(any(m[0x74e0:0x74e8]));self.assertFalse(any(m[0x7482:0x748a]))
   replay=kult(package(self.original,self.ram))[0]
@@ -144,7 +144,7 @@ class Lasers(unittest.TestCase):
  def test_three_routes_rotate_and_require_longer_dodges(self):
   c=self.scene();m=c.memory
   for variant in (1,2,0,1):
-   m[0xd20f]=255;call(c,0x3f50);m[0xd20f]=0;call(c,0x3f50)
+   call(c,0x3f50);m[0x2d7e]=8;call(c,0x3f50)
    self.assertEqual(m[0x2dea],variant*15);self.assertEqual(m[0x2ddd],(variant+1)*15)
   for variant in range(3):
    bands=[{y for y in range(0,113,2) if not any(y<b+5 and y+17>b for b in beams(i,12))} for i in range(variant*15,(variant+1)*15)]

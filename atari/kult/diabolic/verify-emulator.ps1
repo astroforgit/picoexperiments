@@ -63,12 +63,11 @@ if ($CheckDebugJump -or $CheckAbilities) {
 }
 if ($CheckBossDesigns -or $CheckDebugJump -or $CheckSpriteWaves -or $CheckBossActions -or $CheckBossExit -or $CheckBossPerformance -or $CheckBossMeteorDeath -or $CheckMeteorEdges -or $CheckPendingSprites -or $CheckClock -or $CheckBossDefeat -or $CheckWallVariants) {
     $commands=$commands[0..($commands.Count-3)]
-    # Simulate a held debug number at the two POKEY read sites, then restore runtime code.
-    $keyCode=@(0x1F,0x1E,0x1A,0x18,0x1D,0x1B,0x33,0x35,0x30)[$DebugKey-1]
+    # Request a diagnostic wave jump; the game has no number-key shortcut.
     $previewCycles=if ($DebugKey -ge 6) {'400000'} else {'989680'}
     # The distributed XEX stays unchanged.
-    $commands+=@('e 3F50 A9 00 EA',('e 3F57 A9 {0:X2} EA' -f $keyCode),'gcr $200000',
-        'e 3F50 AD 0F D2','e 3F57 AD 09 D2','e F398 00','e F0BF FF','db 2D20 L10','db FB8A L2','db FD04 L7',
+    $commands+=@(('e 2D7E {0:X2}' -f $DebugKey),'gcr $200000',
+        'e F398 00','e F0BF FF','db 2D20 L10','db FB8A L2','db FD04 L7',
         ('gcr $'+$previewCycles),
         ('.autotest_saveimage "'+(Join-Path $OutputDirectory 'debug-boss.png')+'"'),
         'db 2D20 L10','r','.logclose','.autotest_exit')
@@ -283,26 +282,29 @@ if ($CheckAbilities) {
     })
     $commands=$commands[0..($commands.Count-3)]
     $abilityCode=[System.IO.File]::ReadAllBytes((Join-Path $PSScriptRoot 'abilities.bin'))
-    $fireRead=0; $keyStatus=0; $keyRead=0
+    $fireRead=0; $keyStatus=0; $keyRead=0; $trig1Read=0
     for ($i=0; $i -lt $abilityCode.Length-2; $i++) {
         if ($abilityCode[$i] -eq 0xAD) {
             if ($abilityCode[$i+1] -eq 0x10 -and $abilityCode[$i+2] -eq 0xD0) {$fireRead=0xCE00+$i}
             if ($abilityCode[$i+1] -eq 0x0F -and $abilityCode[$i+2] -eq 0xD2) {$keyStatus=0xCE00+$i}
             if ($abilityCode[$i+1] -eq 0x09 -and $abilityCode[$i+2] -eq 0xD2) {$keyRead=0xCE00+$i}
+            if ($abilityCode[$i+1] -eq 0x11 -and $abilityCode[$i+2] -eq 0xD0) {$trig1Read=0xCE00+$i}
         }
     }
-    if (!$fireRead -or !$keyStatus -or !$keyRead) {throw 'Ability input sites missing.'}
+    if (!$fireRead -or !$keyStatus -or !$keyRead -or !$trig1Read) {throw 'Ability input sites missing.'}
+    # Second button: joystick 2 fire, pressed then released at its real read site.
+    $use=@(('e {0:X4} A9 00 EA' -f $trig1Read),'gcr $30000',('e {0:X4} AD 11 D0' -f $trig1Read),'gcr $30000')
     $click=@(('e {0:X4} A9 00 EA' -f $fireRead),'gcr $30000',('e {0:X4} A9 01 EA' -f $fireRead),'gcr $30000')
     $tab=@(('e {0:X4} A9 00 EA' -f $keyStatus),('e {0:X4} A9 2C EA' -f $keyRead),'gcr $80000',('e {0:X4} AD 0F D2' -f $keyStatus),('e {0:X4} AD 09 D2' -f $keyRead),'gcr $80000','db F398 L1','db 4E50 L10')
     $commands+=@('e F398 00','e F0BF FF','gcr $200000','e F0BF FF','db F398 L1','e 2D91 03','e 4E77 03','e 2D70 03','e 4E51 00 00 00 00 00 00','e F24D 00 02 02 02 02')
     $commands+=$click
     $commands+=@('gcr $100000','db F398 L1','db 4E50 L10','db F24D L1')
-    $commands+=$click; $commands+=$click
+    $commands+=$use
     $commands+=@('gcr $80000','db 2D90 L2','db F24D L1',('.autotest_saveimage "'+(Join-Path $OutputDirectory 'time-active.png')+'"'))
     $commands+=@('e F0BF FF','gcr $1C00000','db 2D90 L2','db 4E50 L10',('.autotest_saveimage "'+(Join-Path $OutputDirectory 'time-recharged.png')+'"'))
-    $commands+=@('e F0BF FF','db F398 L1'); $commands+=$tab; $commands+=$click; $commands+=$click
+    $commands+=@('e F0BF FF','db F398 L1'); $commands+=$tab; $commands+=$use
     $commands+=@('gcr $80000','db 4E77 L1','db 2D61 L1',('.autotest_saveimage "'+(Join-Path $OutputDirectory 'shield-active.png')+'"'))
-    $commands+=@('e F0BF FF','db F398 L1'); $commands+=$tab; $commands+=$click; $commands+=$click
+    $commands+=@('e F0BF FF','db F398 L1'); $commands+=$tab; $commands+=$use
     $commands+=@('gcr $80000','db 2D70 L1',('e {0:X4} AD 10 D0' -f $fireRead),'gcr $100000',('.autotest_saveimage "'+(Join-Path $OutputDirectory 'bomb-used.png')+'"'),'e 2D91 09','e 4E77 09','e 2D70 09','gcr $100000','db 2D90 L2','db 4E77 L1','db 2D70 L1',('.autotest_saveimage "'+(Join-Path $OutputDirectory 'abilities-nine.png')+'"'),'.logclose','.autotest_exit')
 }
 $argsList=@('/nosi','/w','/portablealt',('"'+$config+'"'),'/noautoprofile','/hardware','800xl','/memsize','64K','/pal','/nobasic','/nostereo','/cleardevices','/run',('"'+$game+'"'),'/autotest','/debug')

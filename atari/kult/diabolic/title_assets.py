@@ -9,6 +9,18 @@ def record(row,s,column=None):
     column=(32-len(s))//2 if column is None else column
     address=0x8000+row*256+column
     return bytes([address&255,address>>8,len(s)])+text(s)
+def banner_line(s,color=0):
+    """16 centred screen bytes for the top-band banner (ANTIC mode 6)."""
+    left=(16-len(s))//2
+    return bytes([0]*left+[CODES[c]|(color if c!=' ' else 0) for c in s]+[0]*(16-left-len(s)))
+def install_banner(ram):
+    """Banner lines share their blank edges, then the 10-byte band template."""
+    assert all(b==0 for b in ram[0xda8c:0xdac0]),'title text grew into the banner area'
+    warn,sector,ready=banner_line('WARNING',0x40),banner_line('SECTOR 1',0x40),banner_line('GET READY')
+    assert warn[12:]==sector[:4]==bytes(4) and sector[13:]==ready[:3]==bytes(3)
+    ram[0xda8c:0xda9c]=warn;ram[0xda98:0xdaa8]=sector;ram[0xdaa5:0xdab5]=ready
+    ram[0xdab5:0xdabf]=bytes([0x20,0x46,0x98,0xda,0x46,0xa5,0xda,0x01,0x14,0x60])
+    assert bytes(ram[0xdab5:0xdabf])[7:]==bytes([1,0x14,0x60])
 def install(ram,write_files=False):
     from assets import rle
     font=bytearray(len(ALPHABET)*8)
@@ -24,7 +36,7 @@ def install(ram,write_files=False):
     ram[0xd800:0xd800+len(font)]=font
     pages=[
       [(13,'NEW GAME',2),(15,'OPTIONS',2),(17,'CREDITS',2),(22,'W/S SELECT  ENTER GO',None),(23,'FIRE GO / ESC BACK',None)],
-      [(10,'OPTIONS',None),(12,'SOUND EFFECTS',None),(13,'DIFFICULTY',5),(14,'MOVE / JOYSTICK',None),(15,'SELECT ITEM / TAB',None),(16,'WEAPON / SINGLE FIRE',None),(17,'ITEM / DOUBLE FIRE',None),(18,'TIME / Z X C',None),(19,'SHIELD SPACE / BOMB SHIFT',None),(21,'BACK',None)],
+      [(10,'OPTIONS',None),(12,'SOUND EFFECTS',None),(13,'DIFFICULTY',5),(14,'MOVE / JOYSTICK',None),(15,'ITEM TAB / 1 2 3',None),(16,'WEAPON / FIRE CLICK',None),(17,'USE ITEM / FIRE 2',None),(18,'TIME / Z X C',None),(19,'SHIELD SPACE / BOMB SHIFT',None),(21,'BACK',None)],
       [(10,'CREDITS',None),(12,'GAME BY ASTROFOR',None),(15,'SPIRITUAL SUCCESSOR TO',None),(17,'KULT BY ASF',None),(19,'THANK YOU FOR PLAYING',None),(21,'BACK',None)]]
     at=0xd800+len(font)
     pointers=[]

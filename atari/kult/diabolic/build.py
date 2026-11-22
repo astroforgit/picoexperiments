@@ -33,6 +33,8 @@ def package(p,ram):
     # 3104 literal bytes plus the preceding sprite bank preserve the later gap;
     # the remaining star tables are compressed. Replay below checks every block.
     streams=[bytearray(),bytearray()];phase=0;old=p['banks']['ram']
+    # New title resources bridge gaps absent from the original loader blocks.
+    title_gaps=tuple((a,a+88) for a in (0x28a8,0x29a8,0x2aa8,0x38a8,0x39a8,0x3aa8))+((0x4000,0x4080),(0x4c50,0x4e75),(0xc7ea,0xc800),(0xda8c,0xdac0),(0xe45a,0xe460),(0xe460,0xe484),(0xe79a,0xe7a4))
     for block in p['blocks']:
         a=block['start'];data=bytearray(block['data'])
         for i in range(len(data)):
@@ -51,11 +53,18 @@ def package(p,ram):
         streams[phase]+=encoded
         if a==0xbb00:
             streams[0]+=rle(bytes(4));phase=1
-    # New title resources bridge gaps absent from the original loader blocks.
-    title_gaps=tuple((a,a+88) for a in (0x28a8,0x29a8,0x2aa8,0x38a8,0x39a8,0x3aa8))+((0x4000,0x4080),(0x4c50,0x4e75),(0xc7ea,0xc800),(0xda8c,0xdac0),(0xe45a,0xe460),(0xe460,0xe484),(0xe79a,0xe7a4))
+    # A third pass loads the new resources from the unused tail of the first
+    # pass's input. The loader restarts from the pointer at $BB00 on an empty
+    # record, exactly as it does between the original two passes. Pass 1 writes
+    # only below $75A1 and pass 2 only the low gaps and $C000+, so this input
+    # stays intact; the OS ROM is already banked out after pass 2.
+    streams.append(bytearray())
+    third=(0x2400+len(streams[0])+15)&~15
+    assert third>=0x75a1
+    streams[1]+=rle(struct.pack('<HH',0xbb00,2))+rle(struct.pack('<H',third))+rle(bytes(4))
     for start,end in title_gaps:
-        streams[1]+=rle(struct.pack('<HH',start,end-start))+rle(ram[start:end])
-    streams[1]+=rle(struct.pack('<HH',0x7fee,0xffff))
+        streams[2]+=rle(struct.pack('<HH',start,end-start))+rle(ram[start:end])
+    streams[2]+=rle(struct.pack('<HH',0x7fee,0xffff))
     result=bytearray(p['original'])
     # Extend the compressed input segment up to (but never into) the loader.
     # The new title bitmap needs more room than the retired text screens.
@@ -67,7 +76,7 @@ def package(p,ram):
     # replayed below to catch any overlap with unread compressed input.
     loader=result.index(bytes.fromhex('00bb04bc002bd8'),6+0x9700)
     result[loader+4:loader+6]=bytes.fromhex('0024')
-    for base,end,encoded in zip((0x2400,0x8000),(0x7fee,0xbb00),streams):
+    for base,end,encoded in zip((0x2400,0x8000,third),(third,0xbb00,0x7fee),streams):
         assert len(encoded)<=end-base,(hex(base),len(encoded),end-base)
         offset=6+base-0x2400;result[offset:offset+len(encoded)]=encoded
     replay,_,_,_=kult(result)
@@ -185,6 +194,10 @@ def create_runtime(settings=None,assemble=False,write_files=False):
     ram[0x6384:0x6684]=hud+bytes(768-len(hud))
     assert 0x6384+len(hud)<=0x6550
     ram[0x6550:0x6550+len(boss_code)]=boss_code
+    assert 0x6550+len(boss_code)<=0x6630
+    if assemble:subprocess.run([os.environ.get('MADS','mads'),str(ROOT/'banner.asm'),'-o:'+str(ROOT/'banner.bin')],check=True,stdout=subprocess.PIPE)
+    banner=(ROOT/'banner.bin').read_bytes();assert len(banner)<=0x54
+    ram[0x6630:0x6630+len(banner)]=banner
     from abilities_art import install as install_abilities_art
     install_abilities_art(ram)
 
@@ -270,6 +283,8 @@ def create_runtime(settings=None,assemble=False,write_files=False):
         0xC18D:('ad754e','4ca5c1'), # retired stage text no longer writes into title art
         0xF529:('bd18f6','2003c0'), # sound option, preserving the SFX sequencer
         0xC23B:('20','60'),         # skip stage announcement / fire prompt
+        0xC1AF:('203bc2','203066'), # sector card instead of the retired announcement
+        0xFC40:('2027fe','203366'), # guardian start also raises the boss warning
 
         0xF746:('20d6e9','200040'), # graphics initialization
         0xF834:('2008f9','200340'), # per-game-frame parallax
@@ -309,6 +324,8 @@ def create_runtime(settings=None,assemble=False,write_files=False):
     ram[0xe300:0xe300+len(approach)]=approach
     from title_assets import install as install_title
     install_title(ram,write_files=write_files)
+    from title_assets import install_banner
+    install_banner(ram)
     if assemble:subprocess.run([os.environ.get('MADS','mads'),str(ROOT/'title.asm'),'-o:'+str(ROOT/'title.bin')],check=True,stdout=subprocess.PIPE)
     title=(ROOT/'title.bin').read_bytes();assert len(title)<=0x344
     ram[0xe460:0xe7a4]=title+bytes(0x344-len(title))

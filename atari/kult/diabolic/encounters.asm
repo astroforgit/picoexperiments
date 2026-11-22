@@ -111,6 +111,7 @@ SaveExplosions
  sta $3200,x
  inx
  bne SaveExplosions
+ jsr $6636 ; banner.asm WarnBoss
  lda #19
  jsr $F16B
  lda #$24

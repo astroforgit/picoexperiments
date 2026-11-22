@@ -106,7 +106,7 @@ class Difficulty(unittest.TestCase):
   for level in range(3):
    for variant in range(3):
     c=self.cpu(level);m=c.memory;m[0xfd04]=0;m[0x4e75]=0
-    m[0xd20f]=0;m[0xd209]=0x35;m[0x2dfc]=variant*15
+    m[0x2d7e]=8;m[0x2dfc]=variant*15
     call(c,0x3f50);warning=63 if level==0 else 50
     self.assertEqual(m[0x2de9],warning)
     m[0xf398]=0;m[0x2d61]=1

@@ -30,7 +30,8 @@ DMA continuously enabled. Sound changes update only the highlighted ON/OFF label
 
 The original RLE loader is retained. Its input segment extends by 2 KB to $BAFF,
 strictly below the loader at $BB00. Explicit blocks fill the original resource
-gaps at $C7EA, $DA8C and $E460. Every output block is replay-verified during build.
+gaps at $C7EA, $DA8C and $E460; they load in a third loader pass (see README,
+*Memory*). Every output block is replay-verified during build.
 
 Build: `./diabolic/build.sh`
 

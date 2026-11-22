@@ -1,7 +1,7 @@
 # Laser razor wave
 
-Press **8** during flight to jump to laser razors. This is also wave 21 of
-all eight sectors, and a selectable encounter in the browser wave editor.
+Laser razors are wave 21 of all eight sectors, and a selectable encounter in
+the browser wave editor.
 
 Each pattern draws thin, continuous warning beams for 50 PAL display frames
 (1.0 seconds), followed by solid, four-scanline lethal beams with pulsing edges for 25 frames
@@ -54,7 +54,7 @@ complete boss behaviour against the browser, including the variation selector.
 
 These are simulated routes, not a claim that every human player will pass.
 
-`verify-emulator.ps1 -CheckDebugJump -DebugKey 8` checks startup and the shortcut
+`verify-emulator.ps1 -CheckDebugJump -DebugKey 8` checks startup and test request 8
 in Altirra and saves an in-game screenshot.
 
 ## Native format
@@ -74,7 +74,7 @@ Enemy distance-gated firing uses $E300–$E45F and $2DFD–$2DFF. Enemies
 can fire throughout their wave, requiring at least 52 horizontal units between
 muzzle and ship. Default bullet speed is 6, between the previous slow (4) and
 fast (8) settings. Each enemy wave uses a single bright bullet style and aims
-at the ship's position when fired. Key 6 tests the mixed meteor/enemy wave.
+at the ship's position when fired. Test request 6 loads the mixed meteor/enemy wave.
 The enemy-shot speed does not alter boss projectile speed.
 
 `test_approach` also checks 456 single-shot dodge scenarios at the minimum
