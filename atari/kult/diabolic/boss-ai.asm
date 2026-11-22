@@ -1,7 +1,7 @@
 ; Shared boss actions. Timings are game updates, not display frames.
  opt h-
  org $DAC0
- jmp Dispatch
+ jmp $0A8A
 Phase=$2DC0
 Timer=$2DC1
 Rng=$2DC2

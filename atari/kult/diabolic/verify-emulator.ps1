@@ -1,4 +1,4 @@
-param([string]$OutputDirectory, [switch]$CheckAbilities, [switch]$CheckTitle, [switch]$CheckEdges, [switch]$CheckShield, [switch]$LongRun, [switch]$CheckDebugJump, [switch]$CheckSpriteWaves, [switch]$CheckBossActions, [switch]$CheckBossExit, [switch]$CheckBossPerformance, [switch]$CheckBossMeteorDeath, [switch]$CheckMeteorEdges, [switch]$CheckPendingSprites, [switch]$CheckClock, [switch]$CheckBossDefeat, [switch]$CheckWallVariants, [switch]$CheckLaserCleanup, [switch]$PerformanceContinuous, [string]$GamePath, [string]$FirstCycles='2625A00', [ValidateRange(1,8)][int]$DebugKey=1)
+param([string]$OutputDirectory, [switch]$CheckBossDesigns, [switch]$CheckAbilities, [switch]$CheckTitle, [switch]$CheckEdges, [switch]$CheckShield, [switch]$LongRun, [switch]$CheckDebugJump, [switch]$CheckSpriteWaves, [switch]$CheckBossActions, [switch]$CheckBossExit, [switch]$CheckBossPerformance, [switch]$CheckBossMeteorDeath, [switch]$CheckMeteorEdges, [switch]$CheckPendingSprites, [switch]$CheckClock, [switch]$CheckBossDefeat, [switch]$CheckWallVariants, [switch]$CheckLaserCleanup, [switch]$PerformanceContinuous, [string]$GamePath, [string]$FirstCycles='2625A00', [ValidateRange(1,9)][int]$DebugKey=1)
 $ErrorActionPreference='Stop'
 $game=Join-Path $PSScriptRoot 'kult-diabolic.xex'
 if ($GamePath) {$game=$GamePath}
@@ -57,14 +57,14 @@ if ($CheckDebugJump -or $CheckAbilities) {
     # Protect the diagnostic pilot while waiting for the shortcut. A blocking
     # death animation does not poll keyboard shortcuts.
     $commands=@(foreach ($command in $commands) {
-        if ($command -eq 'gcr $989680') {'e F0BF FF'}
+        if ($command -eq 'gcr $989680') {'e F0BF FF'; if ($DebugKey -eq 9) {'e F940 60';'e FA64 A9 01 EA'}}
         $command
     })
 }
-if ($CheckDebugJump -or $CheckSpriteWaves -or $CheckBossActions -or $CheckBossExit -or $CheckBossPerformance -or $CheckBossMeteorDeath -or $CheckMeteorEdges -or $CheckPendingSprites -or $CheckClock -or $CheckBossDefeat -or $CheckWallVariants) {
+if ($CheckBossDesigns -or $CheckDebugJump -or $CheckSpriteWaves -or $CheckBossActions -or $CheckBossExit -or $CheckBossPerformance -or $CheckBossMeteorDeath -or $CheckMeteorEdges -or $CheckPendingSprites -or $CheckClock -or $CheckBossDefeat -or $CheckWallVariants) {
     $commands=$commands[0..($commands.Count-3)]
     # Simulate a held debug number at the two POKEY read sites, then restore runtime code.
-    $keyCode=@(0x1F,0x1E,0x1A,0x18,0x1D,0x1B,0x33,0x35)[$DebugKey-1]
+    $keyCode=@(0x1F,0x1E,0x1A,0x18,0x1D,0x1B,0x33,0x35,0x30)[$DebugKey-1]
     $previewCycles=if ($DebugKey -ge 6) {'400000'} else {'989680'}
     # The distributed XEX stays unchanged.
     $commands+=@('e 3F50 A9 00 EA',('e 3F57 A9 {0:X2} EA' -f $keyCode),'gcr $200000',
@@ -72,6 +72,16 @@ if ($CheckDebugJump -or $CheckSpriteWaves -or $CheckBossActions -or $CheckBossEx
         ('gcr $'+$previewCycles),
         ('.autotest_saveimage "'+(Join-Path $OutputDirectory 'debug-boss.png')+'"'),
         'db 2D20 L10','r','.logclose','.autotest_exit')
+}
+if ($CheckDebugJump -and $DebugKey -eq 9) {
+    $commands=$commands[0..($commands.Count-3)]
+    # Diagnostic invulnerability keeps timing independent of pilot death.
+    $commands+=@('e F940 60','e F398 00','e F0BF FF','db 4E6E L7','db FB8A L1')
+    foreach ($sample in 1..28) {
+        $commands+=@('e F0BF FF','gcr $400000','db 4E6E L7','db 2DC0 L1','db 2D23 L2','db FB8A L1',
+          ('.autotest_saveimage "'+(Join-Path $OutputDirectory ('roam-'+$sample+'.png'))+'"'))
+    }
+    $commands+=@('.logclose','.autotest_exit')
 }
 if ($CheckDebugJump -and $DebugKey -eq 8) {
     $commands=$commands[0..($commands.Count-3)]
@@ -212,6 +222,19 @@ if ($CheckBossPerformance) {
     }
     $commands+=@('.logclose','.autotest_exit')
 }
+if ($CheckBossDesigns) {
+    $commands=$commands[0..($commands.Count-3)]
+    foreach ($sector in 0..3) {
+        foreach ($guardian in 0..1) {
+            $commands+=@(('e 4E75 {0:X2}' -f $sector),('e FD04 {0:X2}' -f $guardian),
+              'e F940 60','e F398 00','e F0BF FF','e 2D20 04 01 FF','e FD0A FF',
+              'e 2DC0 01 00 FF 00 01 00 00','e 2D23 58 30','e 2DD2 00 00',
+              'gcr $80000','db 2DDA L2',
+              ('.autotest_saveimage "'+(Join-Path $OutputDirectory ('design-'+$sector+'-'+$guardian+'.png'))+'"'))
+        }
+    }
+    $commands+=@('.logclose','.autotest_exit')
+}
 if ($CheckBossExit) {
     $commands=$commands[0..($commands.Count-3)]
     $commands+=@('e 2DC0 03 00 96 05 01','e 2D23 58 30','e 1BE0 00 00 00 00 00 00 00 00')
@@ -287,7 +310,7 @@ foreach($cmd in $commands){$argsList+=('/debugcmd:"'+$cmd.Replace('"','\"')+'"')
 $started=Get-Date
 $p=Start-Process -FilePath $emulator -ArgumentList $argsList -PassThru
 $timeout=60000
-if ($LongRun -or $CheckSpriteWaves -or $CheckBossActions -or $CheckMeteorEdges) {$timeout=180000}
+if ($LongRun -or $CheckSpriteWaves -or $CheckBossActions -or $CheckMeteorEdges -or $DebugKey -eq 9) {$timeout=180000}
 if (!$p.WaitForExit($timeout)) {$p.Kill();Remove-Item -LiteralPath $testConfig -Force;throw 'Emulator verification timed out.'}
 Remove-Item -LiteralPath $testConfig -Force
 if ($p.ExitCode -ne 0) {throw ('Emulator exited with code '+$p.ExitCode)}
@@ -296,6 +319,11 @@ foreach ($name in @('direct-start.png','flight.png','flight-later.png')) {
     if ($capture.LastWriteTime -lt $started) {throw ('Missing fresh emulator capture: '+$name)}
 }
 if ((Get-Content -Raw -LiteralPath $log) -match 'Illegal instruction hit') {throw 'Emulator hit an illegal instruction; inspect gameplay.log.'}
+if ($CheckBossDesigns) {
+    $trace=Get-Content -Raw -LiteralPath $log
+    $designs=@([regex]::Matches($trace,'(?im)^2DDA:\s+([0-9A-F]{2})\s+([0-9A-F]{2})') | ForEach-Object {$_.Groups[1].Value+':'+$_.Groups[2].Value})
+    if (($designs -join ',') -ne '00:00,C0:C0,40:40,80:80,80:80,40:40,C0:C0,00:00') {throw ('Boss schedules did not reach both framebuffers: '+($designs -join ','))}
+}
 if ($CheckTitle) {
     $trace=Get-Content -Raw -LiteralPath $log
     $choices=@([regex]::Matches($trace,'(?im)^C0E9:\s+([0-9A-F]{2})') | ForEach-Object {$_.Groups[1].Value})
@@ -395,5 +423,12 @@ if ($CheckAbilities) {
     $abilityTrace=Get-Content -Raw -LiteralPath $log
     foreach ($pattern in @('F24D: 01','2D90: [0-9A-F]{2} 02','2D90: 00 03','4E50: 01','4E50: 02','4E77: 02','2D70: 02')) {
         if ($abilityTrace -notmatch $pattern) {throw "Ability diagnostic missing expected state: $pattern"}
+    }
+}
+
+if ($CheckDebugJump -and $DebugKey -eq 9) {
+    $trace=Get-Content -Raw -LiteralPath $log
+    foreach ($pattern in @('(?im)^4E6E: 01 ','(?im)^4E6E: 02 ','(?im)^FB8A: 1B','(?im)^FB8A: 1C','(?im)^FB8A: 1D')) {
+        if ($trace -notmatch $pattern) {throw ('Roaming pair did not complete its normal wave transition: '+$pattern)}
     }
 }

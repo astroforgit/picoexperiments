@@ -5,6 +5,7 @@
  jmp CopyTile
  jmp VisibleActor
  jmp EraseRows
+ jmp SelectBoss
 DrawBoss
  jsr $1780
  jcs Done
@@ -64,24 +65,12 @@ WidthReady
  asl
  asl
  sta $FD00
- lda $FD04
- bne QueenArt
- lda #0
- sta $FCFE
- lda #8
- sta $FCFF
- lda #$10
- sta $FD01
- bne Paint
-QueenArt
- lda #$40
- sta $FCFE
+ ; Four 64-byte maps share the same tile store. The sector chooses the art.
+ jsr SelectBoss
  clc
  adc $FD00
  sta $FD00
- lda #$10
- sta $FCFF
- lda #$17
+ lda #8
  sta $FD01
 Paint
  jsr $FD0B
@@ -94,7 +83,9 @@ Paint
  sta $2DD6,x
  lda $2DC8
  sta $2DD8,x
- lda $FD04
+ stx $C26D
+ jsr SelectBoss
+ ldx $C26D
  sta $2DDA,x
  ldx #0
 RestoreState
@@ -105,6 +96,9 @@ RestoreState
  bcc RestoreState
 Done
  rts
+SelectBoss
+ jmp $0A93
+
 ; $FD84 has resolved the source tile into $82/83 and destination into $84/85.
 ; Rows are 64 bytes apart; only columns 0..31 belong to the visible sky.
 CopyTile
@@ -126,42 +120,31 @@ OneByte
  lda #1
 HaveBytes
  cmp #1
- beq CopySingle
+ beq NarrowTile
+ lda #$9D
+ bne TileWidth
+NarrowTile
+ lda #$BD
+TileWidth
+ sta $FDB1+9+12
+ sta $FDB1+9+36
+ sta $FDB1+9+60
+ sta $FDB1+9+84
+ lda $85
+ sta $FDB1+11+0
+ sta $FDB1+11+12
+ sta $FDB1+11+24
+ sta $FDB1+11+36
+ sta $FDB1+11+48
+ sta $FDB1+11+60
+ sta $FDB1+11+72
+ sta $FDB1+11+84
+ lda #4
+ sta $C270
+ ldx $84
  ldy #0
-CopyPair
- lda ($82),y
- sta ($84),y
- iny
- lda ($82),y
- sta ($84),y
- iny
- clc
- lda $84
- adc #62
- sta $84
- bcc PairRowReady
- inc $85
-PairRowReady
- cpy #32
- bne CopyPair
+ jmp $F4AD
 CopyDone
- rts
-CopySingle
- ldy #0
-CopySingleRow
- lda ($82),y
- sta ($84),y
- iny
- iny
- clc
- lda $84
- adc #62
- sta $84
- bcc SingleRowReady
- inc $85
-SingleRowReady
- cpy #32
- bne CopySingleRow
  rts
 
 ; The eight sub-boss actors are collision targets, not visible sprites.

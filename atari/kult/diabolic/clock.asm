@@ -87,6 +87,7 @@ DisplayFrame
  lda $7460 ; Do not spend the effect while the game is paused.
  bne FrameDone
  jsr $CE03
+ jsr $0A90
  jsr $DF06
  lda Time
  beq FrameDone

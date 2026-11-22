@@ -1,4 +1,5 @@
-; TEMPORARY DEBUG: 1 skull, 2 top, 3 bottom, 4 right, 5 top/bottom, 6 mixed rocks/enemies, 7 diagonal meteors.
+; TEMPORARY DEBUG: 1 boss, 2 top, 3 bottom, 4 right, 5 top/bottom,
+; 6 mixed, 7 diagonals, 8 lasers, 9 timed roaming boss pair.
 ; POKEY key codes verified against Altirra uikeyboard.cpp.
  opt h-
  org $3F50
@@ -8,7 +9,7 @@ DebugWave
  bne Released
  lda $D209
  and #$3F
- ldx #7
+ ldx #8
 FindKey
  cmp Keys,x
  beq Pressed
@@ -77,6 +78,6 @@ ClearEnemyShots
  lda #40
  sta $F0BF
  jmp $FB8C
-Keys dta $1F,$1E,$1A,$18,$1D,$1B,$33,$35
-Kinds dta $80,$20,$40,$60,$C0,$E0,$A0,$10
+Keys dta $1F,$1E,$1A,$18,$1D,$1B,$33,$35,$30
+Kinds dta $80,$20,$40,$60,$C0,$E0,$A0,$10,$30
  ert * > $4000

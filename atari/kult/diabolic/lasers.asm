@@ -33,6 +33,7 @@ End=$2DDD
 Load
  and #31
  jsr $3B00
+ jsr $0A8D
  lda $FB8B
  bpl Done
  lda #8
@@ -105,18 +106,8 @@ WaveGate
 NormalGate
  jmp $030F
 WaveKind
- ; Extended encounter: high bit of the sprite slot, native kind zero.
- dey
- lda ($80),y
- bmi LaserKind
- iny
- lda ($80),y
- and #$E0
- rts
-LaserKind
- iny
- lda #$10
- rts
+ jmp $0A96
+
 Update
  lda $2D20
  cmp #8

@@ -23,17 +23,16 @@ class BossArt(unittest.TestCase):
   p['boss']['design']='missing'
   with self.assertRaises(ValueError):validate(p)
  def test_all_designs_export_and_replace_original_dragon(self):
-  for b in catalog()['bosses']:
-   p=default_project();p['boss']['design']=b['id'];original,ram,_,_=create_runtime(p)
-   decoded=kult(package(original,ram))[0]
-   self.assertEqual(bytes(decoded[0x480:0x1781]),bytes(ram[0x480:0x1781]))
-   self.assertEqual(bytes(ram[0xdac0:0xdac0+3]),bytes.fromhex('4cc3da'))
-   self.assertEqual(bytes(ram[0xfe83:0xfe86]),bytes.fromhex('a9008d')) # diagonal meteor controller replaces retired guardian data
-   for f,frame in enumerate(b['frames']):
+  from boss_resources import ORDER,MAPS,LOW,HIGH,decode,tile_bytes
+  original,ram,_,_=create_runtime();decoded=kult(package(original,ram))[0]
+  for boss_id,boss in enumerate(catalog()['bosses']):
+   self.assertEqual(boss['id'],ORDER[boss_id])
+   for frame,pixels in enumerate(boss['frames']):
     for tile in range(16):
-     pixels=[frame[(tile//4*16+y)*64+tile%4*16+x] for y in range(16) for x in range(16)]
-     at=0x800+f*512+tile*32
-     self.assertEqual(bytes(decoded[at:at+32]),pack(pixels,16,16))
+     index=decoded[MAPS+boss_id*64+frame*16+tile]
+     raw=decode(decoded,decoded[LOW+index-1]|decoded[HIGH+index-1]<<8) if index else bytes(32)
+     self.assertEqual(raw,tile_bytes(pixels,tile))
+  self.assertEqual(bytes(ram[0xfd84:0xfd87]),bytes.fromhex('aabdff'))
  def test_original_tile_renderer_every_frame_and_buffer(self):
   b=next(b for b in catalog()['bosses'] if b['id']=='boss-bone-dragon')
   for buffer in (0,1):
@@ -53,17 +52,10 @@ class BossArt(unittest.TestCase):
      self.assertEqual(m[base+y*64:base+(y+1)*64],want)
     self.assertEqual(m[0xa000 if buffer==0 else 0x8000:0xc000 if buffer==0 else 0xa000],other)
     self.call(c,0xfc7e);self.assertEqual(m[base:base+8192],[0]*8192)
- def test_insect_queen_replaces_every_guardian_frame(self):
-  queen=next(b for b in catalog()['bosses'] if b['id']=='boss-insect-queen')
+ def test_insect_queen_replaces_original_dragon(self):
+  from boss_resources import SCHEDULE
   self.assertNotIn('boss-original-dragon',[b['id'] for b in catalog()['bosses']])
-  self.assertEqual(bytes(self.ram[0xfcfe:0xfd00]),bytes([0x40,0x10]))
-  self.assertEqual(bytes(self.ram[0xfd02:0xfd04]),bytes([0x40,0x17]))
-  for f,frame in enumerate(queen['frames']):
-   for t in range(16):
-    index=self.ram[0x1740+f*16+t]
-    raw=bytes(self.ram[0x1040+(index-1)*32:0x1040+index*32]) if index else bytes(32)
-    pixels=[frame[(t//4*16+y)*64+t%4*16+x] for y in range(16) for x in range(16)]
-    self.assertEqual(raw,pack(pixels,16,16))
+  self.assertEqual(self.ram[SCHEDULE+8],192)
   old=default_project();old['boss']['design']='boss-original-dragon'
   self.assertEqual(validate(old)['boss']['design'],'boss-insect-queen')
  def test_main_boss_draws_generated_queen_through_original_routine(self):

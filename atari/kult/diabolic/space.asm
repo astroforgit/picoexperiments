@@ -226,9 +226,13 @@ FireGate
     bne SkipFire
     lda $2D22
     bne BossAlive
+    lda $4E6E
+    bne SkipFire
     jsr InitShots
     jmp MoveShots
 BossAlive
+    lda $4E6E
+    bne SkipFire
     jsr InitShots
     jmp MoveShots
 RegularFire

@@ -84,7 +84,8 @@ class WorkshopTests(unittest.TestCase):
             p=default_project();mutate(p)
             with self.assertRaises(ValueError):validate(p)
     def test_enemy_fires_aimed_hardware_shot(self):
-        c=MPU(memory=list(self.ram));c.memory[0x2d00:0x2d05]=[2,12,2,11,0]
+        c=MPU(memory=list(self.ram));c.memory[0xc0e9]=2 # Hard enables ordinary enemy fire.
+        c.memory[0x2d00:0x2d05]=[2,12,2,11,0]
         c.memory[0x74e1]=0x10;c.memory[0x7463]=100;c.memory[0x746b]=50
         c.memory[0x7444]=c.memory[0x7446]=c.memory[0xfd04]=0
         c.memory[0xe957]=12;c.memory[0xe958]=80
@@ -97,6 +98,7 @@ class WorkshopTests(unittest.TestCase):
     def test_enemy_waves_use_one_bullet_style(self):
         for design in (16,17):
             c=MPU(memory=list(self.ram));m=c.memory;m[0x2d00:0x2d05]=[2,12,6,11,0]
+            m[0xc0e9]=2 # Easy intentionally disables ordinary enemy fire.
             m[0xfb8b]=design;m[0x74e1]=16;m[0x7463]=100;m[0x746b]=50
             m[0x7444]=m[0x7446]=m[0xfd04]=0;m[0xe957]=12;m[0xe958]=80
             self.call(c,self.shots)

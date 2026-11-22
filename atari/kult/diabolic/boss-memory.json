@@ -1,0 +1,1136 @@
+{
+  "frames": 16,
+  "uniqueTiles": 197,
+  "rawTileBytes": 6304,
+  "compressedTileBytes": 3998,
+  "mapsBytes": 256,
+  "pointerBytes": 394,
+  "scratchBytes": 0,
+  "scheduleBytes": 32,
+  "remainingBytes": 204,
+  "storageRanges": [
+    [
+      3080,
+      6016
+    ],
+    [
+      1573,
+      1664
+    ],
+    [
+      6137,
+      6144
+    ],
+    [
+      1139,
+      1152
+    ],
+    [
+      17383,
+      17407
+    ],
+    [
+      16205,
+      16208
+    ],
+    [
+      16372,
+      16384
+    ],
+    [
+      9460,
+      9472
+    ],
+    [
+      9130,
+      9216
+    ],
+    [
+      26146,
+      26244
+    ],
+    [
+      25880,
+      25936
+    ],
+    [
+      12024,
+      12032
+    ],
+    [
+      12282,
+      12288
+    ],
+    [
+      58032,
+      58112
+    ],
+    [
+      59229,
+      59300
+    ],
+    [
+      53128,
+      53248
+    ],
+    [
+      58450,
+      58464
+    ],
+    [
+      49687,
+      49723
+    ],
+    [
+      62566,
+      62581
+    ],
+    [
+      64914,
+      64933
+    ],
+    [
+      62687,
+      62746
+    ],
+    [
+      65044,
+      65063
+    ],
+    [
+      65087,
+      65155
+    ],
+    [
+      63556,
+      63579
+    ],
+    [
+      49507,
+      49546
+    ],
+    [
+      49552,
+      49573
+    ],
+    [
+      49602,
+      49618
+    ],
+    [
+      49652,
+      49666
+    ],
+    [
+      63983,
+      63993
+    ],
+    [
+      49724,
+      49756
+    ],
+    [
+      49859,
+      49923
+    ],
+    [
+      60200,
+      60230
+    ],
+    [
+      60701,
+      60760
+    ],
+    [
+      63711,
+      63752
+    ]
+  ],
+  "allocations": [
+    {
+      "tile": 96,
+      "address": 25880,
+      "size": 36
+    },
+    {
+      "tile": 109,
+      "address": 9130,
+      "size": 36
+    },
+    {
+      "tile": 122,
+      "address": 9166,
+      "size": 36
+    },
+    {
+      "tile": 134,
+      "address": 1573,
+      "size": 36
+    },
+    {
+      "tile": 149,
+      "address": 1609,
+      "size": 36
+    },
+    {
+      "tile": 189,
+      "address": 26146,
+      "size": 36
+    },
+    {
+      "tile": 41,
+      "address": 26182,
+      "size": 35
+    },
+    {
+      "tile": 152,
+      "address": 3080,
+      "size": 35
+    },
+    {
+      "tile": 164,
+      "address": 3115,
+      "size": 35
+    },
+    {
+      "tile": 167,
+      "address": 3150,
+      "size": 35
+    },
+    {
+      "tile": 168,
+      "address": 3185,
+      "size": 35
+    },
+    {
+      "tile": 178,
+      "address": 3220,
+      "size": 35
+    },
+    {
+      "tile": 179,
+      "address": 3255,
+      "size": 35
+    },
+    {
+      "tile": 191,
+      "address": 3290,
+      "size": 35
+    },
+    {
+      "tile": 5,
+      "address": 3325,
+      "size": 34
+    },
+    {
+      "tile": 8,
+      "address": 3359,
+      "size": 34
+    },
+    {
+      "tile": 20,
+      "address": 3393,
+      "size": 34
+    },
+    {
+      "tile": 31,
+      "address": 3427,
+      "size": 34
+    },
+    {
+      "tile": 32,
+      "address": 3461,
+      "size": 34
+    },
+    {
+      "tile": 44,
+      "address": 3495,
+      "size": 34
+    },
+    {
+      "tile": 126,
+      "address": 3529,
+      "size": 34
+    },
+    {
+      "tile": 135,
+      "address": 3563,
+      "size": 34
+    },
+    {
+      "tile": 21,
+      "address": 3597,
+      "size": 33
+    },
+    {
+      "tile": 97,
+      "address": 3630,
+      "size": 33
+    },
+    {
+      "tile": 100,
+      "address": 3663,
+      "size": 33
+    },
+    {
+      "tile": 123,
+      "address": 3696,
+      "size": 33
+    },
+    {
+      "tile": 139,
+      "address": 3729,
+      "size": 33
+    },
+    {
+      "tile": 188,
+      "address": 3762,
+      "size": 33
+    },
+    {
+      "tile": 76,
+      "address": 3795,
+      "size": 32
+    },
+    {
+      "tile": 101,
+      "address": 3827,
+      "size": 32
+    },
+    {
+      "tile": 113,
+      "address": 3859,
+      "size": 32
+    },
+    {
+      "tile": 138,
+      "address": 3891,
+      "size": 32
+    },
+    {
+      "tile": 148,
+      "address": 3923,
+      "size": 32
+    },
+    {
+      "tile": 153,
+      "address": 3955,
+      "size": 32
+    },
+    {
+      "tile": 53,
+      "address": 3987,
+      "size": 31
+    },
+    {
+      "tile": 57,
+      "address": 4018,
+      "size": 31
+    },
+    {
+      "tile": 70,
+      "address": 4049,
+      "size": 31
+    },
+    {
+      "tile": 84,
+      "address": 4080,
+      "size": 31
+    },
+    {
+      "tile": 88,
+      "address": 4111,
+      "size": 31
+    },
+    {
+      "tile": 110,
+      "address": 4142,
+      "size": 31
+    },
+    {
+      "tile": 114,
+      "address": 4173,
+      "size": 31
+    },
+    {
+      "tile": 166,
+      "address": 4204,
+      "size": 31
+    },
+    {
+      "tile": 192,
+      "address": 4235,
+      "size": 31
+    },
+    {
+      "tile": 4,
+      "address": 4266,
+      "size": 30
+    },
+    {
+      "tile": 17,
+      "address": 4296,
+      "size": 30
+    },
+    {
+      "tile": 40,
+      "address": 4326,
+      "size": 30
+    },
+    {
+      "tile": 67,
+      "address": 4356,
+      "size": 30
+    },
+    {
+      "tile": 68,
+      "address": 4386,
+      "size": 30
+    },
+    {
+      "tile": 89,
+      "address": 4416,
+      "size": 30
+    },
+    {
+      "tile": 151,
+      "address": 4446,
+      "size": 30
+    },
+    {
+      "tile": 163,
+      "address": 4476,
+      "size": 30
+    },
+    {
+      "tile": 177,
+      "address": 4506,
+      "size": 30
+    },
+    {
+      "tile": 75,
+      "address": 4536,
+      "size": 29
+    },
+    {
+      "tile": 85,
+      "address": 4565,
+      "size": 29
+    },
+    {
+      "tile": 175,
+      "address": 4594,
+      "size": 29
+    },
+    {
+      "tile": 9,
+      "address": 4623,
+      "size": 28
+    },
+    {
+      "tile": 58,
+      "address": 4651,
+      "size": 28
+    },
+    {
+      "tile": 16,
+      "address": 26217,
+      "size": 27
+    },
+    {
+      "tile": 45,
+      "address": 4679,
+      "size": 27
+    },
+    {
+      "tile": 7,
+      "address": 4706,
+      "size": 26
+    },
+    {
+      "tile": 30,
+      "address": 4732,
+      "size": 26
+    },
+    {
+      "tile": 54,
+      "address": 4758,
+      "size": 26
+    },
+    {
+      "tile": 127,
+      "address": 4784,
+      "size": 26
+    },
+    {
+      "tile": 128,
+      "address": 4810,
+      "size": 26
+    },
+    {
+      "tile": 19,
+      "address": 4836,
+      "size": 25
+    },
+    {
+      "tile": 43,
+      "address": 4861,
+      "size": 25
+    },
+    {
+      "tile": 79,
+      "address": 4886,
+      "size": 25
+    },
+    {
+      "tile": 145,
+      "address": 4911,
+      "size": 25
+    },
+    {
+      "tile": 174,
+      "address": 4936,
+      "size": 25
+    },
+    {
+      "tile": 185,
+      "address": 4961,
+      "size": 25
+    },
+    {
+      "tile": 61,
+      "address": 17383,
+      "size": 24
+    },
+    {
+      "tile": 71,
+      "address": 4986,
+      "size": 24
+    },
+    {
+      "tile": 82,
+      "address": 5010,
+      "size": 24
+    },
+    {
+      "tile": 132,
+      "address": 5034,
+      "size": 24
+    },
+    {
+      "tile": 140,
+      "address": 5058,
+      "size": 24
+    },
+    {
+      "tile": 50,
+      "address": 5082,
+      "size": 23
+    },
+    {
+      "tile": 93,
+      "address": 5105,
+      "size": 23
+    },
+    {
+      "tile": 80,
+      "address": 5128,
+      "size": 22
+    },
+    {
+      "tile": 94,
+      "address": 5150,
+      "size": 22
+    },
+    {
+      "tile": 95,
+      "address": 5172,
+      "size": 22
+    },
+    {
+      "tile": 102,
+      "address": 5194,
+      "size": 22
+    },
+    {
+      "tile": 112,
+      "address": 5216,
+      "size": 22
+    },
+    {
+      "tile": 131,
+      "address": 5238,
+      "size": 22
+    },
+    {
+      "tile": 91,
+      "address": 5260,
+      "size": 21
+    },
+    {
+      "tile": 121,
+      "address": 5281,
+      "size": 21
+    },
+    {
+      "tile": 125,
+      "address": 5302,
+      "size": 21
+    },
+    {
+      "tile": 136,
+      "address": 5323,
+      "size": 21
+    },
+    {
+      "tile": 137,
+      "address": 5344,
+      "size": 21
+    },
+    {
+      "tile": 147,
+      "address": 5365,
+      "size": 21
+    },
+    {
+      "tile": 173,
+      "address": 5386,
+      "size": 21
+    },
+    {
+      "tile": 18,
+      "address": 25916,
+      "size": 20
+    },
+    {
+      "tile": 99,
+      "address": 5407,
+      "size": 20
+    },
+    {
+      "tile": 108,
+      "address": 5427,
+      "size": 20
+    },
+    {
+      "tile": 115,
+      "address": 5447,
+      "size": 20
+    },
+    {
+      "tile": 133,
+      "address": 5467,
+      "size": 20
+    },
+    {
+      "tile": 146,
+      "address": 5487,
+      "size": 20
+    },
+    {
+      "tile": 150,
+      "address": 5507,
+      "size": 20
+    },
+    {
+      "tile": 157,
+      "address": 5527,
+      "size": 20
+    },
+    {
+      "tile": 162,
+      "address": 5547,
+      "size": 20
+    },
+    {
+      "tile": 187,
+      "address": 5567,
+      "size": 20
+    },
+    {
+      "tile": 190,
+      "address": 5587,
+      "size": 20
+    },
+    {
+      "tile": 12,
+      "address": 1645,
+      "size": 19
+    },
+    {
+      "tile": 24,
+      "address": 5607,
+      "size": 19
+    },
+    {
+      "tile": 33,
+      "address": 5626,
+      "size": 19
+    },
+    {
+      "tile": 34,
+      "address": 5645,
+      "size": 19
+    },
+    {
+      "tile": 37,
+      "address": 5664,
+      "size": 19
+    },
+    {
+      "tile": 47,
+      "address": 5683,
+      "size": 19
+    },
+    {
+      "tile": 156,
+      "address": 5702,
+      "size": 19
+    },
+    {
+      "tile": 172,
+      "address": 5721,
+      "size": 19
+    },
+    {
+      "tile": 195,
+      "address": 5740,
+      "size": 19
+    },
+    {
+      "tile": 196,
+      "address": 5759,
+      "size": 19
+    },
+    {
+      "tile": 1,
+      "address": 5778,
+      "size": 17
+    },
+    {
+      "tile": 27,
+      "address": 5795,
+      "size": 17
+    },
+    {
+      "tile": 103,
+      "address": 5812,
+      "size": 17
+    },
+    {
+      "tile": 165,
+      "address": 5829,
+      "size": 17
+    },
+    {
+      "tile": 176,
+      "address": 5846,
+      "size": 17
+    },
+    {
+      "tile": 180,
+      "address": 5863,
+      "size": 17
+    },
+    {
+      "tile": 186,
+      "address": 5880,
+      "size": 17
+    },
+    {
+      "tile": 98,
+      "address": 5897,
+      "size": 16
+    },
+    {
+      "tile": 111,
+      "address": 5913,
+      "size": 16
+    },
+    {
+      "tile": 116,
+      "address": 5929,
+      "size": 16
+    },
+    {
+      "tile": 129,
+      "address": 5945,
+      "size": 16
+    },
+    {
+      "tile": 141,
+      "address": 5961,
+      "size": 16
+    },
+    {
+      "tile": 142,
+      "address": 5977,
+      "size": 16
+    },
+    {
+      "tile": 2,
+      "address": 5993,
+      "size": 15
+    },
+    {
+      "tile": 13,
+      "address": 62566,
+      "size": 15
+    },
+    {
+      "tile": 25,
+      "address": 49602,
+      "size": 15
+    },
+    {
+      "tile": 35,
+      "address": 64914,
+      "size": 15
+    },
+    {
+      "tile": 38,
+      "address": 65044,
+      "size": 15
+    },
+    {
+      "tile": 42,
+      "address": 49552,
+      "size": 15
+    },
+    {
+      "tile": 48,
+      "address": 63556,
+      "size": 15
+    },
+    {
+      "tile": 56,
+      "address": 60200,
+      "size": 15
+    },
+    {
+      "tile": 78,
+      "address": 60215,
+      "size": 15
+    },
+    {
+      "tile": 87,
+      "address": 49724,
+      "size": 15
+    },
+    {
+      "tile": 106,
+      "address": 49739,
+      "size": 15
+    },
+    {
+      "tile": 124,
+      "address": 49687,
+      "size": 15
+    },
+    {
+      "tile": 160,
+      "address": 49702,
+      "size": 15
+    },
+    {
+      "tile": 169,
+      "address": 49507,
+      "size": 15
+    },
+    {
+      "tile": 6,
+      "address": 9202,
+      "size": 14
+    },
+    {
+      "tile": 52,
+      "address": 58450,
+      "size": 14
+    },
+    {
+      "tile": 64,
+      "address": 49652,
+      "size": 14
+    },
+    {
+      "tile": 66,
+      "address": 49522,
+      "size": 14
+    },
+    {
+      "tile": 104,
+      "address": 63711,
+      "size": 14
+    },
+    {
+      "tile": 171,
+      "address": 63725,
+      "size": 14
+    },
+    {
+      "tile": 183,
+      "address": 62687,
+      "size": 14
+    },
+    {
+      "tile": 73,
+      "address": 1139,
+      "size": 13
+    },
+    {
+      "tile": 144,
+      "address": 63739,
+      "size": 13
+    },
+    {
+      "tile": 182,
+      "address": 62701,
+      "size": 13
+    },
+    {
+      "tile": 107,
+      "address": 16372,
+      "size": 12
+    },
+    {
+      "tile": 154,
+      "address": 9460,
+      "size": 12
+    },
+    {
+      "tile": 193,
+      "address": 62714,
+      "size": 12
+    },
+    {
+      "tile": 3,
+      "address": 62726,
+      "size": 11
+    },
+    {
+      "tile": 15,
+      "address": 60701,
+      "size": 11
+    },
+    {
+      "tile": 26,
+      "address": 60712,
+      "size": 11
+    },
+    {
+      "tile": 39,
+      "address": 60723,
+      "size": 11
+    },
+    {
+      "tile": 184,
+      "address": 60734,
+      "size": 11
+    },
+    {
+      "tile": 28,
+      "address": 49536,
+      "size": 10
+    },
+    {
+      "tile": 55,
+      "address": 63983,
+      "size": 10
+    },
+    {
+      "tile": 69,
+      "address": 60745,
+      "size": 10
+    },
+    {
+      "tile": 77,
+      "address": 49859,
+      "size": 10
+    },
+    {
+      "tile": 86,
+      "address": 49869,
+      "size": 10
+    },
+    {
+      "tile": 155,
+      "address": 49879,
+      "size": 10
+    },
+    {
+      "tile": 161,
+      "address": 49889,
+      "size": 10
+    },
+    {
+      "tile": 10,
+      "address": 62737,
+      "size": 9
+    },
+    {
+      "tile": 49,
+      "address": 49899,
+      "size": 9
+    },
+    {
+      "tile": 81,
+      "address": 49908,
+      "size": 9
+    },
+    {
+      "tile": 105,
+      "address": 65087,
+      "size": 9
+    },
+    {
+      "tile": 118,
+      "address": 65096,
+      "size": 9
+    },
+    {
+      "tile": 119,
+      "address": 65105,
+      "size": 9
+    },
+    {
+      "tile": 143,
+      "address": 65114,
+      "size": 9
+    },
+    {
+      "tile": 158,
+      "address": 65123,
+      "size": 9
+    },
+    {
+      "tile": 194,
+      "address": 65132,
+      "size": 9
+    },
+    {
+      "tile": 14,
+      "address": 6008,
+      "size": 8
+    },
+    {
+      "tile": 22,
+      "address": 12024,
+      "size": 8
+    },
+    {
+      "tile": 60,
+      "address": 63571,
+      "size": 8
+    },
+    {
+      "tile": 90,
+      "address": 65141,
+      "size": 8
+    },
+    {
+      "tile": 170,
+      "address": 59229,
+      "size": 8
+    },
+    {
+      "tile": 29,
+      "address": 6137,
+      "size": 7
+    },
+    {
+      "tile": 120,
+      "address": 59237,
+      "size": 7
+    },
+    {
+      "tile": 181,
+      "address": 59244,
+      "size": 7
+    },
+    {
+      "tile": 0,
+      "address": 12282,
+      "size": 6
+    },
+    {
+      "tile": 23,
+      "address": 49717,
+      "size": 6
+    },
+    {
+      "tile": 46,
+      "address": 65149,
+      "size": 6
+    },
+    {
+      "tile": 51,
+      "address": 49567,
+      "size": 6
+    },
+    {
+      "tile": 59,
+      "address": 49917,
+      "size": 6
+    },
+    {
+      "tile": 62,
+      "address": 59251,
+      "size": 6
+    },
+    {
+      "tile": 63,
+      "address": 59257,
+      "size": 6
+    },
+    {
+      "tile": 117,
+      "address": 59263,
+      "size": 6
+    },
+    {
+      "tile": 159,
+      "address": 59269,
+      "size": 6
+    },
+    {
+      "tile": 11,
+      "address": 60755,
+      "size": 5
+    },
+    {
+      "tile": 36,
+      "address": 59275,
+      "size": 5
+    },
+    {
+      "tile": 65,
+      "address": 59280,
+      "size": 5
+    },
+    {
+      "tile": 72,
+      "address": 59285,
+      "size": 5
+    },
+    {
+      "tile": 74,
+      "address": 59290,
+      "size": 5
+    },
+    {
+      "tile": 83,
+      "address": 59295,
+      "size": 5
+    },
+    {
+      "tile": 92,
+      "address": 58032,
+      "size": 5
+    },
+    {
+      "tile": 130,
+      "address": 58037,
+      "size": 5
+    }
+  ]
+}

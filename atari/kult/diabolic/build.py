@@ -52,7 +52,7 @@ def package(p,ram):
         if a==0xbb00:
             streams[0]+=rle(bytes(4));phase=1
     # New title resources bridge gaps absent from the original loader blocks.
-    title_gaps=tuple((a,a+88) for a in (0x28a8,0x29a8,0x2aa8,0x38a8,0x39a8,0x3aa8))+((0x4000,0x4080),(0x4c50,0x4e75),(0xc7ea,0xc800),(0xda8c,0xdac0),(0xe460,0xe484))
+    title_gaps=tuple((a,a+88) for a in (0x28a8,0x29a8,0x2aa8,0x38a8,0x39a8,0x3aa8))+((0x4000,0x4080),(0x4c50,0x4e75),(0xc7ea,0xc800),(0xda8c,0xdac0),(0xe45a,0xe460),(0xe460,0xe484),(0xe79a,0xe7a4))
     for start,end in title_gaps:
         streams[1]+=rle(struct.pack('<HH',start,end-start))+rle(ram[start:end])
     streams[1]+=rle(struct.pack('<HH',0x7fee,0xffff))
@@ -60,11 +60,16 @@ def package(p,ram):
     # Extend the compressed input segment up to (but never into) the loader.
     # The new title bitmap needs more room than the retired text screens.
     assert result[2:6]==bytes.fromhex('002bffb2')
-    result[4:6]=bytes.fromhex('ffba')
+    result[2:6]=bytes.fromhex('0024ffba')
     result[0x8806:0x8806]=bytes(0x800)
-    for base,end,encoded in zip((0x2b00,0x8000),(0x7fee,0xbb00),streams):
+    result[6:6]=bytes(0x700)
+    # Same decoder, with its first input 1792 bytes earlier. Both passes are
+    # replayed below to catch any overlap with unread compressed input.
+    loader=result.index(bytes.fromhex('00bb04bc002bd8'),6+0x9700)
+    result[loader+4:loader+6]=bytes.fromhex('0024')
+    for base,end,encoded in zip((0x2400,0x8000),(0x7fee,0xbb00),streams):
         assert len(encoded)<=end-base,(hex(base),len(encoded),end-base)
-        offset=6+base-0x2b00;result[offset:offset+len(encoded)]=encoded
+        offset=6+base-0x2400;result[offset:offset+len(encoded)]=encoded
     replay,_,_,_=kult(result)
     assert replay[0x1780:0x2400]==ram[0x1780:0x2400]
     for start,end in title_gaps:assert replay[start:end]==ram[start:end]
@@ -184,6 +189,10 @@ def create_runtime(settings=None,assemble=False,write_files=False):
     install_abilities_art(ram)
 
     patches={
+        0xE824:('bd004b','a900ea'), # blank terrain map: reclaim the unused map page
+
+        0xC1F1:('ad754e','4c02c2'), # obsolete terrain-source selection; keep stage initialization
+
         0xFBD0:('8d09fc','20a828'), # difficulty-aware wave HP
         0xFBDA:('b9004a','20a829'), # optional extra-life drop
         0xF9EC:('a901f8','4cab29'), # extra-life pickup, replacing retired score bonus
@@ -319,6 +328,22 @@ def create_runtime(settings=None,assemble=False,write_files=False):
         assert any(start==a and end<b for a,b in [(0x28a8,0x2900),(0x29a8,0x2a00),(0x2aa8,0x2b00),(0x38a8,0x3900),(0x39a8,0x3a00),(0x3aa8,0x3b00)])
         ram[start:end+1]=data[pos:pos+size];pos+=size
     ram[0xc0e9]=0 # Easy on load; choice persists across games within this session.
+    if assemble:subprocess.run([os.environ.get('MADS','mads'),str(ROOT/'boss-unpack.asm'),'-o:'+str(ROOT/'boss-unpack.bin')],check=True,stdout=subprocess.PIPE)
+    unpack=(ROOT/'boss-unpack.bin').read_bytes();assert len(unpack)<=0x6d
+    ram[0xf4ad:0xf4ad+len(unpack)]=unpack
+    if assemble:subprocess.run([os.environ.get('MADS','mads'),str(ROOT/'boss-source.asm'),'-o:'+str(ROOT/'boss-source.bin')],check=True,stdout=subprocess.PIPE)
+    source=(ROOT/'boss-source.bin').read_bytes();assert len(source)<=0x21
+    ram[0xfd84:0xfd84+len(source)]=source
+    if assemble:subprocess.run([os.environ.get('MADS','mads'),str(ROOT/'boss-draw.asm'),'-o:'+str(ROOT/'boss-draw.bin')],check=True,stdout=subprocess.PIPE)
+    draw=(ROOT/'boss-draw.bin').read_bytes();assert len(draw)<=0x76
+    ram[0xfdb1:0xfdb1+len(draw)]=draw
+    for name,base,limit in [('boss-roam',0xa8a,512),('boss-roam-clock',0x4b00,256)]:
+        if assemble:subprocess.run([os.environ.get('MADS','mads'),str(ROOT/(name+'.asm')),'-o:'+str(ROOT/(name+'.bin'))],check=True,stdout=subprocess.PIPE)
+        code=(ROOT/(name+'.bin')).read_bytes();assert len(code)<=limit
+        ram[base:base+len(code)]=code
+    from boss_resources import install as install_boss_resources
+    from workshop import validate
+    install_boss_resources(ram,validate(settings if settings is not None else default_project()),write_files)
     assert len(ram)==65536
     return p,ram,patches,frames
 
