@@ -48,7 +48,7 @@ class Scores(unittest.TestCase):
         m=self.c.memory
         for _ in range(3):m[0xc0e3]=0;m[0xc0e7]=2;self.call(0xe466)
         self.assertEqual(m[0xc0e1],3)
-        self.call(0xe469);self.assertEqual(self.text(19,2,10),'high score') # highlighted
+        self.call(0xe469);self.assertEqual(self.text(19,1,10),'high score') # highlighted
         m[0xc0e3]=0;m[0xc0e7]=3;self.call(0xe466);self.assertEqual(m[0xc0e2],3)
         self.assertEqual(self.text(10,10,11),'HIGH SCORES')
         self.assertEqual(self.text(12,5,21),'1 ATARITECA      3552')
@@ -62,7 +62,7 @@ class Scores(unittest.TestCase):
     def test_qualifying_scores_insert_and_shift(self):
         self.assertEqual(self.game_over(2600),0xe478)
         self.assertEqual(self.c.a,4)
-        self.assertEqual(self.table(),[('ATARITECA',3552),('',2600),('ASTROFOR',2500),('ZBYTI',2000),('GENERAL',1500)])
+        self.assertEqual(self.table(),[('ATARITECA',3552),('',2600),('ZBYTI',2500),('ASTROFOR',2000),('GENERAL',1500)])
         self.setUp();self.assertEqual(self.game_over(12345678,entry=0xc1ac),0xe478)
         self.assertEqual(self.table()[0],('',12345678));self.assertEqual(self.table()[4],('GENERAL',1500))
         self.setUp();self.game_over(1001);self.assertEqual(self.table()[4],('',1001))

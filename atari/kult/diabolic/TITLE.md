@@ -46,8 +46,8 @@ See [DIFFICULTY.md](DIFFICULTY.md) for the gameplay settings and native tests.
 
 ## High scores
 
-**High Score** shows the five best scores (start: ATARITECA 3552, ASTROFOR 2500,
-ZBYTI 2000, GENERAL 1500, LENIWIEC 1000, set in `title_assets.HIGH_SCORES`).
+**High Score** shows the five best scores (start: ATARITECA 3552, ZBYTI 2500,
+ASTROFOR 2000, GENERAL 1500, LENIWIEC 1000, set in `title_assets.HIGH_SCORES`).
 After game over, or after finishing all eight sectors, a score higher than one
 in the table opens **NEW HIGH SCORE**. The player types a name of up to ten
 letters: letters, Space and Delete on the keyboard, or the joystick (up/down

@@ -350,7 +350,7 @@ HighlightMain
  clc
  adc #$8D
  ldx #11
- ldy #1
+ ldy #0 ; columns 0-10, clear of the ship
 Highlight
  sta $83
  sty $82
