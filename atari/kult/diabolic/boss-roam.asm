@@ -22,7 +22,7 @@ Dispatch
  cmp #4
  bne Normal
  lda $F398
- bne Normal
+ bne Dead
  lda $2D22
  beq Normal
  lda Phase
@@ -70,6 +70,18 @@ Snapshot
  jmp $0312
 Normal
  jmp $DAC3
+Dead
+ ; The pilot died: rewind the route. After respawn the boss flies back in to
+ ; 88,48, its first waypoint, and roams from there without a jump.
+ lda #0
+ sta Step
+ sta $4E72 ; path divider
+ lda Type ; 1 starts at point 0, 2 at point 8
+ and #2
+ asl
+ asl
+ sta Point
+ bpl Normal
 Leave
  lda #3
  sta Phase

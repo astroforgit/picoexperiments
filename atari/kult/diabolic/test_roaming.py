@@ -31,7 +31,7 @@ class Roaming(unittest.TestCase):
     c=self.scene(which,sector);call(c,0x48c);self.assertEqual(c.a,extras[which])
  def test_key_nine_from_every_sector_and_next_wave(self):
   for sector in range(8):
-   c=MPU(memory=list(self.ram));m=c.memory;m[0x4e75]=sector;m[0xd20f]=0;m[0xd209]=0x30;m[0x74e0:0x74e8]=[16]*8
+   c=MPU(memory=list(self.ram));m=c.memory;m[0x4e75]=sector;m[0x2d7e]=9;m[0x74e0:0x74e8]=[16]*8
    call(c,0x3f50)
    self.assertEqual(m[0xfb8a],27);self.assertEqual(m[0x4e6e],1);self.assertEqual(m[0x2d20],4)
    self.assertEqual(m[0x4e6f]+256*m[0x4e70],1500)
@@ -114,6 +114,26 @@ class Roaming(unittest.TestCase):
   m[0x2d22]=0
   for _ in range(26):call(c,0xdac0)
   self.assertEqual(m[0x2dc0],10)
+ def test_death_restarts_route_from_first_waypoint_without_teleport(self):
+  for which,start in ((0,0),(1,8)):
+   c=self.scene(which);m=c.memory;self.enter(c)
+   for frame in range(400):
+    call(c,0xa90)
+    if frame%3==0:call(c,0xdac0)
+   self.assertNotEqual((m[0x4e73],m[0x4e71]),(start,0))
+   life=m[0x4e6f]+256*m[0x4e70]
+   m[0xf398]=3;call(c,0xdac0)
+   for _ in range(30):call(c,0xa90)
+   self.assertEqual((m[0x4e73],m[0x4e71],m[0x4e72]),(start,0,0))
+   self.assertEqual(m[0x4e6f]+256*m[0x4e70],life) # the encounter timer is kept
+   m[0xf398]=0;positions=[];phases=[]
+   for tick in range(200):
+    call(c,0xa90);call(c,0xdac0);positions.append(tuple(m[0x2d23:0x2d25]));phases.append(m[0x2dc0])
+    if m[0x2dc0] in (1,2) and len([p for p in phases if p in (1,2)])>40:break
+   first=phases.index(next(p for p in phases if p in (1,2)))
+   self.assertEqual(positions[first],(88,48),(which,positions[first-3:first+3]))
+   jumps=[abs(a[0]-b[0])+abs(a[1]-b[1]) for a,b in zip(positions,positions[1:])]
+   self.assertLessEqual(max(jumps[first-5:]),16,(which,positions[first-5:]))
  def test_avoidable_with_actual_ship_motion_and_no_protection(self):
   listing=(Path(__file__).parent/'space.lst').read_text()
   shots=int(re.search(r'^\s*\d+\s+([0-9A-F]{4})\s+Shots\s*$',listing,re.M)[1],16)
