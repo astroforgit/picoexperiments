@@ -777,11 +777,11 @@ os_in	jsr GetInput
 	jsr SelItem		; fire: MORE / BACK switch pages, START starts;
 	bmi os_ent		; on a setting line: main page starts, the
 	cpx #1			; other page goes back; TRACK: the track screen
-	bne @+
+	bne os_fire
 	jsr TrackScreen
 	jsr OsShow
 	jmp os_draw
-@	ldx optPage
+os_fire	ldx optPage
 	beq os_go
 	ldx #IT_BACK
 os_ent	jsr MenuEnter
