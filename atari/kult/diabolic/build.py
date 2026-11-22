@@ -358,6 +358,9 @@ def create_runtime(settings=None,assemble=False,write_files=False):
         if assemble:subprocess.run([os.environ.get('MADS','mads'),str(ROOT/(name+'.asm')),'-o:'+str(ROOT/(name+'.bin'))],check=True,stdout=subprocess.PIPE)
         code=(ROOT/(name+'.bin')).read_bytes();assert len(code)<=limit
         ram[base:base+len(code)]=code
+    from hud_art import weapon_patterns,HUD_PATTERNS
+    icons=b''.join(weapon_patterns());assert len(icons)<=256
+    ram[HUD_PATTERNS:HUD_PATTERNS+256]=icons+bytes(256-len(icons))
     from boss_resources import install as install_boss_resources
     from workshop import validate
     install_boss_resources(ram,validate(settings if settings is not None else default_project()),write_files)

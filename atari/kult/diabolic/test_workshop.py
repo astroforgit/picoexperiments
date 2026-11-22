@@ -2,7 +2,7 @@ import json,re,unittest
 from pathlib import Path
 from py65.devices.mpu6502 import MPU
 from build import create_runtime,package,kult,ROOT
-from workshop import catalog,default_project,validate,pack
+from workshop import catalog,default_project,validate,pack,RETIRED_SLOTS
 
 class WorkshopTests(unittest.TestCase):
     @classmethod
@@ -25,22 +25,25 @@ class WorkshopTests(unittest.TestCase):
             if a.get('source') in ('image-model','enemys.webp','original-redesign'):self.assertGreater(len({tuple(f) for f in a['frames']}),1)
     def test_custom_native_export_roundtrip(self):
         config=default_project();config['ship']='ship-2';config['slots']=['enemy-'+str(i%4) for i in range(32)]
-        config['motions'][0]=[-3,7,2,-1,16,-32,9,12];config['waves'][0][0]=[3,0,7,4]
+        config['motions'][0]=[-3,7,2,-1,16,-32,9,12];config['waves'][0][0]=[2,0,7,4]
         config['firing']={'mode':1,'interval':18,'speed':3}
         p,ram,_,_=create_runtime(config);out=package(p,ram);loaded=kult(out)[0]
-        self.assertEqual(loaded[0x4400:0x4404],bytes([3,0,7,4]))
+        self.assertEqual(loaded[0x4400:0x4404],bytes([2,0,7,4]))
         self.assertEqual(loaded[0x7310:0x7318],bytes(n&255 for n in config['motions'][0]))
         self.assertEqual(loaded[0x2d00:0x2d03],bytes([1,18,3]))
-        enemy=next(a for a in catalog()['enemies'] if a['id']=='enemy-3')
-        self.assertEqual(loaded[0x4f80+3*128:0x4fa0+3*128],pack(enemy['frames'][0],16,16))
+        enemy=next(a for a in catalog()['enemies'] if a['id']=='enemy-2')
+        self.assertEqual(loaded[0x4f80+2*128:0x4fa0+2*128],pack(enemy['frames'][0],16,16))
+        config['waves'][0][0]=[RETIRED_SLOTS[0],0,7,4]
+        with self.assertRaisesRegex(ValueError,'retired enemy slot'):create_runtime(config)
     def test_imported_enemies_in_native_waves(self):
         config=default_project();config['slots']=[f'sheet-{i:02}' for i in range(31)]+['original-31']
         _,ram,_,_=create_runtime(config)
         imported={a['id']:a for a in catalog()['enemies'] if a.get('source')=='enemys.webp'}
         self.assertEqual(len(imported),31)
         used={config['slots'][wave[0]] for sector,kinds in zip(config['waves'],config['encounters']) for wave,kind in zip(sector,kinds) if kind==0}
-        self.assertTrue(set(imported)<=used)
+        self.assertTrue({config['slots'][s] for s in range(31) if s not in RETIRED_SLOTS}<=used)
         for slot,id in enumerate(config['slots'][:31]):
+            if slot in RETIRED_SLOTS:continue # graphics memory now holds boss tiles
             for f,frame in enumerate(imported[id]['frames']):
                 start=0x4f80+slot*128+f*32
                 self.assertEqual(ram[start:start+32],pack(frame,16,16))
@@ -50,6 +53,7 @@ class WorkshopTests(unittest.TestCase):
         for i in range(32):
             a=lib[f'redesign-{i}'];self.assertEqual(a['original'],f'original-{i}')
             self.assertNotEqual(a['frames'],lib[a['original']]['frames'])
+            if i in RETIRED_SLOTS:continue # graphics memory now holds boss tiles
             for f,frame in enumerate(a['frames']):
                 start=0x4f80+i*128+f*32
                 self.assertEqual(self.ram[start:start+32],pack(frame,16,16))

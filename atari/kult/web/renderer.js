@@ -29,10 +29,14 @@ class Renderer{
  }
  hud(e){const g=this.pg;g.fillStyle='#000';g.fillRect(0,0,256,32);g.fillStyle='#e6e6e6';this.data.hud.forEach((b,i)=>{for(let bit=0;bit<8;bit++)if(b&(128>>bit))g.fillRect((i%32)*8+bit,Math.floor(i/32),1,1);});
   const digit=(n,x,y)=>{for(let row=0;row<8;row++){const b=this.data.digits[n*8+row];for(let bit=0;bit<8;bit++)if(b&(128>>bit))g.fillRect(x+bit,y+row,1,1);}};
-  String(e.score).padStart(8,'0').slice(-8).split('').forEach((n,i)=>digit(Number(n),80+i*8,12));digit(e.sector+1,112,23);digit(Math.max(0,3-e.hits),144,5);digit(e.bombs,176,5);digit(e.shields,208,5);digit(e.clocks??3,240,5);
-  for(const y of [[8],[4,11],[2,8,14],[1,5,10,14]][e.weapon-1])for(const x of [2,7,12])g.fillRect(40+x,8+y,1,1);
-  for(const y of [12,20])g.fillRect(e.tick&2?8:10,y,e.tick&2?4:2,1);
-  if(e.boss&&e.bossHP>0)for(let i=0;i<8;i++){g.strokeStyle='#e6e6e6';g.strokeRect(184+i*8+.5,22.5,5,5);if(i<Math.ceil(e.bossHP/e.bossMaxHP*8))g.fillRect(185+i*8,23,4,4);}
+  String(e.score).padStart(8,'0').slice(-8).split('').forEach((n,i)=>digit(Number(n),80+i*8,12));digit(Math.max(0,3-e.hits),112,21);
+  // Native layout (hud_art.py): weapon icon lanes, weapon number, boss dots in 2 x 16.
+  const w=Math.min(4,Math.max(1,e.weapon));digit(w,32,22);
+  if(w===3){for(const slope of [-2,0,2])for(let k=0;k<3;k++)g.fillRect(49+k*8,10+slope*(k+1),5,1);}
+  else for(const y of [[7],[4,10],[1,7,13],[0,5,9,14]][w-1])for(let k=0;k<3;k++)g.fillRect(49+k*8,3+y,5,1);
+  for(let i=0;i<3;i++)g.fillRect(49+i*4,25,1,1);
+  const full=e.boss&&e.bossHP>0?Math.max(1,Math.round(e.bossHP/e.bossMaxHP*32)):0;
+  for(let i=0;i<32;i++){const x=176+(i%16)*4,y=i<16?12:19;if(i<full)g.fillRect(x,y,3,3);else g.fillRect(x+1,y+1,1,1);}
   this.g.drawImage(this.panel,0,256,512,64);
  }
 }

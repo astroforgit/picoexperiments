@@ -48,7 +48,11 @@ class NativeSpaceTests(unittest.TestCase):
             c.memory[0x7800:0x7850]=[pixel]*80;c.memory[0xf398]=0
             self.call(c,0xf953);self.assertEqual(c.memory[0xf398],expected)
         # Every enemy frame still has solid pixels after reserving colour 01.
-        for frame in range(128):self.assertTrue(any(v&0xaa for v in self.ram[0x4f80+frame*32:0x4fa0+frame*32]))
+        # Retired slots now hold boss tiles and panel icons instead.
+        from workshop import RETIRED_SLOTS
+        for frame in range(128):
+            if frame//4 in RETIRED_SLOTS:continue
+            self.assertTrue(any(v&0xaa for v in self.ram[0x4f80+frame*32:0x4fa0+frame*32]))
     def test_leftward_depth_speeds_wrapping_twinkle_and_cleanup(self):
         c=self.cpu();c.memory[0xe9d6]=0x60;self.call(c,0x4000)
         positions=c.memory[0xd004:0xd008]

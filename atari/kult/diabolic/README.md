@@ -49,8 +49,14 @@ is $4E5F. New Game restores the band but keeps a running sector card.
 ## Memory
 
 The 64 KB map is effectively full. After the boss tiles fill every code padding
-gap, `boss-memory.json` reports the shared pool's free bytes (31 after the
-banner). Other real slack is the title-text tail used by the banner. An Altirra
+gap, `boss-memory.json` reports the shared pool's free bytes. Retiring eight
+near-duplicate enemy designs (`workshop.RETIRED_SLOTS`: two helicopters, an arrow
+ship, two four-diamond clusters, a pod, a squiggle and the axe) freed 1 KB of
+sprite memory; slots 0–1 hold the bottom panel's weapon icons and the rest joins
+the pool (787 bytes free after the new panel). Waves can't use retired slots:
+`default_project` and `remix_waves.py` move them to same-parity designs, and
+export rejects a project that still uses one. Other real slack is the title-text
+tail used by the banner. An Altirra
 survey (all wave types and a long run) found about 4.8 KB that never changed. It
 is mostly zero-initialized live buffers or player-missile rows shown below the
 playfield, so it is not free. Larger additions (story screens, sector names)
@@ -296,11 +302,19 @@ See `art/README.md` for the reference, generated sheet, prompt and conversion.
 
 ## Single bottom HUD
 
-The top HUD, progress indicator and wave mini-map are removed. One thin-bordered
-bottom panel shows the miniature ship with animated exhaust and a dotted preview
-of the selected weapon, score, stage, lives, bombs and shields. Bomb and shield
-icons share the same row. Boss health uses eight horizontal segments at the
-bottom-right, empty outside boss encounters.
+The bottom panel has three sections (art: `hud_art.py`; code: `hud.asm`,
+`clock-hud.asm`). Bombs, shields and clocks are shown only in the top panel.
+
+- **Weapon:** the fighter with a 24×16 icon of the selected weapon's shot lanes
+  (one lane, two, a three-way spread, four), **WEAPON n**, and one dot per
+  upgrade (each pickup adds 2 of the weapon's 6 points). A fire click switches to
+  the next owned weapon and the icon follows. The icons live in retired enemy
+  slots 0–1 ($4F80).
+- **Score and lives:** the original 8-digit score, then a 20×8 miniature of the
+  fighter and the remaining lives.
+- **Boss:** 32 dots in two rows. Before the boss, hollow dots count the sector's
+  progress toward it ($4E79, guardian at 33). With a boss on screen, solid dots
+  show its health (`BossMeter` scales it to 0–32).
 
 Start with three bombs and three shields. **Shift** uses one bomb per press;
 holding it does not consume more. Bombs destroy ordinary active enemies, clear

@@ -368,7 +368,7 @@ SkullMeter
 HaveHealth
  sta MeterHealth
  inc MeterVisible
- ldx #8
+ ldx #32 ; hud.asm draws 2 x 16 dots
 ScaleHealth
  lda Remainder
  clc

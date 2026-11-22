@@ -7,14 +7,15 @@ path) pair moves. The 288 original pairs are redistributed as a permutation:
 every enemy design and path still appears, but no pair stays in its own sector.
 Sector 1 opens with twelve different enemies on twelve different paths, taken
 from sectors 2-5, none of them the rock formation. Later sectors draw from any other sector. Within a sector, no
-enemy repeats within six waves and no path within four.
+enemy repeats within six waves and no path within four. Finally the retired
+enemy slots (workshop.RETIRED_SLOTS) are replaced by same-parity kept designs.
 
     python3 remix_waves.py          # rewrite game-project.json (deterministic)
     python3 remix_waves.py --check  # only report
 """
 import json,random,sys
 from pathlib import Path
-from workshop import original_project,validate
+from workshop import original_project,validate,retire_slots
 ROOT=Path(__file__).resolve().parent
 SEED=20261122
 OPENING=12
@@ -59,6 +60,7 @@ def remix(project,seed=SEED):
         for (s,w),slot in OVERRIDES.items():
             assert kinds[s][w]==0
             out['waves'][s][w][0]=slot
+        retire_slots(out)
         return validate(out),attempt
     raise RuntimeError('No remix satisfies the constraints')
 

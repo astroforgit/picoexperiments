@@ -107,15 +107,21 @@ class Encounters(unittest.TestCase):
   c.memory[0x7482]=0
   for _ in range(10):self.call(c,0x3b03)
   self.assertEqual(c.memory[0x7482],0)
- def test_boss_meter_full_half_empty_and_hidden(self):
+ def dots(self,c):
+  # (solid, hollow) dots in the two 16-dot boss rows, read from their middle lines.
+  nibbles=[(c.memory[0x6684+row*32+22+i]>>s)&15 for row in (13,20) for i in range(8) for s in (4,0)]
+  return nibbles.count(0xE),nibbles.count(0xA)
+ def test_boss_meter_full_half_empty_and_sector_progress(self):
   c=self.cpu();self.load(c,4)
-  for hp,filled in ((16,8),(8,4),(1,1),(0,0)):
+  for hp,filled in ((16,32),(8,16),(1,2)):
    c.memory[0x2d22]=hp;self.call(c,0x3b0f)
-   self.assertEqual(sum(c.memory[0x6684+24*32+23+i]==0x7e for i in range(8)),filled)
-  c.memory[0x2d20]=0;self.call(c,0x3b0f)
-  self.assertTrue(all(c.memory[0x6684+24*32+23+i]==0 for i in range(8)))
+   self.assertEqual(self.dots(c),(filled,0))
+  # No boss: hollow dots show the sector's progress toward it, capped at 32.
+  c.memory[0x2d20]=0
+  for progress,hollow in ((0,0),(20,20),(33,32)):
+   c.memory[0x4e79]=progress;self.call(c,0x3b0f);self.assertEqual(self.dots(c),(0,hollow))
   c.memory[0xfd04]=1;c.memory[0xfd0a]=50;self.call(c,0x3b0f)
-  self.assertEqual(sum(c.memory[0x6684+24*32+23+i]==0x7e for i in range(8)),4)
+  self.assertEqual(self.dots(c),(16,0))
  def test_space_shield_stock_duration_and_hold(self):
   c=self.cpu();c.memory[0xf51a]=0x60;c.memory[0xf398]=0;c.memory[0xf0bf]=0
   c.memory[0x4e77]=3;c.memory[0xd20f]=0xfb;c.memory[0xd209]=0x21

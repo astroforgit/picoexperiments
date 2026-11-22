@@ -61,6 +61,12 @@ def install(ram,settings,write_files=False):
   (0xfdb1+(ROOT/'boss-draw.bin').stat().st_size,0xfe27),(0xfe3f,0xfe83),(0xf844,0xf85b),
   (0xc163,0xc18a),(0xc190,0xc1a5),(0xc1c2,0xc1d2),(0xc1f4,0xc202),(0xf9ef,0xf9f9),
   (0xc23c,0xc25c),(0xc2c3,0xc303)))
+  # Graphics of retired enemy slots (workshop.RETIRED_SLOTS); no wave uses them.
+ from workshop import RETIRED_SLOTS
+ # Slots 0-1 hold the bottom panel's weapon icons (hud_art.HUD_PATTERNS).
+ for slot in RETIRED_SLOTS:
+  if slot in (0,1):continue
+  start=0x4f80+slot*128;ram[start:start+128]=bytes(128);holes.append((start,start+128))
  holes.extend(((0xeb28,0xeb46),(0xed1d,0xed58),(0xf8df,0xf908)))
  original_holes=holes.copy();allocations=[]
  for index,raw in sorted(enumerate(tiles),key=lambda p:-len(encode(p[1]))):

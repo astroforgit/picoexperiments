@@ -5,6 +5,10 @@ sys.path.insert(0,str(Path(__file__).resolve().parent.parent/'editor'))
 from assets import project as original_project,word
 ROOT=Path(__file__).resolve().parent
 LOCK=threading.Lock()
+# Enemy slots whose 128-byte graphics are given to the shared boss-tile pool.
+# Near-duplicates of kept designs (two helicopters, an arrow ship, two
+# four-diamond clusters, a pod, a squiggle) and the axe. Waves must not use them.
+RETIRED_SLOTS=(0,1,3,5,6,11,21,25)
 def pixels(data,width,height):
     return [(data[y*(width//8)+x//8]>>(7-x%8))&1 for y in range(height) for x in range(width)]
 def pack(frame,width,height):
@@ -17,13 +21,25 @@ def catalog():
     return {'projectiles':[orb], 'bosses':json.loads((ROOT/'art/bosses/catalog.json').read_text()), 'ships':[v for v in generated if v['width']==40], 'enemies':enemies+[v for v in generated if v['width']==16]+json.loads((ROOT/'art/imported-enemies.json').read_text())+json.loads((ROOT/'art/redesigned-enemies.json').read_text())}
 def aggressive_motion(row):
     return [max(-128,min(127,(1 if n>=0 else -1)*((abs(n)*3+1)//2))) if i<4 else n for i,n in enumerate(row)]
+def retire_slots(project):
+    """Move every wave off RETIRED_SLOTS onto a kept slot of the same parity
+    (even slots can shoot). Prefer the design the sector uses least that is not
+    within six waves of this one. Deterministic; changes project in place."""
+    kept=[s for s in range(32) if s not in RETIRED_SLOTS]
+    for waves in project['waves']:
+        for w in range(48):
+            if waves[w][0] not in RETIRED_SLOTS:continue
+            parity=waves[w][0]&1;near={waves[i][0] for i in range(max(0,w-6),min(48,w+7))}
+            used=lambda slot:sum(r[0]==slot for r in waves)
+            waves[w][0]=min((c for c in kept if c&1==parity and c not in near),key=lambda c:(used(c),c))
+    return project
 def default_project():
     ram=original_project('kult')['banks']['ram']
     signed=lambda b:b if b<128 else b-256
-    return dict(version=1,ship='ship-2',slots=[f'redesign-{i}' for i in range(32)],
+    return retire_slots(dict(version=1,ship='ship-2',slots=[f'redesign-{i}' for i in range(32)],
       waves=[[list(ram[0x4400+s*192+w*4:0x4404+s*192+w*4]) for w in range(48)] for s in range(8)],
       motions=[aggressive_motion([signed(b) for b in ram[0x7310+i*8:0x7318+i*8]]) for i in range(32)],
-      boss=dict(pattern=0,difficulty=1,design='boss-bone-dragon'),firing=dict(mode=2,interval=18,speed=6),encounters=[[0,0,1,0,2,0,3,4,0,0,6,7]+[0]*5+[8]+[0]*2+[9]+[0]*2+[7]+[0]*2+[10,11]+[0]*7+[7]+[0]*12 for _ in range(8)])
+      boss=dict(pattern=0,difficulty=1,design='boss-bone-dragon'),firing=dict(mode=2,interval=18,speed=6),encounters=[[0,0,1,0,2,0,3,4,0,0,6,7]+[0]*5+[8]+[0]*2+[9]+[0]*2+[7]+[0]*2+[10,11]+[0]*7+[7]+[0]*12 for _ in range(8)]))
 def integer(v,lo,hi):
     if type(v)!=int or not lo<=v<=hi:raise ValueError(f'Expected integer {lo}..{hi}')
     return v
@@ -90,6 +106,7 @@ def apply_project(ram,value):
         for f,frame in enumerate(enemies[id]['frames']):ram[0x4f80+slot*128+f*32:0x4fa0+slot*128+f*32]=pack(frame,16,16)
     for sector,waves in enumerate(value['waves']):
         for w,record in enumerate(waves):
+            if record[0] in RETIRED_SLOTS:raise ValueError(f'Sector {sector+1} wave {w+1} uses retired enemy slot {record[0]+1}')
             encoded=list(record);kind=value['encounters'][sector][w]
             if kind==9:encoded[0]|=128
             if kind in (10,11):encoded[0]|=64+(32 if kind==11 else 0)
