@@ -49,11 +49,12 @@ is $4E5F. New Game restores the band but keeps a running sector card.
 ## Memory
 
 The 64 KB map is effectively full. After the boss tiles fill every code padding
-gap, `boss-memory.json` reports the shared pool's free bytes. Retiring eight
-near-duplicate enemy designs (`workshop.RETIRED_SLOTS`: two helicopters, an arrow
-ship, two four-diamond clusters, a pod, a squiggle and the axe) freed 1 KB of
-sprite memory; slots 0–1 hold the bottom panel's weapon icons and the rest joins
-the pool (787 bytes free after the new panel). Waves can't use retired slots:
+gap, `boss-memory.json` reports the shared pool's free bytes. Nine near-duplicate
+enemy designs are retired (`workshop.RETIRED_SLOTS`: two helicopters, an arrow
+ship, two four-diamond clusters, a pod, a squiggle, a cross and the axe), freeing
+1152 bytes of sprite memory: slots 0–1 hold the bottom panel's weapon icons,
+slot 3 the menu texts, slots 5/6/11/21/25 the high-score code, and slot 30 joins
+the pool (115 bytes free). Waves can't use retired slots:
 `default_project` and `remix_waves.py` move them to same-parity designs, and
 export rejects a project that still uses one. Other real slack is the title-text
 tail used by the banner. An Altirra

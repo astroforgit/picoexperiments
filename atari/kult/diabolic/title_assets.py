@@ -21,6 +21,23 @@ def install_banner(ram):
     ram[0xda8c:0xda9c]=warn;ram[0xda98:0xdaa8]=sector;ram[0xdaa5:0xdab5]=ready
     ram[0xdab5:0xdabf]=bytes([0x20,0x46,0x98,0xda,0x46,0xa5,0xda,0x01,0x14,0x60])
     assert bytes(ram[0xdab5:0xdabf])[7:]==bytes([1,0x14,0x60])
+MAIN_TEXT=0x5100 # main-menu records, retired enemy slot 3
+NAME_TEXT=0x5150 # name-entry page text, end of slot 3
+# Starting high-score table (scores.asm): name, score.
+HIGH_SCORES=[('ATARITECA',3552),('ASTROFOR',2500),('ZBYTI',2000),('GENERAL',1500),('LENIWIEC',1000)]
+def scores_data():
+    """scores.asm include (page texts as records) and the initial 70-byte table."""
+    def records(rows):return b''.join(record(r,s) for r,s in rows)+b'\xff'
+    table=b''
+    for name,score in HIGH_SCORES:
+        assert len(name)<=10 and score<10**8
+        table+=text(name.ljust(10))+bytes.fromhex(f'{score:08d}')
+    # The table-page text sits with scores.asm's tables; the name-page text
+    # goes in the free end of slot 3, after the main-menu records.
+    name_text=records([(10,'NEW HIGH SCORE'),(17,'ENTER YOUR NAME'),(21,'DONE')])
+    inc='TableText dta '+','.join(str(b) for b in records([(10,'HIGH SCORES'),(21,'BACK')]))+'\n'
+    inc+=f'NameText2=${NAME_TEXT:04X}\n'
+    return inc,table,name_text
 def install(ram,write_files=False):
     from assets import rle
     font=bytearray(len(ALPHABET)*8)
@@ -35,17 +52,17 @@ def install(ram,write_files=False):
     ram[0xc362:0xd000]=encoded+bytes(0xd000-0xc362-len(encoded))
     ram[0xd800:0xd800+len(font)]=font
     pages=[
-      [(13,'NEW GAME',2),(15,'OPTIONS',2),(17,'CREDITS',2),(22,'GAME BY ASTROFOR',None),(23,'V1.0.1',None)],
+      [(13,'NEW GAME',2),(15,'OPTIONS',2),(17,'CREDITS',2),(19,'HIGH SCORE',2),(22,'GAME BY ASTROFOR',None),(23,'V1.0.1',None)],
       [(10,'OPTIONS',None),(12,'SOUND EFFECTS',None),(13,'DIFFICULTY',5),(14,'MOVE / JOYSTICK',None),(15,'ITEM TAB / 1 2 3',None),(16,'WEAPON / FIRE CLICK',None),(17,'USE ITEM / FIRE 2',None),(18,'TIME / Z X C',None),(19,'SHIELD SPACE / BOMB SHIFT',None),(21,'BACK',None)],
       [(10,'CREDITS',None),(12,'GAME BY ASTROFOR',None),(15,'SPIRITUAL SUCCESSOR TO',None),(17,'KULT BY ASF',None),(19,'THANK YOU FOR PLAYING',None),(21,'BACK',None)]]
     at=0xd800+len(font)
     pointers=[]
     for index,page in enumerate(pages):
-        destination=0xc309 if index==0 else at
+        destination=MAIN_TEXT if index==0 else at
         pointers.append(destination)
         data=b''.join(record(*row) for row in page)+b'\xff'
         ram[destination:destination+len(data)]=data
-        if index==0:assert destination+len(data)<=0xc35f
+        if index==0:assert destination+len(data)<=NAME_TEXT
         else:at+=len(data)
     # The short main-menu records reuse the retired display initializer.
     assert at<=0xdac0,hex(at)

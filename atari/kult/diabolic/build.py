@@ -278,8 +278,8 @@ def create_runtime(settings=None,assemble=False,write_files=False):
         0xC2FF:('2087e4','eaeaea'), # retired title VBI must not interpret reused music data
         0xC000:('4ceec0','4c60e4'), # custom title/menu entry
         0xC0EE:('2009c3','4c60e4'), # game-over return to new menu
-        0xC1AC:('4cf2c5','4c63e4'), # completion returns to credits
-        0xC160:('a000b9','4c60e4'), # game over goes directly to the new menu
+        0xC1AC:('4cf2c5','4c0352'), # completion: high-score check, then credits
+        0xC160:('a000b9','4c0052'), # game over: high-score check, then the menu
         0xC18D:('ad754e','4ca5c1'), # retired stage text no longer writes into title art
         0xF529:('bd18f6','2003c0'), # sound option, preserving the SFX sequencer
         0xC23B:('20','60'),         # skip stage announcement / fire prompt
@@ -324,8 +324,22 @@ def create_runtime(settings=None,assemble=False,write_files=False):
     ram[0xe300:0xe300+len(approach)]=approach
     from title_assets import install as install_title
     install_title(ram,write_files=write_files)
-    from title_assets import install_banner
+    from title_assets import install_banner,scores_data
     install_banner(ram)
+    from title_assets import NAME_TEXT
+    inc,table,name_text=scores_data();(ROOT/'scores-data.inc').write_text(inc)
+    assert NAME_TEXT+len(name_text)<=0x5180
+    ram[NAME_TEXT:NAME_TEXT+len(name_text)]=name_text
+    if assemble:subprocess.run([os.environ.get('MADS','mads'),str(ROOT/'scores.asm'),'-o:'+str(ROOT/'scores.bin')],check=True,stdout=subprocess.PIPE)
+    # Segmented file ($FFFF, then start/end/data): each segment is one retired slot.
+    data=(ROOT/'scores.bin').read_bytes();assert data[:2]==b'\xff\xff';pos=2
+    allowed=[(0x5040,0x5080),(0x5200,0x5300),(0x5500,0x5580),(0x5a00,0x5a80),(0x5c00,0x5c80)]
+    while pos<len(data):
+        if data[pos:pos+2]==b'\xff\xff':pos+=2
+        start,end=struct.unpack_from('<HH',data,pos);pos+=4
+        assert any(a<=start and end<b for a,b in allowed),(hex(start),hex(end))
+        ram[start:end+1]=data[pos:pos+end-start+1];pos+=end-start+1
+    ram[0xc309:0xc309+len(table)]=table;ram[0xc309+len(table):0xc35f]=bytes(0xc35f-0xc309-len(table))
     if assemble:subprocess.run([os.environ.get('MADS','mads'),str(ROOT/'title.asm'),'-o:'+str(ROOT/'title.bin')],check=True,stdout=subprocess.PIPE)
     title=(ROOT/'title.bin').read_bytes();assert len(title)<=0x344
     ram[0xe460:0xe7a4]=title+bytes(0x344-len(title))
@@ -359,8 +373,8 @@ def create_runtime(settings=None,assemble=False,write_files=False):
         code=(ROOT/(name+'.bin')).read_bytes();assert len(code)<=limit
         ram[base:base+len(code)]=code
     from hud_art import weapon_patterns,HUD_PATTERNS
-    icons=b''.join(weapon_patterns());assert len(icons)<=256
-    ram[HUD_PATTERNS:HUD_PATTERNS+256]=icons+bytes(256-len(icons))
+    icons=b''.join(weapon_patterns());assert len(icons)<=0x5040-HUD_PATTERNS # scores.asm tables follow
+    ram[HUD_PATTERNS:HUD_PATTERNS+len(icons)]=icons
     from boss_resources import install as install_boss_resources
     from workshop import validate
     install_boss_resources(ram,validate(settings if settings is not None else default_project()),write_files)

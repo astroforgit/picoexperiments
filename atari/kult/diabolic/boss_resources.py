@@ -63,9 +63,10 @@ def install(ram,settings,write_files=False):
   (0xc23c,0xc25c),(0xc2c3,0xc303)))
   # Graphics of retired enemy slots (workshop.RETIRED_SLOTS); no wave uses them.
  from workshop import RETIRED_SLOTS
- # Slots 0-1 hold the bottom panel's weapon icons (hud_art.HUD_PATTERNS).
+ # Slots 0-1 hold the bottom panel's weapon icons (hud_art.HUD_PATTERNS),
+ # slot 3 the main-menu text, the others the high-score code (scores.asm).
  for slot in RETIRED_SLOTS:
-  if slot in (0,1):continue
+  if slot in (0,1,3,5,6,11,21,25):continue
   start=0x4f80+slot*128;ram[start:start+128]=bytes(128);holes.append((start,start+128))
  holes.extend(((0xeb28,0xeb46),(0xed1d,0xed58),(0xf8df,0xf908)))
  original_holes=holes.copy();allocations=[]

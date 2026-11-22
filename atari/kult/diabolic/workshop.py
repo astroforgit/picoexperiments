@@ -5,10 +5,11 @@ sys.path.insert(0,str(Path(__file__).resolve().parent.parent/'editor'))
 from assets import project as original_project,word
 ROOT=Path(__file__).resolve().parent
 LOCK=threading.Lock()
-# Enemy slots whose 128-byte graphics are given to the shared boss-tile pool.
-# Near-duplicates of kept designs (two helicopters, an arrow ship, two
-# four-diamond clusters, a pod, a squiggle) and the axe. Waves must not use them.
-RETIRED_SLOTS=(0,1,3,5,6,11,21,25)
+# Enemy slots whose 128-byte graphics memory is reused (panel icons, menu text,
+# high-score code, boss tiles). Near-duplicates of kept designs: two helicopters,
+# an arrow ship, two four-diamond clusters, a pod, a squiggle, a cross; plus the
+# axe. Waves must not use them.
+RETIRED_SLOTS=(0,1,3,5,6,11,21,25,30)
 def pixels(data,width,height):
     return [(data[y*(width//8)+x//8]>>(7-x%8))&1 for y in range(height) for x in range(width)]
 def pack(frame,width,height):

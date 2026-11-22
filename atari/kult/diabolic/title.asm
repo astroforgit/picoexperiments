@@ -9,6 +9,8 @@
  jmp MarkOptions
  jmp TextDone
  jmp Back
+ jmp Setup ; A = page (scores.asm: 4 = name entry after a high score)
+ jmp Record ; draw text records from ($80)
 Sound=$C0E0
 Selected=$C0E1
 Page=$C0E2
@@ -83,6 +85,11 @@ Wait
  jsr Tick
  jmp Loop
 Tick
+ lda Page
+ cmp #4
+ bne Menu
+ jmp $5209 ; scores.asm NameTick
+Menu
  jsr ReadInput
  cmp #0
  bne HaveInput
@@ -101,7 +108,7 @@ NewInput
  beq Back
  lda Page
  cmp #2
- beq Back
+ bcs Back ; credits and high scores
  jmp $3AA8
 Back
  lda #0
@@ -120,12 +127,12 @@ Main
  bne Down
  dec Selected
  bpl Refresh
- lda #2
+ lda #3
  bne Store
 Down
  inc Selected
  lda Selected
- cmp #3
+ cmp #4
  bcc Refresh
  lda #0
 Store
@@ -271,6 +278,11 @@ Clear
  cpx #$96
  bcc Clear
 Text
+ lda Page
+ cmp #3
+ bcc Pages
+ jmp $5206 ; scores.asm: high-score table or name entry
+Pages
  ldx Page
  lda $C0F1,x
  sta $80
@@ -296,7 +308,7 @@ TextDone
  lda Page
  beq HighlightMain
  cmp #2
- beq HighlightBack
+ bcs HighlightBack
  jsr $39A8
  lda #23
  sta $82

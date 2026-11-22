@@ -47,8 +47,9 @@ class TitleTests(unittest.TestCase):
             self.assertEqual(self.c.memory[0x8000:0x9800],incremental)
         check(2,{13,15})
         check(2,{15,17})
-        check(2,{17,13})
-        check(1,{13,17})
+        check(2,{17,19})
+        check(2,{19,13})
+        check(1,{13,19})
         self.input(2);self.input(2);self.input(3) # Options
         check(2,{12,13})
         check(1,{12,13})
@@ -66,7 +67,7 @@ class TitleTests(unittest.TestCase):
                 address=(address&0xf000)|((address+32)&0xfff)
         self.assertEqual(rows,list(range(0x8000,0x9800,32)))
     def test_navigation_wrap_and_key_release(self):
-        self.input(1);self.assertEqual(self.c.memory[0xc0e1],2)
+        self.input(1);self.assertEqual(self.c.memory[0xc0e1],3) # wraps to HIGH SCORE
         self.input(2);self.assertEqual(self.c.memory[0xc0e1],0)
         self.call(0xe466) # release before a fresh hardware key press
         self.c.memory[0xd20f]=3;self.c.memory[0xd209]=0x3e # S
@@ -97,7 +98,7 @@ class TitleTests(unittest.TestCase):
         self.input(2);self.input(3)
         self.assertEqual(self.c.memory[0xc0e9],1)
     def test_credits_back_and_new_game(self):
-        self.input(1);self.input(3);self.assertEqual(self.c.memory[0xc0e2],2)
+        self.input(1);self.input(1);self.input(3);self.assertEqual(self.c.memory[0xc0e2],2)
         self.input(3);self.assertEqual(self.c.memory[0xc0e2],0)
         self.c.memory[0xc0e3]=0;self.c.memory[0xc0e7]=3
         self.c.pc=0xe466;sp=self.c.sp;self.c.stPushWord(0x200-1)
@@ -110,7 +111,8 @@ class TitleTests(unittest.TestCase):
         for carry,sector,target in [(0,3,0xe460),(1,7,0xe463)]:
             self.c.pc=0xc15e;self.c.p=(self.c.p&0xfe)|carry
             self.c.memory[0x4e75]=sector
-            for _ in range(50):
+            self.c.memory[0x4e7c:0x4e80]=[0,0,0,0] # no high score: straight to the menu
+            for _ in range(3000):
                 if self.c.pc==target:break
                 self.c.step()
             else:self.fail(f'campaign exit did not reach {target:04x}')

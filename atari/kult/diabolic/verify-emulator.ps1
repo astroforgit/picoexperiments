@@ -47,6 +47,11 @@ if ($CheckTitle) {
             'e C0E7 04';'gcr $100000'
             'e C0E7 01';'gcr $100000'
             'e C0E7 03';'gcr $100000'
+            ('.autotest_saveimage "'+(Join-Path $OutputDirectory 'high-scores.png')+'"')
+            'e C0E7 04';'gcr $100000'
+            'e C0E7 01';'gcr $100000'
+            'e C0E7 01';'gcr $100000'
+            'e C0E7 03';'gcr $100000'
             ('.autotest_saveimage "'+(Join-Path $OutputDirectory 'credits.png')+'"')
             'e C0E7 03';'gcr $100000'
         }
