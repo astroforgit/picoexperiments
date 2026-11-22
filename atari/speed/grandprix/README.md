@@ -69,7 +69,9 @@ The HI SCORE is the best human score.
   turns a little towards the track, is slowed for half a second, and loses
   **25 points**.
 - **Other cars:** cars that touch swap speeds and are pushed apart (thud).
-- **Oil** (grey patches): the car spins round once at half speed, sliding
+- **Start line:** a white chequered line across the road where a lap
+  counts. The cars start just behind it.
+- **Oil** (grey, rounded puddles): the car spins round once at half speed, sliding
   with almost no grip, and comes out a little off its old direction.
 - **The screen** follows you in 1-player mode, and the leading human in
   2-player mode.
@@ -140,8 +142,13 @@ file switches BASIC off while loading).
   - After any wall hit a car also steps a few pixels towards its next
     checkpoint, which becomes its safe place, so a car pressed against a
     wall always gets back onto the road.
-- **Oil.** Patches are drawn into the rows as they are unpacked (colour 1).
-  The PnPF collision bit for colour 1 makes a car slide.
+- **Oil.** Patches are drawn into the rows as they are unpacked (colour 1),
+  4 rows of a rounded puddle (`oilShape`, and `OIL_SHAPE` in the generator
+  for the previews). The PnPF collision bit for colour 1 makes a car slide.
+- **Start line.** The generator finds the rows of road at the place where
+  the last checkpoint fires; `EnsureRow` puts a byte of chequered colour 2
+  into them. Colour 2 (white) is not used by anything else on the track, and
+  its collision bit is ignored, so the line does nothing to the cars.
 - **Minimap.** The status bar is the game's own mode E picture (29 lines).
   The track is drawn from the checkpoints, and each point halfway between
   them, at 1/96 of the world size in both directions. A mode E pixel is

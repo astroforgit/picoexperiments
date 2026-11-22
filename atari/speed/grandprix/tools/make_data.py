@@ -36,7 +36,8 @@ GRID = [(-18, 0), (-6, -15), (-6, 15)]   # (along, across) per car, inside the r
 CP_R = 64            # checkpoint box half size (PICO-8 px)
 WIGGLE_A = 36        # S-bends on the straights: sideways amplitude
 WIGGLE_L = 360       # ... and length of one left-right pair
-OIL = 6              # oil patches per track (2 bytes x 3 rows each)
+OIL = 6              # oil patches per track (2 bytes x 4 rows each, see OIL_SHAPE)
+OIL_SHAPE = ["...###..", ".######.", "########", ".#####.."]   # as oilShape in grandprix.asm
 MINI_CX = 78         # minimap: centre (mode E pixel) in the 160 x 29 status bar
 MINI_H = 29          # ... its height; x = cc / 96, y = lines / 96 (keeps the shape)
 
@@ -224,7 +225,21 @@ def build_track(code, number, wiggle=True):
         ln = math.hypot(nx, ny)
         side = rng.uniform(-ROAD_R * 0.45, ROAD_R * 0.45)
         wx, wy = to_world(x0 + nx / ln * side, y0 + ny / ln * side)
-        oil.append((int(wy) // 8 - 1, int(wx) // 16))           # top row, first byte
+        oil.append((int(wy) // 8 - 2, int(wx) // 16))           # top row, first byte
+
+    # start line: one byte (4 pixels) wide, chequered in colour 2, where the
+    # lap counts (the last checkpoint box begins at start_x), over the rows
+    # of road there
+    sx, sy = to_world(start_x, start_y)
+    sb = int(sx) // 16
+    r0 = r1 = int(sy) // 8
+    road = lambda r: 0 <= r < map_rows and (col[r, sb * 4:sb * 4 + 4] == 0).all()
+    assert road(r0)
+    while road(r0 - 1):
+        r0 -= 1
+    while road(r1 + 1):
+        r1 += 1
+    start_line = (r0, r1 - r0 + 1, sb)
 
     grid = [to_world(start_x - START_BACK * SCALE + al * SCALE, start_y + ac * SCALE)
             for al, ac in GRID]
@@ -243,7 +258,14 @@ def build_track(code, number, wiggle=True):
     # preview
     img = np.where(col == 0, 0, 150).astype(np.uint8)
     for (r, b) in oil:
-        img[r:r + 3, b * 4:b * 4 + 8] = np.where(img[r:r + 3, b * 4:b * 4 + 8] == 0, 90, 150)
+        for dr, line_ in enumerate(OIL_SHAPE):
+            for k, c in enumerate(line_):
+                if c == "#" and img[r + dr, b * 4 + k] == 0:
+                    img[r + dr, b * 4 + k] = 90
+    for r in range(start_line[0], start_line[0] + start_line[1]):
+        for k in range(4):
+            if (k + r) % 2 == 0:
+                img[r, sb * 4 + k] = 255
     prev = Image.fromarray(img).convert("RGB")
     prev = prev.resize((W, int(map_rows * 8 / 4 / 1.2)), Image.NEAREST)
     dr = ImageDraw.Draw(prev)
@@ -278,7 +300,7 @@ def build_track(code, number, wiggle=True):
         icon[min(ICON_H - 1, int((y - lo[1]) / sc + oy)), min(ICON_W - 1, int((x - lo[0]) / sc + ox))] = True
     icon_bytes = np.packbits(icon, axis=1).tobytes()
 
-    return dict(icon=icon_bytes, blob=unpacked, cp=n, mini_x=mini_x, mini_y=mini_y, map_bytes=map_bytes, map_rows=map_rows,
+    return dict(start_line=start_line, icon=icon_bytes, blob=unpacked, cp=n, mini_x=mini_x, mini_y=mini_y, map_bytes=map_bytes, map_rows=map_rows,
                 cam_x_max=cam_x_max, cam_y_max=cam_y_max, grid=grid, oil=oil,
                 preview=prev)
 
@@ -481,6 +503,11 @@ def main():
     g.append(dta("tdLevel", [t["level"] for t in tracks]))
     g.append(dta("tdBytes", [t["map_bytes"] for t in tracks]))
     g.append("; minimap: pixel = x / 32 / 3 + tdMiniX, line = y / 32 / 3 + tdMiniY")
+    g.append("; start line: first map row, rows, byte")
+    g.append(dta("tdSlRowLo", [t["start_line"][0] & 0xFF for t in tracks]))
+    g.append(dta("tdSlRowHi", [t["start_line"][0] >> 8 for t in tracks]))
+    g.append(dta("tdSlN", [t["start_line"][1] for t in tracks]))
+    g.append(dta("tdSlByte", [t["start_line"][2] for t in tracks]))
     g.append(dta("tdMiniX", [t["mini_x"] for t in tracks]))
     g.append(dta("tdMiniY", [t["mini_y"] for t in tracks]))
     g.append(dta("tdCp", [t["cp"] for t in tracks]))

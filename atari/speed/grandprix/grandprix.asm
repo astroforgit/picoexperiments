@@ -1662,7 +1662,7 @@ carColBits dta $00,$40,$80	; text colour bits: PF0, PF1, PF2
 RaceGame
 	lda #C_OIL		; colour 1 of the track: oil
 	sta dliColPF0
-	lda #8
+	lda #$0E		; colour 2 of the track: the start line
 	sta dliColPF1
 	lda #$14
 	sta dliColPF2
@@ -2274,6 +2274,14 @@ LoadTrack
 	sta camYMax+1
 	lda tdCp,x
 	sta cpCount
+	lda tdSlRowLo,x		; start line
+	sta slRowL
+	lda tdSlRowHi,x
+	sta slRowH
+	lda tdSlN,x
+	sta slN
+	lda tdSlByte,x
+	sta slByte
 	txa			; oil patches of this track
 	asl @
 	sta tmp
@@ -3224,8 +3232,9 @@ er_span	lda spans
 	bcc er_span
 	inc src+1
 	jmp er_span
-er_x	lda optOil		; oil patches: 2 bytes x 3 rows, road -> colour 1
-	beq er_done
+er_x	lda optOil		; oil patches: 2 bytes x 4 rows, a rounded
+				; puddle (oilShape), road -> colour 1
+	beq er_start
 	ldx #OIL_N-1
 er_oil	sec
 	lda row
@@ -3235,19 +3244,50 @@ er_oil	sec
 	sbc oilRH,x
 	bne er_no
 	lda tmp
-	cmp #3
+	cmp #OIL_ROWS
 	bcs er_no
+	asl @			; row of the shape * 2
+	stx erK
 	ldy oilB,x
+	tax
 	lda (dstp),y
-	ora #$55
+	ora oilShape,x
 	sta (dstp),y
 	iny
 	lda (dstp),y
-	ora #$55
+	ora oilShape+1,x
 	sta (dstp),y
+	ldx erK
 er_no	dex
 	bpl er_oil
+er_start
+	sec			; start line: a byte of road, chequered in
+	lda row			; colour 2 (white, no collision effect)
+	sbc slRowL
+	sta tmp
+	lda row+1
+	sbc slRowH
+	bne er_done
+	lda tmp
+	cmp slN
+	bcs er_done
+	lda row
+	and #1
+	tax
+	ldy slByte
+	lda (dstp),y
+	ora slPat,x
+	sta (dstp),y
 er_done	rts
+
+slPat	dta $88,$22		; pixels 0 and 2, then 1 and 3
+; oil puddle, 8 pixels x 4 rows (2 bytes a row):
+;   ...###..
+;   .######.
+;   ########
+;   .#####..
+OIL_ROWS = 4
+oilShape dta $01,$50, $15,$54, $55,$55, $15,$50
 
 ; during vertical blank: switch to the display list just built
 Flip	lda dlp
@@ -5397,6 +5437,11 @@ mapRows	.ds 2
 camXMax	.ds 2
 camYMax	.ds 2
 cpCount	.ds 1
+slRowL	.ds 1			; start line of the loaded track
+slRowH	.ds 1
+slN	.ds 1
+slByte	.ds 1
+erK	.ds 1			; EnsureRow: oil patch
 oilRL	.ds OIL_N
 oilRH	.ds OIL_N
 oilB	.ds OIL_N
