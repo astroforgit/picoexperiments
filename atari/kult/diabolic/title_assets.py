@@ -52,7 +52,7 @@ def install(ram,write_files=False):
     ram[0xc362:0xd000]=encoded+bytes(0xd000-0xc362-len(encoded))
     ram[0xd800:0xd800+len(font)]=font
     pages=[
-      [(13,'NEW GAME',1),(15,'OPTIONS',1),(17,'CREDITS',1),(19,'HIGH SCORE',1),(22,'GAME BY ASTROFOR',None),(23,'V1.0.1',None)],
+      [(13,'NEW GAME',1),(15,'OPTIONS',1),(17,'CREDITS',1),(19,'HIGH SCORE',1),(22,'GAME BY ASTROFOR',None),(23,'V1.0.2',None)],
       [(10,'OPTIONS',None),(12,'SOUND EFFECTS',None),(13,'DIFFICULTY',5),(14,'MOVE / JOYSTICK',None),(15,'ITEM TAB / 1 2 3',None),(16,'WEAPON / FIRE CLICK',None),(17,'USE ITEM / FIRE 2',None),(18,'TIME / Z X C',None),(19,'SHIELD SPACE / BOMB SHIFT',None),(21,'BACK',None)],
       [(10,'CREDITS',None),(12,'GAME BY ASTROFOR',None),(15,'SPIRITUAL SUCCESSOR TO',None),(17,'KULT BY ASF',None),(19,'THANK YOU FOR PLAYING',None),(21,'BACK',None)]]
     at=0xd800+len(font)
