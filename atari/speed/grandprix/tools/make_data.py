@@ -32,7 +32,7 @@ VIEW_Y = 92          # car y minus camera y (scan lines)
 DL_LINES = 23        # mode 8 lines in the game display list
 CAR_SCALE = 0.72     # PICO-8 car is 11x6 px; 8 px wide here
 START_BACK = 24      # grid: cars this far (PICO-8 px) before the start line
-GRID = [(-18, 0), (-6, -15), (-6, 15)]   # (along, across) per car, inside the road
+GRID = [(-22, -10), (-6, -15), (-6, 15), (-22, 10)]   # (along, across) per car: 2 x 2
 CP_R = 64            # checkpoint box half size (PICO-8 px)
 WIGGLE_A = 36        # S-bends on the straights: sideways amplitude
 WIGGLE_L = 360       # ... and length of one left-right pair
@@ -400,6 +400,51 @@ def lz_unpack(packed, length):
     return bytes(out)
 
 
+TINY = {   # 3 x 5
+    "1": [".#.", "##.", ".#.", ".#.", "###"], "2": ["##.", "..#", ".#.", "#..", "###"],
+    "3": ["##.", "..#", ".#.", "..#", "##."], "4": ["#.#", "#.#", "###", "..#", "..#"],
+    "5": ["###", "#..", "##.", "..#", "##."],
+    "s": [".##", "#..", ".#.", "..#", "##."], "t": [".#.", "###", ".#.", ".#.", "..#"],
+    "n": ["...", "##.", "#.#", "#.#", "#.#"], "d": ["..#", "..#", ".##", "#.#", ".##"],
+    "r": ["...", "#.#", "##.", "#..", "#.."], "h": ["#..", "#..", "##.", "#.#", "#.#"],
+}
+FREE_CHARS = list(range(2, 16)) + list(range(26, 31))     # '"#$%&'()*+,-./ :;<=>
+
+
+def font_glyphs():
+    """Glyph patches (character code, 8 rows), sufCode and fracCode tables."""
+    def glyph(parts):
+        rows = [0] * 8
+        for text, col, row in parts:
+            for r, line in enumerate(TINY[text]):
+                for c, ch in enumerate(line):
+                    if ch == "#":
+                        rows[row + r] |= 0x80 >> (col + c)
+        return rows
+    codes = iter(FREE_CHARS)
+    patches, suf, frac = [], [], [0] * 25
+    for word in ("st", "nd", "rd", "th"):
+        code = next(codes)
+        patches.append((code, glyph([(word[0], 0, 0), (word[1], 4, 0)])))
+        suf.append(code)
+    for b in range(1, 6):
+        for a in range(1, b + 1):
+            code = next(codes)
+            rows = glyph([(str(a), 0, 1), (str(b), 5, 1)])
+            for r, c in ((1, 4), (2, 4), (3, 3), (4, 3), (5, 3)):    # the slash
+                rows[r] |= 0x80 >> c
+            patches.append((code, rows))
+            frac[(b - 1) * 5 + a - 1] = code
+    out = ["; race text glyphs: code, then 8 rows; $FF ends"]
+    out.append("fontPatch")
+    for code, rows in patches:
+        out.append("\tdta " + ",".join(f"${v:02X}" for v in [code] + rows))
+    out.append("\tdta $FF")
+    out.append(dta("sufCode", suf) + "\t; 1ST 2ND 3RD 4TH")
+    out.append(dta("fracCode", frac) + "\t; lap a of b: (b-1)*5 + a-1")
+    return out
+
+
 def dta(name, vals, fmt="${:02X}"):
     lines = [f"{name}"]
     for i in range(0, len(vals), 16):
@@ -511,7 +556,7 @@ def main():
     g.append(dta("tdMiniX", [t["mini_x"] for t in tracks]))
     g.append(dta("tdMiniY", [t["mini_y"] for t in tracks]))
     g.append(dta("tdCp", [t["cp"] for t in tracks]))
-    g.append("; starting grid per track (index track*3+car)")
+    g.append(f"; starting grid per track (index track*{len(GRID)}+car)")
     gx = [int(x) for t in tracks for x, y in t["grid"]]
     gy = [int(y) for t in tracks for x, y in t["grid"]]
     g.append(dta("gridXLo", [v & 0xFF for v in gx]))
@@ -524,6 +569,11 @@ def main():
     g.append(dta("oilRowLo", [r & 0xFF for r in rows]))
     g.append(dta("oilRowHi", [r >> 8 for r in rows]))
     g.append(dta("oilByte", [b for t in tracks for r, b in t["oil"]]))
+
+    # glyphs for the race's text lines (a RAM copy of the OS font, in
+    # characters the race text does not use): superscript ST ND RD TH, and
+    # the lap as a small fraction "2/3"
+    g += font_glyphs()
 
     # car sprites: 32 directions, 8x10, one player each
     frames = []

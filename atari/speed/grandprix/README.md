@@ -1,6 +1,6 @@
 # SPEEDMAZA GRAND PRIX
 
-A race for up to three cars on Atari XL/XE, made from
+A race for up to four cars on Atari XL/XE, made from
 [SPEEDMAZA RACE](../race). It keeps SpeedMaza's look: status bar, DLI colour
 bands, two-colour tracks with walls pulsing to the music, and the "MAZA
 PASSED!" screen. It races on 12 tracks: the four of the PICO-8 "1k racing" game
@@ -29,7 +29,7 @@ starts the race.
 
 | Option | Choices |
 |---|---|
-| PLAYERS | 1 (you + 2 computer cars) or 2 (joysticks 1 and 2 + 1 computer car) |
+| PLAYERS | 1 (you) or 2 (joysticks 1 and 2), against the computer cars set by OPPONENTS |
 | TRACK | The track's name. Left/right picks the next one; fire opens the **track screen** |
 | LAPS | 1–5 |
 | DIFFICULTY | EASY, NORMAL or HARD: how fast the computer cars drive, how much they brake before bends, how hard they chase you, and how eagerly they use their booster |
@@ -50,6 +50,7 @@ fire (or SPACE / RETURN) takes the track, ESC goes back without changing it.
 | FLASH | How much the screen flashes. NONE: steady colours (also a still countdown). SOFT: the walls pulse gently with the music, nothing flashes. NORMAL: as in SpeedMaza, the pulsing grows and the road and borders flash late in the race. HARD: the same, four times sooner |
 | MAP | ON or OFF: the track map in the status bar |
 | BOOSTER | ON or OFF |
+| OPPONENTS | 1–3 computer cars (at most 2 with 2 players: 4 cars in all) |
 
 The HI SCORE is the best human score.
 
@@ -101,11 +102,12 @@ The HI SCORE is the best human score.
 The status bar at the top shows the booster of each player (left and right)
 and, with MAP on, a map of the whole track in the middle: grey, with the next stretch ahead of you (the leading human in
 2-player mode) in yellow, so you can see the coming bends, and every car as
-a dot in its colour. The two lines at the bottom have a column per car, in
-the car's colour: orange (P1), blue (P2 or AI) and green (AI). The first line
-shows the car's live place in the race and, in white, its lap (`2ND2/3`:
-second, on lap 2 of 3). Once the car is home, only its finishing place
-stays. The second line shows the car's points.
+a dot in its colour. The two lines at the bottom have a column of 5
+characters per car, in the car's colour: orange (P1), blue (P2 or AI), green
+and purple (AI). The first line shows the car's live place with a small
+"st/nd/rd/th" and its lap as a small fraction (`2nd 2/3`: second, on lap 2
+of 3). Once the car is home, only its finishing place stays. The second line
+shows the car's points.
 
 ## Build and run
 
@@ -175,7 +177,22 @@ file switches BASIC off while loading).
 - **Live places.** Every 4th frame `RankCars` puts the cars in order: cars
   already home by their finishing place, then the others by laps and
   checkpoints passed, then by how near they are to their next checkpoint.
-- **The rest** is as in the first version: players 0-2 are the cars,
+- **Four cars.** The cars are players 0-3. Cars that do not race (fewer
+  OPPONENTS) are marked finished (`cFin` = $FF) at the start, so the race
+  loops skip them; the text lines and results leave them out.
+- **Speed.** A frame has room for about 4 cars: per frame each car has
+  physics with 5 multiplications and, for the computer, a steering cross
+  product. To make room, `Mul16x8` is unrolled (in page 6, free while the
+  game runs), a throttle of 0 needs no multiplication, a computer car works
+  out its steering direction every other frame, one minimap dot is moved a
+  frame, and the text lines are redrawn every 4th frame. With 4 cars about
+  5 % of the frames still overrun (mostly when map rows are unpacked as the
+  screen scrolls), about as many as 3 cars had before.
+- **Race text font.** The text lines use a RAM copy of the OS font at
+  `$BE00` (`FontInit`) in which unused punctuation characters hold the small
+  "st/nd/rd/th" and lap fractions (`fontPatch`, made by the generator);
+  `DliText` points CHBASE at it.
+- **The rest** is as in the first version:
   hardware collisions for walls and cars, respawn from the leader's
   position history, and two text lines under the track.
 
@@ -184,7 +201,8 @@ file switches BASIC off while loading).
 At the top of `grandprix.asm`: `TURN`, `THR_MAX`, `GRIP_*`, `OIL_TIME`,
 `SPIN_TIME` (oil spin), `BOOST_MAX/FILL/USE` (booster), `STUN_*` and `PT_*`
 (points). `CS_FRAMES` sets how long each 3-2-1-START screen stays, and
-`aiBoostMin/aiBoostBend` when computer cars boost; `CATCH_ON` how long a
+`aiBoostMin/aiBoostBend` when computer cars boost, `aiCar` how much slower each
+computer car is; `CATCH_ON` how long a
 catching-up car keeps boosting once it is back on the screen. Next to the options screen:
 `spdStart/spdAcc/spdMax` (the SPEED choices), `optDefault` (the options at
 power-on) and `aiLevel/aiBrake/aiBand` (the DIFFICULTY choices).

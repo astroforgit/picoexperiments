@@ -38,6 +38,7 @@ COLBK	= $D01A
 GRACTL	= $D01D
 HITCLR	= $D01E
 CONSOL	= $D01F
+CHBASE	= $D409
 RANDOM	= $D20A
 PORTB	= $D301
 DLISTL	= $D402
@@ -67,7 +68,7 @@ DLB	= $5C80
 DLBUF	= $5D00		; display list of the options / results screen
 UNBUF	= $6000		; a track is unpacked here first (the ring is free then)
 MIS	= PMB+$180
-PL0	= PMB+$200	; players 0-2 = cars 0-2, $80 bytes apart
+PL0	= PMB+$200	; players 0-3 = cars 0-3, $80 bytes apart
 RING	= $6000		; 32 unpacked map rows, one 256 byte page each ($6000-$7FFF)
 RING_ROWS = 32
 TRACK_LINES = 23	; mode 8 lines on screen ...
@@ -81,7 +82,7 @@ AUTOPILOT = 0
 	.endif
 
 ; ---- game rules and tuning (the options screen picks laps, speed etc.)
-NCARS		= 3
+NCARS		= 4	; cars 0-3 = players 0-3 (fewer race when OPPONENTS is lower)
 TURN		= 2	; heading units per frame (256 = full turn), as PICO-8
 THR_MAX		= 64	; joystick up/down: speed +-25% (64/256)
 THR_STEP	= 4
@@ -110,6 +111,7 @@ PT_SECOND	= $0500
 C_CAR0	= $38		; orange (PICO-8 colour 9)
 C_CAR1	= $88		; blue
 C_CAR2	= $C8		; green
+C_CAR3	= $58		; purple
 C_HIT	= $0E
 C_OIL	= $08
 FX1 = $0300		; SpeedMaza's colour effects (frames)
@@ -198,6 +200,31 @@ rc_lp	lda $6000,x
 rcDst	dta 0
 rcPages	dta 0
 
+; prod (24 bit) = mcand (16 bit) * mplier (8 bit), unsigned; X kept.
+; Unrolled, the high byte in A: the race does ~25 of these a frame. (Page 6
+; is free while the game runs.)
+Mul16x8	lda #0
+	sta prod+1
+	.rept 8
+	lsr mplier
+	bcc @+
+	tay
+	clc
+	lda prod+1
+	adc mcand
+	sta prod+1
+	tya
+	adc mcand+1
+@	ror @
+	ror prod+1
+	ror prod
+	.endr
+	sta prod+2
+	rts
+	.if * > $0700
+	.error "page 6 is full"
+	.endif
+
 	org TITLE
 	ins 'data/title_pic.bin'
 
@@ -233,6 +260,7 @@ Start
 	ldx #5
 @	stx tenthFrames
 	jsr MoveLow		; packed tracks to $0700 (DOS is not needed any more)
+	jsr FontInit
 MainLoop
 	jsr OptionsScreen
 	ldx #NCARS*3-1		; championship: totals = 0
@@ -283,6 +311,40 @@ MoveLow	lda #<LOW_TEMP
 	dex
 	bne @-
 	rts
+
+; FONT2 = the OS font (characters 0-63) with the race glyphs (fontPatch)
+FontInit
+	ldx #0
+@	lda $E000,x
+	sta FONT2,x
+	lda $E100,x
+	sta FONT2+$100,x
+	inx
+	bne @-
+	ldx #0
+fi_lp	lda fontPatch,x		; code, 8 rows; $FF ends
+	cmp #$FF
+	beq fi_x
+	sta ptr			; ptr = FONT2 + code * 8
+	lda #0
+	asl ptr
+	rol @
+	asl ptr
+	rol @
+	asl ptr
+	rol @
+	adc #>FONT2
+	sta ptr+1
+	inx
+	ldy #0
+@	lda fontPatch,x
+	sta (ptr),y
+	inx
+	iny
+	cpy #8
+	bne @-
+	beq fi_lp
+fi_x	rts
 
 ; race points -> championship totals (BCD, 3 bytes)
 AddTotals
@@ -376,12 +438,16 @@ DliGame
 	sta hitPF+1
 	lda P0PF+2
 	sta hitPF+2
+	lda P0PF+3
+	sta hitPF+3
 	lda P0PL
 	sta hitPL
 	lda P0PL+1
 	sta hitPL+1
 	lda P0PL+2
 	sta hitPL+2
+	lda P0PL+3
+	sta hitPL+3
 	lda #1
 	sta hitNew
 	lda miniHpos		; players: dots on the minimap first
@@ -390,6 +456,8 @@ DliGame
 	sta HPOSP0+1
 	lda miniHpos+2
 	sta HPOSP0+2
+	lda miniHpos+3
+	sta HPOSP0+3
 	ldy #0
 	sty dliLine
 	sty ATRACT
@@ -441,6 +509,8 @@ dg_2e	sty WSYNC
 	sta HPOSP0+1
 	lda carHpos+2
 	sta HPOSP0+2
+	lda carHpos+3
+	sta HPOSP0+3
 	sta HITCLR		; the dots must not count as collisions (DliGame
 				; saved the registers at its start)
 	sty WSYNC
@@ -465,8 +535,10 @@ DliText
 	sta COLPF1
 	lda #C_CAR2
 	sta COLPF2
-	lda #$0E
+	lda #C_CAR3
 	sta COLPF3
+	lda #>FONT2		; the OS font with the race glyphs
+	sta CHBASE
 	lda #0
 	sta COLBK
 	lda dliBack		; back to the DLI at the top of the screen
@@ -643,7 +715,7 @@ dd_lp	ldy #0
 ; the HI SCORE. Joystick up/down picks a line, left/right changes it, fire
 ; (or SPACE / START) starts the championship.
 
-OPTS	= 9			; settings
+OPTS	= 10			; settings
 optPlayers = optVal
 optTrack = optVal+1
 optLaps	= optVal+2
@@ -653,6 +725,8 @@ optOil	= optVal+5
 optFx	= optVal+6		; flashing: none, soft, normal, hard
 optMap	= optVal+7		; minimap in the status bar
 optBoost = optVal+8		; booster
+optOpp	= optVal+9		; computer cars (at most NCARS - players)
+OPT_OPP	= 9
 MENU_LINES = 7			; lines on the options screen
 IT_MORE	= $80			; menu lines that are not settings
 IT_START = $81
@@ -721,7 +795,7 @@ os_lp	lda STICK0		; act when the joystick moves
 	cmp #14			; up
 	bne @+
 	dec optSel
-	bpl os_draw
+	jpl os_draw
 	ldx optPage
 	ldy menuLen,x
 	dey
@@ -758,7 +832,14 @@ os_max	lda optMax,x
 	cmp optMax,x
 	beq os_min
 	inc optVal,x
-	jmp os_draw
+	cpx #OPT_OPP		; more opponents than there are cars: 1
+	bne os_rd
+	jsr OppMax
+	cmp optOpp
+	bcs os_rd
+	lda #1
+	sta optOpp
+os_rd	jmp os_draw
 os_min	lda optMin,x
 	sta optVal,x
 	jmp os_draw
@@ -838,8 +919,18 @@ me_no	clc
 me_go	sec
 	rts
 
+; A = most opponents: NCARS - players
+OppMax	lda #NCARS
+	sec
+	sbc optPlayers
+	rts
+
 ; the menu lines of the page: label, value; the chosen line in colour 3
 DrawMenu
+	jsr OppMax		; 2 players: at most 2 opponents
+	cmp optOpp
+	bcs *+5
+	sta optOpp
 	ldx #MENU_LINES*20-1	; empty lines
 	lda #0
 @	sta menuText,x
@@ -975,19 +1066,20 @@ spdAcc	dta $20,    $30,    $40	; growth per frame (1/65536)
 spdMaxLo dta <$02C0, <$0340, <$03C0
 spdMaxHi dta >$02C0, >$0340, >$03C0
 
-; settings: players, track, laps, difficulty, speed, oil, flash, map, booster
+; settings: players, track, laps, difficulty, speed, oil, flash, map, booster,
+; opponents
 	.ifdef TESTOPT
-optDefault dta 1,1,1,1,1,1,2,1,1	; test: 1 lap
+optDefault dta 1,1,1,1,1,1,2,1,1,3	; test: 1 lap
 	.else
-optDefault dta 1,1,3,1,1,1,2,1,1
+optDefault dta 1,1,3,1,1,1,2,1,1,3
 	.endif
-optMin	dta 1,1,1,0,0,0,0,0,0
-optMax	dta 2,TRACKS,5,2,2,1,3,1,1
-optStr	dta $FF,$FF,$FF,5,8,11,14,11,11	; + value = number of the value string
+optMin	dta 1,1,1,0,0,0,0,0,0,1
+optMax	dta 2,TRACKS,5,2,2,1,3,1,1,3
+optStr	dta $FF,$FF,$FF,5,8,11,14,11,11,$FF	; + value = number of the value string
 ; the two pages: items of their lines
 menuItems
 menuMain dta 0,1,2,3,4,IT_MORE,IT_START
-menuMore dta 5,6,7,8,IT_BACK
+menuMore dta 5,6,7,8,OPT_OPP,IT_BACK
 menuStart dta 0,menuMore-menuItems
 menuLen	dta menuMore-menuMain,menuStart-menuMore
 MORE_LINE = 5			; line of MORE OPTIONS on the main page
@@ -1002,6 +1094,7 @@ optLabel dta d' PLAYERS          '
 	dta d' FLASH            '
 	dta d' MAP              '
 	dta d' BOOSTER          '
+	dta d' OPPONENTS        '
 	dta d' MORE OPTIONS     '
 	dta d' START RACE       '
 	dta d' BACK             '
@@ -1383,7 +1476,7 @@ ResultScreen
 	sta ptr+1
 	lda #$1A
 	jsr CopyDL
-	ldx #9
+	ldx #10
 @	lda rsTail,x
 	sta DLBUF+$1A,x
 	dex
@@ -1433,10 +1526,10 @@ rs_lp	jsr RMT_PLAY
 	beq rs_lp
 	jmp StopAll
 
-rsTail	dta $F0,$46,a(textRes),$06,$06,$06,$41,a(DLBUF)
+rsTail	dta $F0,$46,a(textRes),$06,$06,$06,$06,$41,a(DLBUF)
 
 ResultText
-	ldx #79			; 4 lines of spaces
+	ldx #99			; 5 lines of spaces
 	lda #0
 @	sta textRes,x
 	dex
@@ -1483,7 +1576,11 @@ rt_sort	ldx #NCARS-1		; order = 0,1,2, then sort by total
 	sta order,x
 	dex
 	bpl @-
-	ldy #2
+	lda raceCars		; sort the cars that raced
+	sec
+	sbc #1
+	sta tmp3+1
+	tay
 rt_pass	ldx #0
 rt_cmp	lda order,x
 	sta tmp
@@ -1514,7 +1611,7 @@ rt_swap	ldx tmp2
 	sta order,x
 rt_next	ldx tmp2
 	inx
-	cpx #NCARS-1
+	cpx tmp3+1
 	bne rt_cmp
 	dey
 	bne rt_pass
@@ -1558,7 +1655,7 @@ rt_line	lda tmp2
 	jsr ResBCD
 	inc tmp2
 	lda tmp2
-	cmp #NCARS
+	cmp raceCars
 	bne rt_line
 	lda raceNo		; last race: best human total -> HI SCORE
 	clc
@@ -1570,7 +1667,7 @@ rt_line	lda tmp2
 	lda carHuman,x
 	bne rt_best
 	iny
-	cpy #NCARS
+	cpy raceCars
 	bne @-
 rt_x	rts
 rt_best	lda cTotH,x		; 5 digits
@@ -1654,7 +1751,7 @@ ResBCD	pha
 	iny
 	rts
 
-carColBits dta $00,$40,$80	; text colour bits: PF0, PF1, PF2
+carColBits dta $00,$40,$80,$C0	; text colour bits: PF0-PF3
 
 ; ----------------------------------------------------------------------
 ; The race. Returns C = 1 when ESC was pressed.
@@ -1681,10 +1778,10 @@ RaceGame
 	dex
 	bpl @-
 	lda #0
-	ldx #CarVarsEnd-CarVars-1
-@	sta CarVars,x
+	ldx #CarVarsEnd-CarVars	; (more than 128 bytes)
+@	sta CarVars-1,x
 	dex
-	bpl @-
+	bne @-
 	ldx #4
 @	sta digs+TIME,x
 	dex
@@ -1719,9 +1816,9 @@ RaceGame
 	sta started
 	lda tenthFrames
 	sta tdiv
-	lda track		; grid of this track: index track*3+car
+	lda track		; grid of this track: index track*4+car
 	asl @
-	adc track
+	asl @
 	sta tmp3
 	ldx #NCARS-1		; cars on the grid, facing east
 @	txa
@@ -1742,19 +1839,31 @@ RaceGame
 	jsr FillHistory
 	dex
 	bpl @-
-	lda #1			; booster charge at the start
-	sta cBoost
-	sta cBoost+1
-	sta cBoost+2
-	lda #1			; who drives what
-	sta carHuman
+	ldx #NCARS-1		; booster charge at the start; who drives
+@	lda #1			; what: car 0 (and car 1 with 2 players)
+	sta cBoost,x		; people, then the computer cars
 	lda #0
-	sta carHuman+2
-	lda optPlayers
-	cmp #2
-	beq @+
-	lda #0
-@	sta carHuman+1
+	cpx optPlayers
+	bcs *+4
+	lda #1
+	sta carHuman,x
+	dex
+	bpl @-
+	jsr OppMax		; cars beyond players + opponents do not race
+	cmp optOpp
+	bcc *+5
+	lda optOpp
+	clc
+	adc optPlayers
+	sta raceCars
+	tax
+	lda #$FF
+@	cpx #NCARS
+	bcs @+
+	sta cFin,x
+	inx
+	bne @-
+@
 	jsr CountText
 	lda #<DLA
 	sta dlp
@@ -2931,8 +3040,11 @@ MiniDots
 	sta miniHpos
 	sta miniHpos+1
 	sta miniHpos+2
+	sta miniHpos+3
 	rts
-md_on	ldx #NCARS-1
+md_on	lda frame		; one car a frame (the dots move slowly)
+	and #NCARS-1
+	tax
 md_car	stx car
 	lda cDot,x		; clear the old dot
 	beq @+
@@ -2971,8 +3083,6 @@ md_car	stx car
 md_next	ldx car
 	lda mdHpos
 	sta miniHpos,x
-	dex
-	bpl md_car
 	rts
 
 ; ptr = player X memory at line cDot
@@ -3438,7 +3548,7 @@ dc_next	ldx car
 	jpl dc_car
 	rts
 
-carColour dta C_CAR0,C_CAR1,C_CAR2
+carColour dta C_CAR0,C_CAR1,C_CAR2,C_CAR3
 
 ; remember the position shown now, and the one shown before
 ShownPos
@@ -3910,7 +4020,7 @@ ai_set	sta cThr,x
 aiLevel	dta <-20, 0,    16
 aiBrake	dta 4,    3,     2	; x/4 of the bend sharpness
 aiBand	dta 32,   20,    12	; most the rubber band adds or takes
-aiCar	dta 0,    0,    <-6	; car 2 a little slower than car 1
+aiCar	dta 0,    0,    <-6,  <-3	; per car: cars 2 and 3 a little slower
 
 ; ptr2 = laps * checkpoints + checkpoint of car X
 Progress
@@ -3962,11 +4072,18 @@ bh_next	dex
 ; speed = base * (1 + throttle/256), halved while stunned; then the car
 ; follows its heading with some grip (PICO-8: u=(u-r*cos)*k+r*cos) and moves
 Physics
+	ldx car
+	lda cThr,x		; throttle 0: speed = base
+	bne @+
 	lda baseSpd+1
+	sta speed+1
+	lda baseSpd+2
+	sta speed+2
+	jmp ph_stun
+@	lda baseSpd+1
 	sta mcand
 	lda baseSpd+2
 	sta mcand+1
-	ldx car
 	lda cThr,x
 	sta sign
 	bpl @+
@@ -4174,27 +4291,7 @@ MulSpeed
 	sta mcand
 	lda speed+2
 	sta mcand+1
-
-; prod (24 bit) = mcand (16 bit) * mplier (8 bit), unsigned
-Mul16x8	lda #0
-	sta prod+1
-	sta prod+2
-	ldy #8
-ml_lp	lsr mplier
-	bcc @+
-	clc
-	lda prod+1
-	adc mcand
-	sta prod+1
-	lda prod+2
-	adc mcand+1
-	sta prod+2
-@	ror prod+2
-	ror prod+1
-	ror prod
-	dey
-	bne ml_lp
-	rts
+	jmp Mul16x8		; (in page 6, see the start of the program)
 
 FixSign	lda sign
 	bpl @+
@@ -4209,7 +4306,15 @@ FixSign	lda sign
 
 ; computer driver: turn towards the next checkpoint (cross product sign)
 AutoSteer
+	lda frame		; work out the direction every other frame
+	eor car			; (cars in turn), keep it in between
+	and #1
+	bne @+
 	jsr TurnSign
+	ldx car
+	sta cSteer,x
+@	ldx car
+	lda cSteer,x
 	bmi as_r
 	beq as_x
 	lda heading
@@ -4665,15 +4770,21 @@ co_safe
 	sta cSafeYH,x
 co_next	dex
 	jpl co_wall
-	ldx #0			; car pairs (0,1) (0,2) (1,2)
-	ldy #1
+	ldx #NCARS-2		; car pairs (X, Y), X < Y
+co_px	txa
+	tay
+co_py	iny
+	cpy #NCARS
+	bcs co_pn
+	stx tmp3
+	sty tmp3+1
 	jsr Bump
-	ldx #0
-	ldy #2
-	jsr Bump
-	ldx #1
-	ldy #2
-	jmp Bump
+	ldx tmp3
+	ldy tmp3+1
+	jmp co_py
+co_pn	dex
+	bpl co_px
+	rts
 
 ; car X hit a wall: back to its last safe place, bounce, slow down,
 ; -25 points, turn a little towards the road (X kept)
@@ -4973,7 +5084,7 @@ bu_y	sec
 @	lda #-4
 	jmp PushY
 
-bitOf	dta 1,2,4
+bitOf	dta 1,2,4,8
 
 ; car X x += A, car Y x -= A (A signed, small)
 PushX	sta tmp
@@ -5047,83 +5158,79 @@ Timer	dec tdiv
 	bpl @-
 tm_x	rts
 
-; text under the track, a cell of 6 characters per car (columns 0, 7, 14)
-; in the car's colour:
-;   line 1: live place, and the lap in white while racing   "2ND2/3"
-;   line 2: points of this race                             "3910"
+; text under the track, a cell of 5 characters per car (columns 0, 5,
+; 10, 15) in the car's colour, every 4th frame:
+;   line 1: live place and the lap as a small fraction   "2nd 2/3"
+;   line 2: points of this race                          "3910"
 TextLines
-	lda frame		; places every 4th frame (and before the first)
+	lda frame		; every 4th frame (and before the first)
 	and #3
 	beq @+
 	lda cRank
-	bne tl_go
+	beq @+
+	rts
 @	jsr RankCars
-tl_go	ldx #0
-tl_car	txa			; column = car * 7
-	asl @
-	asl @
-	asl @
-	sta tmp
+	ldx #0
+tl_car	stx tmp2		; column = car * 5
 	txa
-	eor #$FF
-	sec
-	adc tmp			; x7
+	asl @
+	asl @
+	adc tmp2
 	tay
 	lda #0
+	sta textLine+2,y
+	sta textLine+4,y
 	sta textLine+24,y
-	sta textLine+25,y
-	lda cRank,x		; 1ST / 2ND / 3RD
+	lda cFin,x
+	cmp #$FF
+	bne tl_on
+	lda #0			; not racing: empty
+	sta textLine,y
+	sta textLine+1,y
+	sta textLine+3,y
+	sta textLine+20,y
+	sta textLine+21,y
+	sta textLine+22,y
+	sta textLine+23,y
+	beq tl_next
+tl_on	lda cRank,x		; place: digit, then ST / ND / RD / TH
+	clc
+	adc #$10
+	ora carColBits,x
+	sta textLine,y
+	lda cRank,x
+	tax
+	lda sufCode-1,x
+	ldx tmp2
+	ora carColBits,x
+	sta textLine+1,y
+	lda cFin,x		; home: no lap
+	beq @+
+	lda #0
+	beq tl_fr
+@	lda optLaps		; lap: fracCode[(laps-1)*5 + lap-1]
 	sec
 	sbc #1
 	sta tmp
 	asl @
+	asl @
 	adc tmp
-	sty tmp2
-	tay
-	lda placeTxt,y
-	pha
-	lda placeTxt+1,y
-	sta tmp+1
-	lda placeTxt+2,y
-	ldy tmp2
+	adc cLap,x
+	tax
+	lda fracCode,x
+	ldx tmp2
 	ora carColBits,x
-	sta textLine+2,y
-	lda tmp+1
-	ora carColBits,x
-	sta textLine+1,y
-	pla
-	ora carColBits,x
-	sta textLine,y
-	lda cFin,x		; lap "2/3" in white, blank once home
-	beq tl_race
-	lda #0
-	sta textLine+3,y
-	sta textLine+4,y
-	sta textLine+5,y
-	beq tl_pts
-tl_race	lda cLap,x
-	clc
-	adc #$11
-	ora #$C0
-	sta textLine+3,y
-	lda #$0F|$C0		; '/'
-	sta textLine+4,y
-	lda optLaps
-	clc
-	adc #$10
-	ora #$C0
-	sta textLine+5,y
-tl_pts	lda cScHi,x		; line 2: the points
+tl_fr	sta textLine+3,y
+	lda cScHi,x		; line 2: the points
 	jsr PutTL
 	lda cScLo,x
 	jsr PutTL
+tl_next	ldx tmp2
 	inx
 	cpx #NCARS
-	beq @+
-	jmp tl_car
-@	rts
+	jne tl_car
+	rts
 
-placeTxt dta d'1ST2ND3RD'
 
 ; two BCD digits of A at textLine+20+Y.., Y += 2 (colour of car X)
 PutTL	pha
@@ -5457,6 +5564,7 @@ sfxDF	.ds 1
 sfxDist	.ds 1
 sfxVol	.ds 1
 sfxT	.ds 1
+raceCars	.ds 1			; cars racing: players + opponents
 VarsEnd
 optVal	.ds OPTS
 optRaces .ds 1			; races per game: always 1
@@ -5525,6 +5633,7 @@ miniHpos .ds NCARS		; ... and on the minimap (set by DliGame)
 cVis	.ds NCARS		; drawn in this frame
 cVisPrev .ds NCARS		; drawn in the frame before
 cHist	.ds NCARS
+cSteer	.ds NCARS		; AutoSteer: last direction worked out
 cRank	.ds NCARS		; live place 1..3
 CarVarsEnd
 ; where each car was shown in this frame and in the one before (the
@@ -5557,17 +5666,20 @@ dliColBK  = $03EB
 	org $BC00
 TextBufs
 textLine .ds 40
-menuText .ds MENU_LINES*20
-textHi	.ds 40
-textRes	.ds 80
-TextEnd
 hX	.ds NCARS*16
 hY	.ds NCARS*16
 hHead	.ds NCARS*16
 slotRow	.ds RING_ROWS*2
-	.if * > $C000
-	.error "buffers above $C000"
+	.if * > FONT2
+	.error "buffers over FONT2"
 	.endif
+FONT2	= $BE00			; the OS font + race glyphs (FontInit)
+
+; text of the options, track and results screens: in the map ring, which
+; is free then (and rebuilt there before they are shown)
+menuText = $7800
+textHi	= menuText+MENU_LINES*20
+textRes	= textHi+40		; 5 lines
 
 	org $48DF
 	ins 'data/rmt_player.bin'
