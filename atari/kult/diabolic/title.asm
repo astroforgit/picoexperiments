@@ -11,6 +11,7 @@
  jmp Back
  jmp Setup ; A = page (scores.asm: 4 = name entry after a high score)
  jmp Record ; draw text records from ($80)
+ jmp Opcode ; display-list builder: playfield line opcodes (space.asm stars)
 Sound=$C0E0
 Selected=$C0E1
 Page=$C0E2
@@ -420,6 +421,30 @@ PixelNext
  sta $83
  pla
  sta $82
+ rts
+Opcode
+ ; Called by the gameplay display-list builder ($E9FB) for line X (128..1 =
+ ; rows 0..127, scanlines 42..169). Returns its mode F + LMS + HSCROL opcode
+ ; with the interrupt bit two lines above a star row (scanline 172-X; stars
+ ; start on odd scanlines 45..163, see build.py scenery), and Y = 0.
+ txa
+ eor #$FF
+ sec
+ sbc #83
+ tay
+ cmp #164
+ bcs Plain ; the star tables end there; difficulty code follows
+ and #1
+ beq Plain
+ lda $3800,y
+ ora $3900,y
+ ora $3A00,y
+ beq Plain
+ lda #$DF
+ dta $2C ; BIT abs: skip the next LDA
+Plain
+ lda #$5F
+ ldy #0
  rts
 Count=$C0E8
 End

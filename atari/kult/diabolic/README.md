@@ -78,13 +78,19 @@ distant stars use medium and dark grey shades. Brightness and movement speed
 supply the depth cue. Near stars remain brighter than the middle layer
 throughout their gentle twinkle cycle. There are no cross-shaped flares or streaks.
 
-The layout contains 8 near, 16 middle and 32 far stars, placed with random
-positions and separation checks. Every star has its own horizontal coordinate;
-there are no shared missile columns or regularly spaced star rows.
+The layout contains 8 near, 16 middle and 24 far stars. The far layer uses 24
+random rows (odd scanlines 45–163, 4–6 apart); the nearer layers use random
+subsets of those rows, each star with its own random horizontal coordinate.
 
-The scanline interrupt prefetches positions before the horizontal blanking wait,
-then writes all three positions before the beam reaches the left edge. This
-prevents stars vanishing in the left half of the sky. Full glyphs are retained
+Positions are set by one display-list interrupt per star row, on the playfield
+line two above it (the builder at $E9FB asks `title.asm` Opcode for each line's
+opcode). The handler reads the row from VCOUNT (2 × VCOUNT + 3), prefetches
+the three layer positions and writes them after one WSYNC, before the beam
+reaches the left edge. A layer without a star on that row gets position 0.
+This replaced a raster loop that waited on every one of the 128 playfield lines
+and used about 40% of the CPU; heavy scenes (sub-boss defeat, weapon 4, bosses)
+now run 1–3 updates per second faster. Star movement (`Step`) walks only the 24
+rows listed at $3800–$3817. Full glyphs are retained
 separately and clipped pixel by pixel at the playfield boundaries; a star wraps
 only after its trailing pixels have left the sky. No stars draw into the HUD or
 side borders. The old tile background is black. Brightness phases differ

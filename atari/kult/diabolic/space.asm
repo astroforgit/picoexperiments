@@ -7,10 +7,8 @@
     jmp Tile
     jmp Raster
 Init
-    jsr $E9D6
-    lda #$80
-    sta $601B
-    sta $61DD
+    jsr $E9D6 ; builds both playfield lists; star rows get interrupts (title.asm Opcode)
+    ; The blank lines above the playfield ($601B, $61DD) stay $00: no kernel.
     lda #$30
     sta $D407
     lda #3
@@ -76,7 +74,19 @@ Rows
     sec
     sbc #12
     sta ReadGlyph+2
-    ldy #40
+    ; Only the star rows (build.py scenery): each star row and the one below.
+    lda #23
+    sta StarIndex
+NextStar
+    ldy StarIndex
+    lda StarRows,y
+    tay
+    jsr MoveRow
+    iny
+    jsr MoveRow
+    dec StarIndex
+    bpl NextStar
+    jmp Rows
 MoveRow
 ReadPosition
     lda $3800,y
@@ -97,10 +107,7 @@ ClipMask
 WriteGlyph
     sta $3400,y
 SkipRow
-    iny
-    cpy #168
-    bne MoveRow
-    jmp Rows
+    rts
 NextLayer
     dex
     bpl Layers
@@ -149,33 +156,33 @@ Tile
 Raster
     pha
     lda $D40B
-    cmp #80
-    bcc StarRaster
+    cmp #84 ; star rows end at scanline 164; the bottom panel starts at 170
+    bcc StarRow
     pla
     jsr $2E0C
     jmp $EA73
-StarRaster
+StarRow
+    ; One interrupt per star row, on the playfield line two above it. Rows are
+    ; odd scanlines at least 4 apart, so the row is 2*VCOUNT+3 (VCOUNT was read
+    ; on the interrupt's own line). One WSYNC sets all three layers before the
+    ; row, or on its first line if this ran late; a layer with no star reads 0.
+    asl ; C=0
+    adc #3
+    sta Position0
     txa
     pha
     tya
     pha
-    ldy #40
-Scanline
-    ; Prefetch before WSYNC. All three HPOS writes then finish in the left
-    ; blanking interval, before even a star at the left edge is drawn.
-    lda $3802,y
+    ldy Position0
+    lda $3800,y
     sta Position0
-    lda $3902,y
-    tax
-    lda $3A02,y
+    ldx $3900,y
+    lda $3A00,y
     sta $D40A
     sta $D002
     stx $D001
     lda Position0
     sta $D000
-    iny
-    cpy #168
-    bne Scanline
     pla
     tay
     pla
@@ -488,6 +495,8 @@ BulletX = $2D14
 BulletY = $2D18
 BulletDY = $2D1C
 Position0 = $90
+StarRows = $3800 ; 24 star rows, in rows 0-23 of the near layer's position table
+StarIndex = $3818
 Clock = $43FF
 Phase dta 0,0,0
 PositionPage dta $38,$39,$3A

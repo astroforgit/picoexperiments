@@ -20,9 +20,19 @@ HudUpdate
 
 WeaponPreview
  ; Selected weapon: 24x16 lane icon, its number and its upgrade dots.
+ ; Redrawn only when the weapon or its points change (runs every update).
  lda $F24D
  and #3
  tay
+ lda $F24E,y
+ asl
+ asl
+ ora $F24D
+ cmp WeaponShown
+ bne NewWeapon
+ rts
+NewWeapon
+ sta WeaponShown
  lda IconLow,y
  sta Icon+1
  lda IconHigh,y
@@ -108,6 +118,12 @@ Progress
  bcc HaveDots
  lda #32
 HaveDots
+ cmp Dots
+ bne NewDots
+ cpy Style
+ bne NewDots
+ rts ; unchanged since the last update
+NewDots
  sta Dots
  sty Style
  ldx #7
@@ -150,8 +166,9 @@ Clamped
  rts
 Top dta $00,$E0,$EE,$00,$E0,$EE
 Mid dta $44,$E4,$EE,$44,$A4,$AA
-Dots dta 0
+Dots dta $FF ; never a real count: the first update draws
 Style dta 0
+WeaponShown dta $FF
 Two dta 0
 BombKey
  lda $D20F

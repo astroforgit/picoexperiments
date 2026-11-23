@@ -90,15 +90,20 @@ def package(p,ram):
 def scenery(ram,rng,write_files=True):
     # Every star has its own randomly placed horizontal position. No missile
     # columns, repeated diagonal grids or evenly spaced vertical sequences.
+    # space.asm repositions the star sprites with one display-list interrupt per
+    # star row, two lines above it. Every star starts on an odd scanline (the
+    # interrupt computes it from VCOUNT), rows are 4-6 scanlines apart so the
+    # interrupts never overlap, and the nearer layers reuse the far layer's
+    # rows, so one interrupt serves all three layers.
     placed=[]
     stars=[]
-    for lane,count,mask in ((0,8,(8,8)),(1,16,(8,8)),(2,32,(8,8))):
-        height=len(mask);occupied=set()
-        for i in range(count):
-            choices=[y for y in range(43,166-height) if not occupied.intersection(range(y-1,y+height+1))]
-            if not choices:raise ValueError('Star layout cannot fit')
-            y=rng.choice(choices)
-            occupied.update(range(y,y+height))
+    while True:
+        rows=[45+rng.choice((0,2))]
+        while len(rows)<24:rows.append(rows[-1]+rng.choice((4,4,6)))
+        if rows[-1]<=163:break
+    for lane,count,mask in ((0,8,(8,8)),(1,16,(8,8)),(2,24,(8,8))):
+        height=len(mask)
+        for y in rng.sample(rows,count):
             best=[]
             for x in range(62,188):
                 distance=min(((x-px)**2+((y-py)*.7)**2 for px,py in placed),default=99999)
@@ -118,6 +123,9 @@ def scenery(ram,rng,write_files=True):
         for y in range(256):
             x=ram[0x3800+lane*256+y]
             ram[0x3400+lane*256+y]&=ram[0x2c00+x]
+    # space.asm Step walks only these rows; rows 0-44 of this table are never stars.
+    assert min(rows)>44 and len(rows)==24
+    ram[0x3800:0x3818]=bytes(sorted(rows));ram[0x3818]=0
     if write_files:(ROOT/'star-layout.json').write_text(json.dumps(stars,indent=2)+'\n')
 
 def create_runtime(settings=None,assemble=False,write_files=False):
@@ -205,6 +213,7 @@ def create_runtime(settings=None,assemble=False,write_files=False):
         0xE824:('bd004b','a900ea'), # blank terrain map: reclaim the unused map page
 
         0xC1F1:('ad754e','4c02c2'), # obsolete terrain-source selection; keep stage initialization
+        0xE9FB:('a000a95f','207ee4ea'), # playfield lines: star-row interrupts (title.asm Opcode)
 
         0xFBD0:('8d09fc','20a828'), # difficulty-aware wave HP
         0xFBDA:('b9004a','20a829'), # optional extra-life drop
