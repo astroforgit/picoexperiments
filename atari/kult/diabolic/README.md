@@ -5,6 +5,27 @@ It boots into the Into the Dark title menu ([TITLE.md](TITLE.md)); New Game
 starts the flight. The original waves, weapons, score display, sound and
 monochrome palette remain.
 
+## Intro
+
+`kult-diabolic.xex` starts with an illustrated intro for a standard Atari (64 KB,
+no VBXE): the eight Bimbaj pictures from `../intro-story`, each 320×160
+monochrome hi-res with four lines of dialogue in the Atari font below. Like the
+CETAS slideshow, it plays while the file loads. Each picture loads into a hidden
+buffer while the previous one is shown, and an XEX INIT call switches to it after
+7 seconds or on Fire, Space or Return. Esc skips the remaining waits. The game then
+loads over all intro memory ($3000–$790F), so it costs the game nothing.
+
+- `kult-diabolic.xex`: intro + game (92 KB; release file).
+- `kult-diabolic-nointro.xex`: the game alone. `verify-emulator.ps1` uses it.
+- `intro.asm`: Setup / Show / Finish INIT routines at $7000.
+- `intro_assets.py`: picture conversion, captions (edit `CAPTIONS_TEXT`), display
+  lists (each within one 1 KB block; no picture line crosses 4 KB) and segments.
+- `test_intro.py`: XEX layout, ANTIC limits, and the real wait/input code.
+
+The build checks that loading the release file leaves exactly the same game
+memory as the game-only file. On a real Atari at standard SIO speed, the extra
+53 KB of pictures add roughly half a minute of loading; it is spent showing them.
+
 ## Controls
 
 | Action | Joystick | Keyboard |

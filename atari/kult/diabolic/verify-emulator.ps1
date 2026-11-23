@@ -1,6 +1,6 @@
 param([string]$OutputDirectory, [switch]$CheckBossDesigns, [switch]$CheckAbilities, [switch]$CheckTitle, [switch]$CheckEdges, [switch]$CheckShield, [switch]$LongRun, [switch]$CheckDebugJump, [switch]$CheckSpriteWaves, [switch]$CheckBossActions, [switch]$CheckBossExit, [switch]$CheckBossPerformance, [switch]$CheckBossMeteorDeath, [switch]$CheckMeteorEdges, [switch]$CheckPendingSprites, [switch]$CheckClock, [switch]$CheckBossDefeat, [switch]$CheckWallVariants, [switch]$CheckLaserCleanup, [switch]$PerformanceContinuous, [string]$GamePath, [string]$FirstCycles='2625A00', [ValidateRange(1,9)][int]$DebugKey=1)
 $ErrorActionPreference='Stop'
-$game=Join-Path $PSScriptRoot 'kult-diabolic.xex'
+$game=Join-Path $PSScriptRoot 'kult-diabolic-nointro.xex' # the intro would delay every check by a minute
 if ($GamePath) {$game=$GamePath}
 if (!(Test-Path -LiteralPath $game)) {throw 'Build the XEX first.'}
 $config=Join-Path $PSScriptRoot '..\..\babajaga\altirra-standard.ini'

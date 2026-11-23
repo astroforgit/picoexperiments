@@ -394,15 +394,23 @@ def main():
     from workshop import load_project
     p,ram,patches,frames=create_runtime(load_project(),assemble=True,write_files=True)
     old=p['banks']['ram']
-    out=package(p,ram);(ROOT/'kult-diabolic.xex').write_bytes(out)
+    out=package(p,ram);(ROOT/'kult-diabolic-nointro.xex').write_bytes(out)
+    # Release file: the illustrated intro (intro.asm) loads and plays first.
+    import intro_assets
+    subprocess.run([os.environ.get('MADS','mads'),str(ROOT/'intro.asm'),'-o:'+str(ROOT/'intro.bin')],check=True,stdout=subprocess.PIPE)
+    full=intro_assets.build((ROOT/'intro.bin').read_bytes())+out
+    with_intro,game_only=kult(full)[0],kult(out)[0]
+    # The game overwrites all intro memory; only the INIT vector differs.
+    assert [i for i in range(65536) if with_intro[i]!=game_only[i]]==[0x2e2,0x2e3]
+    (ROOT/'kult-diabolic.xex').write_bytes(full)
     preview=Image.new('1',(164,20))
     for f,im in enumerate(frames):preview.paste(im,(f*41,2))
     preview.resize((656,80),Image.Resampling.NEAREST).convert('RGB').save(ROOT/'ship.png')
-    manifest={'original_sha256':hashlib.sha256(p['original']).hexdigest(),'output_sha256':hashlib.sha256(out).hexdigest(),'runtime_changed_bytes':sum(a!=b for a,b in zip(old,ram)),'patches':{f'{a:04X}':{'before':x,'after':y} for a,(x,y) in patches.items()},'cpu_depacker_verified':True}
+    manifest={'original_sha256':hashlib.sha256(p['original']).hexdigest(),'output_sha256':hashlib.sha256(out).hexdigest(),'release_sha256':hashlib.sha256(full).hexdigest(),'runtime_changed_bytes':sum(a!=b for a,b in zip(old,ram)),'patches':{f'{a:04X}':{'before':x,'after':y} for a,(x,y) in patches.items()},'cpu_depacker_verified':True}
     (ROOT/'manifest.json').write_text(json.dumps(manifest,indent=2)+'\n')
     laser_patterns=json.loads((ROOT.parent/'editor/laser-patterns.json').read_text())
     (ROOT.parent/'editor/laser-patterns.js').write_text('// Generated from laser-patterns.json.\n(function(root){const data='+json.dumps(laser_patterns,separators=(',',':'))+";if(typeof module!=='undefined')module.exports=data;else root.LaserPatterns=data;})(globalThis);\n")
     formations=json.loads((ROOT.parent/'editor/boss-formations.json').read_text())
     (ROOT.parent/'editor/boss-formations.js').write_text('// Generated from boss-formations.json by the native builder.\n(function(root){const formations='+json.dumps(formations,separators=(',',':'))+";if(typeof module!=='undefined')module.exports=formations;else root.BossFormations=formations;})(globalThis);\n")
-    print('Built',ROOT/'kult-diabolic.xex','with verified original-loader replay.')
+    print('Built',ROOT/'kult-diabolic.xex','(intro + game) and kult-diabolic-nointro.xex with verified original-loader replay.')
 if __name__=='__main__':main()
