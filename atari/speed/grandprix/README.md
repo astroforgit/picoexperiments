@@ -82,6 +82,11 @@ The HI SCORE is the best human score.
   same physics and walls (the game checks their position against the
   track), take their checkpoints and laps, and reappear when they catch up
   or are caught.
+- **Staying close (2 players):** the screen follows the leading person, so
+  a computer car that runs away from both people would vanish ahead. Once it
+  is off the screen and a checkpoint or more in front of the best person, it
+  is held back (slowest throttle, no booster, half speed) until they catch
+  up, so it always stays near the edge of the screen.
 - **Catching up:** a computer car that is behind you and off the screen
   boosts to get back: with its own booster charge, or, when that is empty,
   with a free boost (+75%, a little cheating that only works out of sight

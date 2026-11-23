@@ -3675,6 +3675,7 @@ ct_zero	lda cThr,x
 ct_x	rts
 ct_ai	jsr AiThrottle
 	jsr AiBoost
+	jsr AiHold
 	jmp AutoSteer
 
 ; booster of a human car: on while fire is held and there is charge
@@ -3756,6 +3757,38 @@ ab_norm	lda cBoostOn,x		; a free boost ends here
 ab_x	rts
 ab_off	lda #0
 	sta cBoostOn,x
+	rts
+
+; 2 players: a computer car that has left the screen ahead of both people
+; (a checkpoint or more in front of the best one) is held back - slowest
+; throttle, no booster, half speed - until they catch up, so it always
+; stays close to the screen
+AiHold	lda optPlayers
+	cmp #2
+	bne ah_x
+	ldx car
+	jsr ScreenPos		; C = 1: off the screen
+	bcc ah_x
+	jsr BestHuman		; tmp = best human progress (C = 0: none)
+	bcc ah_x
+	ldx car
+	jsr Progress		; ptr2 = this car's progress
+	lda tmp			; ahead: tmp < ptr2
+	cmp ptr2
+	lda tmp+1
+	sbc ptr2+1
+	bcs ah_x
+	ldx car
+	lda #<(-THR_MAX)
+	sta cThr,x
+	lda #0
+	sta cBoostOn,x
+	sta cCatch,x
+	lda cStun,x		; half speed this frame (Physics)
+	bne ah_x
+	lda #1
+	sta cStun,x
+ah_x	ldx car
 	rts
 
 aiBoostMin dta 9,6,2	; easy, normal, hard: charge before a computer car boosts
