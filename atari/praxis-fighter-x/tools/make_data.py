@@ -1,0 +1,226 @@
+"""Compile runtime map strips, composite sprite frames and scroll-triggered encounters."""
+import re
+from pathlib import Path
+from art import palette, terrain_tile, label_image, glyph, GLYPHS
+from PIL import Image, ImageDraw
+root = Path(__file__).resolve().parents[1]
+out = root/'gen'
+out.mkdir(exist_ok=True)
+raw = (root/'pico/runtime.bin').read_bytes()
+sheet = Image.new('L',(128,128))
+sheet.putdata([c for b in raw[:8192] for c in (b&15,b>>4)])
+def parse(text):
+    # Tables mix positional fields with named fields and omit commas after braces.
+    stack = [{}]
+    positions = [1]
+    for token in re.findall(r'[^,{}]*[{},]|[^,{}]+$',text+','):
+        value, sep = token[:-1], token[-1]
+        if value or sep == '{':
+            key, eq, val = value.partition('=')
+            if not eq:
+                val,key=value,positions[-1]
+                positions[-1]+=1
+            v = {} if sep=='{' else val.strip()
+            stack[-1][key]=v
+            if sep=='{':
+                stack.append(v)
+                positions.append(1)
+        if sep=='}':
+            stack.pop()
+            positions.pop()
+    return stack[0]
+defs=parse((root/'pico/definitions.txt').read_text('latin1'))
+level=parse((root/'pico/level.txt').read_text('latin1'))['l1']
+def ref(v):
+    return defs[v[1:]] if isinstance(v,str) and v.startswith('$') else v
+def items(d):
+    return [v for k,v in d.items() if isinstance(k,int)]
+vram=bytearray(0x80000)
+tables={}
+def table(name,values):
+    tables[name]=list(values)
+def put(addr,data):
+    vram[addr:addr+len(data)]=data
+# Reproduce the cart's MEMCPY row permutation and its 16-tile-wide map.
+tile=raw[8192:12288]
+rows=[bytes(128)]+[tile[(31-i)*128:(32-i)*128] for i in tile[:128]]
+terrain={}
+row_ids=[]
+for block in rows:
+    if block not in terrain:
+        idx=len(terrain)
+        terrain[block]=idx
+        img=Image.new('L',(128,64))
+        for n,t in enumerate(block):
+            img.paste(terrain_tile(sheet,raw,defs,t,n%16),(n%16*8,n//16*8))
+        put(0x20000+idx*8192,img.tobytes())
+    row_ids.append(terrain[block])
+stage=Image.new('P',(128,6464))
+stage.putpalette(palette(defs)+[0]*(768-len(palette(defs))))
+for n,idx in enumerate(row_ids[:101]):
+    offset=0x20000+idx*8192
+    strip=Image.frombytes('P',(128,64),bytes(vram[offset:offset+8192]))
+    stage.paste(strip,(0,n*64))
+stage.save(root/'pico/stage_map.png')
+table('pal',palette(defs))
+table('mapblock',row_ids)
+for name,offset,size in [('shots',0,12),('bullets',12,48)]:
+    addresses=[0x9800+(i+offset)*21 for i in range(size)]
+    table(name+'_low',[a&255 for a in addresses])
+    table(name+'_high',[a>>8 for a in addresses])
+cursor=0x10000
+sprites=[]
+def sprite(img):
+    global cursor
+    w,h=img.size
+    sprites.append((cursor,w,h))
+    put(cursor,img.tobytes())
+    cursor+=w*h
+    return len(sprites)-1
+def composite(frame):
+    canvas=Image.new('L',(128,128))
+    for piece in items(frame):
+        if not isinstance(piece,dict) or 6 not in piece: continue
+        x,y,w,h,dx,dy=[int(float(piece[k])) for k in range(1,7)]
+        im=sheet.crop((x,y,x+w,y+h))
+        if 'tA' in piece: im=im.transpose(Image.FLIP_LEFT_RIGHT)
+        if 'tC' in piece: im=im.transpose(Image.FLIP_TOP_BOTTOM)
+        canvas.paste(im,(64+dx,64+dy),im.point(lambda c:255 if c else 0))
+    return canvas.crop(canvas.getbbox()) if canvas.getbbox() else Image.new('L',(1,1))
+ship_palette=[0]+[int(defs['e1'][j]) for j in range(1,16)]+[0]*240
+for frame in items(defs['r']['nw']):
+    sprite(composite(frame).point(ship_palette))
+enemy_sprites=[]
+hp=[]
+for i,ent in enumerate(items(defs['l0']),1):
+    obj=ref(ent)
+    frames=ref(obj.get('nw',{}))
+    im=composite(ref(frames[1])) if 1 in frames else Image.new('L',(1,1))
+    if i in (2,3,10):
+        im=im.point([0]+[int(defs['oT'][j]) for j in range(1,16)]+[0]*240)
+    if obj.get('R')=='$nG':
+        mapping=[0]+[int(defs['e1'][j]) for j in range(1,16)]
+        for k,v in defs['oP'][1].items(): mapping[int(k)]=int(v)
+        im=im.point(mapping+[0]*240)
+    enemy_sprites.append(sprite(im))
+    hp.append(max(1,min(120,int(float(obj.get('M',1) or 1)))))
+
+# Cache the small fighter's other poses and the ground batteries with their gun
+# barrels assembled from the cart's turret graphics. Each still takes one blit.
+fighter=ref(defs['l0'][1])
+for i,frame in enumerate(items(fighter['nw'])[1:]):
+    tables['fighterpose'+str(i)]=sprite(composite(frame).point(ship_palette))
+turret_sets={}
+for t in (2,3,10):
+    obj=ref(defs['l0'][t])
+    frame=ref(obj['nw'])[1]
+    if not any('tP' in piece for piece in items(frame) if isinstance(piece,dict)): continue
+    base=composite(frame)
+    arr=[]
+    for direction in (-1,0,1):
+        im=base.copy()
+        mount=items(obj.get('nb',{}))[0]
+        cx=max(2,min(im.width-3,im.width//2+int(mount[1])))
+        cy=max(2,min(im.height-5,im.height//2+int(mount[2])))
+        barrel=sheet.crop((37+(direction+2)*4,18,41+(direction+2)*4,21))
+        cap=sheet.crop((77,36,83,41))
+        for j in range(3):
+            im.paste(barrel,(cx-2+direction*j,cy+j),barrel.point(lambda c:255 if c else 0))
+        im.paste(cap,(cx-2,cy-2),cap.point(lambda c:255 if c else 0))
+        arr.append(sprite(im.point([0]+[int(defs['oT'][j]) for j in range(1,16)]+[0]*240)))
+    turret_sets[t]=arr
+for i in range(3):
+    table('turretpose'+str(i),[0]+[turret_sets.get(t,[enemy_sprites[t-1]]*3)[i] for t in range(1,26)])
+table('enemytype',[0]+enemy_sprites)
+table('health',[0]+hp)
+for name, label in [('shot',''),('pellet',''),('title','PRAXIS FIGHTER X'),('startmsg','FIRE TO LAUNCH'),('overmsg','GAME OVER'),('winmsg','STAGE CLEAR')]:
+    if name=='title':
+        im=label_image(root.parent.parent/'new/praxis_fighter_x-2.p8.png')
+    elif label:
+        if name=='startmsg': label='PRESS FIRE'
+        im=Image.new('L',(len(label)*6+8,13),1)
+        draw=ImageDraw.Draw(im)
+        draw.line((0,0,im.width-1,0),fill=5)
+        draw.line((0,12,im.width-1,12),fill=2)
+        draw.text((4,0),label,fill=7)
+    elif name=='shot':
+        im=composite(defs['oO']['nw'][1])
+    else:
+        im=Image.new('L',(5,5)); draw=ImageDraw.Draw(im); draw.ellipse((0,0,4,4),fill=8); draw.ellipse((1,1,3,3),fill=7); im.putpixel((2,2),10)
+    tables[name]=sprite(im)
+tables['shot_left']=sprite(composite(defs['lo']['nw'][1]))
+tables['shot_right']=sprite(composite(defs['lt']['nw'][1]))
+tables['gauge0']=len(sprites)
+for charge in range(5):
+    im=Image.new('L',(3,16),4)
+    ImageDraw.Draw(im).rectangle((0,15-charge*3,2,15),fill=5 if charge<4 else 12)
+    sprite(im)
+tables['digit0']=len(sprites)
+for digit in range(10):
+    sprite(glyph(GLYPHS[digit],5))
+left=Image.new('L',(8,128),1)
+right=Image.new('L',(8,128),1)
+ImageDraw.Draw(left).line((7,0,7,127),fill=5)
+ImageDraw.Draw(right).line((0,0,0,127),fill=5)
+for i in range(6):
+    digit=glyph(GLYPHS[0],4)
+    left.paste(digit,(2,2+i*6),digit.point(lambda c:255 if c else 0))
+for i,letter in enumerate(['74447','75557','57755','65656','75557']):
+    mark=glyph(letter,5)
+    right.paste(mark,(3,2+i*6),mark.point(lambda c:255 if c else 0))
+ImageDraw.Draw(right).rectangle((3,36,5,50),fill=4)
+tables['panel_left']=sprite(left)
+tables['panel_right']=sprite(right)
+life=Image.new('L',(5,6))
+life.putdata([5 if c=='1' else 0 for c in '001000111011111111111010100100'])
+tables['life_icon']=sprite(life)
+assert cursor<0x20000
+for name,v in zip(('srclo','srcmid','srchi','widths','heights'),zip(*[(a&255,a>>8&255,a>>16,w,h) for a,w,h in sprites])):table(name,v)
+events=[]
+world=0
+for entry in items(level):
+    delta,x,dx,dy,t,pattern=[int(entry[i]) for i in range(1,7)]
+    world-=delta
+    if not 0<=world<=5988 or t > 11: continue
+    events.append((world,max(0,min(120,x)),t,pattern))
+assert any(t == 11 for _, _, t, _ in events)
+for name,v in zip(('worldlo','worldhi','spawnx','spawntype','pattern'),zip(*[(w&255,w>>8,x,t,p) for w,x,t,p in events])):table(name,v)
+tables['eventcount']=len(events)
+for i in range(2):
+    xdl=bytearray([0x24,8,7,0x10,255])
+    for r in range(128):
+        a=i*16384+r*128
+        xdl+=bytes([0x62,0x20,1] if r%4!=3 else [0x42,0xa0 if r==127 else 0x20])
+        xdl+=bytes([a&255,a>>8,0,0,0])
+    put(0xc000+i*1024,xdl)
+# Map the four tracker channels to POKEY. Store note parameters in separate
+# 32-byte rows so playing a note costs two indexed reads on the 6502.
+score_data = raw[0x3100:0x3200]
+table('music_patterns',score_data)
+voices=[]
+for n in range(64):
+    row=raw[0x3200+n*68:0x3200+(n+1)*68]
+    freq,ctrl=[],[]
+    for j in range(32):
+        lo,hi=row[j*2:j*2+2]
+        hz=65.406391*2**((lo&63)/12)
+        freq.append(max(0,min(255,round(63921/(2*hz)-1))))
+        wave=(lo>>6)|((hi&1)<<2)
+        ctrl.append(([0xa0,0xa0,0xc0,0xa0,0xa0,0xc0,0x80,0xc0][wave])|((hi>>1)&7))
+    voices.append((max(1,row[65]),freq,ctrl))
+table('music_speed',[v[0] for v in voices])
+table('music_frequency',[f for v in voices for f in v[1]])
+table('music_tone',[c for v in voices for c in v[2]])
+with (out/'tables.asm').open('w') as f:
+    for name,v in tables.items():
+        if isinstance(v,int):print(name,'=',v,file=f)
+        else:
+            print(name,file=f)
+            for i in range(0,len(v),32):print(' dta '+','.join(map(str,v[i:i+32])),file=f)
+with (out/'load.asm').open('w') as f:
+    for bank in range(128):
+        data=vram[bank*4096:bank*4096+4096]
+        if not any(data) and not (bank==32 or bank==33):continue
+        p='bank%02x.bin'%bank
+        (out/p).write_bytes(data)
+        print(' org banknum\n dta',bank,'\n org $a000\n ins "gen/'+p+'"\n ini upload',file=f)
