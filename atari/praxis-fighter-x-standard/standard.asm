@@ -1,0 +1,646 @@
+; Stock XL/XE: narrow ANTIC 4, double buffered screen and character RAM.
+; P0/P1 are the player's two colour planes. All projectiles use the playfield.
+ptr=$82
+event=$86
+world=$88
+tmp=$8a
+slot=$8f
+cell=$90
+glyph_ptr=$92
+copy_ptr=$94
+tiles=$96
+column=$98
+row=$99
+tx=$9a
+ty=$9b
+phase=$9c
+oldchar=$9d
+ink=$9e
+STOCK_ATARI=1
+NEN=8
+NB=48
+NS=12
+PADDL0=$270
+FONT0=$8000
+SCREEN0=$8800
+PMRAM=$9000
+HUD=$9800
+TITLE=$7000
+ org $2000
+main
+ lda #0
+ sta $22f
+ sta $d400
+ lda $d301
+ ora #2
+ sta $d301
+ lda #0
+ ldx #0
+clear_pm
+ sta PMRAM+$400,x
+ sta PMRAM+$500,x
+ inx
+ bne clear_pm
+ lda #>PMRAM
+ sta $d407
+ lda #3
+ sta $d01d
+ sta $d20f
+ lda #1
+ sta $26f
+ lda #0
+ sta $d008
+ sta $d009
+ sta $2c8
+ sta $d208
+ lda #$ba
+ sta $2c4
+ lda #$28
+ sta $2c5
+ lda #$b4
+ sta $2c7
+ lda #$0e
+ sta $2c6
+ lda #$ac
+ sta $2c0
+ lda #$98
+ sta $2c1
+ lda #0
+ sta $d000
+ sta $d001
+ sta $d002
+ sta $d003
+ ldx #0
+font_init
+ lda characters,x
+ sta FONT0,x
+ sta FONT0+$400,x
+ lda characters+$100,x
+ sta FONT0+$100,x
+ sta FONT0+$500,x
+ lda characters+$200,x
+ sta FONT0+$200,x
+ sta FONT0+$600,x
+ inx
+ bne font_init
+ lda $d014
+ and #14
+ beq ispal
+ lda #60
+ sta tvhz
+ispal
+ lda PADDL0
+ sta pot_rest
+ lda PADDL0+1
+ sta pot_rest+1
+ ldx #0
+ lda #rail
+init_rails
+ .rept 12
+ sta SCREEN0+#*32,x
+ sta SCREEN0+$400+#*32,x
+ .endr
+ cpx #31
+ beq init_done
+ ldx #31
+ jne init_rails
+init_done
+ lda #0
+ sta mode
+ sta back
+ jsr reset
+ mwa #title_dl $230
+ mwa #title_dl $d402
+ lda #$39
+ sta $22f
+ sta $d400
+ ; Own the immediate VBI during play. Commit fixed hardware colours once;
+ ; PADDL0/1 and RTCLOK are the only OS shadows the combat loop consumes.
+ lda #6
+ ldx #>vertical_blank
+ ldy #<vertical_blank
+ jsr $e45c
+ ldx #8
+copy_colours
+ lda $2c0,x
+ sta $d012,x
+ dex
+ bpl copy_colours
+ lda $26f
+ sta $d01b
+ lda #0
+ sta $d20b
+loop
+ lda $14
+ cmp lastframe
+ beq loop
+ sta lastframe
+ inc ticks
+ lda mode
+ cmp #1
+ beq active
+ lda $d010
+ bne arm
+ lda latch
+ bne loop
+ jsr reset
+ lda #1
+ sta mode
+ sta latch
+ jmp prepare
+arm
+ lda #0
+ sta latch
+ jmp loop
+active
+ jsr update
+ jsr music_tick
+prepare
+ lda mode
+ cmp #1
+ beq prepare_buffer
+ jsr silence
+prepare_buffer
+ lda back
+ eor #4
+ sta back
+ ora #>FONT0
+ sta font_page
+ lda back
+ ora #>SCREEN0
+ sta screen_page
+ jsr redraw
+ lda #1
+ sta frame_ready
+await_present
+ lda frame_ready
+ bne await_present
+ jmp loop
+
+vertical_blank
+ lda $d200
+ sta PADDL0
+ lda $d201
+ sta PADDL0+1
+ sta $d20b
+ inc $14
+ lda frame_ready
+ beq vblank_done
+ ldx back
+ beq front0
+ mwa #game1_dl $230
+ mwa #game1_dl $d402
+ jmp frontset
+front0
+ mwa #game0_dl $230
+ mwa #game0_dl $d402
+frontset
+ lda font_page
+ sta $2f4
+ sta $d409
+ jsr show_ship
+ jsr show_hud
+ inc presented
+ lda #0
+ sta frame_ready
+vblank_done
+ jmp $e462
+
+redraw
+ ldx #30
+ lda #0
+ ldy back
+ bne clear_second
+clear_first
+ .rept 12
+ sta SCREEN0+#*32,x
+ .endr
+ dex
+ bne clear_first
+ lda #rail
+ .rept 12
+ sta SCREEN0+#*32
+ sta SCREEN0+#*32+31
+ .endr
+ jmp blanked
+clear_second
+ .rept 12
+ sta SCREEN0+$400+#*32,x
+ .endr
+ dex
+ bne clear_second
+ lda #rail
+ .rept 12
+ sta SCREEN0+$400+#*32
+ sta SCREEN0+$400+#*32+31
+ .endr
+blanked
+ lda #first_dynamic
+ sta next_glyph
+ ; Six small moving marks give a scrolling reference without a terrain renderer.
+ ldx #5
+stars
+ lda star_y,x
+ clc
+ adc ticks
+ and #31
+ lsr
+ lsr
+ clc
+ adc star_bias,x
+ tay
+ lda row_low,y
+ ora star_col,x
+ sta cell
+ lda row_high,y
+ ora screen_page
+ sta cell+1
+ ldy #0
+ lda scenery_tiles,x
+ sta (cell),y
+ dex
+ bpl stars
+ ldx #NEN-1
+enemy_draw
+ lda ehp,x
+ jeq next_enemy
+ ldy etype,x
+ lda class_index,y
+ jeq draw_scout
+ cmp #1
+ jeq draw_turret
+ cmp #2
+ jeq draw_heavy
+ jmp draw_walker
+ icl 'draw-objects.asm'
+next_enemy
+ dex
+ jpl enemy_draw
+ ldx #NS-1
+friendly
+ lda sy,x
+ beq next_shot
+ tay
+ lda sx,x
+ lsr
+ lsr
+ ora line_low,y
+ sta cell
+ lda line_high,y
+ ora screen_page
+ sta cell+1
+ lda sx,x
+ and #3
+ ora local_y,y
+ tay
+ lda shot_glyph,y
+ sta point_char
+ sty phase
+ ldy #0
+ lda (cell),y
+ bmi shot_plain
+ bne friendly_merge
+shot_plain
+ lda point_char
+ sta (cell),y
+next_shot dex
+ bpl friendly
+ ldx #NB-1
+hostile
+ lda by,x
+ beq next_round
+ tay
+ lda bx,x
+ lsr
+ lsr
+ ora line_low,y
+ sta cell
+ lda line_high,y
+ ora screen_page
+ sta cell+1
+ lda bx,x
+ and #3
+ ora local_y,y
+ tay
+ lda pellet_glyph,y
+ sta point_char
+ sty phase
+ ldy #0
+ lda (cell),y
+ bmi bullet_plain
+ bne hostile_merge
+bullet_plain
+ lda point_char
+ sta (cell),y
+next_round dex
+ bpl hostile
+ rts
+friendly_merge
+ stx slot
+ ldx #1
+ stx ink
+ jsr merge
+ ldx slot
+ jmp next_shot
+hostile_merge
+ stx slot
+ ldx #3
+ stx ink
+ jsr merge
+ ldx slot
+ jmp next_round
+merge
+ sta oldchar
+ cmp #first_dynamic
+ bcs writable
+ ; At most one new glyph per projectile. The assembly assertion reserves all 60.
+ ldx next_glyph
+ inc next_glyph
+ txa
+ sta (cell),y
+ lda char_low,x
+ sta glyph_ptr
+ lda char_high,x
+ ora font_page
+ sta glyph_ptr+1
+ ldx oldchar
+ lda char_low,x
+ sta copy_ptr
+ lda char_high,x
+ ora font_page
+ sta copy_ptr+1
+ ldy #7
+copy_char
+ lda (copy_ptr),y
+ sta (glyph_ptr),y
+ dey
+ bpl copy_char
+ jmp paint
+writable
+ tax
+ lda char_low,x
+ sta glyph_ptr
+ lda char_high,x
+ ora font_page
+ sta glyph_ptr+1
+paint
+ lda phase
+ lsr
+ and #6
+ tay
+ lda phase
+ and #3
+ tax
+ lda ink
+ cmp #3
+ beq paint_white
+ lda cyan_mask,x
+ bne paint_two
+paint_white
+ lda white_mask,x
+paint_two
+ sta tmp
+ ora (glyph_ptr),y
+ sta (glyph_ptr),y
+ iny
+ lda tmp
+ ora (glyph_ptr),y
+ sta (glyph_ptr),y
+ rts
+
+show_ship
+ ldx ship_prev
+ lda #0
+ ldy #14
+erase_ship
+ sta PMRAM+$400,x
+ sta PMRAM+$500,x
+ inx
+ dey
+ bne erase_ship
+ lda mode
+ cmp #1
+ bne ship_off
+ lda iframes
+ and #4
+ beq normal_ship
+ lda #$0e
+ bne ship_tint
+normal_ship
+ lda #$ac
+ship_tint
+ sta $d012
+ lda px
+ clc
+ adc #60
+ sta $d000
+ sta $d001
+ ldx py
+ lda ship_y,x
+ sta ship_prev
+ tax
+ mwa #ship3 tiles
+ lda $d300
+ and #4
+ bne check_right
+ mwa #ship0 tiles
+check_right
+ lda $d300
+ and #8
+ bne ship_rows
+ mwa #ship5 tiles
+ship_rows
+ ldy #0
+ship_hull
+ lda (tiles),y
+ sta PMRAM+$500,x
+ inx
+ iny
+ cpy #14
+ bne ship_hull
+ ldx ship_prev
+ship_accent
+ lda (tiles),y
+ sta PMRAM+$400,x
+ inx
+ iny
+ cpy #28
+ bne ship_accent
+ rts
+ship_off
+ lda #0
+ sta $d000
+ sta $d001
+ rts
+
+show_hud
+ lda mode
+ cmp hud_mode
+ beq hud_values
+ sta hud_mode
+ tax
+ lda strip_lo,x
+ sta ptr
+ lda strip_hi,x
+ sta ptr+1
+ ldy #0
+copy_strip
+ lda (ptr),y
+ sta HUD,y
+ iny
+ bne copy_strip
+hud_values
+ lda mode
+ cmp #1
+ bne hud_done
+ ldx score+2
+ ldy #7
+ jsr digit
+ ldx score+1
+ ldy #8
+ jsr digit
+ ldx score
+ ldy #9
+ jsr digit
+ ldx lives
+ ldy #19
+ jsr digit
+ lda charge
+ lsr
+ lsr
+ tax
+ lda gauge,x
+ sta HUD+128+29
+ sta HUD+160+29
+hud_done
+ rts
+digit
+ lda digits,x
+ sta HUD+32,y
+ lda digits+10,x
+ sta HUD+64,y
+ lda digits+20,x
+ sta HUD+96,y
+ lda digits+30,x
+ sta HUD+128,y
+ lda digits+40,x
+ sta HUD+160,y
+ rts
+
+; Broad phase: each 16-pixel horizontal band lists only intersecting live hulls.
+index_targets
+ lda #0
+ ldx #7
+index_clear
+ sta band_count,x
+ dex
+ bpl index_clear
+ ldx #0
+index_loop
+ lda ehp,x
+ beq index_next
+ lda eny,x
+ clc
+ adc hity,x
+ tay
+ lda band_offset,y
+ sta last_band
+ tya
+ sec
+ sbc hith,x
+ bcs index_low
+ lda #0
+index_low
+ tay
+ lda band_offset,y
+ tay
+index_add
+ lda band_count,y
+ clc
+ adc band_start,y
+ sty scan_band
+ tay
+ txa
+ sta targets,y
+ ldy scan_band
+ lda band_count,y
+ clc
+ adc #1
+ sta band_count,y
+ cpy last_band
+ beq index_next
+ iny
+ jmp index_add
+index_next
+ inx
+ cpx #NEN
+ bcc index_loop
+ rts
+band_offset :128 dta #/16
+ :128 dta 7
+band_start dta 0,16,32,48,64,80,96,112
+band_count :8 dta 0
+targets :128 dta 0
+free_round dta 0
+candidate dta 0
+scan_band dta 0
+last_band dta 0
+star_y dta 5,31,57,7,46,21
+star_col dta 4,16,9,25,20,28
+star_bias dta 0,2,4,3,1,4
+ icl '../praxis-fighter-x/combat.asm'
+ icl '../praxis-fighter-x/music.asm'
+slot_boss dta 0
+cuelo dta <4796,<3174,<1932
+cuehi dta >4796,>3174,>1932
+cuetrack dta 23,33,36
+ icl '../praxis-fighter-x/combat-state.asm'
+screen_page dta 0
+font_page dta 0
+next_glyph dta 0
+point_char=$9f
+ship_prev dta 0
+hud_mode dta $ff
+frame_ready dta 0
+presented dta 0
+strip_lo dta <status_strip,<status_strip,<lost_strip,<won_strip
+strip_hi dta >status_strip,>status_strip,>lost_strip,>won_strip
+gauge dta 0,$40,$50,$54,$55
+class_index dta 0,0,1,1,2,2,2,2,2,2,1,3
+cyan_mask dta $40,$10,4,1
+white_mask dta $f0,$3c,$0f,$0f
+row_low :12 dta <(#*32)
+row_high :12 dta >(#*32)
+line_low :128 dta <((#*3/4)/8*32)
+line_high :128 dta >((#*3/4)/8*32)
+cell_y :128 dta [#*3/4]/8
+local_y :128 dta [[#*3/4]&6]*2
+ship_y :128 dta 25+(#*3/2)
+char_low :128 dta <(#*8)
+char_high :128 dta >(#*8)
+ icl 'data.asm'
+ ert first_dynamic+NB+NS>128
+ ert *>$6000
+ org $6000
+title_dl
+ dta $70,$70,$70,$4d,a(TITLE)
+ :95 dta $0d
+ dta $41,a(title_dl)
+game0_dl
+ dta $70,$70,$70,$45,a(SCREEN0)
+ :11 dta 5
+ dta $4d,a(HUD)
+ :7 dta $0d
+ dta $41,a(game0_dl)
+game1_dl
+ dta $70,$70,$70,$45,a(SCREEN0+$400)
+ :11 dta 5
+ dta $4d,a(HUD)
+ :7 dta $0d
+ dta $41,a(game1_dl)
+
+ ert [title_dl/$400]<>[[*-1]/$400]
+ ert *>TITLE
+ org TITLE
+ ins 'title.bin'
+ run main

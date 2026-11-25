@@ -1,0 +1,25 @@
+# Praxis Fighter X · stock Atari XL/XE
+
+Load `praxis-standard.xex` on a 64 KB Atari XL/XE with GTIA, ANTIC and one POKEY. The executable uses standard Atari graphics and audio on PAL or NTSC.
+
+## Controls
+
+- Joystick port 1 moves the fighter. Hold fire for a three-way spread.
+- Hold Shift or port 1 button 2/3 on a compatible joystick to focus and charge. The port 2 trigger also works. Release at full charge to strike an aligned enemy. Keep the extra joystick buttons released during startup for polarity detection.
+- White rounds are incoming. The lower strip shows score, remaining ships and charge. After game over or victory, release and press fire to fly again.
+
+## Stock-machine changes
+
+The stage uses the cartridge’s 351 combat entries and the VBXE adaptation’s movement, scoring, collision and POKEY tracker code. Eight simultaneous enemies share a pool of 48 hostile bullets. The fighter can have 12 shots in flight. The final walker adds a seven-way fan. Enemies arriving while all eight slots are occupied may be skipped. The walker waits for an available slot.
+
+The renderer uses narrow ANTIC mode 5 with a separate status strip. It swaps two screen and character banks in vertical blank. Empty cells reuse prebuilt projectile shapes. When objects overlap, the renderer modifies a private copy of the cell so both trajectories stay visible. The fighter uses two GTIA player planes and remains independently positioned within the playfield. Four simplified enemy silhouettes, pipe rails and sparse scrolling debris replace the tiled landscape and animated effects.
+
+## Build
+
+Run `./build.sh` with MADS on the path, or set `MADS` to the assembler executable. The normal build uses the included graphics and encounter tables. It also reads `combat.asm`, `combat-state.asm` and `music.asm` from the sibling `praxis-fighter-x` directory.
+
+In the full project, `./build.sh --regenerate` rebuilds stock art and tables from the extracted cartridge assets with Python and Pillow. The stock and VBXE executables are separate build targets.
+
+## Verification
+
+`tools/verify.sh /path/to/atari800/src /path/to/xl-os.rom` runs the stock XEX under libatari800, including ANTIC and player DMA. It exercises the controls, refills all projectile slots with seven heavy enemies and the walker on screen, and counts completed display presentations over 120 video frames. It then plays the whole encounter sequence with a protected test pilot and checks victory, death and restart. The OS ROM and emulator are supplied by the tester.
