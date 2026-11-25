@@ -176,7 +176,7 @@ page_select
  lda $d010
  bne released
  lda latch
- bne render
+ jne render
  jsr reset
  lda #1
  sta mode
@@ -187,6 +187,36 @@ released
  sta latch
  jmp render
 playing
+ lda ticks
+ and #7
+ bne skip_ripple
+ ; Update only the four material-specific entries at the frame boundary.
+ lda ticks
+ lsr
+ and #12
+ sta tmp
+ asl
+ clc
+ adc tmp
+ tax
+ ldy #$44
+ lda #17
+ sta (vb),y
+ .rept 4
+ ldy #$46
+ lda water_phases,x
+ sta (vb),y
+ inx
+ iny
+ lda water_phases,x
+ sta (vb),y
+ inx
+ iny
+ lda water_phases,x
+ sta (vb),y
+ inx
+ .endr
+skip_ripple
  jsr update
  jsr music_tick
 render
@@ -472,6 +502,8 @@ add_enemy
  ldy #11
  ldx slot_boss
 spawn_health
+ lda #0
+ sta hitflash,x
  lda health,y
  sta ehp,x
  tya
@@ -671,7 +703,7 @@ regular_kill
  jsr add_score
  lda #0
 damage
- sta ehp,y
+ jsr record_hit
  jmp kill_shot
 check_next
  dey
@@ -732,7 +764,10 @@ lock_score
  jsr add_score
  lda #0
 lock_damage
+record_hit
  sta ehp,y
+ lda #3
+ sta hitflash,y
 lock_done rts
 add_score
  lda #120
@@ -995,6 +1030,12 @@ gun_center
  lda turretpose1,y
 enemy_pose
  tay
+ lda hitflash,x
+ beq pose_ready
+ dec hitflash,x
+ lda flash_pose,y
+ tay
+pose_ready
  lda enx,x
  sta ex
  lda eny,x
@@ -1085,6 +1126,14 @@ bank_right
  bne ship_draw
  ldx #5
 ship_draw
+ lda ticks
+ and #4
+ beq jet_ready
+ txa
+ clc
+ adc #6
+ tax
+jet_ready
  jsr centered
 hud
  lda #0
@@ -1299,6 +1348,7 @@ chain_timer dta 0
 enx :NEN dta 0
 eny :NEN dta 0
 ehp :NEN dta 0
+hitflash :NEN dta 0
 hitx :NEN dta 0
 hity :NEN dta 0
 hitw :NEN dta 0

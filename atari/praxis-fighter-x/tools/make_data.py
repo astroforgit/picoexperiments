@@ -1,7 +1,7 @@
 """Compile runtime map strips, composite sprite frames and scroll-triggered encounters."""
 import re
 from pathlib import Path
-from art import palette, terrain_tile, label_image, glyph, GLYPHS
+from art import water_rgb, palette, terrain_tile, label_image, glyph, GLYPHS
 from PIL import Image, ImageDraw
 root = Path(__file__).resolve().parents[1]
 out = root/'gen'
@@ -63,6 +63,7 @@ for n,idx in enumerate(row_ids[:101]):
     stage.paste(strip,(0,n*64))
 stage.save(root/'pico/stage_map.png')
 table('pal',palette(defs))
+table('water_phases',[b for phase in range(4) for b in water_rgb(phase)])
 table('mapblock',row_ids)
 for name,offset,size in [('shots',0,12),('bullets',12,48)]:
     addresses=[0x9800+(i+offset)*21 for i in range(size)]
@@ -88,8 +89,21 @@ def composite(frame):
         canvas.paste(im,(64+dx,64+dy),im.point(lambda c:255 if c else 0))
     return canvas.crop(canvas.getbbox()) if canvas.getbbox() else Image.new('L',(1,1))
 ship_palette=[0]+[int(defs['e1'][j]) for j in range(1,16)]+[0]*240
-for frame in items(defs['r']['nw']):
-    sprite(composite(frame).point(ship_palette))
+# Symmetric padding preserves the fighter's original centre in every bank pose.
+def fighter_sprite(hull, extended):
+    w,h=hull.size
+    im=Image.new('L',(w,h+8))
+    nozzle=max((x for x in range(w) if hull.getpixel((x,h-1))), default=w//2)
+    pen=ImageDraw.Draw(im)
+    tip=h+6 if extended else h+4
+    pen.polygon([(nozzle-2,h+2),(nozzle+2,h+2),(nozzle,tip+1)],fill=12)
+    pen.line((nozzle,h+2,nozzle,tip-1),fill=7)
+    im.paste(hull,(0,4),hull.point(lambda c:255 if c else 0))
+    return sprite(im)
+hulls=[composite(f).point(ship_palette) for f in items(defs['r']['nw'])]
+for extended in (False,True):
+    for hull in hulls:
+        fighter_sprite(hull,extended)
 enemy_sprites=[]
 hp=[]
 for i,ent in enumerate(items(defs['l0']),1):
@@ -175,6 +189,18 @@ life=Image.new('L',(5,6))
 life.putdata([5 if c=='1' else 0 for c in '001000111011111111111010100100'])
 tables['life_icon']=sprite(life)
 assert cursor<0x20000
+# Impact frames sit above the terrain and use the same silhouettes and sizes.
+flash_ids=list(range(len(sprites)))
+enemy_poses=set(enemy_sprites[:11])|{tables['fighterpose0'],tables['fighterpose1']}
+enemy_poses.update(pose for group in turret_sets.values() for pose in group)
+impact_inks=bytes([0,5,13,13,5,13,6,7,14,9,10,6,12,6,7,15]+[0]*240)
+for pose in sorted(enemy_poses):
+    addr,w,h=sprites[pose]
+    target=addr+0x50000
+    put(target,bytes(vram[addr:addr+w*h]).translate(impact_inks))
+    flash_ids[pose]=len(sprites)
+    sprites.append((target,w,h))
+table('flash_pose',flash_ids)
 for name,v in zip(('srclo','srcmid','srchi','widths','heights'),zip(*[(a&255,a>>8&255,a>>16,w,h) for a,w,h in sprites])):table(name,v)
 events=[]
 world=0

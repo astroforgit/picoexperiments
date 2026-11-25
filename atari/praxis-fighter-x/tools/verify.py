@@ -36,9 +36,15 @@ def check(page, hz, capture=None):
                         ('by',55,48),('bx',30,48),('bdx',0,48),('sy',119,12),
                         ('sx',92,12),('hitw',10,12),('hith',10,12),('hitx',5,12),('hity',5,12)]:
         setval(key,*([value]*n))
+    # Exercise the cached impact art at full load and observe the palette cycle.
+    setval('hitflash',*([3]*12))
     frames(2)
+    assert val('hitflash')==1
+    palette_before=machine.palette[1,17:21].copy()
     first=val('ticks')
-    frames(16)
+    frames(8)
+    assert (machine.palette[1,17:21]!=palette_before).any()
+    frames(8)
     elapsed=(val('ticks')-first)%256
     print(f'{hz} Hz, VBXE at ${page:02x}00: {elapsed} updates in 16 saturated video frames')
     assert elapsed==16

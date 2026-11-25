@@ -1,6 +1,6 @@
 # Praxis Fighter X for Atari XL/XE and VBXE
 
-A native 6502 adaptation of Eric Billingsley’s single-stage PICO-8 shooter. The playfield, fighter, enemy hulls, pipeline, terrain and title artwork come from the supplied cartridge. The renderer uses its extended screen palette, fixed tile-colour passes and cached sprite poses. The VBXE blitter draws the terrain and enemies while the 6502 prepares projectile commands.
+A native 6502 adaptation of Eric Billingsley’s single-stage PICO-8 shooter. The playfield, fighter, enemy hulls, pipeline, terrain and title artwork come from the supplied cartridge. The renderer uses its extended screen palette, tile-colour passes and cached sprite poses. The VBXE blitter draws the terrain and enemies while the 6502 prepares projectile commands.
 
 ## Play
 
@@ -19,6 +19,6 @@ The `pico/` directory holds the UTF-8 text cartridge and Lua, the raw cartridge 
 
 ## Adaptation and verification
 
-The build uses 12 enemy slots, 48 hostile shots, and 12 player shots. Bullets, weapons, deaths and stage transitions are gameplay objects. Particles, reflections, shadows, screen shake and animated terrain palettes are omitted. Movement scripts, firing patterns, bomb targeting, combo scoring, boss behaviour and tracker playback are native adaptations. The intro moves directly into the first combat wave.
+The build uses 12 enemy slots, 48 hostile shots, and 12 player shots. Bullets, weapons, deaths and stage transitions are gameplay objects. The sludge ripples through four dedicated VBXE palette entries. The fighter exhaust alternates between two cached poses, and a successful hit lights the enemy hull for three updates. These effects reuse existing draw commands. Movement scripts, firing patterns, bomb targeting, combo scoring, boss behaviour and tracker playback are native adaptations. The intro moves directly into the first combat wave.
 
 With NumPy and py65 installed, run `python3 tools/verify.py` to boot the XEX and run the input, charge, firing, saturated-pool timing, final encounter and restart checks in the repository’s headless emulator. The timing test exercises 16 consecutive video frames in each of the PAL and NTSC configurations. The final encounter and death tests seed game state to reach those paths directly.
