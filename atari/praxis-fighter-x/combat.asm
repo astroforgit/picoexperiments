@@ -4,6 +4,10 @@ silence
  sta $d203
  sta $d205
  sta $d207
+ sta fx_primary
+ sta fx_secondary
+ sta fx_impact
+ sta fx_heavy
  rts
 
 reset
@@ -27,8 +31,7 @@ clearbul
  sta px
  lda #100
  sta py
- lda #13
- jmp music_start
+ jmp silence
 
 update
  lda chain_timer
@@ -53,6 +56,8 @@ chain_idle
  lda charge
  cmp #18
  bcc discharge
+ lda #blast-fx_table
+ sta fx_secondary
  jsr lock_shot
 discharge
  lda #0
@@ -63,6 +68,11 @@ charging
  cmp #18
  bcs movement
  inc charge
+ lda charge
+ cmp #18
+ bne movement
+ lda #charge_chirp-fx_table
+ sta fx_secondary
 movement
  lda $d300
  lsr
@@ -132,19 +142,11 @@ can_fire
  inc volley
  lda #6
  sta cooldown
- lda #16
- sta $d200
- lda #$a4
- sta $d201
+ lda #laser-fx_table
+ sta fx_primary
 gun_tick
  dec cooldown
 gun_idle
- lda cooldown
- cmp #3
- bcs sound_on
- lda #0
- sta $d201
-sound_on
  ; One terrain pixel per second TV frame.
  lda ticks
  and #1
@@ -157,20 +159,7 @@ sound_on
  dec world+1
 world_low
  dec world
- ldx #2
-music_cue
- lda world
- cmp cuelo,x
- bne next_cue
- lda world+1
- cmp cuehi,x
- bne next_cue
- lda cuetrack,x
- jsr music_start
- jmp spawn
-next_cue
- dex
- bpl music_cue
+
 spawn
  ldy #0
  lda event+1
@@ -206,14 +195,6 @@ find_enemy
  jeq spawn_done
  bne skip_event
 add_enemy
- stx slot_boss
- cpy #11
- bne spawn_health
- lda #59
- jsr music_start
- ldy #11
- ldx slot_boss
-spawn_health
  lda #0
  sta hitflash,x
  lda health,y
@@ -523,6 +504,16 @@ lock_score
 lock_damage
 record_hit
  sta ehp,y
+ beq explosion
+ lda fx_impact
+ bne hit_art
+ lda #impact-fx_table
+ bne start_impact
+explosion
+ lda #burst-fx_table
+start_impact
+ sta fx_impact
+hit_art
  lda #3
  sta hitflash,y
 lock_done rts
@@ -561,6 +552,8 @@ score_done rts
 hit
  lda iframes
  bne hit_done
+ lda #ship_loss-fx_table
+ sta fx_heavy
  lda #100
  sta iframes
  dec lives

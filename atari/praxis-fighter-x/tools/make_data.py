@@ -219,24 +219,6 @@ for i in range(2):
         xdl+=bytes([0x62,0x20,1] if r%4!=3 else [0x42,0xa0 if r==127 else 0x20])
         xdl+=bytes([a&255,a>>8,0,0,0])
     put(0xc000+i*1024,xdl)
-# Map the four tracker channels to POKEY. Store note parameters in separate
-# 32-byte rows so playing a note costs two indexed reads on the 6502.
-score_data = raw[0x3100:0x3200]
-table('music_patterns',score_data)
-voices=[]
-for n in range(64):
-    row=raw[0x3200+n*68:0x3200+(n+1)*68]
-    freq,ctrl=[],[]
-    for j in range(32):
-        lo,hi=row[j*2:j*2+2]
-        hz=65.406391*2**((lo&63)/12)
-        freq.append(max(0,min(255,round(63921/(2*hz)-1))))
-        wave=(lo>>6)|((hi&1)<<2)
-        ctrl.append(([0xa0,0xa0,0xc0,0xa0,0xa0,0xc0,0x80,0xc0][wave])|((hi>>1)&7))
-    voices.append((max(1,row[65]),freq,ctrl))
-table('music_speed',[v[0] for v in voices])
-table('music_frequency',[f for v in voices for f in v[1]])
-table('music_tone',[c for v in voices for c in v[2]])
 with (out/'tables.asm').open('w') as f:
     for name,v in tables.items():
         if isinstance(v,int):print(name,'=',v,file=f)

@@ -53,11 +53,11 @@ clear_pm
  sta $d009
  sta $2c8
  sta $d208
- lda #$ba
+ lda #$8a
  sta $2c4
- lda #$28
+ lda #$38
  sta $2c5
- lda #$b4
+ lda #$84
  sta $2c7
  lda #$0e
  sta $2c6
@@ -83,28 +83,10 @@ font_init
  sta FONT0+$600,x
  inx
  bne font_init
- lda $d014
- and #14
- beq ispal
- lda #60
- sta tvhz
-ispal
  lda PADDL0
  sta pot_rest
  lda PADDL0+1
  sta pot_rest+1
- ldx #0
- lda #rail
-init_rails
- .rept 12
- sta SCREEN0+#*32,x
- sta SCREEN0+$400+#*32,x
- .endr
- cpx #31
- beq init_done
- ldx #31
- jne init_rails
-init_done
  lda #0
  sta mode
  sta back
@@ -136,6 +118,7 @@ loop
  beq loop
  sta lastframe
  inc ticks
+ jsr sound_tick
  lda mode
  cmp #1
  beq active
@@ -154,13 +137,7 @@ arm
  jmp loop
 active
  jsr update
- jsr music_tick
 prepare
- lda mode
- cmp #1
- beq prepare_buffer
- jsr silence
-prepare_buffer
  lda back
  eor #4
  sta back
@@ -207,7 +184,7 @@ vblank_done
  jmp $e462
 
 redraw
- ldx #30
+ ldx #31
  lda #0
  ldy back
  bne clear_second
@@ -216,24 +193,14 @@ clear_first
  sta SCREEN0+#*32,x
  .endr
  dex
- bne clear_first
- lda #rail
- .rept 12
- sta SCREEN0+#*32
- sta SCREEN0+#*32+31
- .endr
+ bpl clear_first
  jmp blanked
 clear_second
  .rept 12
  sta SCREEN0+$400+#*32,x
  .endr
  dex
- bne clear_second
- lda #rail
- .rept 12
- sta SCREEN0+$400+#*32
- sta SCREEN0+$400+#*32+31
- .endr
+ bpl clear_second
 blanked
  lda #first_dynamic
  sta next_glyph
@@ -256,7 +223,7 @@ stars
  ora screen_page
  sta cell+1
  ldy #0
- lda scenery_tiles,x
+ lda #star
  sta (cell),y
  dex
  bpl stars
@@ -589,11 +556,7 @@ star_y dta 5,31,57,7,46,21
 star_col dta 4,16,9,25,20,28
 star_bias dta 0,2,4,3,1,4
  icl '../praxis-fighter-x/combat.asm'
- icl '../praxis-fighter-x/music.asm'
-slot_boss dta 0
-cuelo dta <4796,<3174,<1932
-cuehi dta >4796,>3174,>1932
-cuetrack dta 23,33,36
+ icl '../praxis-fighter-x/sound.asm'
  icl '../praxis-fighter-x/combat-state.asm'
 screen_page dta 0
 font_page dta 0

@@ -14,7 +14,7 @@ def emit(name,nums):
     for i in range(0,len(nums),32):
         print(' dta '+','.join(str(x) for x in nums[i:i+32]),file=out)
 out=(root/'data.asm').open('w')
-for name in ('enemytype','widths','heights','health','worldlo','worldhi','spawnx','spawntype','pattern','music_patterns','music_speed','music_frequency','music_tone'):
+for name in ('enemytype','widths','heights','health','worldlo','worldhi','spawnx','spawntype','pattern'):
     data=values(name)
     if name in ('widths','heights'):
         sizes=(0,8,12,12,16,16,16,16,16,16,12,40) if name=='widths' else (0,10,10,10,10,10,10,10,10,10,10,21)
@@ -46,13 +46,24 @@ for color in (3,1):
     emit('pellet_glyph' if color==3 else 'shot_glyph',ids)
 # Four visual classes keep enough writable character slots for dense overlaps.
 render_code=[]
-for tag,kind,w,h in [('scout',1,8,8),('turret',2,12,8),('heavy',6,16,8),('walker',11,40,16)]:
-    im=image(values('enemytype')[kind]).resize((w,h),Image.NEAREST)
-    im=im.point([0,1,1,1,1,2,2,2,2,2,2,1,1,2,2,1]+[0]*240)
-    if kind==1:
-        # At eight pixels, distinguish the four rotor tips from the warm fuselage.
-        im.putdata([int(c) for line in ('11000011','01022010','00222200','01211210',
-                                       '00222200','01022010','11000011','00000000') for c in line])
+# Half silhouettes, mirrored about the centreline. 1 is steel blue, 2 is copper.
+# Keep white exclusively for hazards. Each hull keeps its existing collision footprint.
+hulls={
+    'scout': ['1000','1200','1120','0212','0021','0122','1202','1000'],
+    'turret':['011100','122210','110111','112212','012221','011122','010002','010002'],
+    'heavy': ['00000110','01100221','01211222','00122112','11112221','12211222','11000012','10000002'],
+    'walker':['00000000111100000000','00000001222100001100','00111011222110012210',
+              '01222111111111121210','11211222211222211211','12212211122111222112',
+              '11111122112211111111','00121112222211122112','00121001111222122112',
+              '00111000111111111111','01221000001222100012','01210000001221000012',
+              '01210000001210000001','11200000011210000000','12200000012200000000',
+              '11100000011100000000']
+}
+for tag,half in hulls.items():
+    w,h=len(half[0])*2,len(half)
+    assert all(len(row)*2==w for row in half)
+    im=Image.new('L',(w,h))
+    im.putdata([int(pixel) for row in half for pixel in row+row[::-1]])
     cells=[]
     for y in range(0,h,8):
         for x in range(0,w,4):
@@ -75,16 +86,9 @@ for tag,kind,w,h in [('scout',1,8,8),('turret',2,12,8),('heavy',6,16,8),('walker
             if tile:render_code.extend([' lda #'+str(tile),' sta (cell),y'])
     render_code.append(' jmp next_enemy')
 (root/'draw-objects.asm').write_text('; Generated from the cartridge hulls by tools/assets.py.\n'+'\n'.join(render_code)+'\n')
-# Single-character scenery, with sparse marks to preserve contrast.
-rail=128+intern([0xfc,0xcc,0x30,0x30,0x30,0x30,0xcc,0xfc]); dashed=rail
-star=intern([0,0,0,0,0x04,0,0,0])
-print(f'rail = {rail}\nstar = {star}',file=out)
-scenery=[]
-for kind in (15,16,18):
-    rock=image(values('enemytype')[kind]).resize((4,6),Image.NEAREST)
-    pixels=list(rock.getdata())
-    scenery.append(128+intern([0]+[pack([3 if c else 0 for c in pixels[y*4:y*4+4]]) for y in range(6)]+[0]))
-emit('scenery_tiles',[scenery[0],star,scenery[1],star,scenery[2],star])
+# Inverse ANTIC glyph: a single dim blue-grey point on a black cell.
+star=128+intern([0,0,0,0,0x0c,0,0,0])
+print(f'star = {star}',file=out)
 print('first_dynamic =',len(glyph),file=out)
 assert len(glyph)+60<=128
 emit('characters',[b for g in glyph for b in g])

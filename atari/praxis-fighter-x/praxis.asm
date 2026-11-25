@@ -71,12 +71,6 @@ banknum dta 0
 main
  jsr detect
  bne upload_done
- lda $d014
- and #14
- beq is_pal
- lda #60
- sta tvhz
-is_pal
  ; As in Celeste, calibrate each line independently for either button polarity.
  lda PADDL0
  sta pot_rest
@@ -176,6 +170,7 @@ page_select
  eor #$40
  sta back
  inc ticks
+ jsr sound_tick
  lda mode
  cmp #1
  beq playing
@@ -224,7 +219,6 @@ playing
  .endr
 skip_ripple
  jsr update
- jsr music_tick
 render
  lda #0
  sta listoffset
@@ -237,7 +231,6 @@ render
  beq draw_over
  cmp #3
  beq draw_win
- jsr silence
  lda #0
  sta ex
  sta ey
@@ -248,11 +241,9 @@ render
  jsr banner_y
  jmp flush
 draw_over
- jsr silence
  ldx #overmsg
  bne endtext
 draw_win
- jsr silence
  ldx #winmsg
 endtext
  jsr banner
@@ -761,11 +752,7 @@ command
 command_done
  rts
 
-slot_boss dta 0
-cuelo dta <4796,<3174,<1932
-cuehi dta >4796,>3174,>1932
-cuetrack dta 23,33,36
- icl 'music.asm'
+ icl 'sound.asm'
 cmd dta 0,0,0,a(128),1,0,0,0,a(128),1,a(0),0,$ff,0,0,0,0,0
  icl 'combat-state.asm'
  icl 'gen/tables.asm'

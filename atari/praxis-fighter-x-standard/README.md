@@ -2,6 +2,10 @@
 
 Load `praxis-standard.xex` on a 64 KB Atari XL/XE with GTIA, ANTIC and one POKEY. The executable uses standard Atari graphics and audio on PAL or NTSC.
 
+## Launch from WSL
+
+Run `./run.sh` in this directory to open the included executable in Altirra with a stock PAL 800XL profile. Use `./run.sh -Ntsc` for NTSC.
+
 ## Controls
 
 - Joystick port 1 moves the fighter. Hold fire for a three-way spread.
@@ -10,13 +14,13 @@ Load `praxis-standard.xex` on a 64 KB Atari XL/XE with GTIA, ANTIC and one POKEY
 
 ## Stock-machine changes
 
-The stage uses the cartridge’s 351 combat entries and the VBXE adaptation’s movement, scoring, collision and POKEY tracker code. Eight simultaneous enemies share a pool of 48 hostile bullets. The fighter can have 12 shots in flight. The final walker adds a seven-way fan. Enemies arriving while all eight slots are occupied may be skipped. The walker waits for an available slot.
+The stage uses the cartridge’s 351 combat entries and the VBXE adaptation’s movement, scoring, collision and POKEY sound effects. Eight simultaneous enemies share a pool of 48 hostile bullets. The fighter can have 12 shots in flight. The final walker adds a seven-way fan. Enemies arriving while all eight slots are occupied may be skipped. The walker waits for an available slot.
 
-The renderer uses narrow ANTIC mode 5 with a separate status strip. It swaps two screen and character banks in vertical blank. Empty cells reuse prebuilt projectile shapes. When objects overlap, the renderer modifies a private copy of the cell so both trajectories stay visible. The fighter uses two GTIA player planes and remains independently positioned within the playfield. Four simplified enemy silhouettes, pipe rails and sparse scrolling debris replace the tiled landscape and animated effects.
+The renderer uses narrow ANTIC mode 5 with a separate status strip. It swaps two screen and character banks in vertical blank. Empty cells reuse prebuilt projectile shapes. When objects overlap, the renderer modifies a private copy of the cell so both trajectories stay visible. The fighter uses two GTIA player planes and remains independently positioned within the playfield. Four hand-drawn enemy silhouettes fly against a black field with six dim stars. Bright white marks incoming rounds. The cannon, charged weapon, impacts, explosions and loss of a ship each have a short sound effect.
 
 ## Build
 
-Run `./build.sh` with MADS on the path, or set `MADS` to the assembler executable. The normal build uses the included graphics and encounter tables. It also reads `combat.asm`, `combat-state.asm` and `music.asm` from the sibling `praxis-fighter-x` directory.
+Run `./build.sh` with MADS on the path, or set `MADS` to the assembler executable. The normal build uses the included graphics and encounter tables. It also reads `combat.asm`, `combat-state.asm` and `sound.asm` from the sibling `praxis-fighter-x` directory.
 
 In the full project, `./build.sh --regenerate` rebuilds stock art and tables from the extracted cartridge assets with Python and Pillow. The stock and VBXE executables are separate build targets.
 

@@ -127,9 +127,9 @@ draw_walker
  lda #55
  sta (cell),y
  iny
- lda #49
+ lda #56
  sta (cell),y
  iny
- lda #56
+ lda #57
  sta (cell),y
  jmp next_enemy
