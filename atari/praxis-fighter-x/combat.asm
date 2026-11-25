@@ -422,9 +422,14 @@ check_enemy
  adc hity,y
  cmp hith,y
  bcs check_next
+ .ifdef STOCK_ATARI
+ lda #3
+ jsr stock_damage
+ .else
  lda ehp,y
  sec
  sbc #3
+ .endif
  beq defeated
  bcs damage
 defeated
@@ -490,9 +495,14 @@ lock_next
  bpl lock_scan
  cpy #$ff
  beq lock_done
+ .ifdef STOCK_ATARI
+ lda #12
+ jsr stock_damage
+ .else
  lda ehp,y
  sec
  sbc #12
+ .endif
  beq lock_kill
  bcs lock_damage
 lock_kill
@@ -555,6 +565,10 @@ chain_full
 score_done rts
 
 hit
+ .ifdef STOCK_ATARI
+ lda shield_time
+ bne hit_done
+ .endif
  lda iframes
  bne hit_done
  lda #ship_loss-fx_table

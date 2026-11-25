@@ -1,0 +1,326 @@
+; Count active stage updates only. Practice snapshots this counter.
+stage_clock
+ lda boss_kind
+ bne stage_clock_done
+ inw stage_time
+ ldx #0
+ lda $d014
+ and #14
+ beq check_minute
+ inx
+check_minute
+ lda stage_time+1
+ cmp minute_hi,x
+ bne stage_clock_done
+ lda stage_time
+ cmp minute_lo,x
+ bne stage_clock_done
+ mwa world resume_world
+ mwa event resume_event
+ ldx level_index
+ inx
+ stx boss_kind
+ jmp boss_intro
+stage_clock_done
+ rts
+minute_lo dta <3000,<3600
+minute_hi dta >3000,>3600
+
+; Preserve player, lives and score. Remove old hazards before handing off.
+boss_intro
+ jsr clear_arena
+ ldx #0
+ lda $d014
+ and #14
+ beq set_boss_health
+ inx
+set_boss_health
+ lda hp_lo,x
+ sta boss_hp
+ lda hp_hi,x
+ sta boss_hp+1
+ mwa #(eventcount-1) event
+ lda worldlo+eventcount-1
+ sta world
+ lda worldhi+eventcount-1
+ sta world+1
+ lda #1
+ sta mode
+ jsr silence
+ jsr load_boss_art
+ jmp begin_count
+
+load_boss_art
+ ldx boss_kind
+ lda hull_lo,x
+ sta hull_copy+1
+ lda hull_hi,x
+ sta hull_copy+2
+ ldy #159
+hull_copy
+ lda characters+38*8,y
+ sta FONT0+38*8,y
+ sta FONT0+$400+38*8,y
+ dey
+ cpy #$ff
+ bne hull_copy
+ rts
+hull_lo dta <(characters+38*8),<(characters+38*8),<gate_art,<ion_art
+hull_hi dta >(characters+38*8),>(characters+38*8),>gate_art,>ion_art
+
+; Gatekeeper drops parallel curtains. Three adjacent lanes stay open;
+; the gap moves on each pass, and the travel speed alternates.
+gate_fire
+ lda boss_clock
+ and #31
+ bne gate_done
+ lda boss_clock
+ :5 lsr
+ tay
+ lda gate_gaps,y
+ sta gap_lane
+ tya
+ and #1
+ clc
+ adc #2
+ sta round_dy
+ lda #0
+ sta round_dx
+ ldy #0
+gate_lane
+ sty spoke
+ tya
+ sec
+ sbc gap_lane
+ cmp #3
+ bcc gate_skip
+ lda gate_positions,y
+ jsr walker_round
+gate_skip
+ ldy spoke
+ iny
+ cpy #20
+ bne gate_lane
+gate_done
+ rts
+gate_gaps dta 2,6,10,14,12,8,4,1
+gate_positions dta 7,13,19,25,31,37,43,49,55,61,67,73,79,85,91,97,103,109,115,121
+gap_lane dta 0
+
+; Ion locks the pilot's current column, warns for 48 updates, then fires
+; for 12. Side cannons send a stream of paired drifting shots.
+ion_fire
+ lda boss_clock
+ and #127
+ cmp #16
+ bne ion_arm
+ lda px
+ lsr
+ lsr
+ sta beam_column
+ lda #1
+ sta beam_phase
+ bne ion_wings
+ion_arm
+ cmp #64
+ bne ion_off
+ lda #2
+ sta beam_phase
+ bne ion_wings
+ion_off
+ cmp #76
+ bne ion_wings
+ lda #0
+ sta beam_phase
+ion_wings
+ lda beam_phase
+ cmp #2
+ bne ion_volley
+ lda px
+ lsr
+ lsr
+ cmp beam_column
+ bne ion_volley
+ jsr hit
+ion_volley
+ lda boss_clock
+ and #7
+ bne ion_done
+ lda #2
+ sta round_dy
+ lda boss_clock
+ :4 lsr
+ and #3
+ tay
+ lda ion_drift,y
+ sta round_dx
+ lda enx,x
+ sec
+ sbc #16
+ jsr walker_round
+ lda #0
+ sec
+ sbc round_dx
+ sta round_dx
+ lda enx,x
+ clc
+ adc #16
+ jmp walker_round
+ion_done
+ rts
+ion_drift dta $fe,$ff,1,2
+
+; One column of static ANTIC glyphs, drawn before hulls and projectiles.
+draw_beam
+ ldx beam_phase
+ beq beam_done
+ lda beam_column
+ sta cell
+ lda screen_page
+ sta cell+1
+ ldy #0
+beam_row
+ lda beam_tiles-1,x
+ sta (cell),y
+ tya
+ clc
+ adc #32
+ tay
+ bne beam_test
+ inc cell+1
+beam_test
+ lda cell+1
+ cmp screen_page
+ beq beam_row
+ cpy #128
+ bne beam_row
+beam_done
+ rts
+beam_tiles dta warning_tile,beam_tile
+
+; Three hits of three damage every six updates at full spread.
+boss_hp_pal = 1125
+boss_hp_ntsc = 1350
+hp_lo dta <boss_hp_pal,<boss_hp_ntsc
+hp_hi dta >boss_hp_pal,>boss_hp_ntsc
+damage_amount dta 0
+stock_damage
+ sta damage_amount
+ lda etype,y
+ cmp #11
+ beq damage_boss
+ lda ehp,y
+ sec
+ sbc damage_amount
+ rts
+damage_boss
+ lda boss_hp
+ sec
+ sbc damage_amount
+ sta boss_hp
+ lda boss_hp+1
+ sbc #0
+ sta boss_hp+1
+ bcc boss_empty
+ ora boss_hp
+ beq boss_empty
+ lda #1
+ sec
+ rts
+boss_empty
+ lda #0
+ rts
+
+next_level
+ jsr clear_arena
+ inc level_index
+ mwa resume_world world
+ mwa resume_event event
+ lda #0
+ sta stage_time
+ sta stage_time+1
+ sta boss_kind
+ lda #1
+ sta mode
+ jsr silence
+ jmp begin_count
+
+clear_arena
+ lda #0
+ sta beam_phase
+ sta frame_ready
+ ldx #NEN-1
+clear_boss_enemies
+ sta ehp,x
+ dex
+ bpl clear_boss_enemies
+ ldx #NB-1
+clear_boss_rounds
+ sta by,x
+ dex
+ bpl clear_boss_rounds
+ ldx #NS-1
+clear_boss_shots
+ sta sy,x
+ dex
+ bpl clear_boss_shots
+ rts
+
+; Only a new Space press can spend the shield.
+shield_tick
+ lda shield_time
+ beq shield_recharge
+ dec shield_time
+shield_recharge
+ lda shield_wait
+ ora shield_wait+1
+ beq shield_input
+ lda shield_wait
+ bne shield_dec_low
+ dec shield_wait+1
+shield_dec_low
+ dec shield_wait
+shield_input
+ jsr read_space
+ bne shield_pressed
+ sta space_held
+ rts
+shield_pressed
+ lda space_held
+ bne shield_done
+ inc space_held
+ lda shield_wait
+ ora shield_wait+1
+ bne shield_done
+ ldx #0
+ lda $d014
+ and #14
+ beq activate_shield
+ inx
+activate_shield
+ lda shield_frames,x
+ sta shield_time
+ lda recharge_lo,x
+ sta shield_wait
+ lda recharge_hi,x
+ sta shield_wait+1
+shield_done
+ rts
+shield_frames dta 50,60
+recharge_lo dta <1500,<1800
+recharge_hi dta >1500,>1800
+
+; Snapshot the key at the end of a card so holding it into play is not a press.
+read_space
+ lda $d20f
+ and #4
+ bne space_up
+ lda $d209
+ and #$3f
+ cmp #$21
+ bne space_up
+ lda #1
+ rts
+space_up
+ lda #0
+ rts

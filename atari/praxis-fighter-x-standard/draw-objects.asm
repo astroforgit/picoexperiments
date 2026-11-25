@@ -132,4 +132,5 @@ draw_walker
  iny
  lda #57
  sta (cell),y
+ jsr boss_meter
  jmp next_enemy

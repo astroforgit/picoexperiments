@@ -17,6 +17,7 @@ phase=$9c
 oldchar=$9d
 ink=$9e
 STOCK_ATARI=1
+STARTING_LIVES=255 ; Temporary vanilla playtest setting.
 NEN=8
 NB=48
 NS=12
@@ -39,6 +40,8 @@ main
 clear_pm
  sta PMRAM+$400,x
  sta PMRAM+$500,x
+ sta PMRAM+$600,x
+ sta PMRAM+$700,x
  inx
  bne clear_pm
  lda #>PMRAM
@@ -90,7 +93,8 @@ font_init
  lda #0
  sta mode
  sta back
- jsr reset
+ jsr stock_reset
+ jsr draw_menu
  mwa #title_dl $230
  mwa #title_dl $d402
  lda #$39
@@ -123,8 +127,12 @@ loop
  jsr count_frame
  jmp loop
 music_and_input
+ lda mode
+ bne play_audio
+ jsr menu_input
+play_audio
  jsr music_frame
- jsr sound_tick
+ jsr mix_combat_sound
  jsr boss_key
  bcs loop
  lda practice
@@ -146,7 +154,7 @@ usual_input
  bne arm
  lda latch
  bne loop
- jsr reset
+ jsr stock_reset
  lda #1
  sta latch
  jsr begin_count
@@ -156,7 +164,26 @@ arm
  sta latch
  jmp loop
 active
+ jsr stage_clock
+ lda counting
+ bne loop
+ jsr shield_tick
  jsr update
+ lda mode
+ cmp #1
+ beq prepare
+ lda #0
+ sta beam_phase
+ lda practice
+ bne prepare
+ lda mode
+ cmp #3
+ bne prepare
+ lda boss_kind
+ cmp #3
+ bcs prepare
+ jsr next_level
+ jmp loop
 prepare
  jsr repaint_restored
  jmp loop
@@ -250,6 +277,7 @@ stars
  sta (cell),y
  dex
  bpl stars
+ jsr draw_beam
  ldx #NEN-1
 enemy_draw
  lda ehp,x
@@ -399,6 +427,7 @@ paint_two
  rts
 
 show_ship
+ jsr draw_ring
  ldx ship_prev
  lda #0
  ldy #14
@@ -411,6 +440,13 @@ erase_ship
  lda mode
  cmp #1
  bne ship_off
+ lda shield_time
+ beq ship_unshielded
+ lda #$be
+ bne ship_tint
+ship_unshielded
+ lda music_off
+ bne normal_ship
  lda iframes
  and #4
  beq normal_ship
@@ -461,6 +497,24 @@ ship_off
  lda #0
  sta $d000
  sta $d001
+ sta $d002
+ sta $d003
+ rts
+
+stock_reset
+ jsr reset
+ lda #STARTING_LIVES
+ sta lives
+ lda #0
+ sta level_index
+ sta shield_time
+ sta shield_wait
+ sta shield_wait+1
+ sta space_held
+ sta boss_kind
+ sta beam_phase
+ sta stage_time
+ sta stage_time+1
  rts
 
 show_hud
@@ -479,6 +533,9 @@ copy_strip
  sta HUD,y
  iny
  bne copy_strip
+ lda lives
+ eor #$ff
+ sta hud_lives
 hud_values
  lda mode
  cmp #1
@@ -492,9 +549,53 @@ hud_values
  ldx score
  ldy #9
  jsr digit
- ldx lives
+ lda lives
+ cmp hud_lives
+ beq hud_charge
+ sta hud_lives
+ ldx meter_mode
+ beq draw_life_digits
+ jsr player_meter
+ jmp hud_charge
+draw_life_digits
+ ldx #0
+life_hundreds
+ cmp #100
+ bcc draw_hundreds
+ sbc #100
+ inx
+ bne life_hundreds
+draw_hundreds
+ pha
  ldy #19
  jsr digit
+ pla
+ ldx #0
+life_tens
+ cmp #10
+ bcc draw_tens
+ sbc #10
+ inx
+ bne life_tens
+draw_tens
+ pha
+ ldy #20
+ jsr digit
+ pla
+ tax
+ ldy #21
+ jsr digit
+hud_charge
+ lda shield_wait
+ ora shield_wait+1
+ beq shield_ready
+ lda #0
+ beq shield_icon
+shield_ready
+ lda #$3c
+shield_icon
+ sta HUD+64+31
+ sta HUD+96+31
  lda charge
  lsr
  lsr
@@ -584,6 +685,17 @@ star_bias dta 0,2,4,3,1,4
  icl '../praxis-fighter-x/combat-state.asm'
 bdy :NB dta 0
 boss_clock dta 0
+boss_kind dta 0
+stage_time dta a(0)
+beam_phase dta 0
+beam_column dta 0
+level_index dta 0
+resume_world dta a(0)
+resume_event dta a(0)
+boss_hp dta a(0)
+shield_time dta 0
+shield_wait dta a(0)
+space_held dta 0
 snapshot_len=*-state
  ert snapshot_len<256
  ert snapshot_len>512
@@ -593,6 +705,7 @@ next_glyph dta 0
 point_char=$9f
 ship_prev dta 0
 hud_mode dta $ff
+hud_lives dta 0
 frame_ready dta 0
 presented dta 0
 strip_lo dta <status_strip,<status_strip,<lost_strip,<won_strip
@@ -639,11 +752,20 @@ game1_dl
  ert [title_dl/$400]<>[[*-1]/$400]
  org $6100
  icl 'start-show.asm'
- ; Keep the four display lists together inside a single ANTIC 1 KB region.
+ ; The two card display lists must stay inside one ANTIC 1 KB region.
  org $6400
  icl 'countdown-data.asm'
- ert [card_dl0/$400]<>[[*-1]/$400]
+ ert [fight_dl/$400]<>[[*-1]/$400]
+ org $6900
+ icl 'bosses.asm'
+ icl 'boss-art.asm'
  ert *>TITLE
  org TITLE
  ins 'title.bin'
+ org $9c00
+ icl 'options.asm'
+ ert *>$a000
+ org $a000
+menu_art
+ ins 'menu.bin'
  run main

@@ -84,14 +84,41 @@ for tag,half in hulls.items():
             if xx:render_code.append(' iny')
             tile=cells[yy*cols+xx]
             if tile:render_code.extend([' lda #'+str(tile),' sta (cell),y'])
+    if tag == "walker": render_code.append(" jsr boss_meter")
     render_code.append(' jmp next_enemy')
 (root/'draw-objects.asm').write_text('; Generated from the cartridge hulls by tools/assets.py.\n'+'\n'.join(render_code)+'\n')
 # Inverse ANTIC glyph: a single dim blue-grey point on a black cell.
 star=128+intern([0,0,0,0,0x0c,0,0,0])
 print(f'star = {star}',file=out)
+for name, pattern in (('warning_tile', [0,0,0x28,0,0,0,0x28,0]),
+                      ('bar_full', [0,0,0,0,0,0xff,0xff,0]),
+                      ('bar_empty', [0,0,0,0,0,0x55,0x55,0]),
+                      ('beam_tile', [0xff]*8)):
+    print(f'{name} = {intern(pattern)}',file=out)
 print('first_dynamic =',len(glyph),file=out)
 assert len(glyph)+60<=128
 emit('characters',[b for g in glyph for b in g])
+# Alternate 40x16 boss hulls use the walker's dedicated twenty font cells.
+# Each pattern describes the left half in two-pixel-wide strokes.
+with (root/'boss-art.asm').open('w') as art:
+    for tag, rows in {
+        'gate_art': [
+            '1000000000','1100000000','1210000001','1211000012',
+            '1221100122','1122111121','1112212221','0121111112',
+            '0122211122','0111122211','0012111112','0012100111',
+            '0012100012','0001100012','0001000001','0001000000'],
+        'ion_art': [
+            '0000000001','0000000012','0000000122','0000001221',
+            '0100011221','0121112112','0012221121','0001122212',
+            '0000112122','0011121221','0122111122','1221000121',
+            '1100000121','1000000012','0000000012','0000000001'],
+    }.items():
+        pixels=[[int(v) for v in row+row[::-1] for _ in range(2)] for row in rows]
+        print(tag,file=art)
+        for y in (0,8):
+            for x in range(0,40,4):
+                tile=[pack(pixels[y+j][x:x+4]) for j in range(8)]
+                print(' dta '+','.join(map(str,tile)),file=art)
 # Two GTIA player planes make the fighter independent of the playfield tiles.
 for i in (0,3,5):
     im=image(i).crop((0,4,image(i).width,image(i).height-4)).resize((8,14),Image.NEAREST)
@@ -105,7 +132,7 @@ for i in (0,3,5):
 pal=[(6,10,20),(64,135,157),(205,104,46),(244,239,209)]
 card=Image.new('RGB',(128,96),pal[0])
 label=Image.open(port.parent.parent/'new/praxis_fighter_x-2.p8.png').convert('RGB').crop((16,24,144,152))
-card.paste(label.resize((128,71),Image.NEAREST),(0,0))
+card.paste(label.resize((128,57),Image.NEAREST),(0,0))
 font=ImageFont.load_default()
 def make_screen(img,lines):
     draw=ImageDraw.Draw(img)
@@ -120,7 +147,17 @@ def make_screen(img,lines):
                 row.append(min(range(4),key=lambda i:sum((a-b)**2 for a,b in zip(rgb,pal[i]))))
             data.append(pack(row))
     return bytes(data)
-(root/'title.bin').write_bytes(make_screen(card,[(72,'FIRE: STAGE  2: BOSS'),(84,'SHIFT / B2: CHARGE')]))
+(root/'title.bin').write_bytes(make_screen(card,[(86,'FIRE: RUN  2-4: BOSS')]))
+# Eight-row menu strips are page aligned so the title can update a single row.
+menu = bytearray()
+for line in ('M MUSIC  ON','M MUSIC  OFF','D SUPER EASY','D VERY QUITE EASY',
+             'D EASY','L LIVES','L ENERGY METER'):
+    img = Image.new('L',(128,8))
+    ImageDraw.Draw(img).text((4,-2),line,font=font,fill=3)
+    for y in range(8):
+        for x in range(0,128,4):
+            menu.append(pack([img.getpixel((x+j,y)) for j in range(4)]))
+(root/'menu.bin').write_bytes(menu)
 # A small shared sprite font for the score/lives/charge status strip and end screens.
 letters={'A':'25757','C':'74447','D':'65556','E':'74747','F':'74744','G':'74557','H':'55755',
          'I':'72227','L':'44447','M':'57755','N':'57775','O':'75557','P':'75744','R':'75655',

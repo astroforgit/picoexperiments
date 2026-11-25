@@ -2,6 +2,11 @@
 ; X is the walker slot and remains intact. The three clocks overlap.
 walker_fire
  inc boss_clock
+ lda boss_kind
+ cmp #2
+ jeq gate_fire
+ cmp #3
+ jeq ion_fire
  lda boss_clock
  and #31
  bne crossfire
@@ -24,9 +29,8 @@ fan_spoke
  sta round_dx
  lda #1
  sta round_dy
- lda enx,x
+ lda fan_origin
  jsr walker_round
- sta launch_x
  ldy spoke
  dey
  bpl fan_spoke
@@ -133,13 +137,25 @@ boss_key
  bne released_two
  lda $d209
  and #$3f
- cmp #$1e
- bne released_two
- lda two_down
- bne key_done
- inc two_down
+ ldx #3
+key_scan
+ cmp boss_keys-1,x
+ beq boss_selected
+ dex
+ bne key_scan
+ beq released_two
+boss_selected
+ cpx two_down
+ beq key_done
+ stx two_down
  lda practice
- bne toggle_back
+ beq save_practice
+ cpx boss_kind
+ beq toggle_back
+ jsr start_practice
+ sec
+ rts
+save_practice
  jsr enter_practice
  sec
  rts
@@ -174,19 +190,16 @@ save_loop
  sta saved_state+snapshot_len-256,x
  inx
  bne save_loop
- jsr reset
- mwa #(eventcount-1) event
- ; Use the final encounter's own scroll trigger and normal spawn path.
- lda worldlo+eventcount-1
- sta world
- lda worldhi+eventcount-1
- sta world+1
+start_practice
+ jsr stock_reset
+ lda two_down
+ sta boss_kind
  lda #0
  sta finish_timer
  lda #1
  sta practice
- sta mode
- rts
+ jmp boss_intro
+boss_keys dta $1e,$1a,$18
 
 leave_practice
  jsr silence
@@ -198,6 +211,7 @@ restore_loop
  sta state+snapshot_len-256,x
  inx
  bne restore_loop
+ jsr load_boss_art
  mwa saved_world world
  mwa saved_event event
  lda previous_ticks
