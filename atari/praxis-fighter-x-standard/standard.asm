@@ -118,6 +118,12 @@ loop
  beq loop
  sta lastframe
  inc ticks
+ lda counting
+ beq music_and_input
+ jsr count_frame
+ jmp loop
+music_and_input
+ jsr music_frame
  jsr sound_tick
  jsr boss_key
  bcs loop
@@ -142,9 +148,9 @@ usual_input
  bne loop
  jsr reset
  lda #1
- sta mode
  sta latch
- jmp prepare
+ jsr begin_count
+ jmp loop
 arm
  lda #0
  sta latch
@@ -606,6 +612,11 @@ char_low :128 dta <(#*8)
 char_high :128 dta >(#*8)
  icl 'data.asm'
  ert first_dynamic+NB+NS>128
+ ert *>$48df
+ org $48df
+ ins '../speed/grandprix/data/rmt_player.bin'
+ org $5000
+ ins '../speed/grandprix/data/music.bin'
  ert *>$6000
  org $6000
 title_dl
@@ -626,6 +637,12 @@ game1_dl
  dta $41,a(game1_dl)
 
  ert [title_dl/$400]<>[[*-1]/$400]
+ org $6100
+ icl 'start-show.asm'
+ ; Keep the four display lists together inside a single ANTIC 1 KB region.
+ org $6400
+ icl 'countdown-data.asm'
+ ert [card_dl0/$400]<>[[*-1]/$400]
  ert *>TITLE
  org TITLE
  ins 'title.bin'

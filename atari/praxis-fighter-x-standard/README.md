@@ -19,9 +19,11 @@ The stage uses the cartridge’s 351 combat entries and the VBXE adaptation’s 
 
 The renderer uses narrow ANTIC mode 5 with a separate status strip. It swaps two screen and character banks in vertical blank. Empty cells reuse prebuilt projectile shapes. When objects overlap, the renderer modifies a private copy of the cell so both trajectories stay visible. The fighter uses two GTIA player planes and remains independently positioned within the playfield. Four hand-drawn enemy silhouettes fly against a black field with six dim stars. Bright white marks incoming rounds. The cannon, charged weapon, impacts, explosions and loss of a ship each have a short sound effect.
 
+Normal launches and restarts show the Grand Prix 3–2–1–START cards with their countdown beeps. Each card lasts about 0.9 seconds on PAL and NTSC. Boss practice starts immediately. Speed Maza supplies the title and gameplay music. Combat sounds take priority on their POKEY channels. The stars and enemy accents pulse with the music while incoming rounds stay white.
+
 ## Build
 
-Run `./build.sh` with MADS on the path, or set `MADS` to the assembler executable. The normal build uses the included graphics and encounter tables. It also reads `combat.asm`, `combat-state.asm` and `sound.asm` from the sibling `praxis-fighter-x` directory.
+Run `./build.sh` with MADS on the path, or set `MADS` to the assembler executable. The normal build uses the included graphics and encounter tables. It also reads `combat.asm`, `combat-state.asm` and `sound.asm` from the sibling `praxis-fighter-x` directory and the tracker player and music from `../speed/grandprix/data`. Regenerating the countdown lettering uses `../speed/grandprix/grandprix.asm`.
 
 In the full project, `./build.sh --regenerate` rebuilds stock art and tables from the extracted cartridge assets with Python and Pillow. The stock and VBXE executables are separate build targets.
 

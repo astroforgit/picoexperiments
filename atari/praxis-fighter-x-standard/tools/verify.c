@@ -59,11 +59,27 @@ static void refill_pools(void) {
     }
 }
 
+static void countdown(void) {
+    assert(ram[COUNTING]);
+    for (int step=0;step<4;++step) {
+        assert(ram[CARD]==step);
+        int world=ram[WORLD]+256*ram[WORLD+1];
+        int frames=0;
+        while(ram[COUNTING] && ram[CARD]==step) {
+            assert(++frames<=55);
+            advance(1);
+            assert(ram[WORLD]+256*ram[WORLD+1]==world);
+        }
+    }
+    advance(3);
+}
+
 static void restart(void) {
     input.trig0 = 0;
     advance(4);
     input.trig0 = 1;
     advance(4);
+    countdown();
     assert(ram[MODE] == 1 && ram[LIVES] == 3);
 }
 
@@ -91,6 +107,7 @@ int main(int argc, char **argv) {
     advance(3);
     input.trig0 = 1;
     advance(8);
+    countdown();
     input.joy0 = 8;
     advance(6);
     assert(ram[PX] > 64 && ram[VOLLEY] > 0);
