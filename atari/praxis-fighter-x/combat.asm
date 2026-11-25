@@ -34,6 +34,13 @@ clearbul
  jmp silence
 
 update
+ .ifdef STOCK_ATARI
+ lda respawn_time
+ beq pilot_ready
+ jsr recovery_tick
+ jmp gun_idle
+pilot_ready
+ .endif
  lda chain_timer
  beq chain_idle
  dec chain_timer
@@ -120,8 +127,10 @@ not_right
  beq can_fire
  dec iframes
 can_fire
+ .ifndef STOCK_ATARI
  lda $d010
  bne gun_idle
+ .endif
  lda cooldown
  bne gun_tick
  lda volley
@@ -566,13 +575,21 @@ score_done rts
 
 hit
  .ifdef STOCK_ATARI
- lda shield_time
+ lda mode
+ cmp #1
+ bne hit_done
+ lda respawn_time
+ ora shield_time
  bne hit_done
  .endif
  lda iframes
  bne hit_done
  lda #ship_loss-fx_table
  sta fx_heavy
+ .ifdef STOCK_ATARI
+ lda meter_mode
+ beq start_recovery
+ .endif
  lda #100
  sta iframes
  dec lives
@@ -582,6 +599,13 @@ hit
  lda #1
  sta latch
 hit_done rts
+ .ifdef STOCK_ATARI
+start_recovery
+ dec lives
+ lda #8
+ sta respawn_time
+ rts
+ .endif
 emit
  lda deltax,y
  sta tmp

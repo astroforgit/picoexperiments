@@ -128,36 +128,6 @@ for i in (0,3,5):
         hull.append(sum(128>>x for x,v in enumerate(row) if v))
         accent.append(sum(128>>x for x,v in enumerate(row) if v in (2,5,7,12,13,14)))
     emit('ship'+str(i),hull+accent)
-# Four-color title card with cartridge label and controller instructions.
-pal=[(6,10,20),(64,135,157),(205,104,46),(244,239,209)]
-card=Image.new('RGB',(128,96),pal[0])
-label=Image.open(port.parent.parent/'new/praxis_fighter_x-2.p8.png').convert('RGB').crop((16,24,144,152))
-card.paste(label.resize((128,57),Image.NEAREST),(0,0))
-font=ImageFont.load_default()
-def make_screen(img,lines):
-    draw=ImageDraw.Draw(img)
-    for y,line in lines:draw.text(((128-len(line)*6)//2,y),line,font=font,fill=pal[3])
-    pixels=img.load()
-    data=[]
-    for y in range(96):
-        for x in range(0,128,4):
-            row=[]
-            for j in range(4):
-                rgb=pixels[x+j,y]
-                row.append(min(range(4),key=lambda i:sum((a-b)**2 for a,b in zip(rgb,pal[i]))))
-            data.append(pack(row))
-    return bytes(data)
-(root/'title.bin').write_bytes(make_screen(card,[(86,'FIRE: RUN  2-4: BOSS')]))
-# Eight-row menu strips are page aligned so the title can update a single row.
-menu = bytearray()
-for line in ('M MUSIC  ON','M MUSIC  OFF','D SUPER EASY','D VERY QUITE EASY',
-             'D EASY','L LIVES','L ENERGY METER'):
-    img = Image.new('L',(128,8))
-    ImageDraw.Draw(img).text((4,-2),line,font=font,fill=3)
-    for y in range(8):
-        for x in range(0,128,4):
-            menu.append(pack([img.getpixel((x+j,y)) for j in range(4)]))
-(root/'menu.bin').write_bytes(menu)
 # A small shared sprite font for the score/lives/charge status strip and end screens.
 letters={'A':'25757','C':'74447','D':'65556','E':'74747','F':'74744','G':'74557','H':'55755',
          'I':'72227','L':'44447','M':'57755','N':'57775','O':'75557','P':'75744','R':'75655',

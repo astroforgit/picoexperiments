@@ -82,7 +82,56 @@ static void restart(void) {
     input.trig0 = 1;
     advance(4);
     countdown(FIGHT_DL);
-    assert(ram[MODE] == 1 && ram[LIVES] == STARTING_LIVES);
+    assert(ram[MODE] == 1 && ram[LIVES] == ram[LIFE_LIMITS+ram[DIFFICULTY]]);
+}
+
+/* Advance the campaign clock to exercise each scheduled encounter. */
+static void start_test_boss(int boss) {
+    ram[MODE]=2;
+    restart();
+    input.trig0=0;
+    int time=(libatari800_get_fps()>55 ? 3600 : 3000)-1;
+    ram[LEVEL_INDEX]=boss-1;
+    ram[STAGE_TIME]=time&255;
+    ram[STAGE_TIME+1]=time>>8;
+    advance(3);
+    countdown(BOSS_DL);
+}
+
+static void verify_stationary_laser(int boss) {
+    const int hz = libatari800_get_fps()>55 ? 60 : 50;
+    start_test_boss(boss);
+    /* A real six-pixel move sets a new anchor. Two more steps remain inside. */
+    input.joy0=8;
+    advance(3);
+    assert(ram[PX]==ram[WATCH_X]);
+    assert(ram[WATCH_TIME]+256*ram[WATCH_TIME+1]==3*hz);
+    advance(2);
+    input.joy0=0;
+    for (int elapsed=2; elapsed<3*hz; ++elapsed) {
+        assert(!ram[WATCH_PHASE]);
+        ram[IFRAMES]=20;
+        advance(1);
+    }
+    assert(ram[WATCH_PHASE]==1 && ram[WATCH_COLUMN]==ram[PX]/4);
+    int column=ram[WATCH_COLUMN], lives=ram[LIVES];
+    if (boss!=1) input.joy0=4;
+    advance(5);
+    input.joy0=0;
+    for (int i=5;i<hz/2-1;++i) {
+        assert(ram[WATCH_PHASE]==1 && ram[WATCH_COLUMN]==column);
+        ram[IFRAMES]=20;
+        advance(1);
+    }
+    assert(ram[WATCH_PHASE]==1 && ram[LIVES]==lives);
+    memset(ram+BY,0,NB);
+    ram[IFRAMES]=0;
+    advance(1);
+    assert(ram[WATCH_PHASE]==2 && ram[WATCH_COLUMN]==column);
+    assert(ram[LIVES]==lives-(boss==1));
+    advance(hz/5);
+    assert(!ram[WATCH_PHASE]);
+
 }
 
 int main(int argc, char **argv) {
@@ -92,9 +141,35 @@ int main(int argc, char **argv) {
     advance(200);
     assert(ram[MODE] == 0 && ram[0x230] + 256*ram[0x231] == TITLE_DL);
     capture("title.ppm");
+    input.keychar='c'; advance(6);
+    assert(ram[CREDITS_OPEN] && ram[0x230]+256*ram[0x231]==CREDITS_DL);
+    capture("credits.ppm");
+    input.trig0=1; input.keychar='2'; advance(5);
+    assert(ram[MODE]==0 && ram[CREDITS_OPEN]);
+    input.keychar='c'; advance(3);
+    assert(!ram[CREDITS_OPEN] && !ram[COUNTING] && ram[MODE]==0);
+    input.trig0=0; input.keychar=0; advance(3);
+    int pulse_levels = 0, matched = 0;
+    for (int frame=0;frame<300;++frame) {
+        advance(1);
+        int level=(ram[SCORE_CTRL]&15)>>2;
+        matched += ram[TITLE+190*32+4]==ram[LAUNCH_LIGHT+level];
+        pulse_levels |= 1<<level;
+    }
+    assert((pulse_levels & (pulse_levels-1)) && matched>250);
+    for(int ch=0; ch<4; ++ch) assert(ram[SCORE_CTRL+ch]==ram[0x4948+ch]);
     assert(!ram[MUSIC_OFF] && !ram[DIFFICULTY] && !ram[METER_MODE]);
+    input.keychar='b'; advance(8);
+    assert(ram[BLINK_OFF] && !ram[MUSIC_OFF] && !ram[ENGINE_LIT]);
+    for(int f=0; f<60; ++f) {
+        advance(1);
+        assert(!ram[TITLE+190*32+4] && !ram[ENGINE_LIT]);
+    }
+    input.keychar=0; advance(2);
+    input.keychar='b'; advance(3);
+    assert(!ram[BLINK_OFF]);
     input.keychar='m'; advance(8);
-    assert(ram[MUSIC_OFF]);
+    assert(ram[MUSIC_OFF] && !ram[TITLE+190*32+4]);
     for(int ch=0;ch<4;ch++) assert(!POKEY_AUDC[ch]);
     input.keychar='d'; advance(3);
     assert(ram[DIFFICULTY]==1);
@@ -103,18 +178,20 @@ int main(int argc, char **argv) {
     assert(ram[DIFFICULTY]==2);
     input.keychar='l'; advance(3);
     assert(ram[METER_MODE]);
-    assert(!memcmp(ram+TITLE+78*32,ram+MENU_ART+6*256,256));
+    assert(!memcmp(ram+TITLE+132*32,ram+MENU_ART+7*256,16));
 
-    /* Use the actual keyboard input path. Holding 2 must toggle only once. */
-    input.keychar = '2';
-    advance(3);
-    countdown(BOSS_DL);
+    for (int key='1';key<='4';++key) {
+        input.keychar=key; advance(5);
+        assert(!ram[COUNTING] && !ram[BOSS_KIND] && ram[MODE]==0);
+    }
+    input.keychar=0; advance(2);
+    start_test_boss(1);
+    assert(ram[LIVES]==20 && ram[HUD+96+13]==255 && ram[HUD+96+20]==255);
     advance(42);
-    assert(ram[PRACTICE] && ram[MODE]==1);
+    assert(ram[MODE]==1);
     input.keychar = 0;
     advance(2);
     assert(!GTIA_COLBK);
-    assert(ram[HUD+96+13]==255 && ram[HUD+96+20]==255);
     int speeds=0;
     for (int i=0;i<NB;++i) if(ram[BY+i]) speeds |= 1 << ram[BDY+i];
     assert((speeds & 14)==14);
@@ -123,33 +200,29 @@ int main(int argc, char **argv) {
     for (int e=0;e<NEN;++e) if (ram[EHP+e] && ram[ETYPE+e]==11) {
         boss_x=ram[ENX+e]; boss_y=ram[ENY+e];
     }
-    assert(ram[BOSS_HP]+256*ram[BOSS_HP+1] == (libatari800_get_fps()>55 ? 1350 : 1125));
+    assert(ram[VOLLEY] && ram[BOSS_HP]+256*ram[BOSS_HP+1] < (libatari800_get_fps()>55 ? 1350 : 1125));
     int bar = ram[WALKER_ROW_LO+boss_y] + 256*ram[WALKER_ROW_HI+boss_y]
               - 32 + ram[WALKER_LEFT+boss_x];
     int front=SCREEN0 + ((ram[0x230]+256*ram[0x231]==GAME1_DL)?1024:0);
     assert(bar>=0 && ram[front+bar]==BAR_FULL && ram[front+bar+9]==BAR_FULL);
-    ram[BOSS_HP]=1; ram[BOSS_HP+1]=0;
+    ram[BOSS_HP]=120; ram[BOSS_HP+1]=0;
     advance(3);
     front=SCREEN0 + ((ram[0x230]+256*ram[0x231]==GAME1_DL)?1024:0);
     assert(ram[front+bar]==BAR_FULL && ram[front+bar+9]==BAR_EMPTY);
-    input.keychar='3';
-    advance(3);
-    countdown(BOSS_DL);
+    start_test_boss(2);
     assert(ram[BOSS_KIND]==2);
     advance(35);
     int curtain=0;
     for(int i=0;i<NB;++i) curtain += ram[BY+i] && !ram[BDX+i];
     assert(curtain>=17);
-    input.keychar='4';
-    advance(3);
-    countdown(BOSS_DL);
+    start_test_boss(3);
     assert(ram[BOSS_KIND]==3);
     while(ram[BOSS_CLOCK]<16) advance(1);
-    assert(ram[BEAM_PHASE]==1 && ram[LIVES]==255);
+    assert(ram[BEAM_PHASE]==1 && ram[LIVES]==20);
     while(ram[BOSS_CLOCK]<63) advance(1);
-    assert(ram[BEAM_PHASE]==1 && ram[LIVES]==255);
+    assert(ram[BEAM_PHASE]==1 && ram[LIVES]==20);
     advance(1);
-    assert(ram[BEAM_PHASE]==2 && ram[LIVES]==254);
+    assert(ram[BEAM_PHASE]==2 && ram[LIVES]==19);
     advance(12);
     assert(!ram[BEAM_PHASE]);
     while (ram[BOSS_CLOCK] < 144) advance(1);
@@ -164,44 +237,19 @@ int main(int argc, char **argv) {
     int before_beam = ram[LIVES];
     advance(1);
     assert(ram[BEAM_PHASE]==2 && ram[LIVES]==before_beam);
-    input.keychar=0;
-    advance(3);
-    input.keychar='4';
-    advance(3);
-    assert(!ram[PRACTICE] && ram[MODE]==0);
-    input.keychar='m'; advance(3);
-    assert(!ram[MUSIC_OFF]);
-    input.keychar=0;
-    advance(3);
-    input.trig0 = 1;
-    advance(8);
-    countdown(FIGHT_DL);
+    for(int boss=1;boss<=3;++boss) verify_stationary_laser(boss);
+    ram[MUSIC_OFF]=0;
+    ram[MODE]=2;
+    restart();
     input.joy0 = 8;
     advance(6);
     assert(ram[PX] > 64 && ram[VOLLEY] > 0);
     input.joy0 = 0;
-    int stage_cursor = ram[EVENT] + 256*ram[EVENT+1];
-    int stage_pos = ram[WORLD] + 256*ram[WORLD+1];
-    int original_score = ram[SCORE];
-    input.trig0=0;
-    input.keychar='2';
-    advance(3);
-    assert(ram[PRACTICE]);
-    countdown(BOSS_DL);
+    for(int key='1';key<='4';++key) {
+        input.keychar=key; advance(3);
+        assert(ram[MODE]==1 && !ram[COUNTING] && !ram[BOSS_KIND]);
+    }
     input.keychar=0;
-    advance(42);
-    /* End practice through a real shot hitting the boss. */
-    int boss=-1;
-    for(int i=0;i<NEN;++i) if(ram[ETYPE+i]==11 && ram[EHP+i])boss=i;
-    assert(boss>=0);
-    ram[BOSS_HP]=1; ram[BOSS_HP+1]=0;
-    ram[SX]=ram[ENX+boss]; ram[SY]=ram[ENY+boss]+6;
-    advance(4);
-    assert(ram[MODE]==3 && ram[PRACTICE]);
-    for(int i=0;i<64 && ram[PRACTICE];++i) advance(1);
-    assert(!ram[PRACTICE] && ram[MODE]==1 && ram[SCORE]==original_score);
-    assert(ram[EVENT]+256*ram[EVENT+1]==stage_cursor);
-    assert(abs(ram[WORLD]+256*ram[WORLD+1]-stage_pos)<=4);
     input.trig0=1;
     input.shift = 1;
     advance(24);
@@ -215,21 +263,21 @@ int main(int argc, char **argv) {
     assert(ram[CHARGE] == 0);
     /* Hold the trigger through the opening bars and check the actual chip mix. */
     int music_frames = 0, cannon_frames = 0, flashes = 0;
-    int last_volume = ram[0x494a] & 15;
+    int last_volume = ram[SCORE_CTRL+2] & 15;
     for (int i = 0; i < 500; ++i) {
         advance(1);
-        int volume = ram[0x494a] & 15;
+        int volume = ram[SCORE_CTRL+2] & 15;
         int flash = volume >= 5 && last_volume < 5;
         last_volume = volume;
         assert(GTIA_COLBK == (flash ? 0x6e : 0));
         flashes += flash;
         int changed = 0, audible_music = 0;
         for (int ch = 0; ch < 4; ++ch) {
-            if (POKEY_AUDF[ch] == ram[0x4944+ch] && POKEY_AUDC[ch] == ram[0x4948+ch]) {
+            if (POKEY_AUDF[ch] == ram[SCORE_FREQ+ch] && POKEY_AUDC[ch] == ram[SCORE_CTRL+ch]) {
                 audible_music |= POKEY_AUDC[ch] & 15;
             } else {
                 ++changed;
-                assert((ram[0x4948+ch] & 15) <= 2);
+                assert((ram[SCORE_CTRL+ch] & 15) <= 2);
             }
         }
         assert(changed <= 1);
@@ -260,7 +308,8 @@ int main(int argc, char **argv) {
     input.trig0 = 0;
     int video = 0, rendered = 0, boss_frame = 0, last_boss = 0;
     int fight_began = 0, levels = 0, regular_waves = 0;
-    while (video < 27000 && (ram[MODE] == 1 || (ram[MODE]==3 && ram[BOSS_KIND]<3))) {
+    int cheers = 0;
+    while (video < 27000) {
         /* Protect the stationary test pilot. Scrolling, spawning and damage run normally. */
         ram[IFRAMES] = 20;
         UBYTE previous = ram[PRESENTED];
@@ -271,77 +320,86 @@ int main(int argc, char **argv) {
             for (int e=0;e<NEN;++e)
                 if (ram[EHP+e] && ram[ETYPE+e]!=11) regular_waves |= 1<<ram[LEVEL_INDEX];
         }
-        if (ram[BOSS_KIND] && !ram[COUNTING] && !fight_began) fight_began=video;
-        if (fight_began && ((!ram[BOSS_KIND] && ram[COUNTING] && ram[0x230]+256*ram[0x231]==FIGHT_DL) || (ram[MODE]==3 && ram[BOSS_KIND]==3))) {
+        int display = ram[0x230]+256*ram[0x231];
+        if (ram[MODE]==1 && ram[BOSS_KIND] && !ram[COUNTING] && !fight_began)
+            fight_began=video;
+        if (fight_began && display==CHEER_DL && ram[COUNTING]==2) {
+            assert(++cheers==last_boss);
             double duration=(video-fight_began)/libatari800_get_fps();
             printf("Boss %d, sustained fire: %.2f seconds.\n",last_boss,duration);
             assert(duration>14 && duration<18);
             fight_began=0;
-            if (!ram[BOSS_KIND]) {
-                assert(ram[COUNTING] && ram[0x230]+256*ram[0x231]==FIGHT_DL);
-                ++levels;
-            }
         }
+        if (ram[COUNTING]==1 && display==FIGHT_DL && levels<cheers) {
+            assert(!ram[BOSS_KIND] && ram[LEVEL_INDEX]==cheers);
+            ++levels;
+        }
+        if (cheers==3 && !ram[COUNTING] && ram[MODE]==3 &&
+            (display==GAME0_DL || display==GAME1_DL)) break;
         if (ram[COUNTING] && ram[BOSS_KIND] && ram[BOSS_KIND] != last_boss) {
             assert(ram[BOSS_KIND] == ++last_boss);
             assert(ram[0x230]+256*ram[0x231]==BOSS_DL);
             if (!boss_frame) {
-                assert(!ram[SCORE] && !ram[SCORE+1] && !ram[SCORE+2]);
+                assert(ram[VOLLEY]);
                 boss_frame = video;
             }
             input.trig0 = 1;
         }
     }
-    printf("Walker reached at frame %d with zero score.\n", boss_frame);
+    printf("Walker reached at frame %d with automatic fire.\n", boss_frame);
     int expected = libatari800_get_fps()>55 ? 3600 : 3000;
-    assert(abs(boss_frame-expected)<10 && last_boss==3 && levels==2 && regular_waves==7);
+    assert(abs(boss_frame-expected)<10 && last_boss==3 && cheers==3 && levels==2 && regular_waves==7);
     assert(ram[MODE] == 3 && ram[EVENT] + 256*ram[EVENT+1] == EVENTCOUNT);
     printf("Three bosses cleared: %d presentations in %d video frames including cards.\n",
            rendered, video);
     restart();
     input.trig0 = 0;
+    advance(2); /* Register the released trigger after restart. */
     int hz = libatari800_get_fps()>55 ? 60 : 50;
     input.joy0=2;
     advance(2);
     assert(!ram[SHIELD_TIME]);
     input.joy0=0;
-    input.keychar=' ';
+    input.trig0=1;
     advance(1);
     assert(ram[SHIELD_TIME]==hz);
     for (int frame=1; frame<hz; ++frame) {
         ram[BX]=ram[PX]; ram[BY]=ram[PY]; ram[BDX]=0; ram[BDY]=0;
         advance(1);
-        assert(ram[LIVES]==STARTING_LIVES && ram[SHIELD_TIME]==hz-frame);
+        assert(ram[LIVES]==ram[LIFE_LIMITS+ram[DIFFICULTY]] && ram[SHIELD_TIME]==hz-frame);
         assert(ram[RING_PREVIOUS] && ram[PMRAM+0x600+ram[RING_PREVIOUS]]==3 &&
                ram[PMRAM+0x700+ram[RING_PREVIOUS]]==192);
     }
     ram[BX]=ram[PX]; ram[BY]=ram[PY]; ram[BDX]=0; ram[BDY]=0;
     advance(1);
-    assert(!ram[SHIELD_TIME] && ram[LIVES]==STARTING_LIVES-1);
-    input.keychar=0;
+    assert(!ram[SHIELD_TIME] && ram[LIVES]==ram[LIFE_LIMITS+ram[DIFFICULTY]]-1);
+    input.trig0=0;
     advance(1);
-    input.keychar=' ';
+    input.trig0=1;
     advance(1);
     assert(!ram[SHIELD_TIME] && !ram[RING_PREVIOUS]);
     advance(29*hz-3);
     assert(ram[SHIELD_WAIT]==1 && !ram[SHIELD_WAIT+1]);
     advance(1);
     assert(!ram[SHIELD_WAIT] && !ram[SHIELD_WAIT+1] && !ram[SHIELD_TIME]);
-    input.keychar=0;
+    input.trig0=0;
     advance(1);
-    input.keychar=' ';
+    input.trig0=1;
     advance(1);
     assert(ram[SHIELD_TIME]==hz);
-    input.keychar=0;
+    input.trig0=0;
     advance(hz);
     ram[MODE]=2;
     restart();
     input.trig0=0;
-    for(int hp=255; hp>1; --hp) {
+    for(int hp=ram[LIVES]; hp>1; --hp) {
         ram[IFRAMES]=0;
-        ram[BX]=ram[PX]; ram[BY]=ram[PY]; ram[BDX]=0; ram[BDY]=0;
-        advance(1);
-        if (ram[LIVES]==hp) advance(1);
+        /* A video-frame boundary can fall between hit() and retirement of
+           the previous test round. Reinject until one damage event lands. */
+        for (int attempt=0; attempt<4 && ram[LIVES]==hp; ++attempt) {
+            ram[BX]=ram[PX]; ram[BY]=ram[PY]; ram[BDX]=0; ram[BDY]=0;
+            advance(1);
+        }
         assert(ram[LIVES]==hp-1 && ram[MODE]==1);
     }
     ram[IFRAMES] = 0;
@@ -349,10 +407,34 @@ int main(int argc, char **argv) {
     ram[BY] = ram[PY] - 2;
     ram[BDX] = 0;
     advance(4);
-    assert(ram[MODE] == 2);
-    input.keychar=' ';
+    assert(ram[MODE] == 2 && ram[0x230]+256*ram[0x231]==LOSS_DL);
+    advance(20);
+    capture("game-over.ppm");
+    assert(ram[0x230]+256*ram[0x231]==LOSS_DL);
+    input.trig0=1;
     restart();
     assert(!ram[SHIELD_TIME] && !ram[SHIELD_WAIT] && !ram[SHIELD_WAIT+1]);
+    /* A lives-mode loss explodes in place, then respawns with TV-timed grace. */
+    ram[METER_MODE]=0;
+    ram[DIFFICULTY]=0;
+    ram[MODE]=2;
+    restart();
+    assert(ram[LIVES]==50);
+    input.trig0=0;
+    ram[PX]=44; ram[PY]=82;
+    ram[BX]=44; ram[BY]=82; ram[BDX]=0; ram[BDY]=0;
+    advance(1);
+    assert(ram[RESPAWN_TIME] && ram[LIVES]==49);
+    while (ram[RESPAWN_TIME]) advance(1);
+    assert(ram[PX]==64 && ram[PY]==100 && ram[IFRAMES]==hz/2);
+    for(int frame=1; frame<hz/2; ++frame) {
+        ram[BX]=64; ram[BY]=100; ram[BDX]=0; ram[BDY]=0;
+        advance(1);
+        assert(ram[LIVES]==49);
+    }
+    ram[BX]=64; ram[BY]=100;
+    advance(1);
+    assert(ram[LIVES]==48);
     puts("Movement, held secondary, game over and both restart paths passed.");
     return 0;
 }

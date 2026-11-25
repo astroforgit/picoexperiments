@@ -17,7 +17,7 @@ phase=$9c
 oldchar=$9d
 ink=$9e
 STOCK_ATARI=1
-STARTING_LIVES=255 ; Temporary vanilla playtest setting.
+
 NEN=8
 NB=48
 NS=12
@@ -26,7 +26,7 @@ FONT0=$8000
 SCREEN0=$8800
 PMRAM=$9000
 HUD=$9800
-TITLE=$7000
+TITLE=$a800
  org $2000
 main
  lda #0
@@ -133,19 +133,12 @@ music_and_input
 play_audio
  jsr music_frame
  jsr mix_combat_sound
- jsr boss_key
- bcs loop
- lda practice
- beq usual_input
+ lda credits_open
+ bne loop
  lda mode
  cmp #2
- bcc usual_input
- inc finish_timer
- lda finish_timer
- cmp #60
- bcc loop
- jsr leave_practice
- jmp loop
+ bne usual_input
+ jsr card_colours
 usual_input
  lda mode
  cmp #1
@@ -166,23 +159,22 @@ arm
 active
  jsr stage_clock
  lda counting
- bne loop
+ jne loop
  jsr shield_tick
  jsr update
  lda mode
  cmp #1
  beq prepare
  lda #0
+ sta watch_phase
  sta beam_phase
- lda practice
- bne prepare
  lda mode
- cmp #3
- bne prepare
- lda boss_kind
- cmp #3
- bcs prepare
- jsr next_level
+ cmp #2
+ bne check_cheer
+ jsr begin_loss
+ jmp loop
+check_cheer
+ jsr begin_cheer
  jmp loop
 prepare
  jsr repaint_restored
@@ -439,13 +431,17 @@ erase_ship
  bne erase_ship
  lda mode
  cmp #1
- bne ship_off
+ jne ship_off
+ lda respawn_time
+ jne show_burst
  lda shield_time
  beq ship_unshielded
  lda #$be
  bne ship_tint
 ship_unshielded
  lda music_off
+ bne normal_ship
+ lda blink_off
  bne normal_ship
  lda iframes
  and #4
@@ -456,6 +452,8 @@ normal_ship
  lda #$ac
 ship_tint
  sta $d012
+ lda #$98
+ sta $d013
  lda px
  clc
  adc #60
@@ -503,15 +501,18 @@ ship_off
 
 stock_reset
  jsr reset
- lda #STARTING_LIVES
+ ldx difficulty
+ lda life_limits,x
  sta lives
  lda #0
+ sta respawn_time
  sta level_index
  sta shield_time
  sta shield_wait
  sta shield_wait+1
- sta space_held
+ sta fire_held
  sta boss_kind
+ sta watch_phase
  sta beam_phase
  sta stage_time
  sta stage_time+1
@@ -695,10 +696,14 @@ resume_event dta a(0)
 boss_hp dta a(0)
 shield_time dta 0
 shield_wait dta a(0)
-space_held dta 0
-snapshot_len=*-state
- ert snapshot_len<256
- ert snapshot_len>512
+fire_held dta 0
+respawn_time dta 0
+watch_x dta 0
+watch_y dta 0
+watch_time dta a(0)
+watch_phase dta 0
+watch_column dta 0
+watch_frames dta 0
 screen_page dta 0
 font_page dta 0
 next_glyph dta 0
@@ -730,12 +735,27 @@ char_high :128 dta >(#*8)
  ins '../speed/grandprix/data/rmt_player.bin'
  org $5000
  ins '../speed/grandprix/data/music.bin'
+ ert *>$5c00
+ org $5c00
+ icl 'cheer-data.asm'
  ert *>$6000
- org $6000
+ org $7c00
 title_dl
- dta $70,$70,$70,$4d,a(TITLE)
- :95 dta $0d
+ dta $70,$70,$70,$4f,a(TITLE)
+ :63 dta $0f
+ dta $4f,a(TITLE+$800)
+ :127 dta $0f
  dta $41,a(title_dl)
+credits_dl
+ dta $70,$70,$70,$4f,a(TITLE)
+ :63 dta $0f
+ dta $4f,a(TITLE+$800)
+ :11 dta $0f
+ dta $4f,a(credits_bitmap)
+ :39 dta $0f
+ dta $4f,a(TITLE+116*32)
+ :75 dta $0f
+ dta $41,a(credits_dl)
 game0_dl
  dta $70,$70,$70,$45,a(SCREEN0)
  :11 dta 5
@@ -759,13 +779,22 @@ game1_dl
  org $6900
  icl 'bosses.asm'
  icl 'boss-art.asm'
- ert *>TITLE
- org TITLE
- ins 'title.bin'
+ ert *>$7000
+ org $7000
+ icl 'soundtrack.asm'
+ ert *>$7200
+ org $7200
+menu_art
+ ins 'menu.bin'
+ ert *>$7c00
  org $9c00
  icl 'options.asm'
  ert *>$a000
  org $a000
-menu_art
- ins 'menu.bin'
+ icl 'recovery.asm'
+credits_bitmap
+ ins 'credits.bin'
+ ert *>TITLE
+ org TITLE
+ ins 'title.bin'
  run main

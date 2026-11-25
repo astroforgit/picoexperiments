@@ -3,33 +3,10 @@
 music_frame
  lda music_off
  jne quiet_music
- lda mode
- cmp current_song
- beq same_song
- sta current_song
- ldx #0
- stx previous_volume
- tax
- ldy module_hi,x
- lda song_line,x
- ldx #0
- jsr $4c00
-same_song
- lda $d014
- and #14
- beq tracker_tick
- inc sixth
- lda sixth
- cmp #6
- bcc tracker_tick
- lda #0
- sta sixth
- jmp restore_music
-tracker_tick
- jsr $4c03
-restore_music
- jsr $4c0c             ; publish the current four tracker voices before mixing
- lda $494a
+ jsr score_frame
+ lda blink_off
+ jne steady_palette
+ lda score_ctrl+2
  and #$0f
  tax
  lda star_pulse,x
@@ -56,7 +33,7 @@ set_backdrop
  lda #$02              ; keep incoming rounds visible on bright violet
 set_round_colour
  sta $d018
- rts
+ jmp title_ink
 previous_volume dta 0
 module_hi dta $50,$57,$57,$57
 song_line dta 0,0,$28,$25
@@ -99,13 +76,13 @@ mix_next
  ldx #0
  beq mix_control_channel
 mix_tracker
- ; RMT's four AUDC shadows are contiguous. Never displace a note
+ ; The four music volume shadows are contiguous. Never displace a note
  ; above volume 2 or write a silence marker into a music channel.
  lda #3
  sta mix_limit
  ldx #3
 mix_find
- lda $4948,x
+ lda score_ctrl,x
  and #15
  cmp mix_limit
  bcs mix_skip
@@ -142,13 +119,20 @@ mix_limit dta 0
 mix_channel dta 0
 mix_effect dta 0
 
+begin_loss
+ lda #3
+ bne start_card
+begin_cheer
+ lda #2
+ bne start_card
 begin_count
+ lda #1
+start_card
+ sta counting
  jsr ship_off
  jsr $4c09
  lda #$ff
  sta current_song
- lda #1
- sta counting
  lda #0
  sta cs_frame
  ldx #45
@@ -161,6 +145,21 @@ count_rate
  ; Normal-width horizontally scrolled mode E fetches a 48-byte line.
  lda #$22
  sta $d400
+ lda counting
+ cmp #3
+ bne check_cheer_card
+ mwa #loss_dl $230
+ mwa #loss_dl $d402
+ lda #0
+ sta counting
+ rts
+check_cheer_card
+ cmp #2
+ bne entrance_card
+ mwa #cheer_dl $230
+ mwa #cheer_dl $d402
+ rts
+entrance_card
  lda boss_kind
  beq fight_card
  mwa #boss_dl $230
@@ -175,8 +174,65 @@ card_sound
  rts
 
 count_frame
+ jsr card_colours
+ lda counting
+ cmp #2
+ bne card_beep
+ lda music_off
+ bne card_timer
+ jsr score_frame
+ jmp card_timer
+card_beep
+ lda beep_time
+ beq beep_quiet
+ dec beep_time
+ lda #$28
+ sta $d206
+ lda beep_time
+ lsr
+ clc
+ adc #4
+ cmp #13
+ bcc beep_volume
+ lda #12
+beep_volume
+ ora #$a0
+beep_quiet
+ sta $d207
+card_timer
+ dec remaining
+ bne count_done
+ ldy counting
+ lda #0
+ sta counting
+ sta $d404
+ sta $d207
+ jsr restore_display
+ cpy #2
+ bne launch_after_card
+ lda boss_kind
+ cmp #3
+ jcc next_level
+ jmp repaint_restored
+launch_after_card
+ lda #1
+ sta mode
+ jsr read_fire
+ sta fire_held
+ jsr repaint_restored
+count_done
+ rts
+
+jitter dta 3,4,3,2
+counting dta 0
+cs_frame dta 0
+remaining dta 0
+beep_time dta 0
+
+card_colours
  inc cs_frame
  lda music_off
+ ora blink_off
  beq animated_card
  lda #4
  sta $d016
@@ -230,30 +286,9 @@ card_backdrop
  lda jitter,x
 card_scroll
  sta $d404
- lda beep_time
- beq beep_quiet
- dec beep_time
- lda #$28
- sta $d206
- lda beep_time
- lsr
- clc
- adc #4
- cmp #13
- bcc beep_volume
- lda #12
-beep_volume
- ora #$a0
-beep_quiet
- sta $d207
- dec remaining
- bne count_done
- lda #0
- sta counting
- sta $d404
- sta $d207
- lda #1
- sta mode
+ rts
+
+restore_display
  lda #$39
  sta $d400
  ldx #8
@@ -262,14 +297,4 @@ restore_palette
  sta $d012,x
  dex
  bpl restore_palette
- jsr read_space
- sta space_held
- jsr repaint_restored
-count_done
  rts
-
-jitter dta 3,4,3,2
-counting dta 0
-cs_frame dta 0
-remaining dta 0
-beep_time dta 0

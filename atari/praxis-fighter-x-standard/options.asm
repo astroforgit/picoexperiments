@@ -1,19 +1,46 @@
 music_off dta 0
 difficulty dta 0
+blink_off dta 0
+life_limits dta 50,35,20,10
 meter_mode dta 0
+credits_open dta 0
 menu_held dta $ff
 
 menu_input
  lda $d20f
  and #4
- bne menu_release
+ jne menu_release
  lda $d209
  and #$3f
  cmp menu_held
- beq menu_done
+ jeq menu_done
  sta menu_held
+ cmp #$12
+ beq toggle_credits
+ ldx credits_open
+ beq menu_settings
+ cmp #$1c
+ beq toggle_credits
+ rts
+toggle_credits
+ lda credits_open
+ eor #1
+ sta credits_open
+ beq close_credits
+ mwa #credits_dl $230
+ mwa #credits_dl $d402
+ rts
+close_credits
+ mwa #title_dl $230
+ mwa #title_dl $d402
+ lda #1
+ sta latch
+ rts
+menu_settings
  cmp #$25
  beq toggle_music
+ cmp #$15
+ beq toggle_blink
  cmp #$3a
  beq change_difficulty
  cmp #0
@@ -21,6 +48,11 @@ menu_input
  lda meter_mode
  eor #1
  sta meter_mode
+ jmp draw_menu
+toggle_blink
+ lda blink_off
+ eor #1
+ sta blink_off
  jmp draw_menu
 toggle_music
  lda music_off
@@ -32,7 +64,7 @@ toggle_music
 change_difficulty
  inc difficulty
  lda difficulty
- cmp #3
+ cmp #4
  bcc draw_menu
  lda #0
  sta difficulty
@@ -55,9 +87,15 @@ draw_menu
  ldx meter_mode
  txa
  clc
- adc #5
+ adc #6
  tax
  ldy #2
+ jsr menu_line
+ lda blink_off
+ clc
+ adc #8
+ tax
+ ldy #3
 menu_line
  txa
  clc
@@ -73,10 +111,17 @@ menu_read
 menu_write
  sta TITLE,y
  iny
+ tya
+ and #15
+ bne menu_read
+ tya
+ clc
+ adc #16
+ tay
  bne menu_read
  rts
-menu_dest_lo dta <(TITLE+58*32),<(TITLE+68*32),<(TITLE+78*32)
-menu_dest_hi dta >(TITLE+58*32),>(TITLE+68*32),>(TITLE+78*32)
+menu_dest_lo dta <(TITLE+104*32),<(TITLE+118*32),<(TITLE+132*32),<(TITLE+146*32)
+menu_dest_hi dta >(TITLE+104*32),>(TITLE+118*32),>(TITLE+132*32),>(TITLE+146*32)
 
 quiet_music
  lda #0
@@ -85,6 +130,8 @@ quiet_music
  sta $d205
  sta $d207
  sta $d208
+steady_palette
+ lda #0
  sta $d01a
  lda #$84
  sta $d019
@@ -92,7 +139,7 @@ quiet_music
  sta $d017
  lda #$0e
  sta $d018
- rts
+ jmp title_ink
 
 ; Two PMG players form a single 16-bit-wide outline around the fighter.
 draw_ring
@@ -213,23 +260,27 @@ energy_clear
  iny
  cpy #22
  bne energy_clear
+ ldx difficulty
+ lda energy_base,x
+ clc
+ adc lives
+ tax
+ lda energy_pixels,x
+ sta pixels_left
  ldy #13
 energy_byte
- lda lives
- sec
- sbc energy_offset-13,y
- bcc energy_empty
- beq energy_empty
- sec
- sbc #1
- lsr
- lsr
- lsr
- tax
- inx
+ ldx pixels_left
  cpx #4
- bcc energy_partial
+ bcc energy_final
+ txa
+ sec
+ sbc #4
+ sta pixels_left
  ldx #4
+ bne energy_partial
+energy_final
+ lda #0
+ sta pixels_left
 energy_partial
  lda energy_fill,x
  bne energy_draw
@@ -245,5 +296,6 @@ energy_draw
  cpy #21
  bne energy_byte
  rts
-energy_offset dta 0,32,64,96,128,160,192,224
+pixels_left dta 0
+energy_base dta 0,51,87,108
 energy_fill dta $00,$c0,$f0,$fc,$ff

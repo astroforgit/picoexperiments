@@ -1,4 +1,4 @@
-; Count active stage updates only. Practice snapshots this counter.
+; Count active stage updates only.
 stage_clock
  lda boss_kind
  bne stage_clock_done
@@ -39,6 +39,7 @@ set_boss_health
  sta boss_hp
  lda hp_hi,x
  sta boss_hp+1
+ jsr reset_watch
  mwa #(eventcount-1) event
  lda worldlo+eventcount-1
  sta world
@@ -173,8 +174,18 @@ ion_drift dta $fe,$ff,1,2
 ; One column of static ANTIC glyphs, drawn before hulls and projectiles.
 draw_beam
  ldx beam_phase
- beq beam_done
+ beq draw_watch
  lda beam_column
+ jsr draw_column
+draw_watch
+ ldx watch_phase
+ beq beam_done
+ lda watch_column
+ cmp beam_column
+ bne draw_column
+ cpx beam_phase
+ bcc beam_done           ; a warning must never paint over a live Ion beam
+draw_column
  sta cell
  lda screen_page
  sta cell+1
@@ -247,6 +258,7 @@ next_level
 
 clear_arena
  lda #0
+ sta watch_phase
  sta beam_phase
  sta frame_ready
  ldx #NEN-1
@@ -266,7 +278,7 @@ clear_boss_shots
  bpl clear_boss_shots
  rts
 
-; Only a new Space press can spend the shield.
+; Only a new trigger press can spend the shield.
 shield_tick
  lda shield_time
  beq shield_recharge
@@ -281,14 +293,16 @@ shield_recharge
 shield_dec_low
  dec shield_wait
 shield_input
- jsr read_space
+ jsr read_fire
  bne shield_pressed
- sta space_held
+ sta fire_held
  rts
 shield_pressed
- lda space_held
+ lda fire_held
  bne shield_done
- inc space_held
+ inc fire_held
+ lda respawn_time
+ bne shield_done
  lda shield_wait
  ora shield_wait+1
  bne shield_done
@@ -310,17 +324,97 @@ shield_frames dta 50,60
 recharge_lo dta <1500,<1800
 recharge_hi dta >1500,>1800
 
-; Snapshot the key at the end of a card so holding it into play is not a press.
-read_space
- lda $d20f
- and #4
- bne space_up
- lda $d209
- and #$3f
- cmp #$21
- bne space_up
+; A trigger held through a card must be released before it can spend a shield.
+read_fire
+ lda $d010
+ and #1
+ eor #1
+ rts
+
+; Compare against a fixed anchor, so slow drift can escape but jitter cannot.
+; X remains the firing boss slot. All counters advance only during boss play.
+watch_pilot
+ lda boss_kind
+ beq watch_done
+ lda respawn_time
+ bne reset_watch
+ lda watch_phase
+ bne watch_attack
+ lda px
+ sec
+ sbc watch_x
+ clc
+ adc #4
+ cmp #9
+ bcs reset_watch
+ lda py
+ sec
+ sbc watch_y
+ clc
+ adc #4
+ cmp #9
+ bcs reset_watch
+ lda watch_time
+ bne watch_dec
+ dec watch_time+1
+watch_dec
+ dec watch_time
+ lda watch_time
+ ora watch_time+1
+ bne watch_done
+ lda px
+ lsr
+ lsr
+ sta watch_column
  lda #1
+ sta watch_phase
+ ldy #25
+ lda $d014
+ and #14
+ beq watch_delay
+ ldy #30
+watch_delay
+ sty watch_frames
+watch_done
  rts
-space_up
+
+reset_watch
+ lda px
+ sta watch_x
+ lda py
+ sta watch_y
  lda #0
+ sta watch_phase
+ lda $d014
+ and #14
+ beq watch_pal
+ mwa #180 watch_time
  rts
+watch_pal
+ mwa #150 watch_time
+ rts
+
+watch_attack
+ dec watch_frames
+ bne watch_collision
+ lda watch_phase
+ cmp #2
+ beq reset_watch
+ inc watch_phase
+ ldy #10
+ lda $d014
+ and #14
+ beq watch_live
+ ldy #12
+watch_live
+ sty watch_frames
+watch_collision
+ lda watch_phase
+ cmp #2
+ bne watch_done
+ lda px
+ lsr
+ lsr
+ cmp watch_column
+ bne watch_done
+ jmp hit
