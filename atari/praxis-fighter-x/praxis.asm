@@ -16,6 +16,7 @@ block=$94
 NEN=12
 NB=48
 NS=12
+PADDL0=$0270       ; OS paddle shadows for joystick port 1
 
  org $2000
 detect
@@ -76,6 +77,11 @@ main
  lda #60
  sta tvhz
 is_pal
+ ; As in Celeste, calibrate each line independently for either button polarity.
+ lda PADDL0
+ sta pot_rest
+ lda PADDL0+1
+ sta pot_rest+1
  lda #0
  sta $22f
  sta $d400
@@ -332,12 +338,18 @@ update
  lda #0
  sta chain
 chain_idle
- ; SHIFT or joystick port 2 trigger selects the secondary weapon.
+ ; Poll held levels every update so overlapping sources charge continuously.
  lda $d20f
  and #8
  beq charging
  lda $d011
  beq charging
+ lda PADDL0
+ eor pot_rest
+ bmi charging
+ lda PADDL0+1
+ eor pot_rest+1
+ bmi charging
  lda charge
  cmp #18
  bcc discharge
@@ -1329,6 +1341,7 @@ cuetrack dta 23,33,36
 cmd dta 0,0,0,a(128),1,0,0,0,a(128),1,a(0),0,$ff,0,0,0,0,0
 shot_dx dta 0,0,0,0,$ff,$ff,$ff,$ff,1,1,1,1
 deltax dta $ff,0,1
+pot_rest dta 0,0
 lastframe dta 0
 mode dta 0
 back dta 0

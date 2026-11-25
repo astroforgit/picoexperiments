@@ -15,8 +15,14 @@ def check(page, hz, capture=None):
     def setval(name,*values):
         pos=labels[name.upper()]
         ram[pos:pos+len(values)]=bytes(values)
-    def frames(n,**keys):
-        machine.run_frames(n,lambda _:keys)
+    # Model the OS paddle shadows used by Celeste. Exercise both polarities on each pin.
+    idle=(228,1) if hz==50 else (1,228)
+    def frames(n,pot=0,**keys):
+        def input_sample(_):
+            for i,level in enumerate(idle):
+                ram[0x270+i]=229-level if pot & (1<<i) else level
+            return keys
+        machine.run_frames(n,input_sample)
     machine.boot()
     frames(4)
     assert val('mode')==0
@@ -28,6 +34,26 @@ def check(page, hz, capture=None):
     assert val('px')==54 and val('charge')==18
     frames(1)
     assert val('charge')==0
+    for button in (1,2):
+        frames(6,pot=button,trig=1)
+        assert val('charge')==6
+        frames(1,trig=1)
+        assert val('charge')==0
+        volley=val('volley')
+        frames(22,pot=button,trig=1)
+        assert val('volley')!=volley and val('charge')==18
+        # Hand off to Shift without releasing the charged attack.
+        frames(1,pot=button,dash=1,trig=1)
+        frames(1,dash=1,trig=1)
+        assert val('charge')==18
+        # Put one durable target above the ship, outside the primary shots.
+        setval('ehp',*([0]*11+[40]))
+        ram[labels['ENX']+11]=val('px')+18
+        ram[labels['ENY']+11]=val('py')-12
+        ram[labels['ETYPE']+11]=2
+        ram[labels['HITW']+11]=0
+        frames(2,trig=1)
+        assert val('charge')==0 and ram[labels['EHP']+11]==28
     frames(145,trig=1)
     assert machine.blits and machine.palette[1].any() and val('event')>0
     if capture:machine.screenshot(capture)

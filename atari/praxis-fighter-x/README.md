@@ -7,7 +7,7 @@ A native 6502 adaptation of Eric Billingsley’s single-stage PICO-8 shooter. Th
 Load `praxis.xex` on an Atari XL/XE with a VBXE FX core. In the original project tree, `./run.sh --no-build` starts the repository’s Altirra VBXE profile.
 
 - Press fire on joystick 1 to launch. Move with the stick and hold fire for the three-way spread shot.
-- Hold Shift or the port 2 trigger to move precisely and charge the secondary weapon. Release when the marker appears to strike an enemy ahead of the fighter.
+- Hold Shift, button 2 or 3 on a compatible port 1 joystick, or the port 2 trigger to move precisely and charge the secondary weapon. Release when the marker appears to strike an enemy ahead of the fighter. You can hold primary fire throughout. Leave the extra joystick buttons released while loading so the game can detect their resting polarity.
 - The left rail shows score and reserve ships. The right rail shows the charge meter and combo multiplier. Consecutive kills increase the multiplier.
 - Defeat the final walker to clear the stage. Release and press fire to restart after victory or loss.
 
