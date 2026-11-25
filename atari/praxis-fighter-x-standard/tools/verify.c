@@ -55,6 +55,7 @@ static void refill_pools(void) {
         ram[BX+i] = 7 + (i % 12) * 10;
         ram[BY+i] = 45 + (i / 12) * 12;
         ram[BDX+i] = 0;
+        ram[BDY+i] = 2;
     }
 }
 
@@ -74,12 +75,48 @@ int main(int argc, char **argv) {
     assert(ram[MODE] == 0 && ram[0x230] + 256*ram[0x231] == TITLE_DL);
     capture("title.ppm");
 
+    /* Use the actual keyboard input path. Holding 2 must toggle only once. */
+    input.keychar = '2';
+    advance(45);
+    assert(ram[PRACTICE] && ram[MODE]==1);
+    input.keychar = 0;
+    advance(2);
+    int speeds=0;
+    for (int i=0;i<NB;++i) if(ram[BY+i]) speeds |= 1 << ram[BDY+i];
+    assert((speeds & 14)==14);
+    input.keychar='2';
+    advance(3);
+    assert(!ram[PRACTICE] && ram[MODE]==0);
+    input.keychar=0;
+    advance(3);
     input.trig0 = 1;
     advance(8);
     input.joy0 = 8;
     advance(6);
     assert(ram[PX] > 64 && ram[VOLLEY] > 0);
     input.joy0 = 0;
+    int stage_cursor = ram[EVENT] + 256*ram[EVENT+1];
+    int stage_pos = ram[WORLD] + 256*ram[WORLD+1];
+    int original_score = ram[SCORE];
+    input.trig0=0;
+    input.keychar='2';
+    advance(3);
+    assert(ram[PRACTICE]);
+    input.keychar=0;
+    advance(42);
+    /* End practice through a real shot hitting the boss. */
+    int boss=-1;
+    for(int i=0;i<NEN;++i) if(ram[ETYPE+i]==11 && ram[EHP+i])boss=i;
+    assert(boss>=0);
+    ram[EHP+boss]=1;
+    ram[SX]=ram[ENX+boss]; ram[SY]=ram[ENY+boss]+6;
+    advance(4);
+    assert(ram[MODE]==3 && ram[PRACTICE]);
+    for(int i=0;i<64 && ram[PRACTICE];++i) advance(1);
+    assert(!ram[PRACTICE] && ram[MODE]==1 && ram[SCORE]==original_score);
+    assert(ram[EVENT]+256*ram[EVENT+1]==stage_cursor);
+    assert(abs(ram[WORLD]+256*ram[WORLD+1]-stage_pos)<=4);
+    input.trig0=1;
     input.shift = 1;
     advance(24);
     assert(ram[CHARGE] == 18);

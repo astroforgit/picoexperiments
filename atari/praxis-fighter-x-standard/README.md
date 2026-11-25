@@ -8,13 +8,14 @@ Run `./run.sh` in this directory to open the included executable in Altirra with
 
 ## Controls
 
+- Tap the number **2** on the title screen or during play to try the walker boss. Tap it again to leave. After victory or game over, practice returns automatically to the title or your suspended run. Practice has its own lives and score.
 - Joystick port 1 moves the fighter. Hold fire for a three-way spread.
 - Hold Shift or port 1 button 2/3 on a compatible joystick to focus and charge. The port 2 trigger also works. Release at full charge to strike an aligned enemy. Keep the extra joystick buttons released during startup for polarity detection.
 - White rounds are incoming. The lower strip shows score, remaining ships and charge. After game over or victory, release and press fire to fly again.
 
 ## Stock-machine changes
 
-The stage uses the cartridge’s 351 combat entries and the VBXE adaptation’s movement, scoring, collision and POKEY sound effects. Eight simultaneous enemies share a pool of 48 hostile bullets. The fighter can have 12 shots in flight. The final walker adds a seven-way fan. Enemies arriving while all eight slots are occupied may be skipped. The walker waits for an available slot.
+The stage uses the cartridge’s 351 combat entries and the VBXE adaptation’s movement, scoring, collision and POKEY sound effects. Eight simultaneous enemies share a pool of 48 hostile bullets. The fighter can have 12 shots in flight. The walker layers a slow seven-way fan, crossing wing fire, and three-shot bursts aimed at the fighter. The firing point of the fan sweeps across the hull. The three layers travel at one, two and three vertical pixels per update. Enemies arriving while all eight slots are occupied may be skipped. The walker waits for an available slot.
 
 The renderer uses narrow ANTIC mode 5 with a separate status strip. It swaps two screen and character banks in vertical blank. Empty cells reuse prebuilt projectile shapes. When objects overlap, the renderer modifies a private copy of the cell so both trajectories stay visible. The fighter uses two GTIA player planes and remains independently positioned within the playfield. Four hand-drawn enemy silhouettes fly against a black field with six dim stars. Bright white marks incoming rounds. The cannon, charged weapon, impacts, explosions and loss of a ship each have a short sound effect.
 

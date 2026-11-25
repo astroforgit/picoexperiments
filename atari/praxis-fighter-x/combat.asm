@@ -195,6 +195,13 @@ find_enemy
  jeq spawn_done
  bne skip_event
 add_enemy
+ .ifdef STOCK_ATARI
+ cpy #11
+ bne stock_hull
+ lda #0
+ sta boss_clock
+stock_hull
+ .endif
  lda #0
  sta hitflash,x
  lda health,y
@@ -271,6 +278,14 @@ drift_left
  bcc fire_phase
  dec enx,x
 fire_phase
+ .ifdef STOCK_ATARI
+ lda etype,x
+ cmp #11
+ bne ordinary_fire
+ jsr walker_fire
+ jmp enemy_contact
+ordinary_fire
+ .endif
  txa
  asl
  asl
@@ -293,21 +308,7 @@ test_rate
  jsr emit
  ldy #2
  jsr emit
- .ifdef STOCK_ATARI
- lda etype,x
- cmp #11
- bne fan_done
- ; Two outer pairs turn the walker's regular burst into a seven-lane fan.
- ldy #3
- jsr emit
- ldy #4
- jsr emit
- ldy #5
- jsr emit
- ldy #6
- jsr emit
-fan_done
- .endif
+
  ldx slot
 enemy_contact
  lda px
@@ -335,7 +336,11 @@ bullet_loop
  lda by,x
  beq bullet_next
  clc
+ .ifdef STOCK_ATARI
+ adc bdy,x
+ .else
  adc #2
+ .endif
  cmp #123
  bcs drop_bullet
  sta by,x
@@ -606,6 +611,8 @@ emit_new
  lda tmp
  sta bdx,y
  .ifdef STOCK_ATARI
+ lda #2
+ sta bdy,y
  dey
  sty free_round
  .endif

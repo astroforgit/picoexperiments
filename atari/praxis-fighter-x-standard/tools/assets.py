@@ -120,7 +120,7 @@ def make_screen(img,lines):
                 row.append(min(range(4),key=lambda i:sum((a-b)**2 for a,b in zip(rgb,pal[i]))))
             data.append(pack(row))
     return bytes(data)
-(root/'title.bin').write_bytes(make_screen(card,[(72,'FIRE TO LAUNCH'),(84,'SHIFT / B2: CHARGE')]))
+(root/'title.bin').write_bytes(make_screen(card,[(72,'FIRE: STAGE  2: BOSS'),(84,'SHIFT / B2: CHARGE')]))
 # A small shared sprite font for the score/lives/charge status strip and end screens.
 letters={'A':'25757','C':'74447','D':'65556','E':'74747','F':'74744','G':'74557','H':'55755',
          'I':'72227','L':'44447','M':'57755','N':'57775','O':'75557','P':'75744','R':'75655',

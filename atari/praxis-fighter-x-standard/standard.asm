@@ -119,6 +119,20 @@ loop
  sta lastframe
  inc ticks
  jsr sound_tick
+ jsr boss_key
+ bcs loop
+ lda practice
+ beq usual_input
+ lda mode
+ cmp #2
+ bcc usual_input
+ inc finish_timer
+ lda finish_timer
+ cmp #60
+ bcc loop
+ jsr leave_practice
+ jmp loop
+usual_input
  lda mode
  cmp #1
  beq active
@@ -138,6 +152,9 @@ arm
 active
  jsr update
 prepare
+ jsr repaint_restored
+ jmp loop
+repaint_restored
  lda back
  eor #4
  sta back
@@ -152,7 +169,7 @@ prepare
 await_present
  lda frame_ready
  bne await_present
- jmp loop
+ rts
 
 vertical_blank
  lda $d200
@@ -555,9 +572,15 @@ last_band dta 0
 star_y dta 5,31,57,7,46,21
 star_col dta 4,16,9,25,20,28
 star_bias dta 0,2,4,3,1,4
+ icl 'walker.asm'
  icl '../praxis-fighter-x/combat.asm'
  icl '../praxis-fighter-x/sound.asm'
  icl '../praxis-fighter-x/combat-state.asm'
+bdy :NB dta 0
+boss_clock dta 0
+snapshot_len=*-state
+ ert snapshot_len<256
+ ert snapshot_len>512
 screen_page dta 0
 font_page dta 0
 next_glyph dta 0
