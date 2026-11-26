@@ -122,12 +122,25 @@ def bundle(directory):
         if t==1:
             ids.update(labels[k] for k in ('FIGHTERPOSE0','FIGHTERPOSE1'))
             ids.update(labels['WAVE_'+k.upper()] for k in ART if 'WAVE_'+k.upper() in labels)
-        types[t] = dict(icon=sprite_icon(base),poses=[(pose(idx),pose(read('flash_pose',idx))) for idx in sorted(ids) if t!=12])
+        base_addr,w,h=pose(base)
+        poses=[]
+        for idx in sorted(ids):
+            addr,pw,ph=pose(idx)
+            overlay=[]
+            # Preserve the moving cartridge gun barrel over replacement bases.
+            if t in (2,3,10) and idx!=base and (pw,ph)==(w,h):
+                for j in range(w*h):
+                    a,b=addr+j,base_addr+j
+                    ink=data[video[a//4096]+a%4096]
+                    if ink and ink!=data[video[b//4096]+b%4096]:
+                        overlay.append([j,ink])
+            poses.append([pose(idx),pose(read('flash_pose',idx)),overlay])
+        types[t] = dict(icon=sprite_icon(base),width=w,height=h,poses=poses)
     art = {}
     for name in ART:
         im = Image.open(HERE/'art'/(name+'.png'))
-        art[name] = dict(icon=png(im),pixels=[0 if c==0 else c+31 for c in im.getdata()],size=im.width)
-    keys = 'worldlo worldhi spawnx spawntype event_cfg entry_dx entry_dx_hi entry_dy entry_dy_hi cfg_hp cfg_hp_hi restart_event_lo restart_event_hi'.split()
+        art[name] = dict(icon=png(im),pixels=[0 if c==0 else c+31 for c in im.getdata()],width=im.width,height=im.height)
+    keys = 'fighter_skin worldlo worldhi spawnx spawntype event_cfg entry_dx entry_dx_hi entry_dy entry_dy_hi cfg_hp cfg_hp_hi restart_event_lo restart_event_hi'.split()
     checkpoints = [read('restart_y_lo',i)+256*read('restart_y_hi',i) for i in range(labels['CHECKPOINT_COUNT'])]
     return dict(player=sprite_icon(read("jet_phase0",15)),xex=encoded(data),cpu={k:offset(k) for k in keys},banks=video,types=types,art=art,configs=configs,events=events,capacity=count+SLOTS,
                 checkpoints=checkpoints,map='data:image/png;base64,'+encoded((GAME/'pico/stage_map.png').read_bytes()))

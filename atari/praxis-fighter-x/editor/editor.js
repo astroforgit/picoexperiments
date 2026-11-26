@@ -1,6 +1,22 @@
 const $ = id => document.getElementById(id);
-const names = ['','Fighter','Battery A','Battery B','Fan ship','Missile pod','Wing A','Wing B','Heavy ship','Midboss','Turret','Walker','Stage controller'];
+const names = ['','Fighter','Battery A','Battery B','Fan ship','Missile pod','Wing A','Wing B','Heavy ship','Midboss','Turret','Walker','Walker foot'];
 const hullNames = {forkwing:'Forkwing',crescent:'Crescent',trilobite:'Trilobite','twin-hull':'Twin Hull',pincer:'Pincer',arrowhead:'Arrowhead','ring-drone':'Ring Drone','crab-dreadnought':'Crab Dreadnought','fortress-carrier':'Fortress Carrier','manta-mothership':'Manta Mothership'};
+const roles = [
+  '', 'Air fighter. Its encounter script controls the approach and firing run.',
+  'Ground battery with a left-offset gun mount. Aims across the scrolling terrain.',
+  'Ground battery with a right-offset gun mount. Its firing program depends on the encounter.',
+  'Air skimmer with a broad wing and a rotating projectile fan.',
+  'Air missile carrier with two lower launch points.',
+  'Asymmetric air wing with two offset emitters. Paired with the opposite-handed craft.',
+  'Opposite-handed air wing with mirrored emitter positions.',
+  'Heavy air carrier with four independently mounted parts.',
+  'Midboss core with side assemblies and forward weapons.',
+  'Narrow ground emplacement. Its long base follows the terrain.',
+  'Final walker body. Four weapon mounts and two separately drawn feet surround this hull.',
+  'A visible walker foot. The two foot scripts position the legs independently.'
+];
+const previousChoices = {1:['forkwing','pincer','arrowhead','ring-drone'],4:['crescent'],5:['trilobite'],9:['twin-hull'],11:['crab-dreadnought','fortress-carrier','manta-mothership']};
+function hullName(key){return hullNames[key] || (key.startsWith('salvage-')?'Salvage ':'Abyss ')+names[Number(key.split('-')[1])];}
 const typeOf = e => M.configs[e.cfg].type;
 const clamp = (v,a,b) => Math.min(b,Math.max(a,v));
 const integer = (v,a,b) => Number.isInteger(v) && v>=a && v<=b;
@@ -35,7 +51,10 @@ function check(p){
   }
   if(!p.hp || !p.skins || typeof p.skins!=='object' || Array.isArray(p.skins))throw Error('Missing profile settings.');
   for(const id of Object.keys(M.configs)){const hp=p.hp[id];if(!integer(hp,1,65535) || hp%256===0)throw Error('Health must be 1 to 65535 and cannot be a multiple of 256 (6502 health sentinel).');}
-  for(const [t,s] of Object.entries(p.skins))if(!owns(M.types,t)||Number(t)>11||!owns(M.art,s))throw Error('Unknown hull assignment.');
+  for(const [t,s] of Object.entries(p.skins)){
+    if(!owns(M.types,t)||(s!=='original'&&!owns(M.art,s)))throw Error('Unknown hull assignment.');
+    if(/^(salvage|abyss)-/.test(s) && s.split('-')[1]!==t)throw Error('Hull does not fit this enemy type.');
+  }
   for(const [t,min,max] of [[9,1665,5988],[11,65,1663]]){
     const bosses=p.events.filter(e=>typeOf(e)===t);
     if(bosses.length!==1 || !integer(bosses[0].scroll,min,max))throw Error('Keep one '+names[t]+' in its stage section (scroll '+min+' to '+max+').');
@@ -46,10 +65,33 @@ function edit(fn,message){
   try {fn();check(project);history.push([before,prior,pos]);if(history.length>40)history.shift();render();note(message);}
   catch(err){project=before;selected=prior;center=pos;render();note(err.message);}
 }
-function choose(e,follow=true){selected=e.id;if(follow)center=e.scroll;render();}
+function choose(e,follow=true){selected=e.id;hangarType=typeOf(e);if(follow)center=e.scroll;render();}
 function option(value,text){return new Option(text,value);}
 function defaultHull(e){return M.configs[e.cfg].skin;}
-function icon(e){const t=typeOf(e),skin=project.skins[t]||defaultHull(e);return skin?M.art[skin].icon:M.types[t].icon;}
+function icon(e){const t=typeOf(e),skin=project.skins[t]||defaultHull(e);return skin && skin!=='original'?M.art[skin].icon:M.types[t].icon;}
+let hangarType=typeOf(current());
+function renderHangar(){
+  const t=hangarType,info=M.types[t],assigned=project.skins[t];
+  const wave=typeOf(current())===t?defaultHull(current()):null;
+  const active=assigned || wave || 'original';
+  $('hangarType').value=t;
+  $('role').textContent=info.width+' x '+info.height+' px. '+roles[t];
+  $('hullNote').textContent='Selection applies to every '+names[t]+' spawn. '+(!assigned && t===1?'Wave defaults are active.':'');
+  const choices=['original','salvage-'+t,'abyss-'+t,...(previousChoices[t]||[])];
+  if(assigned && !choices.includes(assigned))choices.push(assigned);
+  $('shelf').replaceChildren(...choices.map(key=>{
+    const b=document.createElement('button'),im=new Image();
+    const label=key==='original'?'Cartridge original':hullName(key);
+    b.className='hull';b.dataset.key=key;b.setAttribute('aria-pressed',String(key===active));
+    im.alt='';im.src=key==='original'?info.icon:M.art[key].icon;
+    const scale=Math.min(3,88/info.width,56/info.height);
+    im.style.width=Math.round(info.width*scale)+'px';im.style.height=Math.round(info.height*scale)+'px';
+    b.append(im,label);
+    b.onclick=()=>edit(()=>{project.skins[t]=key;},label+' assigned to '+names[t]+'.');
+    return b;
+  }));
+  $('defaults').disabled=!assigned;
+}
 function render(){
   const e=current(), t=typeOf(e), list=ordered(), groups=[...new Set(list.map(a=>a.wave))];
   $('waves').replaceChildren(...groups.map((id,i)=>{let a=list.find(r=>r.wave===id);return option(id,String(i+1).padStart(2,'0')+'  /  '+names[typeOf(a)]+'  /  '+a.scroll);}));
@@ -62,9 +104,7 @@ function render(){
   for(const k of ['x','scroll','dx','dy'])$(k).value=e[k];
   $('profile').value=e.cfg;$('hp').value=project.hp[e.cfg];
   $('profileNote').textContent='Health applies to '+list.filter(a=>a.cfg===e.cfg).length+' spawns using profile '+e.cfg+'.';
-  $('hullNote').textContent=t<=11?'Applies to all '+names[t]+' spawns. '+(t===11?'Walker feet and turrets use the original parts. ':'')+'Current hull: '+(hullNames[project.skins[t]||defaultHull(e)]||'original')+'.':'This multipart or controller profile uses its original graphics.';
-  for(const b of document.querySelectorAll('.hull')){b.disabled=t>11;b.classList.toggle('active',project.skins[t]===b.dataset.key);}
-  $('originalIcon').src=defaultHull(e)?M.art[defaultHull(e)].icon:M.types[t].icon;$('original').disabled=!project.skins[t];$('undo').disabled=!history.length;
+  renderHangar();$('undo').disabled=!history.length;
   $('stats').textContent=groups.length+' waves  /  '+list.length+' of '+M.capacity+' spawn slots';
   $('scrollbar').value=5988-center;paint();
 }
@@ -87,11 +127,9 @@ function paint(){
   $('coords').textContent='SCROLL '+center;
 }
 $('profile').replaceChildren(...Object.entries(M.configs).map(([id,c])=>option(id,names[c.type]+' / script '+c.pattern+' / #'+id)));
-for(const [key,name] of Object.entries(hullNames)){
-  const b=document.createElement('button'),im=new Image();im.alt='';im.src=M.art[key].icon;b.className='hull';b.dataset.key=key;b.append(im,name);
-  b.onclick=()=>edit(()=>{project.skins[typeOf(current())]=key;},name+' hull assigned.');(M.art[key].size===48?$('bossShelf'):$('shelf')).append(b);
-}
-$('original').onclick=()=>edit(()=>{delete project.skins[typeOf(current())];},'Original hull restored.');
+$('hangarType').replaceChildren(...Object.keys(M.types).map(t=>option(t,names[t])));
+$('hangarType').onchange=()=>{hangarType=Number($('hangarType').value);renderHangar();};
+$('defaults').onclick=()=>edit(()=>{delete project.skins[hangarType];},'Wave defaults restored.');
 $('logo').src=M.player;
 $('showPlayer').onchange=paint;
 $('waves').onchange=()=>choose(members(Number($('waves').value))[0]);
@@ -99,6 +137,7 @@ $('scrollbar').oninput=()=>{center=5988-Number($('scrollbar').value);paint();};
 for(const k of ['x','scroll','dx','dy','profile','hp'])$(k).onchange=()=>edit(()=>{
  const v=$(k).valueAsNumber ?? Number($(k).value),e=current();
  if(k==='hp')project.hp[e.cfg]=v;else if(k==='profile')e.cfg=v;else e[k]=v;
+ if(k==='profile')hangarType=typeOf(e);
  if(k==='scroll')center=v;
 },'Changes applied.');
 function add(clone,whole){
@@ -139,11 +178,19 @@ function executable(){
   M.checkpoints.forEach((scroll,i)=>{let n=list.findIndex(e=>e.scroll<=scroll);if(n<0)n=list.length;put('restart_event_lo',i,n);put('restart_event_hi',i,n>>8);});
   for(const id of Object.keys(M.configs)){const v=project.hp[id];put('cfg_hp',Number(id),v);put('cfg_hp_hi',Number(id),v>>8);}
   for(const [t,key] of Object.entries(project.skins)){
+    if(key==='original'){
+      if(Number(t)===1)for(const [id,c] of Object.entries(M.configs))if(c.type===1)put('fighter_skin',Number(id),0);
+      continue;
+    }
     const art=M.art[key];
-    for(const [[base,w,h],[flash]] of M.types[t].poses){
+    for(const [[base,w,h],[flash],overlay] of M.types[t].poses){
       for(let y=0;y<h;y++)for(let x=0;x<w;x++){
-        const c=art.pixels[Math.floor((y+.5)*art.size/h)*art.size+Math.floor((x+.5)*art.size/w)];
-        for(const [addr,ink] of [[base,c],[flash,c?39:0]]){let a=addr+y*w+x;bytes[M.banks[a>>12]+(a&4095)]=ink;}
+        const c=art.pixels[Math.floor((y+.5)*art.height/h)*art.width+Math.floor((x+.5)*art.width/w)];
+        for(const [addr,ink] of (base===flash?[[base,c]]:[[base,c],[flash,c?39:0]])){let a=addr+y*w+x;bytes[M.banks[a>>12]+(a&4095)]=ink;}
+      }
+      for(const [j,ink] of overlay){
+        const a=base+j;bytes[M.banks[a>>12]+(a&4095)]=ink;
+        if(base!==flash){const b=flash+j;bytes[M.banks[b>>12]+(b&4095)]=39;}
       }
     }
   }
