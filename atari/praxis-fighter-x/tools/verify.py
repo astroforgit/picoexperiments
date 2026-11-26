@@ -76,6 +76,18 @@ def verify(page, hz, capture=None):
     frames(2)
     assert get('bomb_age')>0 and get('bomb_distance')>70
 
+    # Releasing a charged bomb selects its launch sound. A cannon shot can
+    # play alongside it, and both hardware volume registers return to zero.
+    put('charge',18)
+    call('release_bomb')
+    assert get('fx_secondary')==labels['BOMB_LAUNCH']-labels['FX_TABLE']
+    put('fx_primary',labels['LASER']-labels['FX_TABLE'])
+    call('sound_tick')
+    assert tuple(m.pokey[:4])==(6,0x87,16,0xa5)
+    for _ in range(5):
+        call('sound_tick')
+    assert m.pokey[1]==m.pokey[3]==get('fx_primary')==get('fx_secondary')==0
+
     # Observe the blitter commands for an idle weapon, a held sight, the
     # three projectile poses and each impact frame at an unclipped position.
     put('px',64);put('py',110);put('bomb_x',64);put('bomb_y',64)

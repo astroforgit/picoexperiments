@@ -857,5 +857,6 @@ cross_x dta 0
 cross_y dta 0
 impact_y dta 0
  icl 'continue.asm'
+ icl 'arcade-sound.asm'
  ert *>$c000
  run main

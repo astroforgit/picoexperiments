@@ -60,7 +60,7 @@ count_menu_time
  bmi finish_run
  lda second_length
  sta vbl_left
- lda #impact-fx_table
+ lda #menu_tick-fx_table
  sta fx_impact
 next_blank
  dex

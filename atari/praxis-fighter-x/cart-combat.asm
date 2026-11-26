@@ -51,6 +51,8 @@ charge_done_tick rts
 release_bomb
  ldy charge
  beq bomb_return
+ lda #bomb_launch-fx_table
+ sta fx_secondary
  lda px
  sta bomb_x
  lda py
