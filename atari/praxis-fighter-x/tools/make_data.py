@@ -2,7 +2,8 @@
 import json
 import re
 from pathlib import Path
-from art import relay_surface, water_rgb, palette, terrain_tile, label_image, glyph, GLYPHS
+from organic import organic_surface
+from art import water_rgb, palette, terrain_tile, label_image, glyph, GLYPHS
 from PIL import Image, ImageDraw
 root = Path(__file__).resolve().parents[1]
 out = root/'gen'
@@ -54,7 +55,7 @@ for block in rows:
         img=Image.new('L',(128,64))
         for n,t in enumerate(block):
             img.paste(terrain_tile(sheet,raw,defs,t,n%16),(n%16*8,n//16*8))
-        put(0x20000+idx*8192,relay_surface(img).tobytes())
+        put(0x20000+idx*8192,organic_surface(img,block).tobytes())
     row_ids.append(terrain[block])
 stage=Image.new('P',(128,6464))
 stage.putpalette(palette(defs)+[0]*(768-len(palette(defs))))
@@ -261,14 +262,17 @@ for ty in range(760):
         side=2 if flags&30 else 1
         width=min(side,16-tx)
         im=Image.new('L',(8*width,8*side))
+        broken_tiles=[]
         for yy in range(side):
             for xx in range(width):
                 y=ty+yy
                 original=rows[y//8][y%8*16+tx+xx]
-                im.paste(terrain_tile(sheet,raw,defs,original-1-int(bool(flags&32)),tx+xx),(xx*8,yy*8))
+                broken=original-1-int(bool(flags&32))
+                broken_tiles.append(broken)
+                im.paste(terrain_tile(sheet,raw,defs,broken,tx+xx),(xx*8,yy*8))
         key=(im.size,im.tobytes())
         if key not in wrecks:
-            wrecks[key]=sprite(relay_surface(im))
+            wrecks[key]=sprite(organic_surface(im,broken_tiles))
         ground.append((tx*8,ty*8,wrecks[key],4*side*side))
 table('ground_x',[g[0] for g in ground])
 table('ground_ylo',[g[1]&255 for g in ground])
