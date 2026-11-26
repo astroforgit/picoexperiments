@@ -75,6 +75,23 @@ def verify(page, hz, capture=None):
     frames(2)
     assert get('bomb_age')>0 and get('bomb_distance')>70
 
+    # Observe the blitter commands for an idle weapon, a held sight, the
+    # three projectile poses and each impact frame at an unclipped position.
+    put('px',64);put('py',110);put('bomb_x',64);put('bomb_y',64)
+    def weapon_command(charge,age):
+        put('charge',charge);put('bomb_age',age)
+        word('list',0x9000)
+        call('draw_target')
+        end=get('list')+256*get('list',1)
+        if end==0x9000:return None
+        assert end==0x9015
+        start=0xe000
+        return tuple(int(m.vram[start+i]) for i in (0,1,2,12,14))
+    assert weapon_command(0,0) is None
+    assert weapon_command(65,0) is not None
+    assert len({weapon_command(0,age) for age in (2,10,18)})==3
+    assert [weapon_command(0,age)[-2:] for age in (22,23,24)]==[(14,14),(30,30),(44,44)]
+
     # Test input, launch, flight and both delayed splash regions in the live update.
     # Ground hulls are stationary here so the test isolates the impact geometry.
     restart()

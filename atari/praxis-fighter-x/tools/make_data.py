@@ -92,20 +92,21 @@ def composite(frame):
     return canvas.crop(canvas.getbbox()) if canvas.getbbox() else Image.new('L',(1,1))
 ship_palette=[0]+[int(defs['e1'][j]) for j in range(1,16)]+[0]*240
 # Symmetric padding preserves the fighter's original centre in every bank pose.
-def fighter_sprite(hull, extended):
+def fighter_sprite(hull, plume):
     w,h=hull.size
     im=Image.new('L',(w,h+8))
-    nozzle=max((x for x in range(w) if hull.getpixel((x,h-1))), default=w//2)
-    pen=ImageDraw.Draw(im)
-    tip=h+6 if extended else h+4
-    pen.polygon([(nozzle-2,h+2),(nozzle+2,h+2),(nozzle,tip+1)],fill=12)
-    pen.line((nozzle,h+2,nozzle,tip-1),fill=7)
+    # The original engine mount is at x=-2, y=5 relative to the fighter.
+    # Keep the hull's centre and the blit's existing bounding box.
+    im.paste(plume,(w//2-2,min((h+8)//2+5,im.height-plume.height)))
     im.paste(hull,(0,4),hull.point(lambda c:255 if c else 0))
     return sprite(im)
 hulls=[composite(f).point(ship_palette) for f in items(defs['r']['nw'])]
-for extended in (False,True):
-    for hull in hulls:
-        fighter_sprite(hull,extended)
+plumes={direction:[composite(f) for f in items(frames)]
+        for direction,frames in defs['tY'].items()}
+jet_poses={}
+for phase in range(2):
+    for pose,hull in enumerate(hulls):
+        jet_poses[2,phase,pose]=fighter_sprite(hull,plumes[2][phase])
 enemy_sprites=[]
 hp=[]
 for i,ent in enumerate(items(defs['l0']),1):
@@ -264,6 +265,36 @@ table('ground_health',[g[3] for g in ground])
 tables['ground_count']=len(ground)
 for name,shift in [('ground_first_lo',0),('ground_first_hi',8)]:
     table(name,[next((i for i,g in enumerate(ground) if g[1]>=b*64-16),len(ground))>>shift&255 for b in range(96)])
+# Cache moving jet and bomb effects after the terrain atlas. Runtime still
+# submits one sprite command per ship or bomb, including impact frames.
+for direction in (1,3):
+    for phase,plume in enumerate(plumes[direction]):
+        for pose in (0,3,5):
+            jet_poses[direction,phase,pose]=fighter_sprite(hulls[pose],plume)
+for phase in range(2):
+    poses=[]
+    for stick in range(16):
+        vertical=int(not stick&2)-int(not stick&1)
+        bank=5 if not stick&8 else (0 if not stick&4 else 3)
+        poses.append(jet_poses[2-vertical,phase,bank])
+    table('jet_phase'+str(phase),poses)
+
+flight=[tables['bomb_sprite']]
+flight.extend(sprite(composite(f)) for f in items(defs['l2']['nw'])[1:])
+# The cart advances l2.A by 0.15 per update and holds the last frame.
+bomb_frames=[flight[min(2,age*15//100)] for age in range(22)]
+for radius,phase in ((7,2),(15,3),(22,5)):
+    inks=int(defs['lb']['oG'][phase][1],0)
+    size=2*radius+1
+    im=Image.new('L',(size,size))
+    ImageDraw.Draw(im).ellipse((0,0,size-1,size-1),outline=inks&15)
+    for y in range(size):
+        for x in range(size):
+            d2=(x-radius)**2+(y-radius)**2
+            if d2 < (radius//2)**2 and (x+2*y)%4==0:
+                im.putpixel((x,y),inks>>4 or inks&15)
+    bomb_frames.append(sprite(im))
+table('bomb_art_by_age',bomb_frames)
 # Impact frames sit above the terrain and use the same silhouettes and sizes.
 flash_ids=list(range(len(sprites)))
 enemy_poses=set(enemy_sprites[:11])|{tables['fighterpose0'],tables['fighterpose1']}

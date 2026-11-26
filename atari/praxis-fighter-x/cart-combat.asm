@@ -366,13 +366,9 @@ draw_target
  ldx ring_frame,y
  jsr clipped_center
 draw_bomb
- lda bomb_age
+ ldy bomb_age
  beq done_target
- ldx #bomb_sprite
- cmp #22
- bcc bomb_art
- ldx #reticle0+22
-bomb_art
+ ldx bomb_art_by_age,y
  lda bomb_x
  sta ex
  lda bomb_y

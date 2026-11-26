@@ -602,24 +602,16 @@ bullets_hide
  sta ex
  lda py
  sta ey
- ldx #3
  lda $d300
- and #4
- bne bank_right
- ldx #0
-bank_right
- lda $d300
- and #8
- bne ship_draw
- ldx #5
-ship_draw
+ and #15
+ tay
  lda ticks
  and #4
- beq jet_ready
- txa
- clc
- adc #6
- tax
+ beq jet_first
+ ldx jet_phase1,y
+ jmp jet_ready
+jet_first
+ ldx jet_phase0,y
 jet_ready
  jsr centered
 hud

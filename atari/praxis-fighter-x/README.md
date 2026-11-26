@@ -21,6 +21,8 @@ The `pico/` directory holds the UTF-8 text cartridge and Lua, the raw cartridge 
 
 The build uses 20 actor slots, 64 hostile projectile slots and 12 primary shots. The build-time compiler in `tools/behaviour.py` reads the enemy definitions and encounter scripts extracted from the cartridge. It translates waits, branches, loops, mount aiming, alternating barrels and fan angles into 6502 routines. The stage includes the original encounter offsets, paired pods, multi-part enemies and the walker's two feet and four weapon mounts. The stage starts just before the opening fighter wave.
 
+The fighter exhaust uses the cartridge’s two-frame plume for each vertical stick direction. The bomb uses three flight poses and an expanding, dithered impact flash. Each effect uses the existing ship or bomb blit.
+
 The ground reticle uses the cartridge's charge and range curves. The bomb follows a 20-update flight curve. Its two damage regions use radii of 10 and 22 pixels against actor bounds. Destroyed ground groups have individual stage records so bombing one occurrence of a reused map strip leaves the others intact.
 
 Steering and shot velocity use native fixed-point arithmetic, quantized angles and an Atari-side random sequence. These affect individual trajectories and random boss choices. The native score, difficulty scaling, primary gun and reduced visual effects also differ from PICO-8. The implementation covers the base bomb. The cartridge's pickup that adds side bombs is outside this build.
