@@ -1,7 +1,7 @@
 """Compile runtime map strips, composite sprite frames and scroll-triggered encounters."""
 import re
 from pathlib import Path
-from art import water_rgb, palette, terrain_tile, label_image, glyph, GLYPHS
+from art import relay_surface, water_rgb, palette, terrain_tile, label_image, glyph, GLYPHS
 from PIL import Image, ImageDraw
 root = Path(__file__).resolve().parents[1]
 out = root/'gen'
@@ -53,7 +53,7 @@ for block in rows:
         img=Image.new('L',(128,64))
         for n,t in enumerate(block):
             img.paste(terrain_tile(sheet,raw,defs,t,n%16),(n%16*8,n//16*8))
-        put(0x20000+idx*8192,img.tobytes())
+        put(0x20000+idx*8192,relay_surface(img).tobytes())
     row_ids.append(terrain[block])
 stage=Image.new('P',(128,6464))
 stage.putpalette(palette(defs)+[0]*(768-len(palette(defs))))
@@ -147,7 +147,7 @@ for t in (2,3,10):
         arr.append(sprite(im.point([0]+[int(defs['oT'][j]) for j in range(1,16)]+[0]*240)))
     turret_sets[t]=arr
 for i in range(3):
-    table('turretpose'+str(i),[0]+[turret_sets.get(t,[enemy_sprites[t-1]]*3)[i] for t in range(1,26)])
+    table('turretpose'+str(i),[0]+[turret_sets.get(t,[enemy_sprites[t-1]]*3)[i] for t in range(1,13)])
 table('enemytype',[0]+enemy_sprites)
 table('health',[0]+hp)
 for name, label in [('shot',''),('pellet',''),('title','PRAXIS FIGHTER X'),('startmsg','FIRE TO LAUNCH'),('overmsg','GAME OVER'),('winmsg','STAGE CLEAR')]:
@@ -233,6 +233,18 @@ table('bomb_progress',[round(256*(1-(1-i/20)**2)) for i in range(20)])
 tables['bomb_sprite']=sprite(composite(defs['l2']['nw'][1]))
 part_keys = ['tm','tu','tx','tv','t2','te','to','tt','pod']
 table('part_sprite',[sprite(composite(ref(defs[k]['nw'])[1])) for k in part_keys]+[round_images[3],sprite(Image.new('L',(1,1)))])
+# Fighter skins occupy the original footprint, with a corresponding hit flash.
+# Movement, shots and collisions continue to use the fighter configuration.
+wave_hulls={}
+wave_flashes={}
+for name in ('pincer','arrowhead','forkwing'):
+    frame=Image.open(root/'editor/art'/(name+'.png'))
+    frame=frame.resize(sprites[enemy_sprites[0]][1:],Image.NEAREST)
+    indexed=Image.frombytes('L',frame.size,bytes(c+31 if c else 0 for c in frame.getdata()))
+    pose=sprite(indexed)
+    wave_hulls[name]=pose
+    tables['wave_'+name]=pose
+    wave_flashes[pose]=sprite(indexed.point(lambda c:39 if c else 0))
 assert cursor<0x20000
 # Destructible ground groups. Each screen occurrence keeps its own hit points,
 # even when the scrolling renderer reuses the same 64-pixel terrain strip.
@@ -255,7 +267,7 @@ for ty in range(760):
                 im.paste(terrain_tile(sheet,raw,defs,original-1-int(bool(flags&32)),tx+xx),(xx*8,yy*8))
         key=(im.size,im.tobytes())
         if key not in wrecks:
-            wrecks[key]=sprite(im)
+            wrecks[key]=sprite(relay_surface(im))
         ground.append((tx*8,ty*8,wrecks[key],4*side*side))
 table('ground_x',[g[0] for g in ground])
 table('ground_ylo',[g[1]&255 for g in ground])
@@ -383,6 +395,8 @@ for pose in sorted(enemy_poses):
     put(target,bytes(vram[addr:addr+w*h]).translate(impact_inks))
     flash_ids[pose]=len(sprites)
     sprites.append((target,w,h))
+for pose,flash in wave_flashes.items():
+    flash_ids[pose]=flash
 table('flash_pose',flash_ids)
 for name,v in zip(('srclo','srcmid','srchi','widths','heights'),zip(*[(a&255,a>>8&255,a>>16,w,h) for a,w,h in sprites])):table(name,v)
 events=[]
@@ -407,7 +421,11 @@ for name,values in [('mark', [y for y,_ in marks]),('restart_y',starts),('restar
     table(name+'_hi',[v>>8 for v in values])
 tables['eventcount']=len(events)
 from behaviour import compile_behaviour
-compile_behaviour(defs, encounters, out/'behaviour.asm')
+profiles=compile_behaviour(defs, encounters, out/'behaviour.asm')
+last_fighter=max(i for i,(kind,_) in enumerate(profiles) if kind==1)
+skins={4:'pincer',2:'arrowhead',8:'forkwing',13:'forkwing'}
+table('fighter_skin',[wave_hulls[skins[p]] if t==1 and p in skins else 0
+                      for t,p in profiles[:last_fighter+1]])
 for i in range(2):
     xdl=bytearray([0x24,8,7,0x10,255])
     for r in range(128):

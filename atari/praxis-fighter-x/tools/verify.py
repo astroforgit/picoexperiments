@@ -141,6 +141,24 @@ def verify(page, hz, capture=None):
     call('ground_reset')
     assert get('ground_damage',i)==0
 
+    # Exercise the actual renderer dispatch, including the intact turret pose.
+    for kind,pattern,skin in [(1,1,None),(1,4,'WAVE_PINCER'),(1,2,'WAVE_ARROWHEAD'),
+                              (1,8,'WAVE_FORKWING'),(2,3,None)]:
+        event=next(i for i in range(count) if get('spawntype',i)==kind and get('pattern',i)==pattern)
+        encounter(event)
+        slot=slots-1
+        assert get('etype',slot)==kind
+        put('visible',1,slot);put('actor_vx',0,slot);put('enx',get('px'),slot)
+        normal=labels[skin] if skin else get('enemytype' if kind==1 else 'turretpose1',kind)
+        for flash in (0,1):
+            put('hitflash',flash,slot)
+            m.cpu.x=slot;m.cpu.pc=labels['DRAW_ENEMY']
+            for _ in range(40):
+                if m.cpu.pc==labels['POSE_READY']:break
+                m.step()
+            assert m.cpu.pc==labels['POSE_READY']
+            assert m.cpu.y==(get('flash_pose',normal) if flash else normal)
+
     # Independently integrate the opening fighter's PICO-8 steering equations.
     # The first aimed shot must occur after its 100-update wait.
     encounter(0)

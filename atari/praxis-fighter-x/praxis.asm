@@ -477,14 +477,16 @@ draw_enemy
  beq de_next
  stx slot
  ldy etype,x
- lda etype,x
- cmp #13
+ cpy #13
  bcc base_actor
  lda part_sprite-13,y
  jmp enemy_pose
 base_actor
- cmp #1
+ cpy #1
  bne gun_direction
+ ldy cfg,x
+ lda fighter_skin,y
+ bne enemy_pose
  lda actor_vx,x
  cmp #8
  bcc enemy_neutral
@@ -497,8 +499,8 @@ fighter_other
  lda #fighterpose0
  bne enemy_pose
 enemy_neutral
- lda enemytype,y
- jmp enemy_pose
+ lda enemytype+1
+ bne enemy_pose
 gun_direction
  lda px
  sec

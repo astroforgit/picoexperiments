@@ -111,12 +111,17 @@ def bundle(directory):
         cfg = event['cfg']
         t = read('spawntype',i)
         configs[cfg] = dict(type=t,pattern=original_patterns[i],hp=read('cfg_hp',cfg)+256*read('cfg_hp_hi',cfg))
+        if t==1:
+            skin=read('fighter_skin',cfg)
+            if skin:
+                configs[cfg]['skin']=next(k for k in ART if labels.get('WAVE_'+k.upper())==skin)
         if t in types:
             continue
         base = read('enemytype',t)
         ids = {base} | {read('turretpose'+str(j),t) for j in range(3)}
         if t==1:
             ids.update(labels[k] for k in ('FIGHTERPOSE0','FIGHTERPOSE1'))
+            ids.update(labels['WAVE_'+k.upper()] for k in ART if 'WAVE_'+k.upper() in labels)
         types[t] = dict(icon=sprite_icon(base),poses=[(pose(idx),pose(read('flash_pose',idx))) for idx in sorted(ids) if t!=12])
     art = {}
     for name in ART:

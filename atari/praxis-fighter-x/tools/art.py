@@ -5,7 +5,24 @@ PICO=[0x000000,0x1d2b53,0x7e2553,0x008751,0xab5236,0x5f574f,0xc2c3c7,0xfff1e8,
       0x291814,0x111d35,0x422136,0x125359,0x742f29,0x49333b,0xa28879,0xf3ef7d,
       0xbe1250,0xff6c24,0xa8e72e,0x00b543,0x065ab5,0x754665,0xff6e59,0xff9d81]
 # Four adjacent VBXE palette entries share a travelling highlight.
-WATER_COLORS=(0x382534,0x493341,0x604054,0x493341)
+WATER_COLORS=(0x153447,0x1a4154,0x286075,0x1a4154)
+RELAY_COLORS=(0x283743,0x24313b,0x384b55,0x485c68,0x202c37,0x1a4659,
+              0x38424e,0x54788a,0x487275,0x637981,0x85a9a3)
+RELAY_INKS={2:25,3:27,4:26,5:28,9:30,11:29,13:31,14:23}
+
+def relay_surface(image):
+    def ink(c,x,y):
+        if c != 16:
+            return RELAY_INKS.get(c,c)
+        if y%16 in (0,1):
+            return 22 if y%16==0 else 23
+        if (x+8*((y//16)%2))%32==0:
+            return 22
+        return 24 if (x%32,y%16)==(3,3) else 21
+    result=image.copy()
+    result.putdata([ink(c,i%image.width,i//image.width) for i,c in enumerate(image.getdata())])
+    return result
+
 def water_rgb(phase):
     return [b for i in range(4) for b in WATER_COLORS[(phase+i)%4].to_bytes(3,'big')]
 def palette(defs):
@@ -13,6 +30,7 @@ def palette(defs):
     ids=[0]+[v-112 if v>=128 else v for v in screen]+[0]*15+list(range(32))
     rgb=[v for i in ids for v in PICO[i].to_bytes(3,'big')]
     rgb[17*3:21*3]=water_rgb(0)
+    rgb[21*3:32*3]=[b for c in RELAY_COLORS for b in c.to_bytes(3,"big")]
     return rgb
 def terrain_tile(sheet,raw,defs,tile,column):
     if not tile: return Image.new('L',(8,8),16)

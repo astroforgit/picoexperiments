@@ -48,22 +48,23 @@ function edit(fn,message){
 }
 function choose(e,follow=true){selected=e.id;if(follow)center=e.scroll;render();}
 function option(value,text){return new Option(text,value);}
-function icon(t){return project.skins[t]?M.art[project.skins[t]].icon:M.types[t].icon;}
+function defaultHull(e){return M.configs[e.cfg].skin;}
+function icon(e){const t=typeOf(e),skin=project.skins[t]||defaultHull(e);return skin?M.art[skin].icon:M.types[t].icon;}
 function render(){
   const e=current(), t=typeOf(e), list=ordered(), groups=[...new Set(list.map(a=>a.wave))];
   $('waves').replaceChildren(...groups.map((id,i)=>{let a=list.find(r=>r.wave===id);return option(id,String(i+1).padStart(2,'0')+'  /  '+names[typeOf(a)]+'  /  '+a.scroll);}));
   $('waves').value=e.wave;
   $('list').replaceChildren(...members(e.wave).map(a=>{
     let b=document.createElement('button'),im=new Image(),name=document.createElement('span'),pos=document.createElement('small');
-    b.className='spawn'+(a.id===e.id?' sel':''); im.src=icon(typeOf(a));im.alt='';name.textContent=names[typeOf(a)];pos.textContent=a.scroll;
+    b.className='spawn'+(a.id===e.id?' sel':''); im.src=icon(a);im.alt='';name.textContent=names[typeOf(a)];pos.textContent=a.scroll;
     b.append(im,name,pos);b.onclick=()=>choose(a);return b;
   }));
   for(const k of ['x','scroll','dx','dy'])$(k).value=e[k];
   $('profile').value=e.cfg;$('hp').value=project.hp[e.cfg];
   $('profileNote').textContent='Health applies to '+list.filter(a=>a.cfg===e.cfg).length+' spawns using profile '+e.cfg+'.';
-  $('hullNote').textContent=t<=11?'Applies to all '+names[t]+' spawns. '+(t===11?'Walker feet and turrets use the original parts. ':'')+'Current hull: '+(hullNames[project.skins[t]]||'original')+'.':'This multipart or controller profile uses its original graphics.';
+  $('hullNote').textContent=t<=11?'Applies to all '+names[t]+' spawns. '+(t===11?'Walker feet and turrets use the original parts. ':'')+'Current hull: '+(hullNames[project.skins[t]||defaultHull(e)]||'original')+'.':'This multipart or controller profile uses its original graphics.';
   for(const b of document.querySelectorAll('.hull')){b.disabled=t>11;b.classList.toggle('active',project.skins[t]===b.dataset.key);}
-  $('originalIcon').src=M.types[t].icon;$('original').disabled=!project.skins[t];$('undo').disabled=!history.length;
+  $('originalIcon').src=defaultHull(e)?M.art[defaultHull(e)].icon:M.types[t].icon;$('original').disabled=!project.skins[t];$('undo').disabled=!history.length;
   $('stats').textContent=groups.length+' waves  /  '+list.length+' of '+M.capacity+' spawn slots';
   $('scrollbar').value=5988-center;paint();
 }
@@ -74,7 +75,7 @@ function paint(){
   if(map.complete && map.naturalWidth)ctx.drawImage(map,0,start,128,128,0,0,128,128);
   ctx.fillStyle='rgba(10,20,17,.40)';ctx.fillRect(0,0,128,128);
   markers=ordered().filter(a=>a.scroll>=start && a.scroll<start+128).sort((a,b)=>Number(a.id===e.id)-Number(b.id===e.id)).map(a=>{
-    const x=clamp(a.x,4,123),y=clamp(a.scroll-start,4,123),im=preload(icon(typeOf(a)));
+    const x=clamp(a.x,4,123),y=clamp(a.scroll-start,4,123),im=preload(icon(a));
     if(im.complete && im.naturalWidth){const scale=10/Math.max(im.naturalWidth,im.naturalHeight);const w=Math.max(3,Math.round(im.naturalWidth*scale)),h=Math.max(3,Math.round(im.naturalHeight*scale));ctx.drawImage(im,Math.round(x-w/2),Math.round(y-h/2),w,h);}
     ctx.strokeStyle=a.id===selected?'#d3ff83':a.wave===e.wave?'#eee7cb':'#94a296';ctx.lineWidth=a.id===selected?1:.4;
     ctx.strokeRect(x-5.5,y-5.5,11,11);return {a,x,y};

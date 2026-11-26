@@ -291,4 +291,5 @@ def compile_behaviour(defs, entries, destination):
     for j in range(11):emit(' sta gun_set'+str(j)+',x')
     emit(' rts')
     destination.write_text('\n'.join(lines)+'\n')
+    return [(t,p) for t,p,_ in configs]
 
