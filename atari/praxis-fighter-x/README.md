@@ -9,6 +9,7 @@ Load `praxis.xex` on an Atari XL/XE with a VBXE FX core. In the original project
 - Press fire on joystick 1 to launch. Move with the stick and hold fire for the three-way spread shot.
 - Hold Shift or button 2 on a Joy2B+ joystick in port 1 to move precisely and charge the secondary weapon. The blue ground reticle moves farther ahead as you hold the button, up to 80 pixels. Release at any time to send a bomb there. It can strike an airborne target on the way and damage enemies and destructible terrain in the blast. You can hold primary fire throughout.
 - The left rail shows score and reserve ships. The right rail shows the charge meter and combo multiplier. Consecutive kills increase the multiplier.
+- Each new game gives you three continues. After the last ship, move up or down to choose Continue or Game Over and press Fire 1 within ten seconds. Continue spends one credit and returns you to the latest checkpoint with three ships and a fresh score.
 - Defeat the final walker to clear the stage. Release and press fire to restart after victory or loss.
 
 ## Build and extraction
@@ -23,7 +24,7 @@ The build uses 20 actor slots, 64 hostile projectile slots and 12 primary shots.
 
 The fighter exhaust uses the cartridge’s two-frame plume for each vertical stick direction. The bomb uses three flight poses and a seven-frame ground blast with a bright core, flame and an expanding shockwave. The POKEY blast sounds on impact. Each effect uses the existing ship or bomb blit.
 
-On fighter loss the playfield pauses for the cartridge's 30-flip hit sequence. The hull flashes twice and a white cross contracts toward the impact. A radius-18 explosion throws sparks and overlapping clouds from the fighter's position. The VBXE build caches a repeatable particle arrangement and uses its POKEY ship-loss sound. A reserve ship returns at the bottom of the playfield, or Game Over appears after the final explosion.
+On fighter loss the playfield pauses for the cartridge's 30-flip hit sequence. The hull flashes twice and a white cross contracts toward the impact. A radius-18 explosion throws sparks and overlapping clouds from the fighter's position. The VBXE build caches a repeatable particle arrangement and uses its POKEY ship-loss sound. A reserve ship returns at the bottom of the playfield, or the continue prompt appears after the final explosion if credits remain.
 
 The ground reticle uses the cartridge's charge and range curves. The bomb follows a 20-update flight curve. Its two damage regions use radii of 10 and 22 pixels against actor bounds. Destroyed ground groups have individual stage records so bombing one occurrence of a reused map strip leaves the others intact.
 

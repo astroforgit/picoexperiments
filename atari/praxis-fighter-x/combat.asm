@@ -11,6 +11,13 @@ silence
  rts
 
 reset
+ .ifndef STOCK_ATARI
+ lda #initial_credits
+ sta credits_left
+ lda #0
+ sta checkpoint
+reset_run
+ .endif
  ldx #endstate-state-1
  lda #0
 reset_loop
@@ -42,6 +49,9 @@ update
  beq live_update
  jmp advance_death
 live_update
+ lda iframes
+ cmp #105
+ jcs continue_entry
  .endif
  .ifdef STOCK_ATARI
  lda respawn_time

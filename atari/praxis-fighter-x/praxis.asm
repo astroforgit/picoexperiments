@@ -181,6 +181,11 @@ sampled_pad
  lda mode
  cmp #1
  beq playing
+ cmp #4
+ bne normal_menu
+ jsr continue_input
+ jmp render
+normal_menu
  lda $d010
  bne released
  lda latch
@@ -261,6 +266,11 @@ render
  beq draw_over
  cmp #3
  beq draw_win
+ cmp #4
+ bne draw_title
+ jsr draw_continue
+ jmp flush
+draw_title
  lda #0
  sta ex
  sta ey
@@ -600,6 +610,8 @@ bullets_hide
  jsr draw_death
  jmp hud
 live_ship
+ lda py
+ bmi hud
  lda iframes
  and #4
  bne hud
@@ -844,5 +856,6 @@ loss_pose dta 0
 cross_x dta 0
 cross_y dta 0
 impact_y dta 0
+ icl 'continue.asm'
  ert *>$c000
  run main

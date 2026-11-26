@@ -53,7 +53,7 @@ ground_previous
 ground_sprite ldy ground_art,x
  sty ground_id
 ground_state lda ground_damage,x
-ground_max cmp ground_health,x
+ cmp wreck_health-first_wreck,y
  jcs draw_wreck
  lda ground_action
  jeq ground_next
@@ -173,10 +173,6 @@ ground_addresses
  clc
  adc ground_page
  sta ground_save+2
- lda #>ground_health
- clc
- adc ground_page
- sta ground_max+2
  rts
 ground_page dta 0
 ground_action dta 0

@@ -261,7 +261,12 @@ table('ground_x',[g[0] for g in ground])
 table('ground_ylo',[g[1]&255 for g in ground])
 table('ground_yhi',[g[1]>>8 for g in ground])
 table('ground_art',[g[2] for g in ground])
-table('ground_health',[g[3] for g in ground])
+# All occurrences of a wreck sprite have the same group size and HP.
+wreck_health={}
+for _,_,art,hp in ground:
+    assert wreck_health.setdefault(art,hp)==hp
+tables['first_wreck']=min(wreck_health)
+table('wreck_health',[wreck_health[i] for i in range(min(wreck_health),max(wreck_health)+1)])
 tables['ground_count']=len(ground)
 for name,shift in [('ground_first_lo',0),('ground_first_hi',8)]:
     table(name,[next((i for i,g in enumerate(ground) if g[1]>=b*64-16),len(ground))>>shift&255 for b in range(96)])
@@ -344,6 +349,28 @@ tables['death_end']=len(death_frames)+2
 for bank,hull in enumerate((0,3,5)):
     im=hulls[hull].point([0]+[32+int(defs['od'][c]) for c in range(1,16)]+[0]*240)
     tables['loss_hull'+str(bank)]=sprite(im)
+# Cache the two choices with their original credit count. Only the countdown
+# digit changes between seconds; the playfield remains visible around the box.
+tables['continue_panel']=len(sprites)
+for credits in range(1,int(defs['e2'])+1):
+    for selected in (0,1):
+        im=Image.new('L',(82,50),1)
+        pen=ImageDraw.Draw(im)
+        pen.rectangle((0,0,81,49),outline=37)
+        # Index bytes are palette addresses; antialiasing would introduce
+        # unrelated colours between the text ink and the panel background.
+        pen.fontmode='1'
+        pen.text((14,0),'CONTINUE?',fill=39)
+        for opt,label in enumerate((f'CONTINUE ({credits})','GAME OVER')):
+            y=24+opt*11
+            if selected==opt:
+                pen.polygon(((5,y+2),(5,y+8),(9,y+5)),fill=12)
+            pen.text((13,y),label,fill=39 if selected==opt else 38)
+        sprite(im)
+tables['continue_digit']=len(sprites)
+for rows in GLYPHS[:10]:
+    sprite(glyph(rows,39).resize((6,10),Image.NEAREST))
+tables['initial_credits']=int(defs['e2'])
 assert cursor<=len(vram)
 # Impact frames sit above the terrain and use the same silhouettes and sizes.
 flash_ids=list(range(len(sprites)))
@@ -369,6 +396,15 @@ for entry in items(level):
     events.append((world,max(0,min(120,x)),t,pattern))
 assert any(t == 11 for _, _, t, _ in events)
 for name,v in zip(('worldlo','worldhi','spawnx','spawntype','pattern'),zip(*[(w&255,w>>8,x,t,p) for w,x,t,p in events])):table(name,v)
+# o6 is advanced by tW and n5(o6) loads the corresponding tH restart.
+marks=[(int(row[1]),int(row[2][3])) for row in items(defs['tW'])
+       if row[2][1]=='a2' and row[2][2]=='o6']
+starts=[int(defs['tH'][key][1][3]) for _,key in marks]
+indices=[next((i for i,e in enumerate(events) if e[0]<=start),len(events)) for start in starts]
+tables['checkpoint_count']=len(starts)
+for name,values in [('mark', [y for y,_ in marks]),('restart_y',starts),('restart_event',indices)]:
+    table(name+'_lo',[v&255 for v in values])
+    table(name+'_hi',[v>>8 for v in values])
 tables['eventcount']=len(events)
 from behaviour import compile_behaviour
 compile_behaviour(defs, encounters, out/'behaviour.asm')

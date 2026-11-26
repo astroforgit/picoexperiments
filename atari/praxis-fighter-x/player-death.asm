@@ -86,11 +86,7 @@ loss_finished
  sta iframes
  rts
 death_over
- lda #2
- sta mode
- lda #1
- sta latch
- rts
+ jmp offer_continue
 ship_breakup
  dec lives
  lda #burst-fx_table

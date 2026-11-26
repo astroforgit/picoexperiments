@@ -219,8 +219,61 @@ def verify(page, hz, capture=None):
         assert get('charge')==0 and get('death_age')==0 and get('px')==12
         assert frozen_world!=(get('world'),get('world',1))
         if remaining==2:assert get('py')==122 and get('iframes')==100
-        else:assert get('mode')==2 and get('latch')==1
+        else:assert get('mode')==4 and get('latch')==1
     print(f'{hz} Hz: collision, shrinking cross, debris, respawn and final loss passed.',flush=True)
+
+    # A fire button held through death must be released before confirming.
+    def menu(trig=0,stick=15,elapsed=1):
+        m.set_input(trig=trig,stick=stick)
+        put('elapsed_vbl',elapsed)
+        call('continue_input')
+    menu(trig=1)
+    assert get('mode')==4 and get('credits_left')==3
+    menu(stick=14)
+    assert get('menu_choice')==1
+    menu(stick=14)
+    assert get('menu_choice')==1
+    menu(trig=1)
+    assert get('mode')==2 and get('credits_left')==3
+    restart()
+    # Unlock and restart coordinates are distinct in the original stage.
+    for i,(unlock,start) in enumerate(((6208,6208),(6055,6056),(4680,4796),
+                                        (3120,3174),(1824,1932),(1559,1560),(200,433))):
+        restart()
+        word('world',unlock)
+        call('offer_continue')
+        assert get('checkpoint')==i and get('mode')==4
+        put('score',8);put('chain',7);put('by',80);put('charge',50)
+        menu(trig=1)
+        assert get('credits_left')==2 and get('mode')==1 and get('lives')==3
+        assert all(get(k)==0 for k in ('score','chain','by','charge','death_age'))
+        assert get('world')+256*get('world',1)==start
+        idx=get('event')+256*get('event',1)
+        assert get('worldlo',idx)+256*get('worldhi',idx)<=start
+        if idx:assert get('worldlo',idx-1)+256*get('worldhi',idx-1)>start
+        for _ in range(46):call('update')
+        assert get('iframes')==104 and get('py')==109 and get('volley')==0
+        call('update')
+        assert get('volley')==1
+    # Losing again within the checkpoint lead-in preserves progress.
+    word('world',432)
+    for left in (1,0):
+        m.set_input()
+        call('offer_continue')
+        assert get('checkpoint')==6
+        menu(trig=1)
+        assert get('mode')==1 and get('credits_left')==left
+    call('offer_continue')
+    assert get('mode')==2
+    restart()
+    call('offer_continue')
+    assert get('second_length')==hz
+    for _ in range(9):menu(elapsed=hz)
+    menu(elapsed=hz-1)
+    assert get('mode')==4 and get('seconds_left')==0
+    menu()
+    assert get('mode')==2 and get('credits_left')==3
+    print(f'{hz} Hz: checkpoints, entry, credit exhaustion, decline and timeout passed.',flush=True)
 
     # Let both feet, the walker body, and its four weapon mounts spawn together.
     restart()
