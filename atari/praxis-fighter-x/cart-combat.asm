@@ -3,6 +3,7 @@ reset_cart
  jsr ground_reset
  lda #0
  sta bomb_age
+ sta death_age
  sta splash_clock
  sta active_missiles
  sta bomb_delay

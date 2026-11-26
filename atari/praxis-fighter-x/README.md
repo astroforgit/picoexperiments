@@ -23,6 +23,8 @@ The build uses 20 actor slots, 64 hostile projectile slots and 12 primary shots.
 
 The fighter exhaust uses the cartridge’s two-frame plume for each vertical stick direction. The bomb uses three flight poses and a seven-frame ground blast with a bright core, flame and an expanding shockwave. The POKEY blast sounds on impact. Each effect uses the existing ship or bomb blit.
 
+On fighter loss the playfield pauses for the cartridge's 30-flip hit sequence. The hull flashes twice and a white cross contracts toward the impact. A radius-18 explosion throws sparks and overlapping clouds from the fighter's position. The VBXE build caches a repeatable particle arrangement and uses its POKEY ship-loss sound. A reserve ship returns at the bottom of the playfield, or Game Over appears after the final explosion.
+
 The ground reticle uses the cartridge's charge and range curves. The bomb follows a 20-update flight curve. Its two damage regions use radii of 10 and 22 pixels against actor bounds. Destroyed ground groups have individual stage records so bombing one occurrence of a reused map strip leaves the others intact.
 
 Steering and shot velocity use native fixed-point arithmetic, quantized angles and an Atari-side random sequence. These affect individual trajectories and random boss choices. The native score, difficulty scaling, primary gun and reduced visual effects also differ from PICO-8. The implementation covers the base bomb. The cartridge's pickup that adds side bombs is outside this build.

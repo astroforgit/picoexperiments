@@ -37,6 +37,12 @@ clearbul
  jmp silence
 
 update
+ .ifndef STOCK_ATARI
+ lda death_age
+ beq live_update
+ jmp advance_death
+live_update
+ .endif
  .ifdef STOCK_ATARI
  lda respawn_time
  beq pilot_ready
@@ -426,6 +432,8 @@ enemy_contact
  sbc cfg_hitoffy,y
  cmp hith,x
  bcs enemy_next
+ lda enx,x
+ ldy eny,x
  .endif
  jsr hit
 enemy_next
@@ -532,6 +540,10 @@ round_right
  adc #2
  cmp #5
  bcs bullet_next
+ .ifndef STOCK_ATARI
+ lda bx,x
+ ldy by,x
+ .endif
  jsr hit
 drop_bullet
  .ifndef STOCK_ATARI
@@ -548,6 +560,12 @@ bullet_next
  bpl bullet_loop
  .ifdef STOCK_ATARI
  jsr index_targets
+ .endif
+ .ifndef STOCK_ATARI
+ lda death_age
+ beq shots_live
+ rts
+shots_live
  .endif
  ldx #NS-1
 shots_loop
@@ -790,22 +808,21 @@ chain_full
 score_done rts
 
 hit
- .ifdef STOCK_ATARI
+ .ifndef STOCK_ATARI
+ jmp player_hit
+ .else
  lda mode
  cmp #1
  bne hit_done
  lda respawn_time
  ora shield_time
  bne hit_done
- .endif
  lda iframes
  bne hit_done
  lda #ship_loss-fx_table
  sta fx_heavy
- .ifdef STOCK_ATARI
  lda meter_mode
  beq start_recovery
- .endif
  lda #100
  sta iframes
  dec lives
@@ -815,7 +832,6 @@ hit
  lda #1
  sta latch
 hit_done rts
- .ifdef STOCK_ATARI
 start_recovery
  dec lives
  lda #8

@@ -321,6 +321,30 @@ for phase,radius in enumerate((5,9,13,17,20,22,22)):
                  fill=yellow if phase<5 else red)
     blast.append(sprite(im))
 table('blast_frame',[0]+[blast[min(6,i//2)] for i in range(13)])
+# e7 freezes the scene for flips 2..31, with an 80/n impact cross.
+from art import player_burst
+crosses={}
+death_frames=[]
+for n in range(2,32):
+    r=80//n
+    if n<28 and r not in crosses:
+        h=int(80/n/3)
+        im=Image.new('L',(2*r+1,2*h+1))
+        pen=ImageDraw.Draw(im)
+        pen.line((0,h,2*r,h),fill=39)
+        pen.line((r,0,r,2*h),fill=39)
+        crosses[r]=sprite(im)
+    death_frames.append(crosses[r] if n<28 else 0)
+# The cart inserts six progressively longer pauses immediately after the hit.
+cloud_ids=[sprite(im) for im in player_burst(defs)]
+for age in range(len(cloud_ids)*2):
+    death_frames.extend([cloud_ids[age//2]]*(age+2 if age<6 else 1))
+table('death_art',death_frames)
+tables['death_end']=len(death_frames)+2
+for bank,hull in enumerate((0,3,5)):
+    im=hulls[hull].point([0]+[32+int(defs['od'][c]) for c in range(1,16)]+[0]*240)
+    tables['loss_hull'+str(bank)]=sprite(im)
+assert cursor<=len(vram)
 # Impact frames sit above the terrain and use the same silhouettes and sizes.
 flash_ids=list(range(len(sprites)))
 enemy_poses=set(enemy_sprites[:11])|{tables['fighterpose0'],tables['fighterpose1']}

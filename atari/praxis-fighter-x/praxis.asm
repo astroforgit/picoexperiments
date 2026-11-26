@@ -595,6 +595,11 @@ bullets_hide
  dex
  bpl bullets_update
  mwa #($9800+(NS+NB)*21) list
+ lda death_age
+ beq live_ship
+ jsr draw_death
+ jmp hud
+live_ship
  lda iframes
  and #4
  bne hud
@@ -785,6 +790,7 @@ command
 command_done
  rts
 
+ icl 'player-death.asm'
  icl 'sound.asm'
 cmd dta 0,0,0,a(128),1,0,0,0,a(128),1,a(0),0,$ff,0,0,0,0,0
  icl 'combat-state.asm'
@@ -793,5 +799,50 @@ cmd dta 0,0,0,a(128),1,0,0,0,a(128),1,a(0),0,$ff,0,0,0,0,0
  icl 'gen/load.asm'
  org $a000
  icl 'gen/tables.asm'
+ ; Draw the loss sequence from the remaining RAM above the cartridge tables.
+draw_death
+ ldy death_age
+ cpy #32
+ bcs draw_debris
+ ldx loss_pose
+ cpy #2
+ beq hull_flash
+ cpy #4
+ beq hull_flash
+ lda normal_hull,x
+ jmp draw_frozen_hull
+hull_flash lda hit_hull,x
+draw_frozen_hull
+ tax
+ lda px
+ sta ex
+ lda py
+ sta ey
+ jsr clipped_center
+ ldy death_age
+ ldx death_art-2,y
+ beq draw_death_done
+ lda cross_x
+ sta ex
+ lda cross_y
+ jmp death_blit
+draw_debris
+ ldx death_art-2,y
+ lda px
+ sta ex
+ lda py
+death_blit sta ey
+ jmp clipped_center
+draw_death_done rts
+loss_ticks dta 34,37,41,46,52
+normal_hull dta 0,3,5
+hit_hull dta loss_hull0,loss_hull1,loss_hull2
+impact_dx dta 3,2,0,-2,-3,-2,0,2
+impact_dy dta 0,-2,-3,-2,0,2,3,2
+death_age dta 0
+loss_pose dta 0
+cross_x dta 0
+cross_y dta 0
+impact_y dta 0
  ert *>$c000
  run main

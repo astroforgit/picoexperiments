@@ -53,6 +53,7 @@ def verify(page, hz, capture=None):
     assert get('mode')==0
     frames(3,trig=1)
     assert get('mode')==1
+    word('event',count)  # Isolate weapon input from enemy collisions.
     # A mirrored second port trigger and the third-button paddle can both
     # accompany primary fire in an emulator profile.
     initial_volley=get('volley')
@@ -186,6 +187,40 @@ def verify(page, hz, capture=None):
                 if not any(get('ehp',i) for i in range(slots)):break
         assert len(seen)==19
         print('Exercised all 19 enemy type and script combinations.',flush=True)
+
+    # Deliver a live hostile round through the normal collision path.
+    for remaining in (2,1):
+        restart()
+        put('lives',remaining)
+        put('px',12);put('py',5)
+        put('bx',13);put('by',5);put('bdx',0);put('bdy',0);put('round_type',0)
+        put('iframes',0)
+        call('update')
+        assert get('death_age')==2 and get('fx_heavy')==labels['SHIP_LOSS']-labels['FX_TABLE']
+        assert (get('cross_x'),get('cross_y'))==(15,5)
+        frozen_world=(get('world'),get('world',1))
+        put('by',60,1)
+        m.set_input(dash=1,trig=1,stick=7)
+        for age in range(2,32):
+            assert get('death_age')==age and get('lives')==remaining
+            word('list',0x9000)
+            call('draw_death')
+            # The cross is clipped at the top left, and disappears on flip 28.
+            assert get('list')==21*(2 if age<28 else 1)
+            call('update')
+        assert frozen_world==(get('world'),get('world',1))
+        assert get('by',1)==0 and get('lives')==remaining-1
+        for age in range(32,labels['DEATH_END']):
+            assert get('death_age')==age and get('mode')==1
+            word('list',0x9000)
+            call('draw_death')
+            assert get('list')==21
+            call('update')
+        assert get('charge')==0 and get('death_age')==0 and get('px')==12
+        assert frozen_world!=(get('world'),get('world',1))
+        if remaining==2:assert get('py')==122 and get('iframes')==100
+        else:assert get('mode')==2 and get('latch')==1
+    print(f'{hz} Hz: collision, shrinking cross, debris, respawn and final loss passed.',flush=True)
 
     # Let both feet, the walker body, and its four weapon mounts spawn together.
     restart()

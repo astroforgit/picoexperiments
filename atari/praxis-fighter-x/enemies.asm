@@ -952,6 +952,8 @@ jitter_done rts
 
 spawn_round
  sta round_angle
+ lda death_age
+ bne round_return
  lda pos_xhi,x
  ora pos_yhi,x
  bne round_return
@@ -1770,6 +1772,8 @@ test_link
  jsr abs_a
  cmp #3
  bcs link_advance
+ lda link_x
+ ldy link_y
  jsr hit
  jmp link_finished
 link_advance
