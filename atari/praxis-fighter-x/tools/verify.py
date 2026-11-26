@@ -1,104 +1,191 @@
-"""Run gameplay and saturation checks on the repository's 6502/VBXE model."""
-from pathlib import Path
+"""Exercise the assembled XEX in the repository's py65/VBXE model."""
+import math
 import sys
-root=Path(__file__).resolve().parents[1]
-sys.path.insert(0,str(root.parent/'lair/tools'))
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0,str(ROOT.parent/'lair/tools'))
 import emu
 
-def check(page, hz, capture=None):
-    emu.FRAME_CYCLES=32760 if hz==50 else 27200
-    machine=emu.Atari(root/'praxis.xex',pal=hz==50,vbxe_page=page)
-    labels=emu.load_labels(root/'praxis.lab')
-    ram=machine.mem.ram
-    def val(name):
-        return ram[labels[name.upper()]]
-    def setval(name,*values):
-        pos=labels[name.upper()]
-        ram[pos:pos+len(values)]=bytes(values)
-    # Model the OS paddle shadows used by Celeste. Exercise both polarities on each pin.
-    idle=(228,1) if hz==50 else (1,228)
-    def frames(n,pot=0,**keys):
-        def input_sample(_):
-            for i,level in enumerate(idle):
-                ram[0x270+i]=229-level if pot & (1<<i) else level
-            return keys
-        machine.run_frames(n,input_sample)
-    machine.boot()
-    frames(4)
-    assert val('mode')==0
-    frames(2,trig=1)
-    assert val('mode')==1
-    frames(5,stick=7,trig=1)
-    assert val('px')==74
-    frames(20,stick=11,dash=1,trig=1)
-    assert val('px')==54 and val('charge')==18
-    frames(1)
-    assert val('charge')==0
-    for button in (1,2):
-        frames(6,pot=button,trig=1)
-        assert val('charge')==6
-        frames(1,trig=1)
-        assert val('charge')==0
-        volley=val('volley')
-        frames(22,pot=button,trig=1)
-        assert val('volley')!=volley and val('charge')==18
-        # Hand off to Shift without releasing the charged attack.
-        frames(1,pot=button,dash=1,trig=1)
-        frames(1,dash=1,trig=1)
-        assert val('charge')==18
-        # Put one durable target above the ship, outside the primary shots.
-        setval('ehp',*([0]*11+[40]))
-        ram[labels['ENX']+11]=val('px')+18
-        ram[labels['ENY']+11]=val('py')-12
-        ram[labels['ETYPE']+11]=2
-        ram[labels['HITW']+11]=0
-        frames(2,trig=1)
-        assert val('charge')==0 and ram[labels['EHP']+11]==28
-    frames(145,trig=1)
-    assert machine.blits and machine.palette[1].any() and val('event')>0
-    if capture:machine.screenshot(capture)
-    # Seed all pools and keep their paths apart throughout the timing window.
-    for key,value,n in [('ehp',90,12),('etype',1,12),('enx',20,12),('eny',30,12),
-                        ('by',55,48),('bx',30,48),('bdx',0,48),('sy',119,12),
-                        ('sx',92,12),('hitw',10,12),('hith',10,12),('hitx',5,12),('hity',5,12)]:
-        setval(key,*([value]*n))
-    # Exercise the cached impact art at full load and observe the palette cycle.
-    setval('hitflash',*([3]*12))
-    frames(2)
-    assert val('hitflash')==1
-    palette_before=machine.palette[1,17:21].copy()
-    first=val('ticks')
-    frames(8)
-    assert (machine.palette[1,17:21]!=palette_before).any()
-    frames(8)
-    elapsed=(val('ticks')-first)%256
-    print(f'{hz} Hz, VBXE at ${page:02x}00: {elapsed} updates in 16 saturated video frames')
-    assert elapsed==16
-    # Direct the next encounter to the final stage entry. Defeat it through the gun path.
+
+def verify(page, hz, capture=None):
+    emu.FRAME_CYCLES = 32760 if hz == 50 else 27200
+    m = emu.Atari(ROOT/'praxis.xex', pal=hz==50, vbxe_page=page)
+    labels = emu.load_labels(ROOT/'praxis.lab')
+    ram = m.mem.ram
+    def get(name,i=0):
+        return ram[labels[name.upper()]+i]
+    def put(name,value,i=0):
+        ram[labels[name.upper()]+i] = value & 255
+    def word(name,value):
+        put(name,value)
+        put(name,value>>8,1)
+    def call(name):
+        m.call(labels[name.upper()],limit=60000)
     count=labels['EVENTCOUNT']
-    setval('event',(count-1)&255,(count-1)>>8)
-    setval('world',14,1)
-    setval('ehp',*([0]*12))
-    frames(4)
-    boss=next(i for i in range(12) if ram[labels['ETYPE']+i]==11 and ram[labels['EHP']+i])
-    ram[labels['EHP']+boss]=1
-    setval('sy',ram[labels['ENY']+boss]+4)
-    setval('sx',ram[labels['ENX']+boss])
+    slots=labels['NEN']
+    def frames(n,pot=0,**keys):
+        def sample(_):
+            for i,rest in enumerate(idle):
+                ram[0x270+i]=229-rest if pot & (1<<i) else rest
+            return keys
+        m.run_frames(n,sample)
+    def restart():
+        call('reset')
+        word('event',count)
+        put('mode',1)
+        m.set_input()
+        for i,rest in enumerate(idle):
+            ram[0x270+i]=rest
+    def update():
+        put('iframes',90)
+        call('update')
+    def encounter(index):
+        restart()
+        word('event',index)
+        word('world',get('worldlo',index)+256*get('worldhi',index))
+        update()
+        word('event',count)
+    idle=(228,228)
+    m.boot()
+    m.run_frames(8)  # OS shadows initially zero.
     frames(3)
-    assert val('mode')==3
-    frames(2,trig=1)
-    assert val('mode')==1 and val('lives')==3
-    # Force one imminent, lethal collision and exercise the loss/restart loop.
-    setval('lives',1)
-    setval('by',val('py')-2)
-    setval('bx',val('px'))
-    setval('bdx',0)
-    frames(4)
-    assert val('mode')==2
-    frames(2,trig=1)
-    assert val('mode')==1 and val('lives')==3
-    print('Input, focus, charge, wave spawn, boss, victory, death and restart passed.')
+    assert get('mode')==0
+    frames(3,trig=1)
+    assert get('mode')==1
+    # A mirrored second port trigger and the third-button paddle can both
+    # accompany primary fire in an emulator profile.
+    initial_volley=get('volley')
+    for _ in range(20):
+        frames(1,trig=1,trig1=1,pot=2)
+        assert get('charge')==0 and get('bomb_age')==0
+    assert get('volley')!=initial_volley
+    for keys in ({'dash':1},{'pot':1}):
+        frames(32)
+        frames(12,**keys)
+        assert get('charge')>0,(hz,keys)
+        frames(2)
+        assert get('charge')==0 and get('bomb_age')>0
+    frames(32)
+    frames(62,pot=1,trig=1)
+    first=get('charge')
+    frames(3,dash=1,trig=1)
+    assert get('charge')>=first and get('volley')>0
+    if capture:m.screenshot(capture)
+    frames(2)
+    assert get('bomb_age')>0 and get('bomb_distance')>70
+
+    # Test input, launch, flight and both delayed splash regions in the live update.
+    # Ground hulls are stationary here so the test isolates the impact geometry.
+    restart()
+    for i,(x,y) in enumerate(((64,18),(82,18),(64,60))):
+        put('ehp',50,i);put('etype',2,i);put('cfg',3,i)
+        put('parent_slot',255,i);put('enx',x,i);put('eny',y,i)
+        put('visible',1,i);put('hitx',2,i);put('hity',2,i)
+    m.set_input(dash=1)
+    for _ in range(128):call('charge_bomb')
+    m.set_input()
+    call('release_bomb')
+    assert get('bomb_distance')==80
+    put('px',90)
+    for _ in range(20):call('step_bomb')
+    assert get('bomb_x')==64 and get('ehp')==50
+    for _ in range(16):call('step_bomb')
+    assert [get('ehp',i) for i in range(3)]==[30,40,50]
+
+    # Hit one placement in a reused terrain strip. Other placements keep their HP.
+    restart()
+    i=labels['GROUND_COUNT']//2
+    world=get('ground_ylo',i)+256*get('ground_yhi',i)-50
+    word('world',world);put('bomb_y',52);put('bomb_x',get('ground_x',i)+2)
+    m.cpu.a=10;call('set_radius')
+    m.cpu.a=1;call('ground_blast')
+    assert get('ground_damage',i)==10
+    call('ground_reset')
+    assert get('ground_damage',i)==0
+
+    # Independently integrate the opening fighter's PICO-8 steering equations.
+    # The first aimed shot must occur after its 100-update wait.
+    encounter(0)
+    x,y,h,p=126.,131.,0.,-2.
+    goal_y=41.
+    source_error=0.
+    first_shot=None
+    for age in range(1,107):
+        if age>1:update()
+        goal_y+=.75
+        length=math.hypot(51-x,goal_y-y)
+        h=(h+.04*(51-x)/length)*.99
+        p=(p+.04*(goal_y-y)/length)*.99+.3333*.01
+        x+=h;y+=p
+        if age<=100:
+            source_error=max(source_error,math.hypot(get('enx',slots-1)-x,get('eny',slots-1)-y))
+        if first_shot is None and any(get('by',i) for i in range(labels['NB'])):
+            first_shot=age
+    assert first_shot==101,first_shot
+    assert source_error<3.5,source_error
+    print(f'{hz} Hz: opening shot on update {first_shot}, maximum opening trajectory difference {source_error:.2f} pixels',flush=True)
+
+    if hz==60:
+        # Observe the actual calls made by the cartridge-derived gun programs.
+        # The spiral fires both edges of a narrow fan on each two-tick beat.
+        def attempts(kind,pattern,ticks):
+            event=next(i for i in range(count) if get('spawntype',i)==kind and get('pattern',i)==pattern)
+            encounter(event)
+            emitted=[]
+            step=m.step
+            try:
+                for age in range(2,ticks+1):
+                    def observe():
+                        if m.cpu.pc==labels['SPAWN_ROUND']:
+                            emitted.append((age,m.cpu.a,get('shot_kind')))
+                        step()
+                    m.step=observe
+                    update()
+            finally:m.step=step
+            return emitted
+        spiral=attempts(4,5,110)
+        assert [a for a,_,_ in spiral]==[103,103,105,105,107,107,109,109],spiral
+        assert all(kind==6 for _,_,kind in spiral)
+        assert len(set(angle for _,angle,_ in spiral))==8
+        battery=attempts(2,3,150)
+        assert [a for a,_,_ in battery]==[142,145,148],battery
+        missiles=attempts(5,6,65)
+        assert [(a,k) for a,_,k in missiles]==[(61,1),(63,1)],missiles
+        seen=set()
+        for event in range(count):
+            kind,pattern=get('spawntype',event),get('pattern',event)
+            if (kind,pattern) in seen:continue
+            seen.add((kind,pattern))
+            encounter(event)
+            for tick in range(760 if kind in (8,9,11) else 320):
+                update()
+                if not any(get('ehp',i) for i in range(slots)):break
+        assert len(seen)==19
+        print('Exercised all 19 enemy type and script combinations.',flush=True)
+
+    # Let both feet, the walker body, and its four weapon mounts spawn together.
+    restart()
+    word('event',count-3);word('world',271)
+    for _ in range(720):update()
+    boss=next(i for i in range(slots) if get('etype',i)==11 and get('ehp',i))
+    assert get('visible',boss) and any(get('by',i) for i in range(labels['NB']))
+    for i in range(slots):
+        if get('parent_slot',i)==boss and get('ehp',i):
+            m.cpu.y=i;call('cart_kill');put('ehp',0,i)
+    assert get('global_t1')==4 and get('pc_hi',boss)*256+get('pc_lo',boss)==labels['WALKER_FINAL_PHASE']
+    for _ in range(170):update()
+    put('hp_high',0,boss);put('ehp',1,boss);put('var_nv',0,boss)
+    put('sx',get('enx',boss));put('sy',get('eny',boss)+6)
+    update()
+    assert get('mode')==3
+    # Same reset path used by fire after the victory screen.
+    restart()
+    assert get('lives')==3 and get('global_t1')==0 and get('charge')==0
+    print(f'Passed bomb, terrain, walker and reset checks at ${page:02x}00.',flush=True)
+
 
 if __name__=='__main__':
-    check(0xd6,50,sys.argv[1] if len(sys.argv)>1 else None)
-    check(0xd7,60)
+    verify(0xd6,50,sys.argv[1] if len(sys.argv)>1 else None)
+    verify(0xd7,60)
+

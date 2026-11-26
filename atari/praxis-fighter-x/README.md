@@ -7,7 +7,7 @@ A native 6502 adaptation of Eric Billingsley’s single-stage PICO-8 shooter. Th
 Load `praxis.xex` on an Atari XL/XE with a VBXE FX core. In the original project tree, `./run.sh --no-build` starts the repository’s Altirra VBXE profile.
 
 - Press fire on joystick 1 to launch. Move with the stick and hold fire for the three-way spread shot.
-- Hold Shift, button 2 or 3 on a compatible port 1 joystick, or the port 2 trigger to move precisely and charge the secondary weapon. Release when the marker appears to strike an enemy ahead of the fighter. You can hold primary fire throughout. Leave the extra joystick buttons released while loading so the game can detect their resting polarity.
+- Hold Shift or button 2 on a Joy2B+ joystick in port 1 to move precisely and charge the secondary weapon. The blue ground reticle moves farther ahead as you hold the button, up to 80 pixels. Release at any time to send a bomb there. It can strike an airborne target on the way and damage enemies and destructible terrain in the blast. You can hold primary fire throughout.
 - The left rail shows score and reserve ships. The right rail shows the charge meter and combo multiplier. Consecutive kills increase the multiplier.
 - Defeat the final walker to clear the stage. Release and press fire to restart after victory or loss.
 
@@ -19,6 +19,10 @@ The `pico/` directory holds the UTF-8 text cartridge and Lua, the raw cartridge 
 
 ## Adaptation and verification
 
-The build uses 12 enemy slots, 48 hostile shots, and 12 player shots. Bullets, weapons, deaths and stage transitions are gameplay objects. The sludge ripples through four dedicated VBXE palette entries. The fighter exhaust alternates between two cached poses, and a successful hit lights the enemy hull for three updates. These effects reuse existing draw commands. Movement scripts, firing patterns, bomb targeting, combo scoring, and boss behaviour are native adaptations. The soundtrack consists of short POKEY effects for cannon fire, charge, secondary blast, impacts, explosions and loss of a ship. The intro moves directly into the first combat wave.
+The build uses 20 actor slots, 64 hostile projectile slots and 12 primary shots. The build-time compiler in `tools/behaviour.py` reads the enemy definitions and encounter scripts extracted from the cartridge. It translates waits, branches, loops, mount aiming, alternating barrels and fan angles into 6502 routines. The stage includes the original encounter offsets, paired pods, multi-part enemies and the walker's two feet and four weapon mounts. The stage starts just before the opening fighter wave.
 
-With NumPy and py65 installed, run `python3 tools/verify.py` to boot the XEX and run the input, charge, firing, saturated-pool timing, final encounter and restart checks in the repository’s headless emulator. The timing test exercises 16 consecutive video frames in each of the PAL and NTSC configurations. The final encounter and death tests seed game state to reach those paths directly.
+The ground reticle uses the cartridge's charge and range curves. The bomb follows a 20-update flight curve. Its two damage regions use radii of 10 and 22 pixels against actor bounds. Destroyed ground groups have individual stage records so bombing one occurrence of a reused map strip leaves the others intact.
+
+Steering and shot velocity use native fixed-point arithmetic, quantized angles and an Atari-side random sequence. These affect individual trajectories and random boss choices. The native score, difficulty scaling, primary gun and reduced visual effects also differ from PICO-8. The implementation covers the base bomb. The cartridge's pickup that adds side bombs is outside this build.
+
+With NumPy and py65 installed, run `python3 tools/verify.py` here. The checks boot the executable with both VBXE register pages, exercise held inputs and releases under PAL and NTSC timing, test both blast radii and terrain damage, and run all 19 enemy type and encounter-script combinations. They compare the opening flight to a numerical reference and check the update numbers for the opening shot, turret burst, paired missiles and rotating fan. The final encounter is seeded to test the assembled walker and the transition after loss of all four mounts.

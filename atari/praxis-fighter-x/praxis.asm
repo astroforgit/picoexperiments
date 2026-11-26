@@ -13,8 +13,8 @@ row=$90
 wy=$91
 count=$93
 block=$94
-NEN=12
-NB=48
+NEN=20
+NB=64
 NS=12
 PADDL0=$0270       ; OS paddle shadows for joystick port 1
 
@@ -71,12 +71,9 @@ banknum dta 0
 main
  jsr detect
  bne upload_done
- ; As in Celeste, calibrate each line independently for either button polarity.
- lda PADDL0
- sta pot_rest
- lda PADDL0+1
- sta pot_rest+1
+ ; Ignore a cold OS paddle shadow until a released button has been seen.
  lda #0
+ sta fire2_ready
  sta $22f
  sta $d400
  sta $2c8
@@ -113,7 +110,7 @@ pal_loop
  cpx #192
  bne pal_loop
  mwa #$9000 list
- ldx #84
+ ldx #97
 init_bcb
  ldy #20
 init_field
@@ -141,11 +138,16 @@ init_second_field
  sta mode
  jsr reset
  jmp render
+fire2_ready dta 0
 frame
  lda lastframe
 clockwait
  cmp $14
  beq clockwait
+ lda $14
+ sec
+ sbc lastframe
+ sta elapsed_vbl
  lda $14
  sta lastframe
  jsr wait_blt
@@ -171,6 +173,11 @@ page_select
  sta back
  inc ticks
  jsr sound_tick
+ lda PADDL0
+ cmp #200
+ bcc sampled_pad
+ sta fire2_ready
+sampled_pad
  lda mode
  cmp #1
  beq playing
@@ -218,12 +225,35 @@ playing
  inx
  .endr
 skip_ripple
+ lda elapsed_vbl
+ cmp #3
+ bcc budget_ready
+ lda #3
+budget_ready sta logic_steps
+ lda $d014
+ and #$0e
+ bne run_logic
+ lda logic_steps
+ clc
+ adc pal_remainder
+ cmp #5
+ bcc store_remainder
+ sbc #5
+ inc logic_steps
+store_remainder sta pal_remainder
+run_logic
  jsr update
+ lda mode
+ cmp #1
+ bne render
+ dec logic_steps
+ bne run_logic
 render
  lda #0
  sta listoffset
  mwa #$9000 list
  jsr background
+ jsr ground_draw
  lda mode
  cmp #1
  beq drawgame
@@ -290,6 +320,10 @@ busy
  rts
 
  icl 'combat.asm'
+ icl 'cart-combat.asm'
+ icl 'enemies.asm'
+ icl 'terrain-damage.asm'
+ icl 'gen/behaviour.asm'
 background
  mwa world wy
  lda #0
@@ -406,6 +440,9 @@ setup_draw
  bne setup_one
  rts
 listoffset dta 0
+elapsed_vbl dta 1
+logic_steps dta 1
+pal_remainder dta 0
 
 banner
  lda #51
@@ -419,26 +456,34 @@ banner_y
  jmp draw
 
 actors
+ jsr draw_links
+ jsr draw_target
  ldx #NEN-1
 draw_enemy
  lda ehp,x
  beq de_next
+ lda visible,x
+ beq de_next
  stx slot
  ldy etype,x
  lda etype,x
+ cmp #13
+ bcc base_actor
+ lda part_sprite-13,y
+ jmp enemy_pose
+base_actor
  cmp #1
  bne gun_direction
- lda eny,x
- eor epat,x
- and #16
- beq enemy_neutral
- lda ticks
- and #16
- beq fighter_other
- lda #fighterpose0
+ lda actor_vx,x
+ cmp #8
+ bcc enemy_neutral
+ cmp #248
+ bcs enemy_neutral
+ bmi fighter_other
+ lda #fighterpose1
  bne enemy_pose
 fighter_other
- lda #fighterpose1
+ lda #fighterpose0
  bne enemy_pose
 enemy_neutral
  lda enemytype,y
@@ -473,7 +518,7 @@ pose_ready
  sta ey
  tya
  tax
- jsr centered
+ jsr clipped_center
  ldx slot
 de_next
  dex
@@ -519,7 +564,7 @@ bullets_update
  lda by,x
  beq bullets_hide
  sec
- sbc #2
+ sbc round_oy,x
  bcs bullets_y_ok
  lda #0
 bullets_y_ok
@@ -529,7 +574,18 @@ bullets_y_ok
  sta (ptr),y
  lda #0
  ror
- ora bx,x
+ sta tmp
+ lda bx,x
+ sec
+ sbc round_ox,x
+ bcs pellet_left_ok
+ lda #0
+pellet_left_ok
+ cmp round_rightmost,x
+ bcc pellet_right_ok
+ lda round_rightmost,x
+pellet_right_ok
+ ora tmp
  dey
  sta (ptr),y
  lda #$ff
@@ -624,29 +680,14 @@ draw_score
  lda #54
  sta ey
  jsr draw
- lda charge
+ ldy charge
  beq charge_done
- lsr
- lsr
- clc
- adc #gauge0
- tax
+ ldx gauge_frame,y
  lda #123
  sta ex
  lda #35
  sta ey
  jsr draw
- lda charge
- cmp #18
- bcc charge_done
- ldx #pellet
- lda px
- sta ex
- lda py
- sec
- sbc #4
- sta ey
- jsr centered
 charge_done rts
 
 centered
@@ -755,7 +796,10 @@ command_done
  icl 'sound.asm'
 cmd dta 0,0,0,a(128),1,0,0,0,a(128),1,a(0),0,$ff,0,0,0,0,0
  icl 'combat-state.asm'
- icl 'gen/tables.asm'
+ ert *>$9000
  ini disable_basic
  icl 'gen/load.asm'
+ org $a000
+ icl 'gen/tables.asm'
+ ert *>$c000
  run main

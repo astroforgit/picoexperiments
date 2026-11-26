@@ -62,10 +62,12 @@ for n,idx in enumerate(row_ids[:101]):
     strip=Image.frombytes('P',(128,64),bytes(vram[offset:offset+8192]))
     stage.paste(strip,(0,n*64))
 stage.save(root/'pico/stage_map.png')
+table('quarter_lo',[(i*i//4)&255 for i in range(512)])
+table('quarter_hi',[(i*i//4)>>8 for i in range(512)])
 table('pal',palette(defs))
 table('water_phases',[b for phase in range(4) for b in water_rgb(phase)])
 table('mapblock',row_ids)
-for name,offset,size in [('shots',0,12),('bullets',12,48)]:
+for name,offset,size in [('shots',0,12),('bullets',12,64)]:
     addresses=[0x9800+(i+offset)*21 for i in range(size)]
     table(name+'_low',[a&255 for a in addresses])
     table(name+'_high',[a>>8 for a in addresses])
@@ -188,7 +190,80 @@ tables['panel_right']=sprite(right)
 life=Image.new('L',(5,6))
 life.putdata([5 if c=='1' else 0 for c in '001000111011111111111010100100'])
 tables['life_icon']=sprite(life)
+# The reticle follows the two smoothing filters in the cartridge update loop.
+from math import sin, cos, floor, pi
+focus, reach = 0., .05
+distances, gauges, rings = [], [], []
+tables['reticle0'] = len(sprites)
+for radius in range(25):
+    size = 2*radius+1
+    im = Image.new('L',(size,size))
+    pen = ImageDraw.Draw(im)
+    pen.ellipse((0,0,size-1,size-1),outline=12)
+    for x in range(size):
+        for y in range(size):
+            if (x-radius)**2+(y-radius)**2 <= (radius/2)**2 and (x+2*y)%4==0:
+                im.putpixel((x,y),12)
+    im.putpixel((radius,radius),12)
+    sprite(im)
+for tick in range(129):
+    distances.append(round(80*reach))
+    gauges.append(tables['gauge0']+round(4*focus))
+    rings.append(tables['reticle0']+round(24*focus))
+    focus = .9*focus+.1
+    reach = .95*reach+.05*focus
+table('bomb_range',distances)
+table('gauge_frame',gauges)
+table('ring_frame',rings)
+# Projectile artwork is installed into the persistent blit command on allocation.
+round_images=[tables['pellet']]
+for key in ['msl','pod','ts','th','tp','t9','lY','lZ','t7']:
+    if key=='t7':
+        im=Image.new('L',(5,5))
+        pen=ImageDraw.Draw(im)
+        pen.ellipse((0,0,4,4),fill=3)
+        pen.ellipse((1,1,3,3),fill=15)
+        im.putpixel((2,2),7)
+    else: im=composite(ref(defs[key]['nw'])[1])
+    round_images.append(sprite(im))
+table('round_images',round_images)
+tables['beam_dot']=sprite(Image.new('L',(2,1),7))
+table('bomb_progress',[round(256*(1-(1-i/20)**2)) for i in range(20)])
+tables['bomb_sprite']=sprite(composite(defs['l2']['nw'][1]))
+part_keys = ['tm','tu','tx','tv','t2','te','to','tt','pod']
+table('part_sprite',[sprite(composite(ref(defs[k]['nw'])[1])) for k in part_keys]+[round_images[3],sprite(Image.new('L',(1,1)))])
 assert cursor<0x20000
+# Destructible ground groups. Each screen occurrence keeps its own hit points,
+# even when the scrolling renderer reuses the same 64-pixel terrain strip.
+cursor=0x68000
+ground=[]
+wrecks={}
+for ty in range(760):
+    for tx in range(16):
+        tile_id=rows[ty//8][ty%8*16+tx]
+        flags=raw[0x3000+tile_id]
+        if not flags&31 or flags&28:
+            continue
+        side=2 if flags&30 else 1
+        width=min(side,16-tx)
+        im=Image.new('L',(8*width,8*side))
+        for yy in range(side):
+            for xx in range(width):
+                y=ty+yy
+                original=rows[y//8][y%8*16+tx+xx]
+                im.paste(terrain_tile(sheet,raw,defs,original-1-int(bool(flags&32)),tx+xx),(xx*8,yy*8))
+        key=(im.size,im.tobytes())
+        if key not in wrecks:
+            wrecks[key]=sprite(im)
+        ground.append((tx*8,ty*8,wrecks[key],4*side*side))
+table('ground_x',[g[0] for g in ground])
+table('ground_ylo',[g[1]&255 for g in ground])
+table('ground_yhi',[g[1]>>8 for g in ground])
+table('ground_art',[g[2] for g in ground])
+table('ground_health',[g[3] for g in ground])
+tables['ground_count']=len(ground)
+for name,shift in [('ground_first_lo',0),('ground_first_hi',8)]:
+    table(name,[next((i for i,g in enumerate(ground) if g[1]>=b*64-16),len(ground))>>shift&255 for b in range(96)])
 # Impact frames sit above the terrain and use the same silhouettes and sizes.
 flash_ids=list(range(len(sprites)))
 enemy_poses=set(enemy_sprites[:11])|{tables['fighterpose0'],tables['fighterpose1']}
@@ -203,15 +278,19 @@ for pose in sorted(enemy_poses):
 table('flash_pose',flash_ids)
 for name,v in zip(('srclo','srcmid','srchi','widths','heights'),zip(*[(a&255,a>>8&255,a>>16,w,h) for a,w,h in sprites])):table(name,v)
 events=[]
+encounters=[]
 world=0
 for entry in items(level):
     delta,x,dx,dy,t,pattern=[int(entry[i]) for i in range(1,7)]
     world-=delta
-    if not 0<=world<=5988 or t > 11: continue
+    if not 0<=world<=5988 or t > 12: continue
+    encounters.append(entry)
     events.append((world,max(0,min(120,x)),t,pattern))
 assert any(t == 11 for _, _, t, _ in events)
 for name,v in zip(('worldlo','worldhi','spawnx','spawntype','pattern'),zip(*[(w&255,w>>8,x,t,p) for w,x,t,p in events])):table(name,v)
 tables['eventcount']=len(events)
+from behaviour import compile_behaviour
+compile_behaviour(defs, encounters, out/'behaviour.asm')
 for i in range(2):
     xdl=bytearray([0x24,8,7,0x10,255])
     for r in range(128):

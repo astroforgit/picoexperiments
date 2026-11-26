@@ -25,6 +25,9 @@ clearbul
  bpl clearbul
  lda #3
  sta lives
+ .ifndef STOCK_ATARI
+ jsr reset_cart
+ .endif
  mwa #5988 world
  mwa #0 event
  lda #64
@@ -52,6 +55,7 @@ chain_idle
  lda $d20f
  and #8
  beq charging
+ .ifdef STOCK_ATARI
  lda $d011
  beq charging
  lda PADDL0
@@ -60,6 +64,15 @@ chain_idle
  lda PADDL0+1
  eor pot_rest+1
  bmi charging
+ .else
+ lda fire2_ready
+ beq bomb_released
+ lda PADDL0
+ cmp #9
+ bcc charging
+bomb_released
+ .endif
+ .ifdef STOCK_ATARI
  lda charge
  cmp #18
  bcc discharge
@@ -80,6 +93,13 @@ charging
  bne movement
  lda #charge_chirp-fx_table
  sta fx_secondary
+ .else
+ jsr release_bomb
+ jmp movement
+charging
+ jsr charge_bomb
+
+ .endif
 movement
  lda $d300
  lsr
@@ -156,6 +176,15 @@ can_fire
 gun_tick
  dec cooldown
 gun_idle
+ .ifdef STOCK_ATARI
+ lda boss_kind
+ bne classic_scroll
+ jsr schedule_formation
+ lda wave_kind
+ jne spawn_done
+classic_scroll
+ .endif
+ .ifdef STOCK_ATARI
  ; One terrain pixel per second TV frame.
  lda ticks
  and #1
@@ -169,6 +198,10 @@ gun_idle
 world_low
  dec world
 
+ .else
+ jsr rank_step
+ jsr scroll_cart
+ .endif
 spawn
  ldy #0
  lda event+1
@@ -190,10 +223,17 @@ spawn_read
 spawn_ready
  mwa #spawntype ptr
  jsr event_byte
+ .ifdef STOCK_ATARI
  cmp #12
+ .else
+ cmp #13
+ .endif
  bcs skip_event
  tay
  ldx #NEN-1
+ .ifdef STOCK_ATARI
+ ; All enemy slots are available during the classic wave.
+ .endif
 find_enemy
  lda ehp,x
  beq add_enemy
@@ -233,12 +273,19 @@ stock_hull
  mwa #pattern ptr
  jsr event_byte
  sta epat,x
+ .ifdef STOCK_ATARI
  lda #2
  sta eny,x
+ .else
+ jsr init_actor
+ .endif
 skip_event
  inw event
  jmp spawn
 spawn_done
+ .ifndef STOCK_ATARI
+ jsr walker_midpoint
+ .endif
  .ifdef STOCK_ATARI
  lda #NB-1
  sta free_round
@@ -247,6 +294,7 @@ spawn_done
 enemy_loop
  lda ehp,x
  jeq enemy_next
+ .ifdef STOCK_ATARI
  lda etype,x
  cmp #11
  bne enemy_scroll
@@ -289,6 +337,16 @@ drift_left
 fire_phase
  .ifdef STOCK_ATARI
  lda etype,x
+ cmp #14
+ bne check_ribbon
+ jsr barrage_attack
+ jmp enemy_contact
+check_ribbon
+ cmp #12
+ bcc check_walker
+ jsr formation_attack
+ jmp enemy_contact
+check_walker
  cmp #11
  bne ordinary_fire
  jsr walker_fire
@@ -310,6 +368,14 @@ standard_rate
  and #31
 test_rate
  bne enemy_contact
+ .ifdef STOCK_ATARI
+ lda py
+ sec
+ sbc eny,x
+ bcc enemy_contact
+ cmp #38
+ bcc enemy_contact
+ .endif
  stx slot
  ldy #0
  jsr emit
@@ -319,7 +385,13 @@ test_rate
  jsr emit
 
  ldx slot
+ .else
+ jsr step_actor
+ lda visible,x
+ jeq enemy_next
+ .endif
 enemy_contact
+ .ifdef STOCK_ATARI
  lda px
  sec
  sbc enx,x
@@ -334,36 +406,124 @@ enemy_contact
  adc #4
  cmp #9
  bcs enemy_next
+ .else
+ ldy cfg,x
+ lda cfg_contact,y
+ beq enemy_next
+ lda var_nv,x
+ bne enemy_next
+ lda px
+ sec
+ sbc enx,x
+ sec
+ sbc cfg_hitoffx,y
+ cmp hitw,x
+ bcs enemy_next
+ lda py
+ sec
+ sbc eny,x
+ sec
+ sbc cfg_hitoffy,y
+ cmp hith,x
+ bcs enemy_next
+ .endif
  jsr hit
 enemy_next
  dex
  bmi enemies_done
  jmp enemy_loop
 enemies_done
+ .ifndef STOCK_ATARI
+ jsr hit_links
+ jsr step_bomb
+ .endif
+ .ifdef STOCK_ATARI
+ lda px
+ sec
+ sbc #2
+ sta round_left+1
+ clc
+ adc #5
+ sta round_right+1
+ .endif
  ldx #NB-1
 bullet_loop
  lda by,x
  beq bullet_next
- clc
  .ifdef STOCK_ATARI
- adc bdy,x
- .else
+ ldy bdy,x
+ cpy #2
+ bne variable_speed
+ clc
  adc #2
+ jmp round_height
+variable_speed
+ cpy #RIBBON
+ bcc normal_speed
+ cpy #SPIRAL
+ bcc is_ribbon
+ jmp advance_spoke
+is_ribbon
+ jmp advance_ribbon
+normal_speed
+ tya
+ beq advance_round
+ ldy boss_kind
+ cpy #3
+ bne advance_round
+bend_round
+ lda by,x
+ and #63
+ tay
+ lda bdy,x
+ cmp #1
+ beq bend_slow_round
+ lda fast_step,y
+ jmp store_round_step
+bend_slow_round
+ lda slow_step,y
+store_round_step
+ sta bdx,x
+ lda bdy,x
+advance_round
+ clc
+ adc by,x
+round_height
+ .else
+ jsr move_pellet
+ bcs drop_bullet
+ lda by,x
  .endif
+ .ifdef STOCK_ATARI
  cmp #123
+ .else
+ cmp #128
+ .endif
  bcs drop_bullet
  sta by,x
  lda bx,x
+ .ifdef STOCK_ATARI
  clc
  adc bdx,x
  cmp #123
+ .else
+ cmp #128
+ .endif
  bcs drop_bullet
  sta bx,x
+ .ifdef STOCK_ATARI
+round_left
+ cmp #0
+ bcc bullet_next
+round_right
+ cmp #0
+ .else
  sec
  sbc px
  clc
  adc #2
  cmp #5
+ .endif
  bcs bullet_next
  lda by,x
  sec
@@ -374,6 +534,13 @@ bullet_loop
  bcs bullet_next
  jsr hit
 drop_bullet
+ .ifndef STOCK_ATARI
+ lda round_type,x
+ cmp #1
+ bne clear_round
+ dec active_missiles
+clear_round
+ .endif
  lda #0
  sta by,x
 bullet_next
@@ -395,8 +562,12 @@ shots_loop
  clc
  adc shot_dx,x
  cmp #122
- bcs kill_shot
+ jcs kill_shot
  sta sx,x
+ .ifndef STOCK_ATARI
+ jsr shoot_missile
+ jcs kill_shot
+ .endif
  .ifdef STOCK_ATARI
  ldy sy,x
  lda band_offset,y
@@ -415,8 +586,15 @@ check_enemy
  lda targets-1,y
  tay
  .endif
+ .ifndef STOCK_ATARI
+ lda visible,y
+ beq check_next
+ lda var_nv,y
+ bne check_next
+ .endif
  lda ehp,y
  beq check_next
+ .ifdef STOCK_ATARI
  lda enx,y
  sec
  sbc sx,x
@@ -431,17 +609,55 @@ check_enemy
  adc hity,y
  cmp hith,y
  bcs check_next
+ .else
+ sty victim
+ lda cfg,y
+ tay
+ lda sx,x
+ sec
+ sbc cfg_hitoffx,y
+ clc
+ adc #2
+ ldy victim
+ sec
+ sbc enx,y
+ sta shot_overlap
+ lda hitw,y
+ clc
+ adc #5
+ cmp shot_overlap
+ bcc check_next
+ lda cfg,y
+ tay
+ lda sy,x
+ sec
+ sbc cfg_hitoffy,y
+ clc
+ adc #2
+ ldy victim
+ sec
+ sbc eny,y
+ sta shot_overlap
+ lda hith,y
+ clc
+ adc #7
+ cmp shot_overlap
+ bcc check_next
+ .endif
  .ifdef STOCK_ATARI
  lda #3
  jsr stock_damage
  .else
- lda ehp,y
- sec
- sbc #3
+ jsr knockback
+ lda #1
+ jsr cart_damage
  .endif
  beq defeated
  bcs damage
 defeated
+ .ifndef STOCK_ATARI
+ jsr cart_kill
+ .endif
  lda etype,y
  cmp #11
  bne regular_kill
@@ -463,7 +679,7 @@ check_next
  bne check_enemy
  .else
  dey
- bpl check_enemy
+ jpl check_enemy
  .endif
  jmp shot_next
 kill_shot
@@ -649,7 +865,7 @@ emit_new
  lda tmp
  sta bdx,y
  .ifdef STOCK_ATARI
- lda #2
+ lda #3
  sta bdy,y
  dey
  sty free_round
