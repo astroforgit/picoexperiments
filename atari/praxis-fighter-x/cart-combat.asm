@@ -5,7 +5,6 @@ reset_cart
  sta bomb_age
  sta death_age
  sta splash_clock
- sta active_missiles
  sta bomb_delay
  sta scroll_frac
  sta global_t1
@@ -184,11 +183,7 @@ clear_pellets
  bcs next_pellet
  cmp #144
  bcs next_pellet
- lda round_type,x
- cmp #1
- bne clear_pellet_slot
- dec active_missiles
-clear_pellet_slot lda #0
+ lda #0
  sta by,x
 next_pellet
  dex

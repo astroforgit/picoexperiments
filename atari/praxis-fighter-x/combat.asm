@@ -475,6 +475,9 @@ enemies_done
  clc
  adc #5
  sta round_right+1
+ .else
+ lda #0
+ sta missile_count
  .endif
  ldx #NB-1
 bullet_loop
@@ -519,35 +522,24 @@ advance_round
  clc
  adc by,x
 round_height
- .else
- jsr move_pellet
- bcs drop_bullet
- lda by,x
- .endif
- .ifdef STOCK_ATARI
  cmp #123
- .else
- cmp #128
- .endif
  bcs drop_bullet
  sta by,x
  lda bx,x
- .ifdef STOCK_ATARI
  clc
  adc bdx,x
  cmp #123
- .else
- cmp #128
- .endif
  bcs drop_bullet
  sta bx,x
- .ifdef STOCK_ATARI
 round_left
  cmp #0
  bcc bullet_next
 round_right
  cmp #0
  .else
+ jsr move_pellet
+ bcs drop_bullet
+ lda bx,x
  sec
  sbc px
  clc
@@ -568,13 +560,6 @@ round_right
  .endif
  jsr hit
 drop_bullet
- .ifndef STOCK_ATARI
- lda round_type,x
- cmp #1
- bne clear_round
- dec active_missiles
-clear_round
- .endif
  lda #0
  sta by,x
 bullet_next
@@ -588,6 +573,23 @@ bullet_next
  beq shots_live
  rts
 shots_live
+ ; Build a descending chain of visible targets once for all twelve shots.
+ ; Recheck HP and protection on each hit, since an earlier shot can change them.
+ lda #255
+ sta shot_head
+ ldx #0
+index_visible
+ lda visible,x
+ beq next_visible
+ lda ehp,x
+ beq next_visible
+ lda shot_head
+ sta shot_link,x
+ stx shot_head
+next_visible
+ inx
+ cpx #NEN
+ bne index_visible
  .endif
  ldx #NS-1
 shots_loop
@@ -618,7 +620,8 @@ shots_loop
  adc band_start,y
  sta candidate
  .else
- ldy #NEN-1
+ ldy shot_head
+ jmi shot_next
  .endif
 check_enemy
  .ifdef STOCK_ATARI
@@ -627,8 +630,6 @@ check_enemy
  tay
  .endif
  .ifndef STOCK_ATARI
- lda visible,y
- beq check_next
  lda var_nv,y
  bne check_next
  .endif
@@ -718,7 +719,8 @@ check_next
  and #15
  bne check_enemy
  .else
- dey
+ lda shot_link,y
+ tay
  jpl check_enemy
  .endif
  jmp shot_next
@@ -730,6 +732,7 @@ shot_next
  jpl shots_loop
  rts
 
+ .ifdef STOCK_ATARI
 ; Charge attack picks the closest horizontal alignment ahead of the fighter.
 lock_shot
  ldx #NEN-1
@@ -760,14 +763,8 @@ lock_next
  bpl lock_scan
  cpy #$ff
  beq lock_done
- .ifdef STOCK_ATARI
  lda #12
  jsr stock_damage
- .else
- lda ehp,y
- sec
- sbc #12
- .endif
  beq lock_kill
  bcs lock_damage
 lock_kill
@@ -782,6 +779,7 @@ lock_score
  jsr add_score
  lda #0
 lock_damage
+ .endif
 record_hit
  sta ehp,y
  beq explosion

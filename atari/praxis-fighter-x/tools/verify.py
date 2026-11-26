@@ -243,6 +243,20 @@ def verify(page, hz, capture=None):
         assert len(seen)==19
         print('Exercised all 19 enemy type and script combinations.',flush=True)
 
+    # Two shots overlapping the same missiles must kill the high slot first,
+    # then skip that stale index and damage the surviving low slot.
+    restart()
+    for slot,hp in ((0,3),(63,1)):
+        put('bx',60,slot);put('by',30,slot);put('round_type',1,slot)
+        for name in ('bdx','bdy','round_fx','round_fy','missile_vx_rem','missile_vy_rem'):
+            put(name,0,slot)
+        put('missile_hp',hp,slot)
+    for slot in (0,1):
+        put('sx',60,slot);put('sy',36,slot)
+    update()
+    assert get('by',63)==0 and get('missile_hp',0)==2
+    assert get('sy',0)==get('sy',1)==0
+
     # Deliver a live hostile round through the normal collision path.
     for remaining in (2,1):
         restart()

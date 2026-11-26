@@ -1019,10 +1019,6 @@ round_not_zero
  sta missile_hp,y
  lda shot_kind
  sta round_type,y
- cmp #1
- bne assigned_kind
- inc active_missiles
-assigned_kind
  lda round_angle
  ; cosine
  tay
@@ -1090,6 +1086,11 @@ move_pellet
  lda round_type,x
  cmp #1
  bne pellet_move
+ ; Movement visits slots high to low, the original missile hit priority.
+ ldy missile_count
+ txa
+ sta missile_slots,y
+ inc missile_count
  ; The cart adds 0.1 vertical acceleration then damps both axes by 0.99.
  lda bdx,x
  sta signed_input
@@ -1147,7 +1148,6 @@ pellet_move
  adc step_int,y
  sta by,x
  bmi pellet_drop
- lda by,x
  beq pellet_drop
  clc
  rts
@@ -1872,15 +1872,15 @@ missile_shift
  .endr
  rts
 shoot_missile
- lda active_missiles
+ lda missile_count
  beq missile_miss
- ldy #NB-1
+ ldy #0
 missile_test
+ sty missile_cursor
+ lda missile_slots,y
+ tay
  lda by,y
  beq missile_next
- lda round_type,y
- cmp #1
- bne missile_next
  lda bx,y
  sec
  sbc sx,x
@@ -1901,17 +1901,21 @@ missile_test
  sta missile_hp,y
  bne missile_taken
  sta by,y
- dec active_missiles
 missile_taken sec
  rts
-missile_next dey
- bpl missile_test
+missile_next
+ ldy missile_cursor
+ iny
+ cpy missile_count
+ bcc missile_test
 missile_miss clc
  rts
+missile_slots :NB dta 0
+missile_count dta 0
+missile_cursor dta 0
 missile_hp :NB dta 0
 missile_vx_rem :NB dta 0
 missile_vy_rem :NB dta 0
-active_missiles dta 0
 victim dta 0
 shot_overlap dta 0
 pair_new dta 0

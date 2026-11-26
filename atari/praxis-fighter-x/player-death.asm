@@ -93,7 +93,6 @@ death_over
 ship_breakup
  dec lives
  lda #0
- sta active_missiles
  ldx #NB-1
 clear_hostile
  sta by,x

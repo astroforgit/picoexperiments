@@ -29,7 +29,12 @@ hity :NEN dta 0
 hitw :NEN dta 0
 hith :NEN dta 0
 etype :NEN dta 0
+ .ifdef STOCK_ATARI
 epat :NEN dta 0
+ .else
+shot_link :NEN dta 0
+shot_head dta 255
+ .endif
 sx :NS dta 0
 sy :NS dta 0
 endstate
