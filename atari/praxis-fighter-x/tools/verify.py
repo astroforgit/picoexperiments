@@ -81,13 +81,24 @@ def verify(page, hz, capture=None):
     put('charge',18)
     call('release_bomb')
     assert get('fx_secondary')==labels['BOMB_LAUNCH']-labels['FX_TABLE']
-    put('fx_primary',labels['LASER']-labels['FX_TABLE'])
-    call('sound_tick')
-    assert m.pokey[8]==1
-    assert tuple(m.pokey[:4])==(1,0x89,1,0x83)
-    for _ in range(6):
+    put('fx_primary',17)
+    assert m.pokey[8]==0
+    for age in range(16,0,-1):
         call('sound_tick')
+        assert tuple(m.pokey[:2])==((age>>1)^15,0x88)
+        if age==16:assert tuple(m.pokey[2:4])==(7,0x83)
+    call('sound_tick')
     assert m.pokey[1]==m.pokey[3]==get('fx_primary')==get('fx_secondary')==0
+
+    # A kill has 17 four-frame stages and a one-frame tail. Its silent
+    # third stage must leave the envelope running.
+    m.cpu.a=0;m.cpu.y=0;call('record_hit')
+    for age in range(69):
+        call('sound_tick')
+        value=((age//4-3)^15)&255
+        assert tuple(m.pokey[6:8])==((value*4)&255,value&15)
+    call('sound_tick')
+    assert m.pokey[7]==get('fx_heavy')==0
 
     # Observe the blitter commands for an idle weapon, a held sight, the
     # three projectile poses and each impact frame at an unclipped position.
@@ -227,7 +238,7 @@ def verify(page, hz, capture=None):
         put('bx',13);put('by',5);put('bdx',0);put('bdy',0);put('round_type',0)
         put('iframes',0)
         call('update')
-        assert get('death_age')==2 and get('fx_heavy')==labels['SHIP_LOSS']-labels['FX_TABLE']
+        assert get('death_age')==2 and get('fx_primary')==0
         assert (get('cross_x'),get('cross_y'))==(15,5)
         frozen_world=(get('world'),get('world',1))
         put('by',60,1)
@@ -235,6 +246,8 @@ def verify(page, hz, capture=None):
         for age in range(2,32):
             assert get('death_age')==age and get('lives')==remaining
             word('list',0x9000)
+            call('sound_tick')
+            assert tuple(m.pokey[:2])==((((257-age)&255)>>1)^15,0x88)
             call('draw_death')
             # The cross is clipped at the top left, and disappears on flip 28.
             assert get('list')==21*(2 if age<28 else 1)
@@ -244,11 +257,15 @@ def verify(page, hz, capture=None):
         for age in range(32,labels['DEATH_END']):
             assert get('death_age')==age and get('mode')==1
             word('list',0x9000)
+            call('sound_tick')
+            assert tuple(m.pokey[:2])==((((257-age)&255)>>1)^15,0x88)
             call('draw_death')
             assert get('list')==21
             call('update')
         assert get('charge')==0 and get('death_age')==0 and get('px')==12
         assert frozen_world!=(get('world'),get('world',1))
+        call('sound_tick')
+        assert m.pokey[1]==0
         if remaining==2:assert get('py')==122 and get('iframes')==100
         else:assert get('mode')==4 and get('latch')==1
     print(f'{hz} Hz: collision, shrinking cross, debris, respawn and final loss passed.',flush=True)

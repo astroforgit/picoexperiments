@@ -48,8 +48,9 @@ impact_position
  jmp loss_bank
 loss_right iny
 loss_bank sty loss_pose
- lda #ship_loss-fx_table
- sta fx_heavy
+ ; The original death path decrements the idle shot counter through $ff.
+ lda #0
+ sta fx_primary
  lda #2
  sta death_age
  lda #0
@@ -76,6 +77,8 @@ check_loss_tick
  rts
 loss_world_tick jmp gun_idle
 loss_finished
+ lda #1          ; Silence the loss sweep on the next sound tick.
+ sta fx_primary
  lda #0
  sta death_age
  lda lives
@@ -89,8 +92,6 @@ death_over
  jmp offer_continue
 ship_breakup
  dec lives
- lda #burst-fx_table
- sta fx_impact
  lda #0
  sta active_missiles
  ldx #NB-1

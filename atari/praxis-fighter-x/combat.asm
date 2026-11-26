@@ -187,7 +187,13 @@ can_fire
  inc volley
  lda #6
  sta cooldown
+ .ifdef STOCK_ATARI
  lda #laser-fx_table
+ .else
+ lda fx_primary
+ bne gun_tick
+ lda #17
+ .endif
  sta fx_primary
 gun_tick
  dec cooldown
@@ -778,7 +784,13 @@ record_hit
  lda #impact-fx_table
  bne start_impact
 explosion
+ .ifdef STOCK_ATARI
  lda #burst-fx_table
+ .else
+ lda #gates_explosion_ticks
+ sta fx_heavy
+ bne hit_art
+ .endif
 start_impact
  sta fx_impact
 hit_art
@@ -847,7 +859,6 @@ start_recovery
  lda #8
  sta respawn_time
  rts
- .endif
 emit
  lda deltax,y
  sta tmp
@@ -867,21 +878,15 @@ aim_left
  bcs emit_find
  dec tmp
 emit_find
- .ifdef STOCK_ATARI
  ldy free_round
  bmi emit_done
- .else
- ldy #NB-1
- .endif
 emit_slot
  lda by,y
  beq emit_new
  dey
  bpl emit_slot
- .ifdef STOCK_ATARI
  sty free_round
 emit_done
- .endif
  rts
 emit_new
  lda eny,x
@@ -890,13 +895,12 @@ emit_new
  sta bx,y
  lda tmp
  sta bdx,y
- .ifdef STOCK_ATARI
  lda #3
  sta bdy,y
  dey
  sty free_round
- .endif
  rts
+ .endif
 event_byte
  clc
  lda ptr

@@ -1,7 +1,12 @@
-; One short envelope per POKEY voice. A zero offset means the voice is idle.
+; Table voices use offsets. The VBXE gun and enemy explosion use frame counters.
 ; Each pair supplies AUDF then AUDC for one frame. Zero AUDC silences the voice.
 sound_tick
+ .ifdef STOCK_ATARI
  ldx #6
+ .else
+ jsr gates_explosion_tick
+ ldx #4
+ .endif
 sound_voice
  ldy fx_primary,x
  beq next_voice
@@ -18,7 +23,33 @@ voice_off
 next_voice
  dex
  dex
+ .ifdef STOCK_ATARI
  bpl sound_voice
+ .else
+ bne sound_voice
+ ; Laser Gates $44f3/$4815: active counter 16..1, noise at volume 8.
+ lda death_age
+ bne gates_death_tick
+ lda fx_primary
+ beq laser_done
+ dec fx_primary
+ beq laser_silent
+ bne gates_noise
+gates_death_tick
+ dec fx_primary
+gates_noise
+ lda fx_primary
+ lsr
+ eor #15
+ sta $d200
+ lda #$88
+ bne laser_control
+laser_silent
+ lda #0
+laser_control
+ sta $d201
+laser_done
+ .endif
  rts
 
 fx_primary dta 0,0

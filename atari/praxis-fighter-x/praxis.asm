@@ -78,8 +78,7 @@ main
  sta $d400
  sta $2c8
  sta $d01a
- lda #1          ; 15 kHz POKEY clock for percussion and bass
- sta $d208
+ sta $d208        ; 64 kHz base clock used by the Laser Gates shot
  lda #3
  sta $d20f
  ldy #$5e
