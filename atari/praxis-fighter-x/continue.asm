@@ -1,24 +1,35 @@
-; The stage scrolls toward smaller coordinates. Keep the furthest earned
-; checkpoint even if the player loses again in the checkpoint's lead-in.
+; Save the cursor before the first spawn of a wave. Suppress new anchors
+; during the loss animation and until a multipart boss can be replayed safely.
+remember_wave
+ mwa #event_cfg ptr
+ jsr event_byte
+ pha
+ and #127
+ sta spawn_profile
+ tay
+ pla
+ bpl wave_done
+ lda lives
+ beq wave_done
+ lda wave_kind_lock
+ cmp #11
+ bcs wave_done
+ cmp #9
+ bne save_wave
+ lda midboss_down
+ beq wave_done
+save_wave
+ lda actor_kind,y
+ sta wave_kind_lock
+ lda midboss_down
+ sta wave_midboss
+ mwa event wave_event
+ mwa world wave_scroll
+wave_done rts
+
 offer_continue
  lda credits_left
  beq finish_run
- ldx #checkpoint_count-1
-find_checkpoint
- cpx checkpoint
- beq checkpoint_found
- lda mark_hi,x
- cmp world+1
- bcc previous_mark
- bne checkpoint_found
- lda mark_lo,x
- cmp world
- bcs checkpoint_found
-previous_mark
- dex
- jmp find_checkpoint
-checkpoint_found
- stx checkpoint
  lda #4
  sta mode
  lda #9
@@ -89,15 +100,10 @@ menu_fire
  bne finish_run
  dec credits_left
  jsr reset_run
- ldx checkpoint
- lda restart_y_lo,x
- sta world
- lda restart_y_hi,x
- sta world+1
- lda restart_event_lo,x
- sta event
- lda restart_event_hi,x
- sta event+1
+ mwa wave_event event
+ mwa wave_scroll world
+ lda wave_midboss
+ sta midboss_down
  lda #150
  sta iframes
  lda #155
@@ -107,7 +113,7 @@ menu_fire
  sta latch
 menu_done rts
 
-; At the checkpoint the PICO ship enters at y=5+l with l counting down
+; On a wave retry the PICO ship enters at y=5+l with l counting down
 ; from 150. The stage advances during the entry and the gun unlocks at 104.
 continue_entry
  dec iframes
@@ -136,7 +142,11 @@ draw_continue
  jmp banner_y
 
 credits_left dta 0
-checkpoint dta 0
+wave_event dta a(0)
+wave_scroll dta a(5988)
+wave_kind_lock dta 0
+wave_midboss dta 0
+spawn_profile dta 0
 menu_choice dta 0
 seconds_left dta 0
 second_length dta 0

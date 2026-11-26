@@ -31,6 +31,8 @@ def png(image):
 def template(directory):
     for path in GAME.glob('*.asm'):
         shutil.copy(path, directory)
+    main=directory/'praxis.asm'
+    main.write_text('CARTRIDGE_HULLS=1\n'+main.read_text())
     gen = directory/'gen'
     shutil.copytree(GAME/'gen', gen)
     for filename, columns in [
@@ -104,7 +106,7 @@ def bundle(directory):
         return png(im)
 
     count = labels['EVENTCOUNT']-SLOTS
-    events = [dict(scroll=word('world',i),x=read('spawnx',i),dx=signed('dx',i),dy=signed('dy',i),cfg=read('event_cfg',i)) for i in range(count)]
+    events = [dict(scroll=word('world',i),x=read('spawnx',i),dx=signed('dx',i),dy=signed('dy',i),cfg=read('event_cfg',i)&127) for i in range(count)]
     configs = {}
     types = {}
     for i,event in enumerate(events):
@@ -114,14 +116,14 @@ def bundle(directory):
         if t==1:
             skin=read('fighter_skin',cfg)
             if skin:
-                configs[cfg]['skin']=next(k for k in ART if labels.get('WAVE_'+k.upper())==skin)
+                configs[cfg]['skin']=next(k for k in ART if labels.get('WAVE_'+k.upper().replace('-','_'))==skin)
         if t in types:
             continue
         base = read('enemytype',t)
         ids = {base} | {read('turretpose'+str(j),t) for j in range(3)}
         if t==1:
             ids.update(labels[k] for k in ('FIGHTERPOSE0','FIGHTERPOSE1'))
-            ids.update(labels['WAVE_'+k.upper()] for k in ART if 'WAVE_'+k.upper() in labels)
+            ids.update(labels['WAVE_'+k.upper().replace('-','_')] for k in ART if 'WAVE_'+k.upper().replace('-','_') in labels)
         base_addr,w,h=pose(base)
         poses=[]
         for idx in sorted(ids):
@@ -140,10 +142,10 @@ def bundle(directory):
     for name in ART:
         im = Image.open(HERE/'art'/(name+'.png'))
         art[name] = dict(icon=png(im),pixels=[0 if c==0 else c+31 for c in im.getdata()],width=im.width,height=im.height)
-    keys = 'fighter_skin worldlo worldhi spawnx spawntype event_cfg entry_dx entry_dx_hi entry_dy entry_dy_hi cfg_hp cfg_hp_hi restart_event_lo restart_event_hi'.split()
-    checkpoints = [read('restart_y_lo',i)+256*read('restart_y_hi',i) for i in range(labels['CHECKPOINT_COUNT'])]
+    keys = 'fighter_skin worldlo worldhi spawnx spawntype event_cfg entry_dx entry_dx_hi entry_dy entry_dy_hi cfg_hp cfg_hp_hi'.split()
+    defaults=json.loads((HERE/'default-hulls.json').read_text())
     return dict(player=sprite_icon(read("jet_phase0",15)),xex=encoded(data),cpu={k:offset(k) for k in keys},banks=video,types=types,art=art,configs=configs,events=events,capacity=count+SLOTS,
-                checkpoints=checkpoints,map='data:image/png;base64,'+encoded((GAME/'pico/stage_map.png').read_bytes()))
+                defaults=defaults,map='data:image/png;base64,'+encoded((GAME/'pico/stage_map.png').read_bytes()))
 
 
 if __name__ == '__main__':
@@ -152,7 +154,7 @@ if __name__ == '__main__':
     args=parser.parse_args()
     # The padded template omits the redundant run-time pattern column.
     section=(GAME/'gen/tables.asm').read_text().split('\npattern\n')[1]
-    original_patterns=[int(x) for row in re.findall(r' dta ([\d,]+)',section.split('\nmark_lo')[0]) for x in row.split(',')]
+    original_patterns=[int(x) for row in re.findall(r' dta ([\d,]+)',section.split('\neventcount')[0]) for x in row.split(',')]
     with tempfile.TemporaryDirectory() as temp:
         model=bundle(Path(temp))
     html=(HERE/'editor.html').read_text().replace('/*__MODEL__*/',json.dumps(model,separators=(',',':'))).replace('/*__SCRIPT__*/',(HERE/'editor.js').read_text())

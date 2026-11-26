@@ -1,4 +1,5 @@
 """Compile runtime map strips, composite sprite frames and scroll-triggered encounters."""
+import json
 import re
 from pathlib import Path
 from art import relay_surface, water_rgb, palette, terrain_tile, label_image, glyph, GLYPHS
@@ -237,13 +238,13 @@ table('part_sprite',[sprite(composite(ref(defs[k]['nw'])[1])) for k in part_keys
 # Movement, shots and collisions continue to use the fighter configuration.
 wave_hulls={}
 wave_flashes={}
-for name in ('pincer','arrowhead','forkwing'):
+for name in ('salvage-1','abyss-1','forkwing'):
     frame=Image.open(root/'editor/art'/(name+'.png'))
     frame=frame.resize(sprites[enemy_sprites[0]][1:],Image.NEAREST)
     indexed=Image.frombytes('L',frame.size,bytes(c+31 if c else 0 for c in frame.getdata()))
     pose=sprite(indexed)
     wave_hulls[name]=pose
-    tables['wave_'+name]=pose
+    tables['wave_'+name.replace('-','_')]=pose
     wave_flashes[pose]=sprite(indexed.point(lambda c:39 if c else 0))
 assert cursor<0x20000
 # Destructible ground groups. Each screen occurrence keeps its own hit points,
@@ -410,20 +411,11 @@ for entry in items(level):
     events.append((world,max(0,min(120,x)),t,pattern))
 assert any(t == 11 for _, _, t, _ in events)
 for name,v in zip(('worldlo','worldhi','spawnx','spawntype','pattern'),zip(*[(w&255,w>>8,x,t,p) for w,x,t,p in events])):table(name,v)
-# o6 is advanced by tW and n5(o6) loads the corresponding tH restart.
-marks=[(int(row[1]),int(row[2][3])) for row in items(defs['tW'])
-       if row[2][1]=='a2' and row[2][2]=='o6']
-starts=[int(defs['tH'][key][1][3]) for _,key in marks]
-indices=[next((i for i,e in enumerate(events) if e[0]<=start),len(events)) for start in starts]
-tables['checkpoint_count']=len(starts)
-for name,values in [('mark', [y for y,_ in marks]),('restart_y',starts),('restart_event',indices)]:
-    table(name+'_lo',[v&255 for v in values])
-    table(name+'_hi',[v>>8 for v in values])
 tables['eventcount']=len(events)
 from behaviour import compile_behaviour
 profiles=compile_behaviour(defs, encounters, out/'behaviour.asm')
 last_fighter=max(i for i,(kind,_) in enumerate(profiles) if kind==1)
-skins={4:'pincer',2:'arrowhead',8:'forkwing',13:'forkwing'}
+skins={4:'salvage-1',2:'abyss-1',8:'forkwing',13:'forkwing'}
 table('fighter_skin',[wave_hulls[skins[p]] if t==1 and p in skins else 0
                       for t,p in profiles[:last_fighter+1]])
 for i in range(2):
@@ -439,10 +431,48 @@ with (out/'tables.asm').open('w') as f:
         else:
             print(name,file=f)
             for i in range(0,len(v),32):print(' dta '+','.join(map(str,v[i:i+32])),file=f)
+# Keep the cartridge banks for the editor and the stock port. The native
+# release uploads fitted hulls into exactly the same blitter source rectangles.
+defaults=json.loads((root/'editor/default-hulls.json').read_text())
+def fleet_banks(alternate):
+    native=vram.copy()
+    for key,name in defaults.items():
+        if alternate:
+            family='abyss' if name.startswith('salvage-') else 'salvage'
+            name=family+'-'+key
+        kind=int(key)
+        base,w,h=sprites[enemy_sprites[kind-1]]
+        image=Image.open(root/'editor/art'/(name+'.png'))
+        assert image.size==(w,h)
+        skin=bytes(c+31 if c else 0 for c in image.getdata())
+        for idx in {enemy_sprites[kind-1],*turret_sets.get(kind,[])}:
+            addr,pw,ph=sprites[idx]
+            assert (pw,ph)==(w,h)
+            pixels=bytes(old if old and old!=body else new for old,body,new in
+                         zip(vram[addr:addr+w*h],vram[base:base+w*h],skin))
+            native[addr:addr+w*h]=pixels
+            flash=sprites[flash_ids[idx]][0]
+            if flash!=addr:
+                native[flash:flash+w*h]=bytes(39 if c else 0 for c in pixels)
+    return native
+primary=fleet_banks(False)
+secondary=fleet_banks(True)
+(out/'alternate').mkdir(exist_ok=True)
+(out/'native').mkdir(exist_ok=True)
 with (out/'load.asm').open('w') as f:
     for bank in range(128):
         data=vram[bank*4096:bank*4096+4096]
         if not any(data) and not (bank==32 or bank==33):continue
         p='bank%02x.bin'%bank
         (out/p).write_bytes(data)
-        print(' org banknum\n dta',bank,'\n org $a000\n ins "gen/'+p+'"\n ini upload',file=f)
+        print(' org banknum\n dta',bank,'\n org $a000',file=f)
+        release=primary[bank*4096:bank*4096+4096]
+        alternate=secondary[bank*4096:bank*4096+4096]
+        if release!=data or alternate!=data:
+            (out/'native'/p).write_bytes(release)
+            (out/'alternate'/p).write_bytes(alternate)
+            print(' .ifdef CARTRIDGE_HULLS\n ins "gen/'+p+'"\n ini upload',file=f)
+            print(' .else\n ins "gen/native/'+p+'"\n ini upload_primary',file=f)
+            print(' org $a000\n ins "gen/alternate/'+p+'"\n ini upload_alternate\n .endif',file=f)
+        else:
+            print(' ins "gen/'+p+'"\n ini upload',file=f)

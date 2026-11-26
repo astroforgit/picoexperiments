@@ -33,7 +33,7 @@ const initial=M.events.map((e,id)=>{
   last=e;
   return {...e,id,wave};
 });
-let project={version:1,events:initial,hp:Object.fromEntries(Object.entries(M.configs).map(([k,v])=>[k,v.hp])),skins:{}};
+let project={version:1,events:initial,hp:Object.fromEntries(Object.entries(M.configs).map(([k,v])=>[k,v.hp])),skins:{...M.defaults}};
 let selected=0,center=initial[0].scroll,history=[],markers=[],drag=null;
 const current=()=>project.events.find(e=>e.id===selected);
 const ordered=()=>[...project.events].sort((a,b)=>b.scroll-a.scroll);
@@ -90,7 +90,7 @@ function renderHangar(){
     b.onclick=()=>edit(()=>{project.skins[t]=key;},label+' assigned to '+names[t]+'.');
     return b;
   }));
-  $('defaults').disabled=!assigned;
+  $('defaults').disabled=assigned===M.defaults[t];
 }
 function render(){
   const e=current(), t=typeOf(e), list=ordered(), groups=[...new Set(list.map(a=>a.wave))];
@@ -129,7 +129,7 @@ function paint(){
 $('profile').replaceChildren(...Object.entries(M.configs).map(([id,c])=>option(id,names[c.type]+' / script '+c.pattern+' / #'+id)));
 $('hangarType').replaceChildren(...Object.keys(M.types).map(t=>option(t,names[t])));
 $('hangarType').onchange=()=>{hangarType=Number($('hangarType').value);renderHangar();};
-$('defaults').onclick=()=>edit(()=>{delete project.skins[hangarType];},'Wave defaults restored.');
+$('defaults').onclick=()=>edit(()=>{if(M.defaults[hangarType])project.skins[hangarType]=M.defaults[hangarType];else delete project.skins[hangarType];},'Wave defaults restored.');
 $('logo').src=M.player;
 $('showPlayer').onchange=paint;
 $('waves').onchange=()=>choose(members(Number($('waves').value))[0]);
@@ -172,10 +172,9 @@ function executable(){
     const e=list[i];
     put('spawntype',i,e?typeOf(e):255);put('worldlo',i,e?e.scroll:0);put('worldhi',i,e?e.scroll>>8:0);
     if(!e)continue;
-    put('spawnx',i,e.x);put('event_cfg',i,e.cfg);
+    put('spawnx',i,e.x);put('event_cfg',i,e.cfg|(!i||e.wave!==list[i-1].wave||[9,11,12].includes(typeOf(e))?128:0));
     for(const k of ['dx','dy']){put('entry_'+k,i,e[k]);put('entry_'+k+'_hi',i,e[k]>>8);}
   }
-  M.checkpoints.forEach((scroll,i)=>{let n=list.findIndex(e=>e.scroll<=scroll);if(n<0)n=list.length;put('restart_event_lo',i,n);put('restart_event_hi',i,n>>8);});
   for(const id of Object.keys(M.configs)){const v=project.hp[id];put('cfg_hp',Number(id),v);put('cfg_hp_hi',Number(id),v>>8);}
   for(const [t,key] of Object.entries(project.skins)){
     if(key==='original'){

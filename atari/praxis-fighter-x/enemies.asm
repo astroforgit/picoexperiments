@@ -49,9 +49,7 @@ scroll_low
 scroll_done rts
 
 init_actor
- mwa #event_cfg ptr
- jsr event_byte
- tay
+ ldy spawn_profile
  jsr config_actor
  lda #255
  sta parent_slot,x

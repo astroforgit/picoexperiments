@@ -1,4 +1,5 @@
 """Exercise the assembled XEX in the repository's py65/VBXE model."""
+import json
 import math
 import sys
 from pathlib import Path
@@ -6,6 +7,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT.parent/'lair/tools'))
 import emu
+from PIL import Image
 
 
 def verify(page, hz, capture=None):
@@ -47,7 +49,18 @@ def verify(page, hz, capture=None):
         update()
         word('event',count)
     idle=(228,228)
+    alternate=hz==60
+    if alternate:m.consol=5  # Hold SELECT while loading.
     m.boot()
+    m.consol=7
+    fleets=json.loads((ROOT/'editor/default-hulls.json').read_text())
+    for key,name in fleets.items():
+        if alternate:name=('abyss' if name.startswith('salvage-') else 'salvage')+'-'+key
+        pose=get('enemytype',int(key))
+        addr=get('srclo',pose)+256*get('srcmid',pose)+65536*get('srchi',pose)
+        with Image.open(ROOT/'editor/art'/(name+'.png')) as image:
+            expected=bytes(c+31 if c else 0 for c in image.getdata())
+        assert bytes(m.vram[addr:addr+len(expected)])==expected,(hz,name)
     m.run_frames(8)  # OS shadows initially zero.
     frames(3)
     assert get('mode')==0
@@ -153,7 +166,7 @@ def verify(page, hz, capture=None):
     assert get('ground_damage',i)==0
 
     # Exercise the actual renderer dispatch, including the intact turret pose.
-    for kind,pattern,skin in [(1,1,None),(1,4,'WAVE_PINCER'),(1,2,'WAVE_ARROWHEAD'),
+    for kind,pattern,skin in [(1,1,None),(1,4,'WAVE_SALVAGE_1'),(1,2,'WAVE_ABYSS_1'),
                               (1,8,'WAVE_FORKWING'),(2,3,None)]:
         event=next(i for i in range(count) if get('spawntype',i)==kind and get('pattern',i)==pattern)
         encounter(event)
@@ -284,33 +297,46 @@ def verify(page, hz, capture=None):
     menu(trig=1)
     assert get('mode')==2 and get('credits_left')==3
     restart()
-    # Unlock and restart coordinates are distinct in the original stage.
-    for i,(unlock,start) in enumerate(((6208,6208),(6055,6056),(4680,4796),
-                                        (3120,3174),(1824,1932),(1559,1560),(200,433))):
-        restart()
-        word('world',unlock)
-        call('offer_continue')
-        assert get('checkpoint')==i and get('mode')==4
-        put('score',8);put('chain',7);put('by',80);put('charge',50)
-        menu(trig=1)
-        assert get('credits_left')==2 and get('mode')==1 and get('lives')==3
-        assert all(get(k)==0 for k in ('score','chain','by','charge','death_age'))
-        assert get('world')+256*get('world',1)==start
-        idx=get('event')+256*get('event',1)
-        assert get('worldlo',idx)+256*get('worldhi',idx)<=start
-        if idx:assert get('worldlo',idx-1)+256*get('worldhi',idx-1)>start
-        for _ in range(46):call('update')
-        assert get('iframes')==104 and get('py')==109 and get('volley')==0
+    # Replay the current wave, including cursors above 255 and compound bosses.
+    def value(name):
+        return get(name)+256*get(name,1)
+    def spawn_at(index):
+        word('event',index)
+        word('world',get('worldlo',index)+256*get('worldhi',index))
         call('update')
-        assert get('volley')==1
-    # Losing again within the checkpoint lead-in preserves progress.
-    word('world',432)
-    for left in (1,0):
+    for index in (0,8,260,283,284,350):
+        restart()
+        if index==284:put('midboss_down',1)
+        spawn_at(index)
+        assert value('wave_event')==index
+        start=value('wave_scroll')
+        # Advance to another member of the wave before losing the ship.
+        if index in (0,8,260,350):spawn_at(index+1)
+        if index==350:spawn_at(352)
+        assert value('wave_event')==index
+        put('score',8);put('chain',7);put('by',80);put('charge',50)
         m.set_input()
         call('offer_continue')
-        assert get('checkpoint')==6
         menu(trig=1)
-        assert get('mode')==1 and get('credits_left')==left
+        assert get('credits_left')==2 and get('lives')==3 and get('mode')==1
+        assert all(get(k)==0 for k in ('score','chain','by','charge','death_age'))
+        assert value('world')==start and value('event')==index
+        assert get('midboss_down')==int(index==284)
+        for _ in range(46):call('update')
+        assert get('iframes')==104 and get('py')==109 and value('event')>index
+        if index==350:
+            active=[get('etype',i) for i in range(slots) if get('ehp',i)]
+            assert active.count(12)==2 and 11 in active
+        call('update')
+        assert get('volley')==1
+    # A new wave crossing during the fatal breakup cannot replace the anchor.
+    restart()
+    spawn_at(260)
+    put('lives',0);spawn_at(262)
+    assert value('wave_event')==260
+    for left in (2,1,0):
+        m.set_input();call('offer_continue');menu(trig=1)
+        assert get('credits_left')==left and value('event')==260
     call('offer_continue')
     assert get('mode')==2
     restart()
@@ -321,7 +347,7 @@ def verify(page, hz, capture=None):
     assert get('mode')==4 and get('seconds_left')==0
     menu()
     assert get('mode')==2 and get('credits_left')==3
-    print(f'{hz} Hz: checkpoints, entry, credit exhaustion, decline and timeout passed.',flush=True)
+    print(f'{hz} Hz: wave retries, entry, credit exhaustion, decline and timeout passed.',flush=True)
 
     # Let both feet, the walker body, and its four weapon mounts spawn together.
     restart()

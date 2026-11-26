@@ -50,7 +50,12 @@ def compile_behaviour(defs, entries, destination):
             key=part[1][1:]
             child=config(13+parts.index(key),0,part.get(2))
             children[i].append((child,int(part[2].get('x',0)),int(part[2].get('y',0))))
-    table('event_cfg',ids)
+    # Bit 7 identifies the first spawn in an editor wave. Include boss parts
+    # so that the runtime can keep the whole encounter together on a continue.
+    assert len(configs)<128
+    table('event_cfg',[cfg | (128 if i==0 or cfg!=ids[i-1] or int(e[1])>26
+                             or int(e[5]) in (9,11,12) else 0)
+                       for i,(cfg,e) in enumerate(zip(ids,entries))])
     for k,j in [('entry_dx',3),('entry_dy',4)]:
         table(k,[int(e[j])&255 for e in entries])
         table(k+'_hi',[255 if int(e[j])<0 else 0 for e in entries])

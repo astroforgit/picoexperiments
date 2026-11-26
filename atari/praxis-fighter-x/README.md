@@ -6,10 +6,11 @@ A native 6502 adaptation of Eric Billingsley’s single-stage PICO-8 shooter. Th
 
 Load `praxis.xex` on an Atari XL/XE with a VBXE FX core. In the original project tree, `./run.sh --no-build` starts the repository’s Altirra VBXE profile.
 
+- Load normally for the default mix of Salvage and Abyss hulls. Hold the Atari console SELECT key while launching the XEX to swap the two sets on the ground units, larger craft, bosses and walker feet. Fighter waves use both designs in either loadout.
 - Press fire on joystick 1 to launch. Move with the stick and hold fire for the three-way spread shot.
 - Hold Shift or button 2 on a Joy2B+ joystick in port 1 to move precisely and charge the secondary weapon. The blue ground reticle moves farther ahead as you hold the button, up to 80 pixels. Release at any time to send a bomb there. It can strike an airborne target on the way and damage enemies and destructible terrain in the blast. You can hold primary fire throughout.
 - The left rail shows score and reserve ships. The right rail shows the charge meter and combo multiplier. Consecutive kills increase the multiplier.
-- Each new game gives you three continues. After the last ship, move up or down to choose Continue or Game Over and press Fire 1 within ten seconds. Continue spends one credit and returns you to the latest checkpoint with three ships and a fresh score.
+- Each new game gives you three continues. After the last ship, move up or down to choose Continue or Game Over and press Fire 1 within ten seconds. Continue spends one credit and replays the most recently entered wave with three ships and a fresh score.
 - Defeat the final walker to clear the stage. Release and press fire to restart after victory or loss.
 
 ## Build and extraction
@@ -22,7 +23,7 @@ The `pico/` directory holds the UTF-8 text cartridge and Lua, the raw cartridge 
 
 The build uses 20 actor slots, 64 hostile projectile slots and 12 primary shots. The build-time compiler in `tools/behaviour.py` reads the enemy definitions and encounter scripts extracted from the cartridge. It translates waits, branches, loops, mount aiming, alternating barrels and fan angles into 6502 routines. The stage includes the original encounter offsets, paired pods, multi-part enemies and the walker's two feet and four weapon mounts. The stage starts just before the opening fighter wave.
 
-Tidal Relay is the default terrain. Its deck plates, steel bridges and animated teal water use the cartridge map and destructible ground placements. The opening fighter keeps the cartridge hull. Later type-1 encounters use Pincer for script 4, Arrowhead for script 2, and Forkwing for scripts 8 and 13. All use the fighter's original collision footprint and encounter program.
+Tidal Relay is the default terrain. Its deck plates, steel bridges and animated teal water use the cartridge map and destructible ground placements. The opening fighter keeps the cartridge hull. Later fighter encounters use Salvage and Abyss interceptors for scripts 4 and 2 and Forkwing for scripts 8 and 13. Ground batteries, missile pods, paired wings, heavy ships, bosses and walker feet use their fitted Salvage or Abyss hulls. Continue rewinds the spawn cursor and terrain to the start of the current wave. A walker retry includes both feet and the body. All use the fighter's original collision footprint and encounter program.
 
 The fighter exhaust uses the cartridge’s two-frame plume for each vertical stick direction. The bomb uses three flight poses and a seven-frame ground blast with a bright core, flame and an expanding shockwave. POKEY runs on its 64 kHz base clock. The primary gun uses the Laser Gates trigger sound: a 16-frame noise sweep at volume 8. Sustained fire allows each sweep to finish while the gun keeps its six-update firing interval. The bomb has a two-note ready signal, a rush of exhaust on release, and a bass impact followed by two debris sounds. Enemy destruction follows the Laser Gates four-frame explosion stages on a separate channel, so firing can continue over an explosion. Each effect uses the existing ship or bomb blit.
 

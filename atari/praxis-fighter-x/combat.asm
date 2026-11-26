@@ -14,8 +14,11 @@ reset
  .ifndef STOCK_ATARI
  lda #initial_credits
  sta credits_left
+ mwa #5988 wave_scroll
+ mwa #0 wave_event
  lda #0
- sta checkpoint
+ sta wave_kind_lock
+ sta wave_midboss
 reset_run
  .endif
  ldx #endstate-state-1
@@ -243,6 +246,9 @@ spawn_read
  cmp world
  jcc spawn_done
 spawn_ready
+ .ifndef STOCK_ATARI
+ jsr remember_wave
+ .endif
  mwa #spawntype ptr
  jsr event_byte
  .ifdef STOCK_ATARI
@@ -292,10 +298,10 @@ stock_hull
  mwa #spawnx ptr
  jsr event_byte
  sta enx,x
+ .ifdef STOCK_ATARI
  mwa #pattern ptr
  jsr event_byte
  sta epat,x
- .ifdef STOCK_ATARI
  lda #2
  sta eny,x
  .else

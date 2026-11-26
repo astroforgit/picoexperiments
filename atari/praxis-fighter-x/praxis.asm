@@ -37,7 +37,22 @@ disable_basic
  lda $d301
  ora #2
  sta $d301
+ .ifndef CARTRIDGE_HULLS
+ lda $d01f
+ and #2               ; Sample SELECT once for the entire XEX load.
+ sta fleet_select
+ .endif
  rts
+ .ifndef CARTRIDGE_HULLS
+fleet_select dta 2
+upload_primary
+ lda fleet_select
+ bne upload
+ rts
+upload_alternate
+ lda fleet_select
+ bne upload_done
+ .endif
 upload
  jsr detect
  bne upload_done
