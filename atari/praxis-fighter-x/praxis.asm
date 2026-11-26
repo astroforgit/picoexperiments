@@ -78,6 +78,7 @@ main
  sta $d400
  sta $2c8
  sta $d01a
+ lda #1          ; 15 kHz POKEY clock for percussion and bass
  sta $d208
  lda #3
  sta $d20f

@@ -1,13 +1,17 @@
-; One AUDF/AUDC pair per game tick. Keep the cannon below the impact voices.
+; 15 kHz base clock. Pairs are AUDF/AUDC, one per displayed frame.
+; Cannon: snare attack and a muted bass knock, followed by a silent gap.
 fx_table dta 0,0
-laser dta 6,$87,13,$a6,26,$a5,43,$a2,0,0
-charge_chirp dta 39,$a4,28,$a5,20,$a4,14,$a4,10,$a2,0,0
-bomb_launch dta 16,$a5,24,$a5,36,$a4,54,$a3,80,$a2,0,0
-blast dta 6,$8c,19,$8b,50,$ca,66,$ca,82,$c9,102,$88,118,$88
- dta 136,$87,152,$86,165,$85,181,$84,196,$83,214,$82,231,$81,0,0
-impact dta 5,$c7,11,$a5,8,$c3,0,0
-burst dta 8,$89,22,$88,38,$c7,28,$87,53,$86,68,$85,87,$83,108,$82,0,0
-ship_loss dta 15,$a9,25,$a9,38,$a8,57,$a7,81,$a6,112,$c8,42,$8a
- dta 61,$89,85,$88,107,$87,134,$86,163,$84,189,$83,218,$81,0,0
-menu_tick dta 28,$a4,28,$a3,28,$a1,0,0
+laser dta 1,$89,26,$a7,53,$a3,0,0
+; A two-note ready signal and a breath of exhaust on release.
+charge_chirp dta 18,$a4,18,$a3,0,$a0,11,$a5,11,$a4,11,$a2,0,0
+bomb_launch dta 1,$83,2,$85,4,$87,6,$85,10,$83,14,$81,0,0
+; Concussion, low fundamental, then two quieter debris impacts.
+blast dta 1,$8d,2,$8b,55,$ac,78,$ab,91,$a9,100,$a6,102,$a4
+ dta 5,$87,9,$85,15,$82,0,$a0,4,$84,12,$83,25,$81,0,0
+impact dta 2,$46,2,$43,0,0
+burst dta 1,$8a,3,$87,26,$c7,0,$a0,2,$88,7,$85,18,$83,28,$81,0,0
+; Three falling notes ring out before the delayed hull breakup.
+ship_loss dta 11,$a8,11,$a7,11,$a4,0,$a0,15,$a8,15,$a7,15,$a4
+ dta 0,$a0,23,$a9,23,$a8,23,$a6,23,$a4,23,$a2,0,0
+menu_tick dta 14,$a4,14,$a2,0,0
  ert *-fx_table>256

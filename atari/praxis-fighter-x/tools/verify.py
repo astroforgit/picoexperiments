@@ -83,8 +83,9 @@ def verify(page, hz, capture=None):
     assert get('fx_secondary')==labels['BOMB_LAUNCH']-labels['FX_TABLE']
     put('fx_primary',labels['LASER']-labels['FX_TABLE'])
     call('sound_tick')
-    assert tuple(m.pokey[:4])==(6,0x87,16,0xa5)
-    for _ in range(5):
+    assert m.pokey[8]==1
+    assert tuple(m.pokey[:4])==(1,0x89,1,0x83)
+    for _ in range(6):
         call('sound_tick')
     assert m.pokey[1]==m.pokey[3]==get('fx_primary')==get('fx_secondary')==0
 
