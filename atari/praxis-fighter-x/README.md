@@ -21,7 +21,7 @@ The `pico/` directory holds the UTF-8 text cartridge and Lua, the raw cartridge 
 
 The build uses 20 actor slots, 64 hostile projectile slots and 12 primary shots. The build-time compiler in `tools/behaviour.py` reads the enemy definitions and encounter scripts extracted from the cartridge. It translates waits, branches, loops, mount aiming, alternating barrels and fan angles into 6502 routines. The stage includes the original encounter offsets, paired pods, multi-part enemies and the walker's two feet and four weapon mounts. The stage starts just before the opening fighter wave.
 
-The fighter exhaust uses the cartridge’s two-frame plume for each vertical stick direction. The bomb uses three flight poses and an expanding, dithered impact flash. Each effect uses the existing ship or bomb blit.
+The fighter exhaust uses the cartridge’s two-frame plume for each vertical stick direction. The bomb uses three flight poses and a seven-frame ground blast with a bright core, flame and an expanding shockwave. The POKEY blast sounds on impact. Each effect uses the existing ship or bomb blit.
 
 The ground reticle uses the cartridge's charge and range curves. The bomb follows a 20-update flight curve. Its two damage regions use radii of 10 and 22 pixels against actor bounds. Destroyed ground groups have individual stage records so bombing one occurrence of a reused map strip leaves the others intact.
 

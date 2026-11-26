@@ -78,7 +78,9 @@ def verify(page, hz, capture=None):
     # Observe the blitter commands for an idle weapon, a held sight, the
     # three projectile poses and each impact frame at an unclipped position.
     put('px',64);put('py',110);put('bomb_x',64);put('bomb_y',64)
-    def weapon_command(charge,age):
+    def weapon_command(charge,age,splash=0):
+        put('splash_clock',splash);put('splash_x',64);put('splash_y',64)
+        put('splash_world',get('world'))
         put('charge',charge);put('bomb_age',age)
         word('list',0x9000)
         call('draw_target')
@@ -90,7 +92,7 @@ def verify(page, hz, capture=None):
     assert weapon_command(0,0) is None
     assert weapon_command(65,0) is not None
     assert len({weapon_command(0,age) for age in (2,10,18)})==3
-    assert [weapon_command(0,age)[-2:] for age in (22,23,24)]==[(14,14),(30,30),(44,44)]
+    assert [weapon_command(0,0,i)[-2:] for i in range(1,14,2)]==[(2*r,2*r) for r in (5,9,13,17,20,22,22)]
 
     # Test input, launch, flight and both delayed splash regions in the live update.
     # Ground hulls are stationary here so the test isolates the impact geometry.
@@ -107,7 +109,11 @@ def verify(page, hz, capture=None):
     put('px',90)
     for _ in range(20):call('step_bomb')
     assert get('bomb_x')==64 and get('ehp')==50
-    for _ in range(16):call('step_bomb')
+    call('step_bomb')
+    assert get('bomb_age')==0 and get('splash_clock')==1
+    assert get('fx_secondary')==labels['BLAST']-labels['FX_TABLE']
+    for _ in range(15):call('step_bomb')
+    assert get('splash_clock')==0
     assert [get('ehp',i) for i in range(3)]==[30,40,50]
 
     # Hit one placement in a reused terrain strip. Other placements keep their HP.

@@ -62,8 +62,6 @@ release_bomb
  sta bomb_age
  lda #24
  sta bomb_delay
- lda #blast-fx_table
- sta fx_secondary
  lda #0
  sta charge
 bomb_return rts
@@ -78,20 +76,11 @@ bomb_time
  beq bomb_return
  cpy #21
  bcc bomb_travel
- bne bomb_expire
  lda bomb_origin
  sec
  sbc bomb_distance
  sta bomb_y
- jsr explode_bomb
-bomb_expire
- inc bomb_age
- lda bomb_age
- cmp #25
- bcc bomb_return
- lda #0
- sta bomb_age
- rts
+ jmp explode_bomb
 bomb_travel
  lda bomb_distance
  sta multiply_value
@@ -125,10 +114,7 @@ bomb_contact
  jsr abs_a
  cmp hity,y
  bcs bomb_contact_next
- lda #21
- sta bomb_age
- jsr explode_bomb
- jmp bomb_expire
+ jmp explode_bomb
 bomb_contact_next
  dey
  bpl bomb_contact
@@ -152,6 +138,10 @@ multiply_shift
  rts
 
 explode_bomb
+ lda #0
+ sta bomb_age
+ lda #blast-fx_table
+ sta fx_secondary
  lda #1
  sta splash_clock
  lda bomb_x
@@ -366,6 +356,19 @@ draw_target
  ldx ring_frame,y
  jsr clipped_center
 draw_bomb
+ ldy splash_clock
+ beq draw_flight
+ ldx blast_frame,y
+ lda splash_x
+ sta ex
+ lda splash_world
+ sec
+ sbc world
+ clc
+ adc splash_y
+ sta ey
+ jsr clipped_center
+draw_flight
  ldy bomb_age
  beq done_target
  ldx bomb_art_by_age,y

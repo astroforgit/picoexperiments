@@ -283,18 +283,44 @@ flight=[tables['bomb_sprite']]
 flight.extend(sprite(composite(f)) for f in items(defs['l2']['nw'])[1:])
 # The cart advances l2.A by 0.15 per update and holds the last frame.
 bomb_frames=[flight[min(2,age*15//100)] for age in range(22)]
-for radius,phase in ((7,2),(15,3),(22,5)):
-    inks=int(defs['lb']['oG'][phase][1],0)
-    size=2*radius+1
-    im=Image.new('L',(size,size))
-    ImageDraw.Draw(im).ellipse((0,0,size-1,size-1),outline=inks&15)
-    for y in range(size):
-        for x in range(size):
-            d2=(x-radius)**2+(y-radius)**2
-            if d2 < (radius//2)**2 and (x+2*y)%4==0:
-                im.putpixel((x,y),inks>>4 or inks&15)
-    bomb_frames.append(sprite(im))
 table('bomb_art_by_age',bomb_frames)
+
+# Composite the shock front, five overlapping flame lobes and flying embers
+# offline. The largest image matches the 22-pixel outer damage radius.
+blast=[]
+for phase,radius in enumerate((5,9,13,17,20,22,22)):
+    c=radius
+    im=Image.new('L',(2*c+1,2*c+1))
+    pen=ImageDraw.Draw(im)
+    # Use the fixed PICO palette in VBXE entries 32..47.
+    white,yellow,orange,red,smoke=39,42,41,40,37
+    for y in range(im.height):
+        for x in range(im.width):
+            dx,dy=x-c,y-c
+            d2=dx*dx+dy*dy
+            if (radius-1)**2<=d2<=radius**2 and (phase<3 or (x+2*y)%4>phase-4):
+                im.putpixel((x,y),white if phase<2 else (yellow if phase<5 else orange))
+    spread=(1,3,5,7,8,10,12)[phase]
+    puff=(2,4,5,6,5,4,2)[phase]
+    for n in range(5):
+        angle=2*pi*n/5-.9
+        x=c+round(cos(angle)*spread)
+        y=c+round(sin(angle)*spread)
+        pen.ellipse((x-puff,y-puff,x+puff,y+puff),fill=red if phase<5 else smoke)
+        hot=max(1,puff-1)
+        pen.ellipse((x-hot,y-hot,x+hot,y+hot),fill=yellow if phase<3 else orange)
+    core=(3,5,6,5,4,2,0)[phase]
+    if core:
+        pen.ellipse((c-core,c-core,c+core,c+core),fill=white if phase<3 else yellow)
+    for n in range(8):
+        angle=n*pi/4+.16
+        tip=radius-1
+        tail=tip-(2 if phase>3 else 3)
+        pen.line((c+round(tail*cos(angle)),c+round(tail*sin(angle)),
+                  c+round(tip*cos(angle)),c+round(tip*sin(angle))),
+                 fill=yellow if phase<5 else red)
+    blast.append(sprite(im))
+table('blast_frame',[0]+[blast[min(6,i//2)] for i in range(13)])
 # Impact frames sit above the terrain and use the same silhouettes and sizes.
 flash_ids=list(range(len(sprites)))
 enemy_poses=set(enemy_sprites[:11])|{tables['fighterpose0'],tables['fighterpose1']}
