@@ -34,6 +34,7 @@ def verify(page, hz, capture=None):
         m.run_frames(n,sample)
     def restart():
         call('reset')
+        put('barrage_pending',0)  # Individual cartridge fixtures start after the heavy.
         word('event',count)
         put('mode',1)
         m.set_input()
@@ -44,6 +45,7 @@ def verify(page, hz, capture=None):
         call('update')
     def encounter(index):
         restart()
+        word('barrage_event',index)
         word('event',index)
         word('world',get('worldlo',index)+256*get('worldhi',index))
         update()
@@ -66,6 +68,9 @@ def verify(page, hz, capture=None):
     assert get('mode')==0
     frames(3,trig=1)
     assert get('mode')==1
+    put('barrage_pending',0)
+    if get('barrage_slot')<slots:
+        put('ehp',0,get('barrage_slot'))
     word('event',count)  # Isolate weapon input from enemy collisions.
     # A mirrored second port trigger and the third-button paddle can both
     # accompany primary fire in an emulator profile.
@@ -131,6 +136,48 @@ def verify(page, hz, capture=None):
     assert weapon_command(65,0) is not None
     assert len({weapon_command(0,age) for age in (2,10,18)})==3
     assert [weapon_command(0,0,i)[-2:] for i in range(1,14,2)]==[(2*r,2*r) for r in (5,9,13,17,20,22,22)]
+
+    # Follow the real campaign cursor from the opening through a full preset cycle.
+    call('reset')
+    m.set_input()
+    seen=[]
+    previous_event=-1
+    for tick in range(8000):
+        update()
+        slot=get('barrage_slot')
+        if slot>=slots or not get('barrage_volleys'):
+            continue
+        cursor=get('event')+256*get('event',1)
+        if cursor==previous_event:
+            continue
+        pattern=get('barrage_pattern')
+        assert pattern==len(seen)%6 and (cursor==0 if not seen else cursor>previous_event)
+        assert any(get('by',i) and get('round_type',i)==128+pattern for i in range(labels['NB']))
+        seen.append(pattern)
+        previous_event=cursor
+        if len(seen)==7:
+            break
+    assert seen==[0,1,2,3,4,5,0],seen
+    # A continue during a heavy restarts its pattern. A cannon kill releases the wave.
+    call('offer_continue')
+    put('latch',0)
+    m.set_input(trig=1)
+    call('continue_input')
+    update()
+    assert get('barrage_pattern')==0 and get('barrage_volleys')==0
+    slot=get('barrage_slot')
+    assert slot<slots
+    for _ in range(24):update()
+    m.set_input()
+    put('ehp',1,slot)
+    put('sx',get('enx',slot))
+    put('sy',get('eny',slot)-15+6)
+    update()
+    assert get('ehp',slot)==0 and get('barrage_slot')==255
+    update()
+    assert get('event')+256*get('event',1)>previous_event
+    print(f'{hz} Hz: all six barrages alternated with cartridge waves.',flush=True)
+    restart()
 
     # Test input, launch, flight and both delayed splash regions in the live update.
     # Ground hulls are stationary here so the test isolates the impact geometry.
@@ -314,14 +361,16 @@ def verify(page, hz, capture=None):
     # Replay the current wave, including cursors above 255 and compound bosses.
     def value(name):
         return get(name)+256*get(name,1)
-    def spawn_at(index):
+    def spawn_at(index,after_heavy=False):
+        if after_heavy:
+            word('barrage_event',index)
         word('event',index)
         word('world',get('worldlo',index)+256*get('worldhi',index))
         call('update')
     for index in (0,8,260,283,284,350):
         restart()
         if index==284:put('midboss_down',1)
-        spawn_at(index)
+        spawn_at(index,after_heavy=True)
         assert value('wave_event')==index
         start=value('wave_scroll')
         # Advance to another member of the wave before losing the ship.
@@ -345,7 +394,7 @@ def verify(page, hz, capture=None):
         assert get('volley')==1
     # A new wave crossing during the fatal breakup cannot replace the anchor.
     restart()
-    spawn_at(260)
+    spawn_at(260,after_heavy=True)
     put('lives',0);spawn_at(262)
     assert value('wave_event')==260
     for left in (2,1,0):
@@ -365,7 +414,7 @@ def verify(page, hz, capture=None):
 
     # Let both feet, the walker body, and its four weapon mounts spawn together.
     restart()
-    word('event',count-3);word('world',271)
+    word('barrage_event',count-3);word('event',count-3);word('world',271)
     for _ in range(720):update()
     boss=next(i for i in range(slots) if get('etype',i)==11 and get('ehp',i))
     assert get('visible',boss) and any(get('by',i) for i in range(labels['NB']))

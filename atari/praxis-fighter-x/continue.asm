@@ -25,6 +25,7 @@ save_wave
  sta wave_midboss
  mwa event wave_event
  mwa world wave_scroll
+ jmp barrage_anchor
 wave_done rts
 
 offer_continue
@@ -99,6 +100,7 @@ menu_fire
  lda menu_choice
  bne finish_run
  dec credits_left
+ jsr barrage_retry
  jsr reset_run
  mwa wave_event event
  mwa wave_scroll world
@@ -140,15 +142,3 @@ draw_continue
  tax
  lda #52
  jmp banner_y
-
-credits_left dta 0
-wave_event dta a(0)
-wave_scroll dta a(5988)
-wave_kind_lock dta 0
-wave_midboss dta 0
-spawn_profile dta 0
-menu_choice dta 0
-seconds_left dta 0
-second_length dta 0
-vbl_left dta 0
-last_vertical dta 3

@@ -1084,6 +1084,7 @@ round_set_y
 
 move_pellet
  lda round_type,x
+ jmi barrage_move
  cmp #1
  bne pellet_move
  ; Movement visits slots high to low, the original missile hit priority.
@@ -1219,6 +1220,11 @@ low_health lda #0
 fatal_damage lda #0
  rts
 cart_kill
+ cpy barrage_slot
+ bne cartridge_kill
+ lda #255
+ sta barrage_slot
+cartridge_kill
  stx saved_shot
  lda rank_value
  clc
@@ -1498,9 +1504,7 @@ round_art
  ldx emitter_slot
  rts
 emitter_slot dta 0
-round_ox :NB dta 0
-round_oy :NB dta 0
-round_rightmost :NB dta 0
+
 
 spawn_dynamic
  stx dynamic_owner

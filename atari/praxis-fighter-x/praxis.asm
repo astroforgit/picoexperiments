@@ -18,6 +18,9 @@ NB=64
 NS=12
 PADDL0=$0270       ; OS paddle shadows for joystick port 1
 
+ org $1a00
+ icl 'barrage.asm'
+ ert *>$2000
  org $2000
 detect
  lda #0

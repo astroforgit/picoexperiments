@@ -19,6 +19,7 @@ reset
  lda #0
  sta wave_kind_lock
  sta wave_midboss
+ jsr barrage_reset
 reset_run
  .endif
  ldx #endstate-state-1
@@ -225,6 +226,8 @@ world_low
 
  .else
  jsr rank_step
+ jsr barrage_clock
+ jcs spawn_done
  jsr scroll_cart
  .endif
 spawn
@@ -248,6 +251,10 @@ spawn_read
 spawn_ready
  .ifndef STOCK_ATARI
  jsr remember_wave
+ lda barrage_pending
+ jne spawn_done
+ lda barrage_slot
+ jpl spawn_done
  .endif
  mwa #spawntype ptr
  jsr event_byte
@@ -414,7 +421,13 @@ test_rate
 
  ldx slot
  .else
+ cpx barrage_slot
+ bne cartridge_actor
+ jsr barrage_step
+ jmp actor_contact_ready
+cartridge_actor
  jsr step_actor
+actor_contact_ready
  lda visible,x
  jeq enemy_next
  .endif
