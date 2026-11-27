@@ -43,6 +43,7 @@ const nextWave=()=>1+Math.max(...project.events.map(e=>e.wave));
 function note(text){$('status').textContent=text;}
 function remember(){history.push([copy(project),selected,center]);if(history.length>40)history.shift();}
 function check(p){
+  if(p?.playerShip!==undefined && !owns(M.playerShips,p.playerShip))throw Error('Unknown player ship.');
   if(!p || p.version!==1 || !Array.isArray(p.events) || !p.events.length || p.events.length>M.capacity)throw Error('Project exceeds the available spawn slots or has an unknown format.');
   const ids=new Set();
   for(const e of p.events){
@@ -92,6 +93,28 @@ function renderHangar(){
   }));
   $('defaults').disabled=assigned===M.defaults[t];
 }
+const pilotNames={kestrel:'Kestrel','luna-ray':'Luna Ray',interceptor:'Interceptor'};
+function pilotIcon(){
+  return M.playerShips[project.playerShip || 'kestrel'].previews[M.playerFlight.cruise[1][0]];
+}
+function renderPilots(){
+  const poses=M.playerFlight[$('pilotMotion').value][Number($('pilotBank').value)];
+  $('pilotShips').replaceChildren(...Object.entries(pilotNames).map(([id,name])=>{
+    const button=document.createElement('button'), preview=document.createElement('span');
+    button.setAttribute('aria-pressed',String((project.playerShip || 'kestrel')===id));
+    preview.className='pilot-anim';
+    for(const pose of poses){
+      const im=new Image(), [,w,h]=M.playerPoses[pose];
+      im.src=M.playerShips[id].previews[pose];im.width=w*4;im.height=h*4;im.alt='';
+      preview.append(im);
+    }
+    button.append(preview,name);
+    button.onclick=()=>edit(()=>{project.playerShip=id;},name+' selected.');
+    return button;
+  }));
+  $('logo').src=pilotIcon();
+}
+$('pilotBank').onchange=$('pilotMotion').onchange=renderPilots;
 function render(){
   const e=current(), t=typeOf(e), list=ordered(), groups=[...new Set(list.map(a=>a.wave))];
   $('waves').replaceChildren(...groups.map((id,i)=>{let a=list.find(r=>r.wave===id);return option(id,String(i+1).padStart(2,'0')+'  /  '+names[typeOf(a)]+'  /  '+a.scroll);}));
@@ -104,7 +127,7 @@ function render(){
   for(const k of ['x','scroll','dx','dy'])$(k).value=e[k];
   $('profile').value=e.cfg;$('hp').value=project.hp[e.cfg];
   $('profileNote').textContent='Health applies to '+list.filter(a=>a.cfg===e.cfg).length+' spawns using profile '+e.cfg+'.';
-  renderHangar();$('undo').disabled=!history.length;
+  renderPilots();renderHangar();$('undo').disabled=!history.length;
   $('stats').textContent=groups.length+' waves  /  '+list.length+' of '+M.capacity+' spawn slots';
   $('scrollbar').value=5988-center;paint();
 }
@@ -121,7 +144,7 @@ function paint(){
     ctx.strokeRect(x-5.5,y-5.5,11,11);return {a,x,y};
   });
   if($('showPlayer').checked){
-    const ship=preload(M.player);
+    const ship=preload(pilotIcon());
     if(ship.complete && ship.naturalWidth)ctx.drawImage(ship,64-Math.floor(ship.width/2),110-Math.floor(ship.height/2));
   }
   $('coords').textContent='SCROLL '+center;
@@ -130,7 +153,7 @@ $('profile').replaceChildren(...Object.entries(M.configs).map(([id,c])=>option(i
 $('hangarType').replaceChildren(...Object.keys(M.types).map(t=>option(t,names[t])));
 $('hangarType').onchange=()=>{hangarType=Number($('hangarType').value);renderHangar();};
 $('defaults').onclick=()=>edit(()=>{if(M.defaults[hangarType])project.skins[hangarType]=M.defaults[hangarType];else delete project.skins[hangarType];},'Wave defaults restored.');
-$('logo').src=M.player;
+
 $('showPlayer').onchange=paint;
 $('waves').onchange=()=>choose(members(Number($('waves').value))[0]);
 $('scrollbar').oninput=()=>{center=5988-Number($('scrollbar').value);paint();};
@@ -191,6 +214,12 @@ function executable(){
         const a=base+j;bytes[M.banks[a>>12]+(a&4095)]=ink;
         if(base!==flash){const b=flash+j;bytes[M.banks[b>>12]+(b&4095)]=39;}
       }
+    }
+  }
+  for(const [pose,ink] of Object.entries(M.playerShips[project.playerShip || 'kestrel'].frames)){
+    const [start]=M.playerPoses[pose], pixels=atob(ink);
+    for(let i=0;i<pixels.length;i++){
+      const a=start+i;bytes[M.banks[a>>12]+(a&4095)]=pixels.charCodeAt(i);
     }
   }
   return bytes;

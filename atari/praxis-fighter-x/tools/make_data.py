@@ -1,4 +1,5 @@
 """Compile runtime map strips, composite sprite frames and scroll-triggered encounters."""
+import base64
 import json
 import re
 from pathlib import Path
@@ -94,14 +95,14 @@ def composite(frame):
     return canvas.crop(canvas.getbbox()) if canvas.getbbox() else Image.new('L',(1,1))
 ship_palette=[0]+[int(defs['e1'][j]) for j in range(1,16)]+[0]*240
 # Symmetric padding preserves the fighter's original centre in every bank pose.
-def fighter_sprite(hull, plume):
+def flight_frame(hull, plume):
     w,h=hull.size
     im=Image.new('L',(w,h+8))
     # The original engine mount is at x=-2, y=5 relative to the fighter.
     # Keep the hull's centre and the blit's existing bounding box.
     im.paste(plume,(w//2-2,min((h+8)//2+5,im.height-plume.height)))
     im.paste(hull,(0,4),hull.point(lambda c:255 if c else 0))
-    return sprite(im)
+    return im
 # A twin-boom interceptor drawn at native resolution. The six poses retain
 # the renderer's existing bank indices and the centre-mounted exhaust.
 def interceptor(rows):
@@ -143,14 +144,34 @@ shallow_hull=interceptor([
     'dsd.dssd.ds',
     '.d..soo..d.',
 ])
-hulls=[bank_hull,shallow_hull,level_hull,level_hull,
+interceptor_hulls=[bank_hull,shallow_hull,level_hull,level_hull,
        shallow_hull.transpose(Image.FLIP_LEFT_RIGHT),bank_hull.transpose(Image.FLIP_LEFT_RIGHT)]
 plumes={direction:[composite(f) for f in items(frames)]
         for direction,frames in defs['tY'].items()}
+player_hulls={'interceptor':interceptor_hulls}
+for name in ('kestrel','luna-ray'):
+    sheet_path=root/'editor/player-art'/(name+'.png')
+    with Image.open(sheet_path) as strip:
+        left,neutral,right=[Image.frombytes('L',box.size,box.tobytes()) for box in
+                          (strip.crop((0,0,10,10)),strip.crop((10,0,22,9)),strip.crop((22,0,32,10)))]
+    player_hulls[name]=[left,left.resize((11,9),Image.NEAREST),neutral,neutral,
+                        right.resize((11,9),Image.NEAREST),right]
+player_frames={name:{} for name in player_hulls}
+
+def player_sprite(bank,plume=None):
+    frames={}
+    for name,poses in player_hulls.items():
+        hull=poses[bank]
+        frames[name]=flight_frame(hull,plume) if plume is not None else hull.point(lambda c:39 if c else 0)
+    idx=sprite(frames['kestrel'])
+    for name,im in frames.items():
+        player_frames[name][idx]=base64.b64encode(im.tobytes()).decode('ascii')
+    return idx
+
 jet_poses={}
 for phase in range(2):
-    for pose,hull in enumerate(hulls):
-        jet_poses[2,phase,pose]=fighter_sprite(hull,plumes[2][phase])
+    for pose in range(6):
+        jet_poses[2,phase,pose]=player_sprite(pose,plumes[2][phase])
 enemy_sprites=[]
 hp=[]
 for i,ent in enumerate(items(defs['l0']),1):
@@ -334,7 +355,7 @@ for name,shift in [('ground_first_lo',0),('ground_first_hi',8)]:
 for direction in (1,3):
     for phase,plume in enumerate(plumes[direction]):
         for pose in (0,3,5):
-            jet_poses[direction,phase,pose]=fighter_sprite(hulls[pose],plume)
+            jet_poses[direction,phase,pose]=player_sprite(pose,plume)
 for phase in range(2):
     poses=[]
     for stick in range(16):
@@ -406,8 +427,8 @@ for age in range(len(cloud_ids)*2):
 table('death_art',death_frames)
 tables['death_end']=len(death_frames)+2
 for bank,hull in enumerate((0,3,5)):
-    im=hulls[hull].point(lambda c: 39 if c else 0)
-    tables['loss_hull'+str(bank)]=sprite(im)
+    tables['loss_hull'+str(bank)]=player_sprite(hull)
+(out/'player-frames.json').write_text(json.dumps(player_frames))
 # Cache the two choices with their original credit count. Only the countdown
 # digit changes between seconds; the playfield remains visible around the box.
 tables['continue_panel']=len(sprites)

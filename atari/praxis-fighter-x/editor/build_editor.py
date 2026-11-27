@@ -144,7 +144,21 @@ def bundle(directory):
         art[name] = dict(icon=png(im),pixels=[0 if c==0 else c+31 for c in im.getdata()],width=im.width,height=im.height)
     keys = 'fighter_skin worldlo worldhi spawnx spawntype event_cfg entry_dx entry_dx_hi entry_dy entry_dy_hi cfg_hp cfg_hp_hi'.split()
     defaults=json.loads((HERE/'default-hulls.json').read_text())
-    return dict(player=sprite_icon(read("jet_phase0",15)),xex=encoded(data),cpu={k:offset(k) for k in keys},banks=video,types=types,art=art,configs=configs,events=events,capacity=count+SLOTS,
+    flight={axis:[[read('jet_phase'+str(phase),stick) for phase in range(2)] for stick in sticks]
+            for axis,sticks in [('cruise',(11,15,7)),('up',(10,14,6)),('down',(9,13,5))]}
+    flight['hit']=[[normal,labels['LOSS_HULL'+str(i)]] for i,normal in enumerate((0,3,5))]
+    player_ships={}
+    for name,frames in json.loads((GAME/'gen/player-frames.json').read_text()).items():
+        previews={}
+        for key,ink in frames.items():
+            addr,w,h=pose(int(key))
+            im=Image.frombytes('P',(w,h),base64.b64decode(ink))
+            im.putpalette(pal+[0]*(768-len(pal)))
+            im.info['transparency']=0
+            previews[key]=png(im)
+        player_ships[name]=dict(previews=previews,frames=frames)
+    player_poses={key:pose(int(key)) for key in frames}
+    return dict(playerShips=player_ships,playerPoses=player_poses,playerFlight=flight,player=sprite_icon(read("jet_phase0",15)),xex=encoded(data),cpu={k:offset(k) for k in keys},banks=video,types=types,art=art,configs=configs,events=events,capacity=count+SLOTS,
                 defaults=defaults,map='data:image/png;base64,'+encoded((GAME/'pico/stage_map.png').read_bytes()))
 
 

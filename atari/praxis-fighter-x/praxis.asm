@@ -657,10 +657,6 @@ hud
  sta ey
  ldx #panel_left
  jsr draw
- lda #120
- sta ex
- ldx #panel_right
- jsr draw
  lda lives
  sta count
  lda #1
@@ -700,24 +696,7 @@ draw_score
  ldy slot
  dey
  bpl draw_score
- lda chain
- clc
- adc #digit0
- tax
- lda #123
- sta ex
- lda #54
- sta ey
- jsr draw
- ldy charge
- beq charge_done
- ldx gauge_frame,y
- lda #123
- sta ex
- lda #35
- sta ey
- jsr draw
-charge_done rts
+ rts
 
 centered
  lda widths,x
