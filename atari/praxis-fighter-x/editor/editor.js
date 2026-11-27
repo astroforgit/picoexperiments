@@ -3,8 +3,8 @@ const names = ['','Fighter','Battery A','Battery B','Fan ship','Missile pod','Wi
 const hullNames = {forkwing:'Forkwing',crescent:'Crescent',trilobite:'Trilobite','twin-hull':'Twin Hull',pincer:'Pincer',arrowhead:'Arrowhead','ring-drone':'Ring Drone','crab-dreadnought':'Crab Dreadnought','fortress-carrier':'Fortress Carrier','manta-mothership':'Manta Mothership'};
 const roles = [
   '', 'Air fighter. Its encounter script controls the approach and firing run.',
-  'Ground battery with a left-offset gun mount. Aims across the scrolling terrain.',
-  'Ground battery with a right-offset gun mount. Its firing program depends on the encounter.',
+  'Ground battery with a left-offset gun mount. Occasionally fires a three-shot aimed fan.',
+  'Ground battery with a right-offset gun mount. Occasionally fires a three-shot aimed fan.',
   'Air skimmer with a broad wing and a rotating projectile fan.',
   'Air missile carrier with two lower launch points.',
   'Asymmetric air wing with two offset emitters. Paired with the opposite-handed craft.',

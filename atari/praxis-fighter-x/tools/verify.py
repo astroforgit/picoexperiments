@@ -142,16 +142,21 @@ def verify(page, hz, capture=None):
     m.set_input()
     seen=[]
     previous_event=-1
-    for tick in range(8000):
+    anchors=[i for i in range(count) if get('event_cfg',i)&128]
+    assert anchors[0]==0
+    for tick in range(16000):
         update()
         slot=get('barrage_slot')
+        if slot<slots:
+            assert get('eny',slot)<=22
+            assert all(i==slot or not get('ehp',i) or get('cfg_ground',get('cfg',i)) for i in range(slots))
         if slot>=slots or not get('barrage_volleys'):
             continue
         cursor=get('event')+256*get('event',1)
         if cursor==previous_event:
             continue
         pattern=get('barrage_pattern')
-        assert pattern==len(seen)%6 and (cursor==0 if not seen else cursor>previous_event)
+        assert pattern==len(seen)%6 and (anchors.index(cursor)-anchors.index(previous_event)>=5 if seen else cursor==0),(pattern,cursor,seen)
         assert any(get('by',i) and get('round_type',i)==128+pattern for i in range(labels['NB']))
         seen.append(pattern)
         previous_event=cursor
@@ -167,7 +172,11 @@ def verify(page, hz, capture=None):
     assert get('barrage_pattern')==0 and get('barrage_volleys')==0
     slot=get('barrage_slot')
     assert slot<slots
-    for _ in range(24):update()
+    for _ in range(8):update()
+    assert get('eny',slot)==22
+    entry_x=get('enx',slot)
+    for _ in range(16):update()
+    assert get('enx',slot)!=entry_x
     m.set_input()
     put('ehp',1,slot)
     put('sx',get('enx',slot))
@@ -176,8 +185,34 @@ def verify(page, hz, capture=None):
     assert get('ehp',slot)==0 and get('barrage_slot')==255
     update()
     assert get('event')+256*get('event',1)>previous_event
-    print(f'{hz} Hz: all six barrages alternated with cartridge waves.',flush=True)
+    print(f'{hz} Hz: all six moving barrages in clear airspace above the waves.',flush=True)
     restart()
+
+    # Pending encounters wait even for a fighter that is still entering.
+    put('barrage_pending',1)
+    put('cfg',0);put('etype',1);put('ehp',5);put('visible',0)
+    for _ in range(179):call('barrage_clock')
+    assert get('barrage_slot')==255 and get('barrage_pending')==1
+    call('barrage_clock')
+    assert get('barrage_pending')==0 and get('waves_to_barrage')==1
+
+    # Both wagon mounts keep seven ordinary shells, then aim three slow spokes.
+    for kind,profile in ((2,4),(3,3)):
+        restart()
+        put('cfg',profile);put('etype',kind)
+        put('enx',64);put('eny',32);put('px',64);put('py',110)
+        for name in ('pos_xhi','pos_yhi','muzzle_dx','muzzle_dy','shot_kind'):
+            put(name,0)
+        put('shot_speed',23)
+        for shot in range(8):
+            m.cpu.x=0;m.cpu.a=192;call('spawn_round')
+            bullets=[i for i in range(labels['NB']) if get('by',i)]
+            assert len(bullets)==(3 if shot==7 else 1)
+            if shot==7:
+                dx=[get('bdx',i) for i in bullets]
+                assert 0 in dx and any(0<v<128 for v in dx) and any(v>=128 for v in dx)
+                assert all(0<get('bdy',i)<128 for i in bullets)
+            for i in bullets:put('by',0,i)
 
     # Test input, launch, flight and both delayed splash regions in the live update.
     # Ground hulls are stationary here so the test isolates the impact geometry.
@@ -213,7 +248,7 @@ def verify(page, hz, capture=None):
     assert get('ground_damage',i)==0
 
     # Exercise the actual renderer dispatch, including the intact turret pose.
-    for kind,pattern,skin in [(1,1,None),(1,4,'WAVE_SALVAGE_1'),(1,2,'WAVE_ABYSS_1'),
+    for kind,pattern,skin in [(1,1,'WAVE_SALVAGE_1'),(1,4,'WAVE_SALVAGE_1'),(1,2,'WAVE_ABYSS_1'),
                               (1,8,'WAVE_FORKWING'),(2,3,None)]:
         event=next(i for i in range(count) if get('spawntype',i)==kind and get('pattern',i)==pattern)
         encounter(event)

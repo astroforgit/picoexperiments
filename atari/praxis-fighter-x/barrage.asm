@@ -13,9 +13,13 @@ last_vertical dta 3
 ; The event cursor stays parked until the heavy retreats or is destroyed.
 barrage_reset
  lda #0
+ sta wagon_shots
+ sta barrage_wait
  sta barrage_next
  sta barrage_event
  sta barrage_event+1
+ lda #5
+ sta waves_to_barrage
  lda #1
  sta barrage_pending
  lda #255
@@ -41,6 +45,10 @@ barrage_anchor
  beq barrage_anchor_done
 barrage_new_anchor
  mwa event barrage_event
+ dec waves_to_barrage
+ bne barrage_anchor_done
+ lda #5
+ sta waves_to_barrage
  jsr barrage_spawn
 barrage_anchor_done rts
 
@@ -67,13 +75,36 @@ barrage_resume clc
  rts
 
 barrage_spawn
+ ; Include approaching and offscreen ships, since they can still fly back in.
+ ldx #NEN-1
+barrage_airspace
+ lda ehp,x
+ beq barrage_airspace_next
+ ldy cfg,x
+ lda cfg_ground,y
+ beq barrage_defer
+barrage_airspace_next
+ dex
+ bpl barrage_airspace
  ldx #NEN-1
 barrage_free
  lda ehp,x
  beq barrage_found
  dex
  bpl barrage_free
- ; Defer this event while the previous formation vacates a slot.
+barrage_defer
+ ; Keep a lingering formation from parking the campaign indefinitely.
+ inc barrage_wait
+ lda barrage_wait
+ cmp #180
+ bcc barrage_queue
+ lda #0
+ sta barrage_pending
+ sta barrage_wait
+ lda #1
+ sta waves_to_barrage
+ rts
+barrage_queue
  lda #1
  sta barrage_pending
  rts
@@ -94,12 +125,14 @@ barrage_found
  sta ehp,x
  lda #1
  sta visible,x
+ sta barrage_drift
  lda #0
  sta barrage_pending
  sta barrage_phase
  sta barrage_retreat
+ sta barrage_wait
  sta barrage_volleys
- lda #12
+ lda #3
  sta barrage_timer
  inc barrage_next
  lda barrage_next
@@ -111,13 +144,30 @@ barrage_spawn_done rts
 
 barrage_step
  lda eny,x
- cmp #27
+ cmp #22
  bcs barrage_attack
- inc eny,x
+ clc
+ adc #6
+ sta eny,x
  rts
 barrage_attack
  lda barrage_retreat
  bne barrage_depart
+ lda enx,x
+ clc
+ adc barrage_drift
+ sta enx,x
+ cmp #32
+ beq barrage_turn_right
+ cmp #96
+ bne barrage_fire_clock
+ lda #255
+ bne barrage_turn
+barrage_turn_right
+ lda #1
+barrage_turn
+ sta barrage_drift
+barrage_fire_clock
  dec barrage_timer
  jne barrage_step_done
  ldy barrage_pattern
@@ -126,9 +176,10 @@ barrage_attack
  bcc barrage_volley
  inc barrage_retreat
 barrage_depart
- inc enx,x
- inc enx,x
  lda enx,x
+ clc
+ adc #9
+ sta enx,x
  cmp #146
  bcc barrage_flying
  lda #0
@@ -298,7 +349,7 @@ barrage_integrate
 barrage_expire sec
  rts
 barrage_profiles dta 10,13,5,12,10,6
-barrage_limits dta 22,8,12,8,6,16
+barrage_limits dta 14,5,8,5,4,10
 barrage_counts dta 4,12,7,12,10,6
 barrage_interval dta 9,22,17,22,33,13
 barrage_stride dta 64,21,6,21,26,43
@@ -314,6 +365,10 @@ barrage_phase dta 0
 barrage_volleys dta 0
 barrage_timer dta 0
 barrage_retreat dta 0
+barrage_drift dta 1
+waves_to_barrage dta 5
+barrage_wait dta 0
+wagon_shots dta 0
 barrage_left dta 0
 barrage_stride_value dta 0
 barrage_heading dta 0
@@ -330,3 +385,50 @@ barrage_cos
 round_ox :NB dta 0
 round_oy :NB dta 0
 round_rightmost :NB dta 0
+
+; Batteries A and B occasionally trade one shell for the studio's aimed fan.
+wagon_fire
+ lda etype,x
+ cmp #2
+ beq wagon_check
+ cmp #3
+ bne wagon_normal
+wagon_check
+ lda shot_kind
+ bne wagon_normal
+ lda barrage_slot
+ bpl wagon_normal
+ inc wagon_shots
+ lda wagon_shots
+ and #7
+ bne wagon_normal
+ lda px
+ sec
+ sbc round_x
+ sta travel_x
+ lda py
+ sec
+ sbc round_y
+ sta travel_y
+ jsr direction
+ sta round_angle
+ lda shot_speed
+ pha
+ lda #13
+ sta shot_speed
+ jsr ordinary_round
+ lda round_angle
+ sec
+ sbc #18
+ sta round_angle
+ jsr ordinary_round
+ lda round_angle
+ clc
+ adc #36
+ sta round_angle
+ jsr ordinary_round
+ pla
+ sta shot_speed
+ rts
+wagon_normal
+ jmp ordinary_round

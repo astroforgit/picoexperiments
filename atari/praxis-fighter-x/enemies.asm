@@ -988,7 +988,7 @@ find_round
  cmp #2
  beq dynamic_actor
  cmp #3
- bne ordinary_round
+ jne wagon_fire
 dynamic_actor
  jmp spawn_dynamic
 ordinary_round

@@ -102,7 +102,49 @@ def fighter_sprite(hull, plume):
     im.paste(plume,(w//2-2,min((h+8)//2+5,im.height-plume.height)))
     im.paste(hull,(0,4),hull.point(lambda c:255 if c else 0))
     return sprite(im)
-hulls=[composite(f).point(ship_palette) for f in items(defs['r']['nw'])]
+# A twin-boom interceptor drawn at native resolution. The six poses retain
+# the renderer's existing bank indices and the centre-mounted exhaust.
+def interceptor(rows):
+    inks={'.':0,'d':33,'s':45,'t':44,'w':39,'g':42,'o':41}
+    assert len({len(row) for row in rows})==1
+    return Image.frombytes('L',(len(rows[0]),len(rows)),bytes(inks[c] for row in rows for c in row))
+
+level_hull=interceptor([
+    '..g......g..',
+    '..w..ww..w..',
+    '..s..tt..s..',
+    '.dw.dttd.wd.',
+    '.swdsoosdws.',
+    'dsswgoogwssd',
+    'swsssoosssws',
+    'dsd.dssd.dsd',
+    '.d..soos..d.',
+])
+bank_hull=interceptor([
+    '...g......',
+    '...w...g..',
+    '...s.w.w..',
+    '..dwtt.s..',
+    '..swttdw..',
+    '.dwsogsd..',
+    'dswsooowd.',
+    'swsssoosws',
+    'dsd.dssd.d',
+    '.d..soo...',
+])
+shallow_hull=interceptor([
+    '..g.....g..',
+    '..w..w..w..',
+    '..s.tt..s..',
+    '.dw.ttd.wd.',
+    '.swdoosdws.',
+    'dswgoogwssd',
+    'swsssoossws',
+    'dsd.dssd.ds',
+    '.d..soo..d.',
+])
+hulls=[bank_hull,shallow_hull,level_hull,level_hull,
+       shallow_hull.transpose(Image.FLIP_LEFT_RIGHT),bank_hull.transpose(Image.FLIP_LEFT_RIGHT)]
 plumes={direction:[composite(f) for f in items(frames)]
         for direction,frames in defs['tY'].items()}
 jet_poses={}
@@ -364,7 +406,7 @@ for age in range(len(cloud_ids)*2):
 table('death_art',death_frames)
 tables['death_end']=len(death_frames)+2
 for bank,hull in enumerate((0,3,5)):
-    im=hulls[hull].point([0]+[32+int(defs['od'][c]) for c in range(1,16)]+[0]*240)
+    im=hulls[hull].point(lambda c: 39 if c else 0)
     tables['loss_hull'+str(bank)]=sprite(im)
 # Cache the two choices with their original credit count. Only the countdown
 # digit changes between seconds; the playfield remains visible around the box.
@@ -420,7 +462,7 @@ from behaviour import compile_behaviour
 profiles=compile_behaviour(defs, encounters, out/'behaviour.asm')
 last_fighter=max(i for i,(kind,_) in enumerate(profiles) if kind==1)
 skins={4:'salvage-1',2:'abyss-1',8:'forkwing',13:'forkwing'}
-table('fighter_skin',[wave_hulls[skins[p]] if t==1 and p in skins else 0
+table('fighter_skin',[wave_hulls[skins.get(p,'salvage-1')] if t==1 else 0
                       for t,p in profiles[:last_fighter+1]])
 for i in range(2):
     xdl=bytearray([0x24,8,7,0x10,255])
