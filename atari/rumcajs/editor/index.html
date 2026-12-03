@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Rumcajs · Level editor</title><link rel="stylesheet" href="/style.css"></head>
+<body><header><div class="brand">Rumcajs <span>Level editor</span></div><div class="actions"><span id="status" role="status">Loading…</span><button id="save">Save</button><button id="build" class="primary">Build XEX</button><a href="/rumcajs.xex" download>Download XEX</a></div></header>
+<main><aside><label for="area">Area</label><select id="area"></select>
+<h2>Place on map</h2><label for="category">Category</label><select id="category"></select><label for="kind">Brush</label><select id="kind"></select>
+<button id="place">Place brush</button><p class="hint">Drag to draw terrain or a platform. Click to place a pickup or character.</p>
+<h2>Selection</h2><div id="selection">Click an object on the map.</div><div id="fields" hidden><label for="type">Type</label><select id="type"></select><div class="numbers"></div><button id="delete">Delete selection</button></div>
+</aside><section><nav><div><button id="select" class="active">Select</button><button id="pan">Pan</button><button id="undo">Undo</button><button id="redo">Redo</button></div><div><label><input id="grid" type="checkbox"> Grid</label><button id="minus" aria-label="Zoom out">−</button><span id="zoom">100%</span><button id="plus" aria-label="Zoom in">+</button><button id="fit">Fit</button></div></nav>
+<div class="viewport"><canvas id="map" aria-label="Editable level map" tabindex="0"></canvas></div>
+<footer><span id="coords">Tile —</span><span>Space + drag to pan · Wheel to zoom · Alt + click to select underneath</span></footer></section></main>
+<script src="/app.js"></script></body></html>

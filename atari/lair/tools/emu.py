@@ -175,20 +175,23 @@ class Atari:
             zoom = int(b[18])
             ctrl = int(b[20])
             mode = ctrl & 7
-            assert zoom == 0 and int(b[19]) == 0, f'zoom/pattern not as programmed at ${addr:05x}'
+            assert int(b[19]) == 0, f'pattern not implemented at ${addr:05x}'
+            zx, zy = (zoom & 7) + 1, ((zoom >> 4) & 7) + 1
             ys = np.arange(h)[:, None]
             xs = np.arange(w)[None, :]
             si = (src + ys * ssy + xs * ssx) & 0x7FFFF
-            di = (dst + ys * dsy + xs * dsx) & 0x7FFFF
+            di = (dst + np.arange(h * zy)[:, None] * dsy + np.arange(w * zx)[None, :] * dsx) & 0x7FFFF
             s = (vram[si] & andm) ^ xorm
+            if zoom:
+                s = s.repeat(zy, axis=0).repeat(zx, axis=1)
             accesses += 21
             if mode == 0:
                 vram[di] = s
-                accesses += w * h * (1 if andm == 0 else 2)
+                accesses += w * h * zy * (zx + bool(andm))
             elif mode == 1:
                 m = s != 0
                 vram[di[m]] = s[m]
-                accesses += (w * h if andm else 0) + int(m.sum())
+                accesses += (w * h * zy if andm else 0) + int(m.sum())
             else:
                 raise AssertionError(f'blitter mode {mode} not emulated')
             self.blits += 1
