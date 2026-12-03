@@ -13,9 +13,15 @@ pal[96:144]=enemy_palette
 colors=bytes.fromhex('000000 1d2b53 7e2553 008751 ab5236 5f574f c2c3c7 fff1e8 ff004d ffa300 ffec27 00e436 83769c ff77a8 ffccaa')
 # Use 16 palette entries for the original tiles; requantize the scenery.
 colors=colors[:36]+bytes.fromhex('29adff')+colors[36:]
-far=Image.open('forest.png').convert('RGB').resize((512,192),Image.LANCZOS).quantize(192)
+# Preserve the standalone game's half-panorama framing across the taller display.
+forest=Image.open('forest.png').convert('RGB').resize((256,120),Image.LANCZOS)
+panorama=Image.new('RGB',(640,120))
+panorama.paste(forest,(0,0))
+panorama.paste(ImageOps.mirror(forest),(256,0))
+panorama.paste(forest.crop((0,0,128,120)),(512,0))
+far=panorama.quantize(192)
 pal[48*3:64*3]=colors;pal[64*3:]=bytes(far.getpalette())[:192*3]
-ram[0x18000:0x30000]=bytes(n+64 for n in far.getdata())
+ram[0x18000:0x18000+far.width*far.height]=bytes(n+64 for n in far.getdata())
 (out/'nexus.pal').write_bytes(pal)
 flags=(ref/'flags.bin').read_bytes();(out/'solid.bin').write_bytes(bytes(f&1 for f in flags));gfx=Image.open(ref/'sprites.png')
 for i in range(256):
