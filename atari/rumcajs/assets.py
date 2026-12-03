@@ -4,10 +4,11 @@ import random
 out = Path('gen')
 out.mkdir(exist_ok=True)
 ram = bytearray(512*1024)
-far = Image.open('forest.png').convert('RGB').resize((512,192), Image.LANCZOS).quantize(224)
-ram[0x18000:0x30000] = bytes(p+32 for p in far.getdata())
+far = Image.open('forest.png').convert('RGB').resize((512,192), Image.LANCZOS).quantize(208)
+ram[0x18000:0x30000] = bytes(p+48 for p in far.getdata())
 colors = ['342a2b','63412f','925c38','be8850','e7b367','384530','57623c','808448','a5a558','e5cd77','bd4434','f7e3ac','805349','e2af79','6a3434','232835']
-pal = Path('sprites/rumcajs.pal').read_bytes()+bytes.fromhex(''.join(colors))+bytes(far.getpalette())
+enemy_palette = bytes.fromhex('18181c 353849 633c30 b4794a f7b996 e9ac45 17588b 2678a7 133954 e6e8ed fcf5dd 9298a0 ae3024 d74a27 6e562d f5cf63')
+pal = Path('sprites/rumcajs.pal').read_bytes()+bytes.fromhex(''.join(colors))+enemy_palette+bytes(far.getpalette())
 (out/'palette.bin').write_bytes(pal[:768].ljust(768,b'\0'))
 ground = Image.new('L',(1024,112))
 d = ImageDraw.Draw(ground)
@@ -42,18 +43,52 @@ d.polygon([(4,51),(23,51),(29,56),(23,61),(4,61)],fill=16)
 d.line((8,56,22,56,19,53),fill=25)
 ram[0x30000:0x4c000]=ground.tobytes()
 raw=Path('sprites/rumcajs.bin').read_bytes()
-for i in range(32):
-    start=(i%16)*3584
-    im=Image.frombytes('L',(56,64),raw[start:start+3584]).resize((32,32),Image.NEAREST)
-    if i>=16: im=ImageOps.mirror(im)
-    start=0x4c000+1024*i
-    ram[start:start+1024]=im.tobytes()
+# Every frame occupies a 2 KiB slot; the blitter reads 40 x 44 bytes.
+def put_frame(index, image):
+    start = 0x4c000 + 2048*index
+    ram[start:start+1760] = image.tobytes()
+
+for i in range(16):
+    start=i*3584
+    im=Image.frombytes('L',(56,64),raw[start:start+3584]).resize((40,44),Image.NEAREST)
+    put_frame(i, im)
+    put_frame(i+16, ImageOps.mirror(im))
+
+atlas=Image.open('sprites/opponents.png').convert('RGBA')
+w,h=atlas.size
+enemy_colors=[tuple(enemy_palette[n:n+3]) for n in range(0,48,3)]
+def atlas_frame(atlas, columns, col, row, height):
+    w,h=atlas.size
+    tile=atlas.crop((col*w//columns,row*h//4,(col+1)*w//columns,(row+1)*h//4))
+    bounds=tile.getchannel('A').point(lambda a: 255 if a>128 else 0).getbbox()
+    tile=tile.crop(bounds)
+    tile=tile.resize((round(height*tile.width/tile.height),height),Image.LANCZOS)
+    indexed=Image.new('L',tile.size)
+    indexed.putdata([0 if a<105 else 32+min(range(16),key=lambda j:
+        sum((x-y)**2 for x,y in zip((r,g,b),enemy_colors[j]))) for r,g,b,a in tile.getdata()])
+    im=Image.new('L',(40,44))
+    im.paste(indexed,((40-tile.width)//2,42-height))
+    return im
+
+actions=Image.open('sprites/opponent-actions.png').convert('RGBA')
+for row,height in enumerate([32,41,38,39]):
+    for col in range(4):
+        index=32+row*4+col
+        im=atlas_frame(atlas,4,col,row,height)
+        put_frame(index,im)
+        put_frame(index+16,ImageOps.mirror(im))
+    for col,pose_height in enumerate([height-4, height*2//3, height]):
+        index=66+row*3+col
+        im=atlas_frame(actions,3,col,row,pose_height)
+        put_frame(index,im)
+        put_frame(index+12,ImageOps.mirror(im))
 banner=Image.new("L",(128,24))
 bd=ImageDraw.Draw(banner)
 bd.rounded_rectangle((0,0,127,23),4,fill=16,outline=25)
 bd.text((19,1),"HOME IN THE WOODS",fill=27)
 bd.text((16,12),"FIRE TO PLAY AGAIN",fill=25)
-ram[0x54000:0x54c00]=banner.tobytes()
+ram[0x6c000:0x6cc00]=banner.tobytes()
+ram[0x6cc00:0x6cc0c]=bytes([0,17,17,0,17,25,25,17,0,17,17,0])
 for i in range(2):
     start=0x7e000+i*16
     ram[start:start+10]=bytes([0x62,0x88,191,0,192*i,0,0,1,16,255])
@@ -61,7 +96,7 @@ for i in range(2):
 load=[]
 for i in range(128):
     chunk=ram[i*4096:i*4096+4096]
-    if 0x18 <= i <= 0x54 or i == 126:
+    if 0x18 <= i <= 0x78 or i == 126:
         name='gen/b%02x.bin'%i
         Path(name).write_bytes(chunk)
         load.append(' org banknum\n dta %d\n org $a000\n ins "%s"\n ini upload'%(i,name))

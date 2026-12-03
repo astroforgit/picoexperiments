@@ -82,25 +82,56 @@ reset
  sta won
  sta facing
  sta walk
+ sta tick
+ sta crouch
+ sta recoil
+ sta shot_time
+ sta defeated
+ ldx #3
+clear_rounds
+ sta round_life,x
+ dex
+ bpl clear_rounds
  rts
 update
  lda $d300
  and #1
- and $d010
+
  eor #1
  tax
  eor held
  stx held
  and held
  sta pressed
+ lda $d010
+ eor #1
+ tax
+ eor fire_held
+ stx fire_held
+ and fire_held
+ sta fire_pressed
  lda won
  beq move
- lda pressed
+ lda fire_pressed
  beq stay
  jmp reset
 stay
  rts
 move
+ inc tick
+ lda $d300
+ and #2
+ bne rise
+ lda velocity
+ bne rise
+ lda crouch
+ cmp #12
+ bcs surface
+ inc crouch
+ jmp surface
+rise
+ lda #0
+ sta crouch
  lda $d300
  and #12
  cmp #8
@@ -111,7 +142,7 @@ move
  cmp #3
  bne right
  lda wx
- cmp #240
+ cmp #234
  bcs surface
 right
  lda #0
@@ -125,7 +156,7 @@ left
  lda wx+1
  bne step_left
  lda wx
- cmp #18
+ cmp #22
  bcc surface
 step_left
  sbw wx #2
@@ -149,9 +180,14 @@ surface
  bne gravity
  lda pressed
  beq arrived
+ lda #0
+ sta crouch
  lda #$f4
  sta velocity
 gravity
+ lda tick
+ and #3
+ beq arrived
  lda feet
  sta previous
  inc velocity
@@ -179,6 +215,7 @@ fall_check
  bcc arrived
  jmp reset
 arrived
+ jsr encounters
  lda wx+1
  cmp #3
  bne done
@@ -256,65 +293,62 @@ far_layer
  sta cmd+8
  jsr blit
 
+ jsr draw_opponents
  lda walk
  lsr
  lsr
  lsr
  and #3
  ldx velocity
- beq sprite
+ beq grounded_pose
  lda #4
  cpx #$fc
- bcs apex
+ bcs jump_middle
  cpx #$80
- bcs sprite
+ bcs pose
+ cpx #4
+ bcc jump_fall
  lda #7
- bne sprite
-apex
+ bne pose
+jump_fall
+ lda #6
+ bne pose
+jump_middle
  lda #5
-sprite
+ bne pose
+grounded_pose
+ ldx crouch
+ beq pose
+ txa
+ lsr
+ lsr
+ ora #8
+pose
+ ldx recoil
+ beq hero_frame
+ lda #16
+ sec
+ sbc recoil
+ lsr
+ lsr
+ ora #12
+hero_frame
  ora facing
- asl
- asl
- clc
- adc #$c0
- sta cmd+1
- lda #4
- adc #0
- sta cmd+2
- lda #0
- sta cmd
- sta cmd+8
- sta cmd+4
- lda #32
- sta cmd+3
- lda #31
- sta cmd+12
- sta cmd+14
- sec
- lda wx
- sbc camera
- sec
- sbc #16
- sta cmd+6
- sec
+ tax
+ mwa wx actor_x
  lda feet
- sbc #30
- clc
- adc buffer
- sta cmd+7
- lda #0
- adc #0
- sta cmd+8
- jsr blit
+ sta actor_y
+ jsr draw_actor
+ jsr draw_shot
+
  lda won
  beq drawn
  lda #0
  sta cmd
  sta cmd+4
- lda #$40
+ lda #$c0
  sta cmd+1
- lda #5
+ lda #6
  sta cmd+2
  lda #128
  sta cmd+3
@@ -357,6 +391,7 @@ wait_blitter
  lda (vb),y
  bne wait_blitter
  rts
+ icl 'encounters.asm'
 cmd dta 0,0,0,a(0),1,0,0,0,a(256),1,a(0),0,$ff,0,0,0,0,0
 wx dta a(0)
 camera dta a(0)
