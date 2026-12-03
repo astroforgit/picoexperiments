@@ -1,6 +1,6 @@
 # Rumcajs for Atari VBXE
 
-Run `./run.sh` in this folder to open `rumcajs.xex` in Altirra. The executable starts at the same point as *Captain Neat-O Time Nexus* by Paranoid Cactus. The six connected areas retain the cartridge's platforms, item placements and exploration order. Rumcajs and the four opponents use the artwork in `sprites/`. The forest painting scrolls independently behind the outdoor terrain.
+Run `./run.sh` in this folder to open `rumcajs.xex` in Altirra. The executable starts at the same point as *Captain Neat-O Time Nexus* by Paranoid Cactus. The six connected areas retain the cartridge's platforms, item placements and exploration order. Rumcajs and the four opponents use the artwork in `sprites/`. Outdoors, the forest painting scrolls left and right at one quarter of the camera speed. Its horizon stays fixed during jumps, climbs and falls.
 
 ## Controls
 

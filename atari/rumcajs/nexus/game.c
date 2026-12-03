@@ -961,9 +961,8 @@ static void meter(u8 x, u8 y, u8 width, u8 color) {
     cmd[15] = 255;
 }
 static void render(void) {
-    int x, y, tx, ty;
+    int x, y;
     u8 i, n, k, id, row, frame;
-    u16 addr;
     full_screen = 0;
     x = bounds[area][0] * 8;
     y = bounds[area][1] * 8;
@@ -983,10 +982,8 @@ static void render(void) {
         scenery_y = camy;
         scenery_phase = (clock60 >> 4) & 1;
         if (area == 0 || area >= 4) {
-            ty = clamp(camy / 16, 0, 72);
-            tx = camx / 8;
-            addr = 0x8000 + ty * 512 + tx;
-            rect(ty >= 64 ? 2 : 1, addr, 512, 0, 0, 128, 120, 0);
+            /* Fixed horizon, quarter-speed pan as in the standalone forest. */
+            rect(1, 0x8000 + ((u16)camx >> 2), 640, 0, 0, 128, 120, 0);
         } else {
             cmd[15] = 0;
             rect(0, 0, 0, 0, 0, 128, 120, 0);

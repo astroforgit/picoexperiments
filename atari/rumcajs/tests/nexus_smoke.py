@@ -169,3 +169,24 @@ cached=a.screenshot().tobytes()
 setv('scenery_dirty',1);call('render');call('show')
 assert a.screenshot().tobytes()==cached
 print('Verified sustained return patrols on two authored platforms and cached scene pixels.')
+
+# Compare the actual composed outdoor pixels with the panorama in VBXE memory.
+# Ignore overlaid terrain and objects, whose palette indices are below 64.
+for z in [0,1,2]:
+    bounds=levels[[5,4,0][z]][0]
+    x=(bounds[1]-1)*8+68
+    y=(bounds[2]-1)*8+76
+    area(z,x,y)
+    samples=[]
+    for dx,dy in [(0,0),(16,0),(0,0),(0,4),(0,-4)]:
+        locate(x+dx,y+dy);call('visible');call('render');call('show')
+        cx=g('camx',2);cy=g('camy',2)
+        samples.append((cx,cy))
+        for row in range(120):
+            screen=a.vram[row*128:(row+1)*128]
+            src=0x18000+row*640+cx//4
+            visible=screen>=64
+            assert (screen[visible]==a.vram[src:src+128][visible]).all()
+    assert samples[1][0]-samples[0][0]==16 and samples[2]==samples[0]
+    assert samples[3][1]>samples[0][1]>samples[4][1]
+print('Verified quarter-speed horizontal parallax and a fixed horizon in all three outdoor areas.')
