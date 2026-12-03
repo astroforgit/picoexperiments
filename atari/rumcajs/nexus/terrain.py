@@ -1,5 +1,6 @@
 from pathlib import Path
 import random,re
+from cave import WALL,CAP
 
 lua=(Path(__file__).resolve().parents[1]/'insp/neatonexus/game.lua').read_bytes().decode('latin1')
 defs=[[[[int(n) for n in group.split(',')] for group in row.split(';')] for row in tile.split('$')] for tile in re.search(r'tiledata=split\(\s*"([^"]+)',lua)[1].split('!')]
@@ -13,8 +14,18 @@ def rasterize(blocks):
         w,h=b[3:] if len(b)==5 else (1,1)
         if not k or k>=64:continue
         rng=random.Random(x+y+2);td=defs[k-1]
+        # Both metal-wall brushes now lay continuous courses of cave stone.
+        # World-space phases keep adjacent rectangles joined at their seams.
+        if k in (8,9):
+            for j in range(h):
+                for i in range(w):
+                    tile=WALL[(y+j)%len(WALL)][(x+i)%len(WALL[0])]
+                    if k==9 and j==0 and w>1 and h>1:
+                        tile=CAP[0 if i==0 else 2 if i==w-1 else 1]
+                    put(x+i,y+j,tile)
+            continue
         # Match drawbricks' placement order, top caps, large bricks and infill.
-        if k in (1,8,9,16,17,18):
+        if k in (1,16,17,18):
             def get(a,b):return m[b*256+a] if 0<=a<256 and 0<=b<128 else 0
             if len(td)==1 and len(td[0])==1:
                 for j,v in enumerate(td[0][0][:w]):put(x+j,y,v)

@@ -19,11 +19,12 @@ u8 tile(void);
 #define FLAG_BYTES ((COUNT + 7) / 8)
 #define VIEW_W 128
 #define VIEW_H 120
-static const u8 order[] = {5, 4, 0, 1, 2, 3}, enemy_hp[] = {3, 4, 4, 4, 4, 6, 50, 16},
-                cast[] = {1, 0, 2, 3, 2, 0, 2, 3};
-static const u8 walks[] = {32, 36, 40, 44};
-static const u8 creature_height[] = {10, 11, 14, 13};
-static const u8 creature_width[] = {6, 7, 8, 8};
+static const u8 order[] = {5, 4, 0, 1, 2, 3}, enemy_hp[] = {3, 4, 4, 4, 4, 6, 50, 16, 3, 3, 4, 4},
+                cast[] = {1, 0, 2, 3, 2, 0, 2, 3, 4, 5, 6, 7};
+static const u8 walks[] = {32, 36, 40, 44, 64, 68, 72, 76};
+static const u8 creature_height[] = {10, 11, 14, 13, 16, 20, 19, 19};
+static const u8 creature_width[] = {6, 7, 8, 8, 6, 5, 5, 6};
+#define IS_GUARDIAN(k) ((k) == 85 || (k) == 86)
 static int previous_feet;
 /* VRAM address zero retains the terrain, parallax and stationary objects. */
 static u8 scenery_dirty, scenery_has_gem, scenery_phase;
@@ -119,7 +120,7 @@ static void load(void) {
         mfall[i] = mfall_frac[i] = 0;
         if (k == 68 || k == 69 || k >= 79)
             mobile[nmobile++] = i;
-        if (k >= 85)
+        if (IS_GUARDIAN(k))
             boss_index = i;
         if (k >= 79) {
             oy[i] += 8;
@@ -456,7 +457,7 @@ static void weapons(void) {
                 continue;
             h = k == 86 ? 24 : k >= 83 ? 16 : 8;
             w = k == 86 ? 28 : h / 2;
-            if (k < 85) {
+            if (!IS_GUARDIAN(k)) {
                 w = creature_width[cast[k - 79]];
                 h = creature_height[cast[k - 79]];
             }
@@ -703,7 +704,7 @@ static void monsters(void) {
         w = k == 86 ? 28 : k >= 83 ? 8 : 4;
         h = k == 86 ? 24 : w * 2;
 
-        if (k < 85) {
+        if (!IS_GUARDIAN(k)) {
             h = creature_height[cast[k - 79]];
             w = creature_width[cast[k - 79]];
         }
@@ -712,7 +713,7 @@ static void monsters(void) {
             --localtime[i];
         if (stun[i])
             --stun[i];
-        if (k >= 85 && !stun[i]) {
+        if (IS_GUARDIAN(k) && !stun[i]) {
             boss_move(i, k);
             x = ox[i];
             y = oy[i];
@@ -721,9 +722,9 @@ static void monsters(void) {
                 mfall[i] = -900;
             /* A resting walker needs gravity again only after it leaves its
                supporting terrain tile, or starts a hop. */
-            if (k >= 85 || !state[i] || mfall[i]) {
+            if (IS_GUARDIAN(k) || !state[i] || mfall[i]) {
                 state[i] = 0;
-                mfall[i] = clamp(mfall[i] + (k < 85 ? 56 : 26), -1024, 1024);
+                mfall[i] = clamp(mfall[i] + (!IS_GUARDIAN(k) ? 56 : 26), -1024, 1024);
                 y += fpstep(mfall[i], mfall_frac + i);
                 if (mfall[i] < 0 && wall(x, y - h)) {
                     y = ((y - h) & ~7) + 8 + h;
@@ -761,7 +762,7 @@ static void monsters(void) {
             oy[i] = y;
             continue;
         }
-        if (k < 85 && !respawn && py > previous_feet && previous_feet <= oy[i] - h + 1 && py >= y - h) {
+        if (!IS_GUARDIAN(k) && !respawn && py > previous_feet && previous_feet <= oy[i] - h + 1 && py >= y - h) {
             mark(gone, i);
             py = y - h;
             fy = 0;

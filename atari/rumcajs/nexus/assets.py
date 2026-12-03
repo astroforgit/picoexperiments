@@ -4,6 +4,7 @@ from PIL import Image,ImageDraw,ImageOps
 out=Path('gen'); ref=Path('insp/neatonexus')
 levels=json.loads(Path('nexus/levels.json').read_text())
 from terrain import rasterize
+from cave import cave_tiles
 out.mkdir(exist_ok=True)
 ram=bytearray(0x80000)
 enemy_palette=bytes.fromhex('211913 39291f 65402a 96633c c48954 f1c064 b94e2e 893d28 626337 969248 45422c 543642 915e72 c995a0 e5cda4 fff0cd')
@@ -19,16 +20,19 @@ panorama=Image.new('RGB',(640,120))
 panorama.paste(forest,(0,0))
 panorama.paste(ImageOps.mirror(forest),(256,0))
 panorama.paste(forest.crop((0,0,128,120)),(512,0))
-far=panorama.quantize(192)
-pal[48*3:64*3]=colors;pal[64*3:]=bytes(far.getpalette())[:192*3]
+cave,cave_palette=cave_tiles()
+far=panorama.quantize(176)
+pal[48*3:64*3]=colors;pal[64*3:240*3]=bytes(far.getpalette())[:176*3]
+pal[240*3:]=cave_palette
 ram[0x18000:0x18000+far.width*far.height]=bytes(n+64 for n in far.getdata())
-(out/'nexus.pal').write_bytes(pal)
 flags=(ref/'flags.bin').read_bytes();(out/'solid.bin').write_bytes(bytes(f&1 for f in flags));gfx=Image.open(ref/'sprites.png')
 for i in range(256):
     x,y=i%16*8,i//16*8
     tile=gfx.crop((x,y,x+8,y+8))
     # Tile 0 in the stage map is air, but sprite zero is part of the cart's player.
     data=bytes(0 if i==0 or n==12 else 48+n for n in tile.getdata())
+    if i in cave:
+        data=bytes(240+c if n!=12 else 0 for c,n in zip(cave[i].getdata(),tile.getdata()))
     ram[0x70000+i*64:0x70040+i*64]=data
     data=bytes(0 if n==0 else 48+n for n in tile.getdata())
     ram[0x74000+i*64:0x74040+i*64]=data
@@ -37,14 +41,13 @@ for base,id in [(0x10000,145),(0x14000,184),(0x68000,120)]:
     pattern=ram[0x70000+id*64:0x70040+id*64]
     ram[base:base+16320]=bytes(pattern[(y%8)*8+x%8] for y in range(120) for x in range(136))
 # Store each opaque bounding rectangle once; the VBXE can read it backwards.
-frame_info=[(0,0,0,0,0,0,0)]*64
+frame_info=[(0,0,0,0,0,0,0)]*96
 sprite_ranges=iter([(0x4000,0x8000),(0x62000,0x68000),(0x6c000,0x70000)])
 sprite_ptr,sprite_end=next(sprite_ranges)
 def put_frame(i,im):
     global sprite_ptr,sprite_end
-    mirror=16 if i<64 else 12
-    if 16<=i<32 or 48<=i<64 or i>=78:
-        a,bank,x,y,w,h,_=frame_info[i-mirror]
+    if i & 16:
+        a,bank,x,y,w,h,_=frame_info[i-16]
         frame_info[i]=(a+w-1,bank,40-x-w,y,w,h,1)
         return
     x,y,r,b=im.getbbox()
@@ -63,15 +66,15 @@ for i in range(16):
 atlas=Image.open('sprites/woodland-creatures.png').convert('RGBA')
 w,h=atlas.size
 enemy_colors=[tuple(enemy_palette[n:n+3]) for n in range(0,48,3)]
-def atlas_frame(atlas, columns, col, row, height):
+def atlas_frame(atlas, columns, col, row, height, colors=enemy_colors, base=32):
     w,h=atlas.size
     tile=atlas.crop((col*w//columns,row*h//4,(col+1)*w//columns,(row+1)*h//4))
     bounds=tile.getchannel('A').point(lambda a: 255 if a>128 else 0).getbbox()
     tile=tile.crop(bounds)
     tile=tile.resize((round(height*tile.width/tile.height),height),Image.LANCZOS)
     indexed=Image.new('L',tile.size)
-    indexed.putdata([0 if a<105 else 32+min(range(16),key=lambda j:
-        sum((x-y)**2 for x,y in zip((r,g,b),enemy_colors[j]))) for r,g,b,a in tile.getdata()])
+    indexed.putdata([0 if a<105 else base+min(range(16),key=lambda j:
+        sum((x-y)**2 for x,y in zip((r,g,b),colors[j]))) for r,g,b,a in tile.getdata()])
     im=Image.new('L',(40,44))
     im.paste(indexed,((40-tile.width)//2,42-height))
     return im
@@ -82,6 +85,17 @@ for row,height in enumerate([20,22,28,26]):
         im=atlas_frame(atlas,4,col,row,height)
         put_frame(index,im)
         put_frame(index+16,ImageOps.mirror(im))
+human_palette=bytes.fromhex('18181c 353849 633c30 b4794a f7b996 e9ac45 17588b 2678a7 133954 e6e8ed fcf5dd 9298a0 ae3024 d74a27 6e562d f5cf63')
+pal[48:96]=human_palette
+(out/'nexus.pal').write_bytes(pal)
+human_colors=[tuple(human_palette[n:n+3]) for n in range(0,48,3)]
+humans=Image.open('sprites/opponents.png').convert('RGBA')
+for row,height in enumerate([32,41,38,39]):
+    for col in range(4):
+        index=64+row*4+col
+        im=atlas_frame(humans,4,col,row,height,human_colors,16)
+        put_frame(index,im)
+        put_frame(index+16,im)
 (out/'frames.h').write_text('static const Frame frames[]={'+','.join('{'+','.join(map(str,f))+'}' for f in frame_info)+'};\n')
 for i,address in enumerate([0x44000,0x53000]):
     cmd=bytes([0x62,0x88,239])+address.to_bytes(3,'little')+bytes([0,1,16,255])

@@ -171,7 +171,7 @@ assert a.screenshot().tobytes()==cached
 print('Verified sustained return patrols on two authored platforms and cached scene pixels.')
 
 # Compare the actual composed outdoor pixels with the panorama in VBXE memory.
-# Ignore overlaid terrain and objects, whose palette indices are below 64.
+# The forest uses indices 64 through 239. Cave masonry starts at 240.
 for z in [0,1,2]:
     bounds=levels[[5,4,0][z]][0]
     x=(bounds[1]-1)*8+68
@@ -185,8 +185,20 @@ for z in [0,1,2]:
         for row in range(120):
             screen=a.vram[row*128:(row+1)*128]
             src=0x18000+row*640+cx//4
-            visible=screen>=64
+            visible=(screen>=64)&(screen<240)
             assert (screen[visible]==a.vram[src:src+128][visible]).all()
     assert samples[1][0]-samples[0][0]==16 and samples[2]==samples[0]
     assert samples[3][1]>samples[0][1]>samples[4][1]
 print('Verified quarter-speed horizontal parallax and a fixed horizon in all three outdoor areas.')
+
+# Compare one interior tile of every map chunk with the level editor's map.
+sys.path.insert(0,str(Path('nexus').resolve()))
+from terrain import rasterize
+for index,records in enumerate(json.loads(Path('nexus/levels.json').read_text())):
+    expected=rasterize(records)
+    setv('mapbank',index*32)
+    for y in range(13,128,32):
+        for x in range(17,256,32):
+            setv('mapx',x);setv('mapy',y);call('tile')
+            assert a.cpu.a==expected[y*256+x],(index,x,y)
+print('Verified tile lookup against the editor across all six maps.')

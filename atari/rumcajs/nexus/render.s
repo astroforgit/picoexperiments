@@ -80,7 +80,8 @@ _tile:
     pha
     lsr
     lsr
-    ora #$b0
+    clc
+    adc #$b0
     ldy #$5f
     sta (vb),y
     pla
