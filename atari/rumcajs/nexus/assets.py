@@ -36,10 +36,6 @@ for i in range(256):
     ram[0x70000+i*64:0x70040+i*64]=data
     data=bytes(0 if n==0 else 48+n for n in tile.getdata())
     ram[0x74000+i*64:0x74040+i*64]=data
-# Large repeated surfaces let the blitter draw an entire door or secret in one pass.
-for base,id in [(0x10000,145),(0x14000,184),(0x68000,120)]:
-    pattern=ram[0x70000+id*64:0x70040+id*64]
-    ram[base:base+16320]=bytes(pattern[(y%8)*8+x%8] for y in range(120) for x in range(136))
 # Store each opaque bounding rectangle once; the VBXE can read it backwards.
 frame_info=[(0,0,0,0,0,0,0)]*96
 sprite_ranges=iter([(0x4000,0x8000),(0x62000,0x68000),(0x6c000,0x70000)])
@@ -96,7 +92,10 @@ for row,height in enumerate([32,41,38,39]):
         im=atlas_frame(humans,4,col,row,height,human_colors,16)
         put_frame(index,im)
         put_frame(index+16,im)
-(out/'frames.h').write_text('static const Frame frames[]={'+','.join('{'+','.join(map(str,f))+'}' for f in frame_info)+'};\n')
+# Frame descriptors share a single VBXE window; keep CPU RAM for game code.
+for i,(addr,bank,x,y,w,h,mirror) in enumerate(frame_info):
+    start=0x7c000+i*8
+    ram[start:start+8]=addr.to_bytes(2,'little')+bytes((bank,x,y,w,h,mirror))
 for i,address in enumerate([0x44000,0x53000]):
     cmd=bytes([0x62,0x88,239])+address.to_bytes(3,'little')+bytes([0,1,16,255])
     start=0x7d000+i*0x800
@@ -129,9 +128,9 @@ for data,i in chunks.items():
 (out/'chunks.bin').write_bytes(bytes(chunkids))
 def array(v):return '{'+','.join(str(x) for x in v)+'}'
 (out/'world.h').write_text('static const unsigned char bounds[6][4]={'+','.join(map(array,bounds))+'};\nstatic const unsigned char counts[]='+array(counts)+';\nstatic const Object objects[]={'+','.join(map(array,objects))+'};\n')
-# Small pixel HUD glyphs and end message in VRAM.
-im=Image.new('L',(80,12));d=ImageDraw.Draw(im);d.rectangle((0,0,79,11),fill=49);d.text((4,0),'FOREST SAVED',fill=58)
-ram[0x78000:0x783c0]=im.tobytes()
+from fairy import install
+install(ram,pal)
+# Small pixel HUD glyphs.
 for i in range(10):
     im=Image.new('L',(8,8));ImageDraw.Draw(im).text((1,-2),str(i),fill=55)
     ram[0x78400+i*64:0x78440+i*64]=im.tobytes()

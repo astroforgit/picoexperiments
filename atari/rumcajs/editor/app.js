@@ -1,17 +1,17 @@
 'use strict';
 const $=id=>document.getElementById(id);
 const groups={
- Terrain:['Ground','Ledge','High ledge','Earth','Left bank','Right bank','Narrow ledge','Cave brick wall','Capped cave bricks','Limestone shelf','Cave stone column','Chain','Open ledge','Grass','Vine','Flowers','Cloud A','Cloud B','Shrubs'].map((name,i)=>[i+1,name]),
- Platforms:[[64,'Secret wall A'],[65,'Secret wall B'],[66,'Secret wall C'],[67,'Breakable wall'],[68,'Vertical platform'],[69,'Horizontal platform']],
+ Terrain:['Ground','Ledge','High ledge','Earth','Left bank','Right bank','Narrow ledge','Cave brick wall','Capped cave bricks','Limestone shelf','Cave stone column','Knotted hemp rope','Open ledge','Grass','Vine','Flowers','Cloud A','Cloud B','Shrubs'].map((name,i)=>[i+1,name]),
+ Platforms:[[64,'Secret wall A'],[65,'Secret wall B'],[66,'Secret wall C'],[67,'Breakable wall'],[68,'Timber lift'],[69,'Oak bridge']],
  Switches:[[70,'Reverse switch'],[71,'Forward switch'],[72,'Locked switch']],
- Pickups:[[73,'Key'],[74,'Gem'],[75,'Checkpoint'],[76,'Heart'],[77,'Pistol'],[78,'Bombs']],
+ Pickups:[[73,'Key'],[74,'Golden acorn'],[75,'Firefly lantern checkpoint'],[76,'Gingerbread heart'],[77,'Flintlock pistol'],[78,'Bombs']],
  Enemies:[[79,'Chestnut spider'],[80,'Ladybird beetle'],[81,'Stag beetle'],[82,'Hopping orb-weaver'],[83,'Hopping stag beetle'],[84,'Ladybird patrol'],[85,'Stag guardian'],[86,'Orb-weaver guardian']],
  'Human enemies':[[87,'Courtier'],[88,'Black-clad henchman'],[89,'Bluecoat soldier'],[90,'Plumed officer']]
 };
 const names=new Map(Object.values(groups).flat()),colors=['#eec576','#f4ac63','#9be4bf','#a4e7ef','#fb9394'];
 const order=[5,4,0,1,2,3],map=$('map'),ctx=map.getContext('2d');
 const terrain=document.createElement('canvas');terrain.width=2048;terrain.height=1024;
-const tilectx=terrain.getContext('2d'),tiles=new Image(),forest=new Image(),enemies=new Image(),humans=new Image(),iconsImage=new Image();
+const tilectx=terrain.getContext('2d'),tiles=new Image(),forest=new Image(),enemies=new Image(),humans=new Image(),iconsImage=new Image(),secretFaces=new Image();
 let levels,revision,area=0,selected=-1,tool='select',z=2,left=0,topY=0,drag=null,space=false,busy=false,dirty=false,request=0,ready=false;
 const past=[],future=[];
 const rows=()=>levels[area],bounds=()=>rows()[0];
@@ -57,9 +57,14 @@ function draw(){
  ctx.drawImage(terrain,-left*z,-topY*z,2048*z,1024*z);ctx.restore();
  function outline(r,color,fill=false){const a=box(r),x=(a.x-left)*z,y=(a.y-topY)*z,ww=a.w*z,hh=a.h*z;
  if(fill){ctx.fillStyle=color+'55';ctx.fillRect(x,y,ww,hh);}ctx.strokeStyle=color;ctx.strokeRect(x+.5,y+.5,ww-1,hh-1);}
- const icons={70:70,71:71,72:73,73:72,74:104,75:53,76:85,77:87,78:89};
+ const icons={67:67,68:68,69:69,70:70,71:71,72:73,73:72,74:104,75:53,76:85,77:87,78:89};
  for(const r of rows().slice(1)){if(r[0]<64)continue;const a=box(r),x=(a.x-left)*z,y=(a.y-topY)*z;if(x>w||y>h||x+a.w*z<0||y+a.h*z<0)continue;
- const cat=r[0]<70?1:r[0]<73?2:r[0]<79?3:4;outline(r,colors[cat],true);const v=icons[r[0]];if(v)ctx.drawImage(iconsImage,(v%16)*8,(v>>4)*8,8,8,x,y,8*z,8*z);
+ const cat=r[0]<70?1:r[0]<73?2:r[0]<79?3:4;outline(r,colors[cat],true);if(r[0]<=66){
+ for(let j=0;j<a.h;j+=8)for(let i=0;i<a.w;i+=8){
+ const u=r[0]===65&&i===a.w-8?184:r[0]===65&&i===0?0:8+((a.x+i)&31);
+ ctx.drawImage(secretFaces,u,(r[0]-64)*24+((a.y+j)%24+24)%24,8,8,x+i*z,y+j*z,8*z,8*z);
+ }}
+ const v=icons[r[0]];if(v){for(let j=0;j<a.h;j+=8)for(let i=0;i<a.w;i+=8)ctx.drawImage(iconsImage,(v%16)*8,(v>>4)*8,8,8,x+i*z,y+j*z,8*z,8*z);}
  if(r[0]>=87){const row=r[0]-87,cw=humans.width/4,ch=humans.height/4;
  ctx.drawImage(humans,0,row*ch,cw,ch,x-11*z,y-13*z,22*z,22*z);}
  else if(r[0]>=79){const row=[1,0,2,3,2,0,2,3][r[0]-79],cw=enemies.width/4,ch=enemies.height/4;
@@ -92,4 +97,4 @@ async function persist(action){if(busy)return;busy=true;document.querySelector('
  catch(e){info(e.message);}finally{busy=false;document.querySelector('main').inert=false;$('save').disabled=$('build').disabled=false;}}
 $('save').onclick=()=>persist('save');$('build').onclick=()=>persist('build');
 new ResizeObserver(draw).observe(map);
-(async()=>{try{tiles.src='/tiles.png';forest.src='/forest.png';enemies.src='/enemies.png';humans.src='/humans.png';iconsImage.src='/icons.png';const [data]=await Promise.all([fetch('/project').then(r=>r.json()),tiles.decode(),forest.decode(),enemies.decode(),humans.decode(),iconsImage.decode()]);levels=data.levels;revision=data.revision;ready=true;center(380,Math.min(965,1016-map.clientHeight/(2*z)));info('Saved');await preview();}catch(e){info(e.message);}})();
+(async()=>{try{tiles.src='/tiles.png';secretFaces.src='/secret-faces.png';forest.src='/forest.png';enemies.src='/enemies.png';humans.src='/humans.png';iconsImage.src='/icons.png';const [data]=await Promise.all([fetch('/project').then(r=>r.json()),tiles.decode(),secretFaces.decode(),forest.decode(),enemies.decode(),humans.decode(),iconsImage.decode()]);levels=data.levels;revision=data.revision;ready=true;center(380,Math.min(965,1016-map.clientHeight/(2*z)));info('Saved');await preview();}catch(e){info(e.message);}})();

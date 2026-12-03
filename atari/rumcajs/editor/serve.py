@@ -46,18 +46,6 @@ def png(im):
     im.save(stream,format='PNG')
     return stream.getvalue()
 
-def atlas(transparent):
-    im=Image.open(ROOT/'insp/neatonexus/sprites.png').convert('P')
-    rgba=im.convert('RGBA')
-    if transparent==12:
-        tiles,palette=cave_tiles()
-        for i,tile in tiles.items():
-            tile.putpalette(palette)
-            rgba.paste(tile.convert('RGB'),(i%16*8,i//16*8))
-    # Cartridge terrain uses palette index 12 as transparency.
-    rgba.putalpha(Image.frombytes('L',im.size,bytes(0 if n==transparent else 255 for n in im.getdata())))
-    return png(rgba)
-
 class Editor(BaseHTTPRequestHandler):
     def send_data(self,data,kind,status=200):
         self.send_response(status)
@@ -76,8 +64,9 @@ class Editor(BaseHTTPRequestHandler):
             name,kind=files[self.path]
             self.send_data((FILES/name).read_bytes(),kind+'; charset=utf-8')
         elif self.path=='/project':self.obj(project())
-        elif self.path=='/tiles.png':self.send_data(atlas(12),'image/png')
-        elif self.path=='/icons.png':self.send_data(atlas(0),'image/png')
+        elif self.path=='/tiles.png':self.send_data((ROOT/'sprites/game-tiles.png').read_bytes(),'image/png')
+        elif self.path=='/secret-faces.png':self.send_data((ROOT/'sprites/secret-faces.png').read_bytes(),'image/png')
+        elif self.path=='/icons.png':self.send_data((ROOT/'sprites/game-icons.png').read_bytes(),'image/png')
         elif self.path=='/enemies.png':self.send_data((ROOT/'sprites/woodland-creatures.png').read_bytes(),'image/png')
         elif self.path=='/humans.png':self.send_data((ROOT/'sprites/opponents.png').read_bytes(),'image/png')
         elif self.path=='/forest.png':self.send_data((ROOT/'forest.png').read_bytes(),'image/png')

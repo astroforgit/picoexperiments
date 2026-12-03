@@ -839,7 +839,7 @@ typedef struct {
     u16 addr;
     u8 bank, x, y, w, h, mirror;
 } Frame;
-#include "../gen/frames.h"
+
 static u8 hud_mode, full_screen, sprite_pixels;
 
 static void rect(u8 bank, u16 addr, u16 stride, int x, int y, int w, int h, u8 keyed) {
@@ -896,12 +896,44 @@ static void rect(u8 bank, u16 addr, u16 stride, int x, int y, int w, int h, u8 k
 }
 static void icon(u8 id, int x, int y) { rect(7, 0x4000 + ((u16)id << 6), 8, x, y, 8, 8, 1); }
 static void actor(u8 id, int x, int y) {
-    const Frame *f = frames + id;
+    const Frame *f = (const Frame *)0x9000 + id;
+    IO(((u16)IO(0x81) << 8) + 0x5f) = 0xfc;
     sprite_pixels = 1;
     cmd[5] = f->mirror ? 255 : 1;
     rect(f->bank, f->addr, f->w, (x - camx) * 2 - 20 + f->x, (y - camy) * 2 - 42 + f->y, f->w, f->h, 1);
     cmd[5] = 1;
     sprite_pixels = 0;
+}
+/* Each face has 24 rows. Clip to the view before choosing the world-space
+   phase so scrolling never moves the texture relative to adjacent rock. */
+static void secret_strip(int left, int top, int right, int bottom, u8 kind_id, int edge_src) {
+    int sx, sy, height;
+    u16 base = (kind_id - 64) * 4608u;
+    if (left < 0) left = 0;
+    if (top < 0) top = 0;
+    if (right > 128) right = 128;
+    if (bottom > 120) bottom = 120;
+    if (left >= right || top >= bottom) return;
+    sx = edge_src < 0 ? 8 + ((camx + left) & 31) : edge_src + ((camx + left) & 7);
+    sy = (unsigned)(camy + top) % 24;
+    while (top < bottom) {
+        height = 24 - sy;
+        if (height > bottom - top) height = bottom - top;
+        rect(1, base + sy * 192u + sx, 192, left, top, right-left, height, 1);
+        top += height;
+        sy = 0;
+    }
+}
+static void secret_face(u8 i, int x, int y) {
+    int right = x + wide[i]*8, bottom = y + tall[i]*8;
+    if (kind[i] == 65) {
+        if (wide[i] > 1)
+            secret_strip(x,y,x+8,bottom,65,0);
+        secret_strip(right-8,y,right,bottom,65,184);
+        x += 8;
+        right -= 8;
+    }
+    secret_strip(x,y,right,bottom,kind[i],-1);
 }
 static void block(u8 i, int x, int y, u8 id) {
     int w = (int)wide[i] * 8, h = (int)tall[i] * 8, skip = 0;
@@ -916,7 +948,7 @@ static void block(u8 i, int x, int y, u8 id) {
     }
     if (w <= 0 || h <= 0)
         return;
-    rect(id == 120 ? 6 : 1, (id == 120 ? 0x8000 : id == 184 ? 0x4000 : 0) + skip, 136, x, y, w, h, 1);
+    rect(id == 68 ? 2 : id == 69 ? 6 : 1, (id == 68 ? 0xac00 : id == 69 ? 0x8000 : id == 67 ? 0x4000 : 0) + skip, 136, x, y, w, h, 1);
 }
 /* The HUD is a transparent strip in its own VRAM bank. */
 static u8 hud_dirty = 1, oldhp, oldgun, oldbomb, oldkeys;
@@ -1000,13 +1032,10 @@ static void render(void) {
             y = oy[i] - camy;
             if (x + (int)wide[i] * 8 < -32 || y + (int)tall[i] * 8 < -16 || x > 148 || y > 146)
                 continue;
-            if (k <= 66) {
-                if (!state[i])
-                    block(i, x, y, 145);
+            if (k <= 66)
                 continue;
-            }
             if (k <= 69) {
-                block(i, x, y, k == 67 ? 184 : 120);
+                block(i, x, y, k);
                 continue;
             }
             if (k <= 78) {
@@ -1042,6 +1071,12 @@ static void render(void) {
                 continue;
             }
         }
+        /* Closed passages conceal their rewards regardless of record order. */
+        for (n = 0; n < ni; n++) {
+            i = ilist[n];
+            if (kind[i] <= 66 && !state[i])
+                secret_face(i, ox[i]-camx, oy[i]-camy);
+        }
     }
     full_screen = 1;
     rect(0, 0, 128, 0, 0, 128, 120, 0);
@@ -1073,11 +1108,11 @@ static void render(void) {
     hud();
     if (boss_index != 255 && !removed[boss_index]) {
         i = boss_index;
-        meter(12, 115, 104, 49);
+        rect(7, 0x8800, 112, 8, 113, 112, 6, 1);
         meter(12, 115, (u16)life[i] * 104 / enemy_hp[kind[i] - 79], 56);
         if (kind[i] == 86) {
-            meter(12, 112, 104, 49);
-            meter(12, 112, stun[i] ? (240 - stun[i]) * 104u / 240 : shield * 104u / 30, 61);
+            rect(7, 0x8800, 112, 8, 106, 112, 6, 1);
+            meter(12, 108, stun[i] ? (240 - stun[i]) * 104u / 240 : shield * 104u / 30, 61);
         }
     }
     if (!(IO(0xd01f) & 2)) {
@@ -1086,7 +1121,7 @@ static void render(void) {
         rect(7, 0x8400 + (secret_seen % 10) * 64, 8, 58, 9, 8, 8, 1);
     }
     if (winning)
-        rect(7, 0x8000, 80, 24, 52, 80, 12, 1);
+        rect(7, 0x8b00, 80, 24, 52, 80, 16, 1);
 }
 void game(void) {
     u8 now, elapsed, prev, units, pal;
