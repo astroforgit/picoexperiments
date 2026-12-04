@@ -6,7 +6,7 @@ from workshop import default_project
 from boss_lab import call
 class BossActions(unittest.TestCase):
  @classmethod
- def setUpClass(cls):_,cls.ram,_,_=create_runtime()
+ def setUpClass(cls):_,cls.ram,_,_=create_runtime();cls.ram[0xc0e9]=2
  def cpu(self,guardian=False,seed=0x5d):
   c=MPU(memory=list(self.ram));m=c.memory;m[0xfd04]=int(guardian);m[0xfd0a]=100;m[0x2d20]=0 if guardian else 4;m[0x2d22]=64;m[0x2d70]=3;m[0x2d00]=2;m[0x2d78]=1;m[0xd20a]=seed^0x5d;m[0x74e0:0x74e8]=[16]*8
   return c

@@ -5,6 +5,11 @@ sys.path.insert(0,str(Path(__file__).resolve().parent.parent/'editor'))
 from assets import project as original_project,word
 ROOT=Path(__file__).resolve().parent
 LOCK=threading.Lock()
+# Enemy slots whose 128-byte graphics memory is reused (panel icons, menu text,
+# high-score code, boss tiles). Near-duplicates of kept designs: two helicopters,
+# an arrow ship, two four-diamond clusters, a pod, a squiggle, a cross; plus the
+# axe. Waves must not use them.
+RETIRED_SLOTS=(0,1,3,5,6,11,21,25,30)
 def pixels(data,width,height):
     return [(data[y*(width//8)+x//8]>>(7-x%8))&1 for y in range(height) for x in range(width)]
 def pack(frame,width,height):
@@ -17,13 +22,25 @@ def catalog():
     return {'projectiles':[orb], 'bosses':json.loads((ROOT/'art/bosses/catalog.json').read_text()), 'ships':[v for v in generated if v['width']==40], 'enemies':enemies+[v for v in generated if v['width']==16]+json.loads((ROOT/'art/imported-enemies.json').read_text())+json.loads((ROOT/'art/redesigned-enemies.json').read_text())}
 def aggressive_motion(row):
     return [max(-128,min(127,(1 if n>=0 else -1)*((abs(n)*3+1)//2))) if i<4 else n for i,n in enumerate(row)]
+def retire_slots(project):
+    """Move every wave off RETIRED_SLOTS onto a kept slot of the same parity
+    (even slots can shoot). Prefer the design the sector uses least that is not
+    within six waves of this one. Deterministic; changes project in place."""
+    kept=[s for s in range(32) if s not in RETIRED_SLOTS]
+    for waves in project['waves']:
+        for w in range(48):
+            if waves[w][0] not in RETIRED_SLOTS:continue
+            parity=waves[w][0]&1;near={waves[i][0] for i in range(max(0,w-6),min(48,w+7))}
+            used=lambda slot:sum(r[0]==slot for r in waves)
+            waves[w][0]=min((c for c in kept if c&1==parity and c not in near),key=lambda c:(used(c),c))
+    return project
 def default_project():
     ram=original_project('kult')['banks']['ram']
     signed=lambda b:b if b<128 else b-256
-    return dict(version=1,ship='ship-2',slots=[f'redesign-{i}' for i in range(32)],
+    return retire_slots(dict(version=1,ship='ship-2',slots=[f'redesign-{i}' for i in range(32)],
       waves=[[list(ram[0x4400+s*192+w*4:0x4404+s*192+w*4]) for w in range(48)] for s in range(8)],
       motions=[aggressive_motion([signed(b) for b in ram[0x7310+i*8:0x7318+i*8]]) for i in range(32)],
-      boss=dict(pattern=0,difficulty=1,design='boss-bone-dragon'),firing=dict(mode=2,interval=18,speed=6),encounters=[[0,0,1,0,2,0,3,4,0,0,6,7]+[0]*5+[8]+[0]*2+[9]+[0]*2+[7]+[0]*11+[7]+[0]*12 for _ in range(8)])
+      boss=dict(pattern=0,difficulty=1,design='boss-bone-dragon'),firing=dict(mode=2,interval=18,speed=6),encounters=[[0,0,1,0,2,0,3,4,0,0,6,7]+[0]*5+[8]+[0]*2+[9]+[0]*2+[7]+[0]*2+[10,11]+[0]*7+[7]+[0]*12 for _ in range(8)]))
 def integer(v,lo,hi):
     if type(v)!=int or not lo<=v<=hi:raise ValueError(f'Expected integer {lo}..{hi}')
     return v
@@ -39,8 +56,15 @@ def validate(value):
     for sector in encounters:
         if not isinstance(sector,list) or len(sector)!=48:raise ValueError('Expected 48 encounter types')
         for kind in sector:
-            integer(kind,0,9)
+            integer(kind,0,11)
             if kind==5:raise ValueError("Encounter 5 is reserved")
+    value=json.loads(json.dumps(value))
+    from boss_resources import ORDER
+    if not isinstance(value['boss'],dict):raise ValueError('Invalid boss attacks')
+    selected=value['boss'].get('design','boss-bone-dragon')
+    start=ORDER.index(selected) if selected in ORDER else 0
+    value['boss'].setdefault('subbosses',[ORDER[(start+i)%4] for i in range(8)])
+    value['boss'].setdefault('guardians',[ORDER[(3-i)%4] for i in range(8)])
     lib=catalog()
     if value['ship'] not in {a['id'] for a in lib['ships']}:raise ValueError('Unknown ship')
     slots=value['slots'];known={a['id'] for a in lib['enemies']}
@@ -61,9 +85,11 @@ def validate(value):
     if not isinstance(fire,dict) or set(fire)!={'mode','interval','speed'}:raise ValueError('Invalid firing settings')
     integer(fire['mode'],0,2);integer(fire['interval'],12,180);integer(fire['speed'],1,8)
     boss=value['boss']
-    if not isinstance(boss,dict) or set(boss)!={'pattern','difficulty','design'}:raise ValueError('Invalid boss attacks')
+    if not isinstance(boss,dict) or set(boss)!={'pattern','difficulty','design','subbosses','guardians'}:raise ValueError('Invalid boss attacks')
     integer(boss['pattern'],0,6);integer(boss['difficulty'],0,2)
     if not isinstance(boss['design'],str) or boss['design'] not in {b['id'] for b in lib['bosses']}:raise ValueError('Unknown boss design')
+    for key in ('subbosses','guardians'):
+        if not isinstance(boss[key],list) or len(boss[key])!=8 or any(v not in ORDER for v in boss[key]):raise ValueError('Choose eight valid boss designs per schedule')
     return json.loads(json.dumps(value))
 def load_project():
     file=ROOT/'game-project.json'
@@ -81,9 +107,11 @@ def apply_project(ram,value):
         for f,frame in enumerate(enemies[id]['frames']):ram[0x4f80+slot*128+f*32:0x4fa0+slot*128+f*32]=pack(frame,16,16)
     for sector,waves in enumerate(value['waves']):
         for w,record in enumerate(waves):
+            if record[0] in RETIRED_SLOTS:raise ValueError(f'Sector {sector+1} wave {w+1} uses retired enemy slot {record[0]+1}')
             encoded=list(record);kind=value['encounters'][sector][w]
             if kind==9:encoded[0]|=128
-            encoded[1]|=(0 if kind==9 else 5 if kind==8 else kind)<<5
+            if kind in (10,11):encoded[0]|=64+(32 if kind==11 else 0)
+            encoded[1]|=(0 if kind==9 else 4 if kind in (10,11) else 5 if kind==8 else kind)<<5
             ram[0x4400+sector*192+w*4:0x4404+sector*192+w*4]=bytes(encoded)
     for i,motion in enumerate(value['motions']):ram[0x7310+i*8:0x7318+i*8]=bytes(n&255 for n in motion)
     for pattern,row in enumerate(drop_patterns(original_project('kult')['banks']['ram'])):
@@ -95,27 +123,7 @@ def apply_project(ram,value):
     # Keep the original eight hit targets invisible; the guardian blitter draws
     # the 64x64 appearance with a central 64x32 damage area.
     ram[0x2e00:0x2f00]=bytes(256)
-    boss=next(b for b in lib['bosses'] if b['id']==value['boss']['design'])
-    for f,frame in enumerate(boss['frames']):
-        for tile in range(16):
-            pixels=[frame[(tile//4*16+y)*64+tile%4*16+x] for y in range(16) for x in range(16)]
-            at=0x800+f*512+tile*32
-            ram[at:at+32]=pack(pixels,16,16)
-    ram[0x1000:0x1040]=bytes(i+1 if any(ram[0x800+i*32:0x820+i*32]) else 0 for i in range(64))
-    # End-of-level guardian: replace every original dragon tile and frame map.
-    queen=next(b for b in lib['bosses'] if b['id']=='boss-insect-queen')
-    tiles=[];maps=[]
-    for frame in queen['frames']:
-        for tile in range(16):
-            raw=pack([frame[(tile//4*16+y)*64+tile%4*16+x] for y in range(16) for x in range(16)],16,16)
-            if not any(raw):maps.append(0);continue
-            if raw not in tiles:tiles.append(raw)
-            maps.append(tiles.index(raw)+1)
-    assert len(tiles)<=56, 'Guardian tile bank overflow'
-    ram[0x1040:0x1740]=b''.join(tiles)+bytes(0x700-len(tiles)*32)
-    ram[0x1740:0x1780]=bytes(maps)
-    ram[0xfcfe:0xfd00]=bytes([0x40,0x10])
-    ram[0xfd02:0xfd04]=bytes([0x40,0x17])
+    # Shared boss graphics are installed after code, using verified padding.
     ram[0xdac0:0xdf00]=bytes(0x440)
     ram[0xfed2:0xff12]=bytes(64)
     # Original enemy 18, four animation frames and all four two-pixel alignments.

@@ -6,7 +6,7 @@ from build import create_runtime
 from boss_lab import call,trace,movement_graph,allowed_positions,escape,replay_route,transition_windows,pressure
 class WallVariants(unittest.TestCase):
  @classmethod
- def setUpClass(cls):cls.ram=create_runtime()[1]
+ def setUpClass(cls):cls.ram=create_runtime()[1];cls.ram[0xc0e9]=2
  def test_selector_cycles_all_starting_shapes_and_opening_directions(self):
   c=MPU(memory=list(self.ram));m=c.memory;m[0x2ddc]=0
   for visit in range(25):

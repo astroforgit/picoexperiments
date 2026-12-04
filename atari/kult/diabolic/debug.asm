@@ -1,30 +1,19 @@
-; TEMPORARY DEBUG: 1 skull, 2 top, 3 bottom, 4 right, 5 top/bottom, 6 mixed rocks/enemies, 7 diagonal meteors.
-; POKEY key codes verified against Altirra uikeyboard.cpp.
+; Test-only wave jump. No keyboard shortcut: tests and the emulator verifier
+; store a request in $2D7E (1 boss, 2 top, 3 bottom, 4 right, 5 top/bottom,
+; 6 mixed, 7 diagonals, 8 lasers, 9 timed roaming boss pair); it is cleared here.
  opt h-
  org $3F50
 DebugWave
- lda $D20F
- and #4
- bne Released
- lda $D209
- and #$3F
- ldx #7
-FindKey
- cmp Keys,x
- beq Pressed
- dex
- bpl FindKey
-Released
+ ldx $2D7E
+ beq NoRequest
  lda #0
  sta $2D7E
- jmp $FB8C
-Pressed
- cmp $2D7E
- bne JumpWave
+ cpx #10
+ bcc JumpWave
+NoRequest
  jmp $FB8C
 JumpWave
- sta $2D7E
- lda Kinds,x
+ lda Kinds-1,x
  sta CompareKind+1
  jsr $FB5F
  ldy #1
@@ -77,6 +66,5 @@ ClearEnemyShots
  lda #40
  sta $F0BF
  jmp $FB8C
-Keys dta $1F,$1E,$1A,$18,$1D,$1B,$33,$35
-Kinds dta $80,$20,$40,$60,$C0,$E0,$A0,$10
+Kinds dta $80,$20,$40,$60,$C0,$E0,$A0,$10,$30
  ert * > $4000

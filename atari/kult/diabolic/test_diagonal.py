@@ -9,14 +9,14 @@ from workshop import default_project
 class Diagonal(unittest.TestCase):
  @classmethod
  def setUpClass(cls):
-  cls.original,cls.ram,_,_=create_runtime();cls.graph=movement_graph(cls.ram)
+  cls.original,cls.ram,_,_=create_runtime();cls.ram[0xc0e9]=2;cls.graph=movement_graph(cls.ram)
   c=cls.scene();cls.frames=[]
   for tick in range(180):
    call(c,0x3b03)
    cls.frames.append([(i,c.memory[0x7462+i],c.memory[0x746a+i]) for i in range(8) if c.memory[0x2d40+i]<128])
  @classmethod
  def scene(cls):
-  c=MPU(memory=list(cls.ram));m=c.memory;m[0xfd04]=0;m[0x4e75]=0;m[0xd20f]=0;m[0xd209]=0x33
+  c=MPU(memory=list(cls.ram));m=c.memory;m[0xfd04]=0;m[0x4e75]=0;m[0x2d7e]=7
   call(c,0x3f50);return c
  @staticmethod
  def safe(pos,frame):
@@ -25,7 +25,7 @@ class Diagonal(unittest.TestCase):
   return not any(x<bx+9 and x+21>bx and y<by+18 and y+18>by for _,bx,by in frame)
  def test_shortcut_loads_all_sectors_and_loader_keeps_controller(self):
   for sector in range(8):
-   c=MPU(memory=list(self.ram));m=c.memory;m[0x4e75]=sector;m[0xd20f]=0;m[0xd209]=0x33
+   c=MPU(memory=list(self.ram));m=c.memory;m[0x4e75]=sector;m[0x2d7e]=7
    call(c,0x3f50);self.assertEqual(m[0x2d20],5);self.assertEqual(m[0xfb8a],18)
   replay=kult(package(self.original,self.ram))[0]
   self.assertEqual(replay[0xfe83:0xff12],self.ram[0xfe83:0xff12])

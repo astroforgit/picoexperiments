@@ -44,7 +44,9 @@ Present
  lda $2DC8
  cmp CacheFrame,x
  bne Dirty
- lda $FD04
+ stx $C26D
+ jsr $048C
+ ldx $C26D
  cmp CacheType,x
  bne Dirty
  sec

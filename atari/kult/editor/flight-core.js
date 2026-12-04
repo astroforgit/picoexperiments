@@ -2,6 +2,14 @@
 const formations=typeof module!=='undefined'?require('./boss-formations.js'):root.BossFormations;
 const laserPatterns=typeof module!=='undefined'?require('./laser-patterns.js'):root.LaserPatterns;
 let nextLaserVariant=0,nextCurtainVariant=0;
+const bossOrder=['boss-bone-dragon','boss-iron-manta','boss-void-kraken','boss-insect-queen'];
+function bossDesign(project,sector,guardian=false){
+ const selected=project.boss?.[guardian?'guardians':'subbosses']?.[sector];
+ if(selected)return selected;
+ return bossOrder[guardian?(3-sector%4):(Math.max(0,bossOrder.indexOf(project.boss?.design))+sector)%4];
+}
+const roamEase=[0,2,4,4,4,4,2,0,0,0,0,0,2,4,6,8,10,12,14,16,16,16,16,16,16];
+const roamPoints=[[88,48],[8,16],[88,80],[40,16],[72,64],[8,80],[56,32],[88,16],[88,48],[24,80],[72,16],[8,48],[88,64],[40,16],[8,64],[72,80]];
 const native=typeof module!=='undefined'?require('../web/engine.js'):root.Kult;
 function validate(p,lib){
  const int=(v,a,b)=>Number.isInteger(v)&&v>=a&&v<=b;
@@ -10,13 +18,18 @@ function validate(p,lib){
  if(!Array.isArray(p.waves)||p.waves.length!==8||p.waves.some(s=>!Array.isArray(s)||s.length!==48||s.some(w=>!Array.isArray(w)||w.length!==4||w.some((v,i)=>!int(v,i===3?1:0,i===3?16:31)))))throw Error('Invalid wave data');
  if(!Array.isArray(p.motions)||p.motions.length!==32||p.motions.some(m=>!Array.isArray(m)||m.length!==8||m.some(v=>!int(v,-128,127))))throw Error('Invalid movement data');
  if(p.encounters===undefined)p={...p,encounters:Array.from({length:8},()=>Array(48).fill(0))};
- if(!Array.isArray(p.encounters)||p.encounters.length!==8||p.encounters.some(s=>!Array.isArray(s)||s.length!==48||s.some(n=>(!int(n,0,9)||n===5))))throw Error('Invalid encounter types');
+ if(!Array.isArray(p.encounters)||p.encounters.length!==8||p.encounters.some(s=>!Array.isArray(s)||s.length!==48||s.some(n=>(!int(n,0,11)||n===5))))throw Error('Invalid encounter types');
  if(!p.firing||!int(p.firing.mode,0,2)||!int(p.firing.interval,12,180)||!int(p.firing.speed,1,8))throw Error('Invalid firing settings');
  if(p.boss===undefined)p={...p,boss:{pattern:0,difficulty:1}};
  if(p.boss&&p.boss.design===undefined)p={...p,boss:{...p.boss,design:'boss-bone-dragon'}};
  if(p.boss?.design==='boss-original-dragon')p={...p,boss:{...p.boss,design:'boss-insect-queen'}};
  if(!p.boss||!int(p.boss.pattern,0,formations.length)||!int(p.boss.difficulty,0,2))throw Error('Invalid boss attack settings');
  if(!lib.bosses?.some(b=>b.id===p.boss.design))throw Error('Unknown boss design');
+ p={...p,boss:{...p.boss}};
+ for(const key of ['subbosses','guardians']){
+  p.boss[key]??=Array.from({length:8},(_,sector)=>bossDesign(p,sector,key==='guardians'));
+  if(!Array.isArray(p.boss[key])||p.boss[key].length!==8||p.boss[key].some(id=>!bossOrder.includes(id)))throw Error('Choose eight valid boss designs per schedule');
+ }
  return JSON.parse(JSON.stringify(p));
 }
 // Reuse the game's actual enemy motion routine, measuring a complete phase cycle.
@@ -52,15 +65,21 @@ function advanceBossShot(b){
 }
 class Encounter{
  constructor(project,sine,sector=0,wave=0,options={}){this.options=options;this.bulletWaves=options.bulletWaves||measureBulletWaves(project,sine);this.weapon=1;this.weaponHeld=false;this.score=0;this.project=project;this.sine=sine;this.sector=sector;this.wave=wave;this.player={x:12,y:56};this.hits=0;this.tick=0;this.bombs=3;this.bombHeld=false;this.shields=3;this.clocks=3;this.slowRemaining=0;this.clockHeld=false;this.slowPhase=0;this.shieldTicks=0;this.shieldHeld=false;this.reset();}
- get meteor(){return this.kind>0&&this.kind!==4&&this.kind!==5&&this.kind!==9;}
- get boss(){return this.kind===4||this.kind===5;}
+ get roaming(){return this.kind===10||this.kind===11;}
+ get meteor(){return !this.roaming&&this.kind>0&&this.kind!==4&&this.kind!==5&&this.kind!==9;}
+ get boss(){return this.roaming||this.kind===4||this.kind===5;}
  get kind(){if(this.options.bossPreview)return 4;if(this.options.guardian)return 5;return this.project.encounters?.[this.sector]?.[this.wave]||0;}
+ get bossDesign(){
+  if(this.roaming){const used=[bossDesign(this.project,this.sector),bossDesign(this.project,this.sector,true)];return bossOrder.filter(id=>!used.includes(id))[this.kind-10];}
+  return bossDesign(this.project,this.sector,this.kind===5);
+ }
  get bossVulnerable(){return this.bossHP>0&&(this.options.curtainOnly||this.ai.phase===1||this.ai.phase===2);}
  get bossVisible(){return this.bossHP>0&&(this.options.curtainOnly||[1,2,3,6,8].includes(this.ai.phase))&&this.bossX<128;}
- reset(){this.ai={phase:0,timer:0,rng:this.options.aiSeed??0x5d,cooldown:0,art:1,frame:0,direction:0,wait:[]};this.bossX=this.options.curtainOnly?88:128;this.bossTop=32;this.bossWarmup=24;this.bossClock=29;this.attack=null;this.attackCycle=-1;this.curtainRotation=this.options.rotationSeed??1;this.curtainGap=this.options.gapSeed??0;this.curtainVisits=0;this.bombSuppress=0;this.complete=false;this.bossHP=this.options.guardian?100:this.record[3]*4;this.bossMaxHP=this.bossHP;const variant=this.options.laserVariant??(this.kind===9?nextLaserVariant++%3:0);this.laser={phase:1,index:variant*15,end:variant*15+15,variant,remaining:laserPatterns.warningFrames/50,started:false};this.rewarded=false;this.deathShots=[];this.deathStarted=false;this.pickups=[];this.collected=[];this.age=0;this.phase=[0,0,0,0];this.enemies=Array.from({length:8},(_,i)=>({i,x:160,y:i*14,hp:this.record[3],trail:[],meteorY:128,wait:i?i*16+24:0}));this.shots=[];this.hostile=[];this.cooldown=0;this.invulnerable=40;this.fireClock=0;this.enemyIndex=0;}
+ reset(){this.roam={life:this.kind===11?750:1500,step:0,divider:0,point:this.kind===11?8:0,moves:0,fraction:0};this.ai={phase:0,timer:0,rng:this.options.aiSeed??0x5d,cooldown:0,art:1,frame:0,direction:0,wait:[]};this.bossX=this.options.curtainOnly?88:128;this.bossTop=32;this.bossWarmup=24;this.bossClock=29;this.attack=null;this.attackCycle=-1;this.curtainRotation=this.options.rotationSeed??1;this.curtainGap=this.options.gapSeed??0;this.curtainVisits=0;this.bombSuppress=0;this.complete=false;this.bossHP=this.options.guardian?100:this.record[3]*4;this.bossMaxHP=this.bossHP;const variant=this.options.laserVariant??(this.kind===9?nextLaserVariant++%3:0);this.laser={phase:1,index:variant*15,end:variant*15+15,variant,remaining:laserPatterns.warningFrames/50,started:false};this.rewarded=false;this.deathShots=[];this.deathStarted=false;this.pickups=[];this.collected=[];this.age=0;this.phase=[0,0,0,0];this.enemies=Array.from({length:8},(_,i)=>({i,x:160,y:i*14,hp:this.record[3],trail:[],meteorY:128,wait:i?i*16+24:0}));this.shots=[];this.hostile=[];this.cooldown=0;this.invulnerable=40;this.fireClock=0;this.enemyIndex=0;}
  get record(){return this.project.waves[this.sector][this.wave];}
  update(input={},dt=.06){
   if(this.complete)return;
+  if(this.roaming)this.roamClock(dt);
   this.slowRemaining=Math.max(0,this.slowRemaining-dt);
   if(input.clock&&!this.clockHeld&&!this.slowRemaining&&this.clocks>0){this.clocks--;this.slowRemaining=3;this.slowPhase=0;}
   this.clockHeld=!!input.clock;
@@ -117,12 +136,12 @@ e.trail.push([e.x,e.y]);if(e.trail.length>28)e.trail.shift();}
   for(const e of this.enemies)if(e.visible&&this.player.x<e.x+8&&this.player.x+20>e.x&&this.player.y<e.y+16&&this.player.y+16>e.y&&!this.invulnerable&&!this.shieldTicks){this.hits++;this.invulnerable=40;}
   // Conservative contact envelope for the full 64x64 native tile artwork.
   if(this.boss&&this.bossVisible&&this.player.x+20>this.bossX&&this.player.x<this.bossX+32&&this.player.y+16>this.bossTop&&this.player.y<this.bossTop+64&&!this.invulnerable&&!this.shieldTicks){this.hits++;this.invulnerable=40;}
-  const f={...this.project.firing};if(this.kind&&this.kind!==7)f.mode=0;if(this.kind===7){f.interval=8;f.speed=6;}if(worldStep&&this.boss){if(this.bossHP<=0)this.defeatBurst();else if(this.options.curtainOnly)this.curtainAttack();else this.bossActions();}
+  const f={...this.project.firing};if(this.kind&&this.kind!==7)f.mode=0;if(this.kind===7){f.interval=8;f.speed=6;}if(worldStep&&this.boss){if(this.bossHP<=0)this.defeatBurst();else if(this.options.curtainOnly)this.curtainAttack();else if(this.roaming)this.roamActions();else this.bossActions();}
   if(worldStep&&f.mode&&++this.fireClock>=f.interval){this.fireClock=0;this.enemyIndex=this.boss?(this.enemyIndex===0?4:0):(this.enemyIndex+1)&7;if(this.kind===7){for(let n=0;n<6;n++){if(this.enemyIndex<2||this.enemyIndex>7)this.enemyIndex=2;const candidate=this.enemies[this.enemyIndex];if(candidate.visible&&candidate.meteorY>=8&&candidate.meteorY<128)break;this.enemyIndex++;}}
    const e=this.enemies[this.enemyIndex%8];
    if(this.hostile.length<4&&(this.kind!==7||(e.i>=2&&e.meteorY>=8&&e.meteorY<128))&&e.x-this.player.x>=52&&e.visible&&e.x>=24&&e.x<120&&e.y+8<124)this.hostile.push({x:e.x,y:e.y+8,style:0,dy:f.mode===2?Math.sign(this.player.y-e.y)*Math.floor((Math.abs(this.player.y-e.y)+Math.floor(Math.ceil((e.x-this.player.x)/f.speed)/2))/Math.ceil((e.x-this.player.x)/f.speed)):0});
   }
-  for(const b of this.hostile){if(worldStep&&!b.boss){b.x-=f.speed;b.y+=b.dy;}if((b.boss&&b.art==='orb'?(b.x+6>this.player.x+6&&b.x+2<this.player.x+16&&b.y+12>this.player.y+4&&b.y+4<this.player.y+12):((b.boss?b.x+8>=this.player.x:b.x+2>this.player.x)&&b.x<this.player.x+20&&(b.boss?b.y+16>=this.player.y:b.y+2>this.player.y)&&b.y<this.player.y+16))){if(!this.invulnerable&&!this.shieldTicks){this.hits++;this.invulnerable=40;}if(!b.boss)b.x=-99;}}
+  for(const b of this.hostile){if(worldStep&&!b.boss){b.x-=b.speed??f.speed;b.y+=b.dy;}if((b.boss&&b.art==='orb'?(b.x+6>this.player.x+6&&b.x+2<this.player.x+16&&b.y+12>this.player.y+4&&b.y+4<this.player.y+12):((b.boss?b.x+8>=this.player.x:b.x+2>this.player.x)&&b.x<this.player.x+20&&(b.boss?b.y+16>=this.player.y:b.y+2>this.player.y)&&b.y<this.player.y+16))){if(!this.invulnerable&&!this.shieldTicks){this.hits++;this.invulnerable=40;}if(!b.boss)b.x=-99;}}
   this.hostile=this.hostile.filter(b=>b.x>=0&&b.y>=0&&b.y<(b.boss?128:125));
   for(const e of this.enemies)if((!this.kind||(this.kind===7&&e.i>=2))&&e.hp<=0&&!e.defeated){e.defeated=true;this.score+=100;const award=!this.kind&&this.options.drops?.[this.record[2]]?.[e.i];if(award)this.pickups.push({x:e.x,y:e.y,type:award===7?'Bomb':award===6?'Clock':award===5?'Shield':`Weapon ${award}`});}
   if(this.boss&&this.bossHP<=0&&!this.rewarded){this.rewarded=true;this.score+=1000;this.pickups=this.kind===5?[]:[{x:80,y:32,type:'Weapon 2'},{x:96,y:60,type:'Weapon 3'},{x:112,y:88,type:'Shield'}];}
@@ -153,6 +172,42 @@ e.trail.push([e.x,e.y]);if(e.trail.length>28)e.trail.shift();}
    if(++this.ai.timer>=24){this.deathShots=[];this.ai.phase=10;}
    else{for(const b of this.deathShots){b.x+=b.dx;b.y+=b.dy;}this.deathShots=this.deathShots.filter(b=>b.x>=0&&b.x<128&&b.y>=0&&b.y<128);}
   }
+ }
+ roamClock(dt){
+  const r=this.roam;
+  if(![1,2].includes(this.ai.phase)||this.bossHP<=0)return;
+  r.fraction+=dt*50;
+  while(r.fraction>=1&&r.life>0){
+   r.fraction--;r.life--;
+   if(++r.divider>=(this.slowRemaining>0?9:3)){
+    r.divider=0;
+    if(++r.step===25){r.step=0;r.moves++;r.point=(r.point+1)&15;}
+   }
+  }
+ }
+ roamActions(){
+  const a=this.ai,r=this.roam;
+  if(a.phase===0){a.phase=8;this.bossX=128;this.bossTop=32;a.frame=0;a.art=1;}
+  if(a.phase===8){this.bossX-=2;if(this.bossX===88)a.phase=1;}
+  else if(!r.life||a.phase===3){
+   a.phase=3;
+   if(this.bossX<128)this.bossX+=3;
+   else{this.hostile=[];this.complete=true;a.phase=10;}
+  }else{
+   a.phase=1;
+   const from=roamPoints[r.point],to=roamPoints[(r.point+1)&15],ease=roamEase[r.step]/16;
+   this.bossX=from[0]+(to[0]-from[0])*ease;this.bossTop=from[1]+(to[1]-from[1])*ease-16;
+   a.frame=(r.step>>2)&3;
+   if(r.step<10)a.cooldown=0;
+   else if(r.step>=11&&!a.cooldown){
+    a.cooldown=1;
+    if(this.project.firing.mode&&!this.hostile.length&&this.bossX-this.player.x>=52){
+     const y=this.bossTop+32,travel=Math.ceil((this.bossX-this.player.x)/3),dy=this.player.y+8-y;
+     this.hostile.push({x:this.bossX,y,style:0,speed:3,dy:Math.sign(dy)*Math.floor((Math.abs(dy)+Math.floor(travel/2))/travel)});
+    }
+   }
+  }
+  for(const e of this.enemies){e.x=this.bossX+(e.i%4)*8;e.y=this.bossTop+16+Math.floor(e.i/4)*16;e.visible=this.bossVulnerable;}
  }
  bossActions(){
   const a=this.ai,rand=()=>a.rng=(a.rng>>1)^((a.rng&1)?0xb8:0),count=()=>this.hostile.length;
@@ -231,5 +286,5 @@ class Campaign{
   for(const key of ['player','hits','tick','bombs','bombHeld','shields','shieldHeld','shieldTicks','clocks','clockHeld','slowRemaining','slowPhase','weapon','weaponHeld','score'])next[key]=e[key];
  }
 }
-const api={laserPatterns,formations,validate,Encounter,Campaign,advanceBossShot,measureBulletWaves};if(typeof module!=='undefined')module.exports=api;else root.FlightWorkshop=api;
+const api={roamEase,roamPoints,bossDesign,bossOrder,laserPatterns,formations,validate,Encounter,Campaign,advanceBossShot,measureBulletWaves};if(typeof module!=='undefined')module.exports=api;else root.FlightWorkshop=api;
 })(globalThis);

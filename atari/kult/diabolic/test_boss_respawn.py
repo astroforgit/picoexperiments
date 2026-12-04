@@ -7,7 +7,7 @@ from boss_lab import call
 class BossRespawn(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        _, cls.ram, _, _ = create_runtime()
+        _, cls.ram, _, _ = create_runtime(); cls.ram[0xc0e9]=2
 
     def test_meteor_hit_respawns_from_every_scroll_phase_for_both_bosses(self):
         for guardian in (0,1):

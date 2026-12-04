@@ -1,8 +1,37 @@
 {
   "original_sha256": "ed2184b5c94871646a306c58702c5128a228776d71a5f5a36adae65522fb72cd",
-  "output_sha256": "4f6776590ed1eac99f746241afb3eaa8b1bdee97d3fa2249e3bf2e978b45d64d",
-  "runtime_changed_bytes": 22918,
+  "output_sha256": "ff0c49fd2c051041142093a523653055b535645c0f7449b6d388b0cb6e9ae462",
+  "release_sha256": "3562189bf557c78ba54c02b40869122ca18ab41060871754918d42dad0b49105",
+  "runtime_changed_bytes": 30672,
   "patches": {
+    "E824": {
+      "before": "bd004b",
+      "after": "a900ea"
+    },
+    "C1F1": {
+      "before": "ad754e",
+      "after": "4c02c2"
+    },
+    "E9FB": {
+      "before": "a000a95f",
+      "after": "207ee4ea"
+    },
+    "FBD0": {
+      "before": "8d09fc",
+      "after": "20a828"
+    },
+    "FBDA": {
+      "before": "b9004a",
+      "after": "20a829"
+    },
+    "F9EC": {
+      "before": "a901f8",
+      "after": "4cab29"
+    },
+    "FE2E": {
+      "before": "8d0afd",
+      "after": "20ab38"
+    },
     "F7FE": {
       "before": "2040f9",
       "after": "2009df"
@@ -157,7 +186,7 @@
     },
     "FA04": {
       "before": "05",
-      "after": "04"
+      "after": "0a"
     },
     "F420": {
       "before": "a9",
@@ -231,13 +260,41 @@
       "before": "2087e4",
       "after": "eaeaea"
     },
-    "C126": {
-      "before": "2062c3",
-      "after": "4c55c1"
+    "C000": {
+      "before": "4ceec0",
+      "after": "4c60e4"
+    },
+    "C0EE": {
+      "before": "2009c3",
+      "after": "4c60e4"
+    },
+    "C1AC": {
+      "before": "4cf2c5",
+      "after": "4c0352"
+    },
+    "C160": {
+      "before": "a000b9",
+      "after": "4c0052"
+    },
+    "C18D": {
+      "before": "ad754e",
+      "after": "4ca5c1"
+    },
+    "F529": {
+      "before": "bd18f6",
+      "after": "2003c0"
     },
     "C23B": {
       "before": "20",
       "after": "60"
+    },
+    "C1AF": {
+      "before": "203bc2",
+      "after": "203066"
+    },
+    "FC40": {
+      "before": "2027fe",
+      "after": "203366"
     },
     "F746": {
       "before": "20d6e9",
@@ -246,10 +303,6 @@
     "F834": {
       "before": "2008f9",
       "after": "200340"
-    },
-    "C41B": {
-      "before": "adf1c3",
-      "after": "200640"
     },
     "E843": {
       "before": "2005e9",

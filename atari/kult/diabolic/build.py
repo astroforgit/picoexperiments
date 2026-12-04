@@ -33,11 +33,17 @@ def package(p,ram):
     # 3104 literal bytes plus the preceding sprite bank preserve the later gap;
     # the remaining star tables are compressed. Replay below checks every block.
     streams=[bytearray(),bytearray()];phase=0;old=p['banks']['ram']
+    # New title resources bridge gaps absent from the original loader blocks.
+    title_gaps=tuple((a,a+88) for a in (0x28a8,0x29a8,0x2aa8,0x38a8,0x39a8,0x3aa8))+((0x4000,0x4080),(0x4c50,0x4e75),(0xc7ea,0xc800),(0xda8c,0xdac0),(0xe45a,0xe460),(0xe460,0xe484),(0xe79a,0xe7a4))
     for block in p['blocks']:
         a=block['start'];data=bytearray(block['data'])
         for i in range(len(data)):
             if ram[a+i]!=old[a+i]:data[i]=ram[a+i]
         if a==0x2400:
+            # Load helpers after the in-place first pass, preserving its input gap.
+            for start in (0x28a8,0x29a8,0x2aa8,0x38a8,0x39a8,0x3aa8):
+                data[start-a:start-a+88]=bytes(88)
+            data[0x4000-a:0x4080-a]=bytes(128)
             streams[phase]+=rle(struct.pack('<HH',0x1780,0xc80))+rle(ram[0x1780:0x2400])
         streams[phase]+=rle(struct.pack('<HH',a,len(data)))
         literal=lambda values:b''.join(bytes([0xbf,v,1]) if v in (0xbf,0xcf) else bytes([v]) for v in values)
@@ -47,13 +53,35 @@ def package(p,ram):
         streams[phase]+=encoded
         if a==0xbb00:
             streams[0]+=rle(bytes(4));phase=1
-    streams[1]+=rle(struct.pack('<HH',0x7fee,0xffff))
+    # A third pass loads the new resources from the unused tail of the first
+    # pass's input. The loader restarts from the pointer at $BB00 on an empty
+    # record, exactly as it does between the original two passes. Pass 1 writes
+    # only below $75A1 and pass 2 only the low gaps and $C000+, so this input
+    # stays intact; the OS ROM is already banked out after pass 2.
+    streams.append(bytearray())
+    third=(0x2400+len(streams[0])+15)&~15
+    assert third>=0x75a1
+    streams[1]+=rle(struct.pack('<HH',0xbb00,2))+rle(struct.pack('<H',third))+rle(bytes(4))
+    for start,end in title_gaps:
+        streams[2]+=rle(struct.pack('<HH',start,end-start))+rle(ram[start:end])
+    streams[2]+=rle(struct.pack('<HH',0x7fee,0xffff))
     result=bytearray(p['original'])
-    for base,end,encoded in zip((0x2b00,0x8000),(0x7fee,0xb300),streams):
+    # Extend the compressed input segment up to (but never into) the loader.
+    # The new title bitmap needs more room than the retired text screens.
+    assert result[2:6]==bytes.fromhex('002bffb2')
+    result[2:6]=bytes.fromhex('0024ffba')
+    result[0x8806:0x8806]=bytes(0x800)
+    result[6:6]=bytes(0x700)
+    # Same decoder, with its first input 1792 bytes earlier. Both passes are
+    # replayed below to catch any overlap with unread compressed input.
+    loader=result.index(bytes.fromhex('00bb04bc002bd8'),6+0x9700)
+    result[loader+4:loader+6]=bytes.fromhex('0024')
+    for base,end,encoded in zip((0x2400,0x8000,third),(third,0xbb00,0x7fee),streams):
         assert len(encoded)<=end-base,(hex(base),len(encoded),end-base)
-        offset=6+base-0x2b00;result[offset:offset+len(encoded)]=encoded
+        offset=6+base-0x2400;result[offset:offset+len(encoded)]=encoded
     replay,_,_,_=kult(result)
     assert replay[0x1780:0x2400]==ram[0x1780:0x2400]
+    for start,end in title_gaps:assert replay[start:end]==ram[start:end]
     for b in p['blocks']:
         a=b['start'];n=b['size']
         if a not in (0xd301,0xbb00):assert replay[a:a+n]==ram[a:a+n],hex(a)
@@ -62,15 +90,20 @@ def package(p,ram):
 def scenery(ram,rng,write_files=True):
     # Every star has its own randomly placed horizontal position. No missile
     # columns, repeated diagonal grids or evenly spaced vertical sequences.
+    # space.asm repositions the star sprites with one display-list interrupt per
+    # star row, two lines above it. Every star starts on an odd scanline (the
+    # interrupt computes it from VCOUNT), rows are 4-6 scanlines apart so the
+    # interrupts never overlap, and the nearer layers reuse the far layer's
+    # rows, so one interrupt serves all three layers.
     placed=[]
     stars=[]
-    for lane,count,mask in ((0,8,(8,8)),(1,16,(8,8)),(2,32,(8,8))):
-        height=len(mask);occupied=set()
-        for i in range(count):
-            choices=[y for y in range(43,166-height) if not occupied.intersection(range(y-1,y+height+1))]
-            if not choices:raise ValueError('Star layout cannot fit')
-            y=rng.choice(choices)
-            occupied.update(range(y,y+height))
+    while True:
+        rows=[45+rng.choice((0,2))]
+        while len(rows)<24:rows.append(rows[-1]+rng.choice((4,4,6)))
+        if rows[-1]<=163:break
+    for lane,count,mask in ((0,8,(8,8)),(1,16,(8,8)),(2,24,(8,8))):
+        height=len(mask)
+        for y in rng.sample(rows,count):
             best=[]
             for x in range(62,188):
                 distance=min(((x-px)**2+((y-py)*.7)**2 for px,py in placed),default=99999)
@@ -90,6 +123,9 @@ def scenery(ram,rng,write_files=True):
         for y in range(256):
             x=ram[0x3800+lane*256+y]
             ram[0x3400+lane*256+y]&=ram[0x2c00+x]
+    # space.asm Step walks only these rows; rows 0-44 of this table are never stars.
+    assert min(rows)>44 and len(rows)==24
+    ram[0x3800:0x3818]=bytes(sorted(rows));ram[0x3818]=0
     if write_files:(ROOT/'star-layout.json').write_text(json.dumps(stars,indent=2)+'\n')
 
 def create_runtime(settings=None,assemble=False,write_files=False):
@@ -152,7 +188,6 @@ def create_runtime(settings=None,assemble=False,write_files=False):
         frame=icon['frames'][0];address=word(ram,0x7264+i*2)
         raw=bytes(sum(frame[y*16+x+k]<<(7-k) for k in range(8)) for y in range(16) for x in (0,8))
         ram[address:address+48]=b''.join(raw[y*2:y*2+2]+b'\x00' for y in range(16))
-    ram[0x70d4:0x7104]=bytes(48) # Retired score-only bonus icon is no longer collectible.
     ring=Image.new('1',(44,20));ImageDraw.Draw(ring).ellipse((0,0,43,19),outline=1)
     points=[(x,y) for y in range(20) for x in range(44) if ring.getpixel((x,y))]
     assert len(points)<128
@@ -167,12 +202,24 @@ def create_runtime(settings=None,assemble=False,write_files=False):
     ram[0x6384:0x6684]=hud+bytes(768-len(hud))
     assert 0x6384+len(hud)<=0x6550
     ram[0x6550:0x6550+len(boss_code)]=boss_code
-    # Replace the top bitmap with 24 blank scanlines, preserving sky timing.
-    for dl in (0x6001,0x61c3):
-        target=dl+26
-        ram[dl:dl+6]=bytes([0x70,0x70,0x70,0x01,target&255,target>>8])
+    assert 0x6550+len(boss_code)<=0x6630
+    if assemble:subprocess.run([os.environ.get('MADS','mads'),str(ROOT/'banner.asm'),'-o:'+str(ROOT/'banner.bin')],check=True,stdout=subprocess.PIPE)
+    banner=(ROOT/'banner.bin').read_bytes();assert len(banner)<=0x54
+    ram[0x6630:0x6630+len(banner)]=banner
+    from abilities_art import install as install_abilities_art
+    install_abilities_art(ram)
 
     patches={
+        0xE824:('bd004b','a900ea'), # blank terrain map: reclaim the unused map page
+
+        0xC1F1:('ad754e','4c02c2'), # obsolete terrain-source selection; keep stage initialization
+        0xE9FB:('a000a95f','207ee4ea'), # playfield lines: star-row interrupts (title.asm Opcode)
+
+        0xFBD0:('8d09fc','20a828'), # difficulty-aware wave HP
+        0xFBDA:('b9004a','20a829'), # optional extra-life drop
+        0xF9EC:('a901f8','4cab29'), # extra-life pickup, replacing retired score bonus
+        0xFE2E:('8d0afd','20ab38'), # Easy guardian HP
+
         0xF7FE:('2040f9','2009df'), # laser timing/collision or ordinary collision
         0xF7E5:('ad98f3','20002e'), # clock activation before movement; preserve death flag
         0xF831:('202ff2','20182e'), # player projectiles keep normal speed during the clock effect
@@ -214,7 +261,7 @@ def create_runtime(settings=None,assemble=False,write_files=False):
 
         0xF7FB:('201af5','20123b'), # Space shield before collision, including guardians
         0xF890:('01','03'),         # start with three shields
-        0xFA04:('05','04'),         # pickup stock cap: three
+        0xFA04:('05','0a'),         # shield pickup stock cap: nine
         0xF420:('a9','60'),         # remove old stacked bomb icons
         0xF46F:('76','77'),         # former bonus digits now display shield count
 
@@ -238,12 +285,18 @@ def create_runtime(settings=None,assemble=False,write_files=False):
         0xF764:('73','0c'),
         0xF769:('ea','40'),
         0xC2FF:('2087e4','eaeaea'), # retired title VBI must not interpret reused music data
-        0xC126:('2062c3','4c55c1'), # skip title/menu loop, enter normal game setup
+        0xC000:('4ceec0','4c60e4'), # custom title/menu entry
+        0xC0EE:('2009c3','4c60e4'), # game-over return to new menu
+        0xC1AC:('4cf2c5','4c0352'), # completion: high-score check, then credits
+        0xC160:('a000b9','4c0052'), # game over: high-score check, then the menu
+        0xC18D:('ad754e','4ca5c1'), # retired stage text no longer writes into title art
+        0xF529:('bd18f6','2003c0'), # sound option, preserving the SFX sequencer
         0xC23B:('20','60'),         # skip stage announcement / fire prompt
+        0xC1AF:('203bc2','203066'), # sector card instead of the retired announcement
+        0xFC40:('2027fe','203366'), # guardian start also raises the boss warning
 
         0xF746:('20d6e9','200040'), # graphics initialization
         0xF834:('2008f9','200340'), # per-game-frame parallax
-        0xC41B:('adf1c3','200640'), # disable hardware scenery in menus
         0xE843:('2005e9','200940'), # replace building tile selection
         0xF75F:('21','3d'),        # enable single-line player DMA
         0xF975:('c900','29aa'),    # pixel 01 stars cannot cause collisions
@@ -278,21 +331,86 @@ def create_runtime(settings=None,assemble=False,write_files=False):
     if assemble:subprocess.run([os.environ.get('MADS','mads'),str(ROOT/'approach.asm'),'-o:'+str(ROOT/'approach.bin')],check=True,stdout=subprocess.PIPE)
     approach=(ROOT/'approach.bin').read_bytes();assert len(approach)<=0x160
     ram[0xe300:0xe300+len(approach)]=approach
+    from title_assets import install as install_title
+    install_title(ram,write_files=write_files)
+    from title_assets import install_banner,scores_data
+    install_banner(ram)
+    from title_assets import NAME_TEXT
+    inc,table,name_text=scores_data();(ROOT/'scores-data.inc').write_text(inc)
+    assert NAME_TEXT+len(name_text)<=0x5180
+    ram[NAME_TEXT:NAME_TEXT+len(name_text)]=name_text
+    if assemble:subprocess.run([os.environ.get('MADS','mads'),str(ROOT/'scores.asm'),'-o:'+str(ROOT/'scores.bin')],check=True,stdout=subprocess.PIPE)
+    # Segmented file ($FFFF, then start/end/data): each segment is one retired slot.
+    data=(ROOT/'scores.bin').read_bytes();assert data[:2]==b'\xff\xff';pos=2
+    allowed=[(0x5040,0x5080),(0x5200,0x5300),(0x5500,0x5580),(0x5a00,0x5a80),(0x5c00,0x5c80)]
+    while pos<len(data):
+        if data[pos:pos+2]==b'\xff\xff':pos+=2
+        start,end=struct.unpack_from('<HH',data,pos);pos+=4
+        assert any(a<=start and end<b for a,b in allowed),(hex(start),hex(end))
+        ram[start:end+1]=data[pos:pos+end-start+1];pos+=end-start+1
+    ram[0xc309:0xc309+len(table)]=table;ram[0xc309+len(table):0xc35f]=bytes(0xc35f-0xc309-len(table))
+    if assemble:subprocess.run([os.environ.get('MADS','mads'),str(ROOT/'title.asm'),'-o:'+str(ROOT/'title.bin')],check=True,stdout=subprocess.PIPE)
+    title=(ROOT/'title.bin').read_bytes();assert len(title)<=0x344
+    ram[0xe460:0xe7a4]=title+bytes(0x344-len(title))
+    # Preserve sound timing while muting all POKEY register output.
+    ram[0xc003:0xc010]=bytes.fromhex('ade0c0f004bd18f660a90060ea')
+    ram[0xc0e0:0xc0e8]=bytes([1,0,0,0,0,0,0,0])
+    for name,base,limit in [('abilities',0xce00,0x200),('abilities-hud',0xe380,0xe0)]:
+        if assemble:subprocess.run([os.environ.get('MADS','mads'),str(ROOT/(name+'.asm')),'-o:'+str(ROOT/(name+'.bin'))],check=True,stdout=subprocess.PIPE)
+        code=(ROOT/(name+'.bin')).read_bytes();assert len(code)<=limit
+        ram[base:base+len(code)]=code
+    if assemble:subprocess.run([os.environ.get('MADS','mads'),str(ROOT/'difficulty.asm'),'-o:'+str(ROOT/'difficulty.bin')],check=True,stdout=subprocess.PIPE)
+    data=(ROOT/'difficulty.bin').read_bytes();pos=2
+    assert data[:2]==b'\xff\xff'
+    while pos<len(data):
+        start,end=struct.unpack_from('<HH',data,pos);pos+=4
+        size=end-start+1
+        assert any(start==a and end<b for a,b in [(0x28a8,0x2900),(0x29a8,0x2a00),(0x2aa8,0x2b00),(0x38a8,0x3900),(0x39a8,0x3a00),(0x3aa8,0x3b00)])
+        ram[start:end+1]=data[pos:pos+size];pos+=size
+    ram[0xc0e9]=0 # Easy on load; choice persists across games within this session.
+    if assemble:subprocess.run([os.environ.get('MADS','mads'),str(ROOT/'boss-unpack.asm'),'-o:'+str(ROOT/'boss-unpack.bin')],check=True,stdout=subprocess.PIPE)
+    unpack=(ROOT/'boss-unpack.bin').read_bytes();assert len(unpack)<=0x6d
+    ram[0xf4ad:0xf4ad+len(unpack)]=unpack
+    if assemble:subprocess.run([os.environ.get('MADS','mads'),str(ROOT/'boss-source.asm'),'-o:'+str(ROOT/'boss-source.bin')],check=True,stdout=subprocess.PIPE)
+    source=(ROOT/'boss-source.bin').read_bytes();assert len(source)<=0x21
+    ram[0xfd84:0xfd84+len(source)]=source
+    if assemble:subprocess.run([os.environ.get('MADS','mads'),str(ROOT/'boss-draw.asm'),'-o:'+str(ROOT/'boss-draw.bin')],check=True,stdout=subprocess.PIPE)
+    draw=(ROOT/'boss-draw.bin').read_bytes();assert len(draw)<=0x76
+    ram[0xfdb1:0xfdb1+len(draw)]=draw
+    for name,base,limit in [('boss-roam',0xa8a,512),('boss-roam-clock',0x4b00,256)]:
+        if assemble:subprocess.run([os.environ.get('MADS','mads'),str(ROOT/(name+'.asm')),'-o:'+str(ROOT/(name+'.bin'))],check=True,stdout=subprocess.PIPE)
+        code=(ROOT/(name+'.bin')).read_bytes();assert len(code)<=limit
+        ram[base:base+len(code)]=code
+    from hud_art import weapon_patterns,HUD_PATTERNS
+    icons=b''.join(weapon_patterns());assert len(icons)<=0x5040-HUD_PATTERNS # scores.asm tables follow
+    ram[HUD_PATTERNS:HUD_PATTERNS+len(icons)]=icons
+    from boss_resources import install as install_boss_resources
+    from workshop import validate
+    install_boss_resources(ram,validate(settings if settings is not None else default_project()),write_files)
+    assert len(ram)==65536
     return p,ram,patches,frames
 
 def main():
     from workshop import load_project
     p,ram,patches,frames=create_runtime(load_project(),assemble=True,write_files=True)
     old=p['banks']['ram']
-    out=package(p,ram);(ROOT/'kult-diabolic.xex').write_bytes(out)
+    out=package(p,ram);(ROOT/'kult-diabolic-nointro.xex').write_bytes(out)
+    # Release file: the illustrated intro (intro.asm) loads and plays first.
+    import intro_assets
+    subprocess.run([os.environ.get('MADS','mads'),str(ROOT/'intro.asm'),'-o:'+str(ROOT/'intro.bin')],check=True,stdout=subprocess.PIPE)
+    full=intro_assets.build((ROOT/'intro.bin').read_bytes())+out
+    with_intro,game_only=kult(full)[0],kult(out)[0]
+    # The game overwrites all intro memory; only the INIT vector differs.
+    assert [i for i in range(65536) if with_intro[i]!=game_only[i]]==[0x2e2,0x2e3]
+    (ROOT/'kult-diabolic.xex').write_bytes(full)
     preview=Image.new('1',(164,20))
     for f,im in enumerate(frames):preview.paste(im,(f*41,2))
     preview.resize((656,80),Image.Resampling.NEAREST).convert('RGB').save(ROOT/'ship.png')
-    manifest={'original_sha256':hashlib.sha256(p['original']).hexdigest(),'output_sha256':hashlib.sha256(out).hexdigest(),'runtime_changed_bytes':sum(a!=b for a,b in zip(old,ram)),'patches':{f'{a:04X}':{'before':x,'after':y} for a,(x,y) in patches.items()},'cpu_depacker_verified':True}
+    manifest={'original_sha256':hashlib.sha256(p['original']).hexdigest(),'output_sha256':hashlib.sha256(out).hexdigest(),'release_sha256':hashlib.sha256(full).hexdigest(),'runtime_changed_bytes':sum(a!=b for a,b in zip(old,ram)),'patches':{f'{a:04X}':{'before':x,'after':y} for a,(x,y) in patches.items()},'cpu_depacker_verified':True}
     (ROOT/'manifest.json').write_text(json.dumps(manifest,indent=2)+'\n')
     laser_patterns=json.loads((ROOT.parent/'editor/laser-patterns.json').read_text())
     (ROOT.parent/'editor/laser-patterns.js').write_text('// Generated from laser-patterns.json.\n(function(root){const data='+json.dumps(laser_patterns,separators=(',',':'))+";if(typeof module!=='undefined')module.exports=data;else root.LaserPatterns=data;})(globalThis);\n")
     formations=json.loads((ROOT.parent/'editor/boss-formations.json').read_text())
     (ROOT.parent/'editor/boss-formations.js').write_text('// Generated from boss-formations.json by the native builder.\n(function(root){const formations='+json.dumps(formations,separators=(',',':'))+";if(typeof module!=='undefined')module.exports=formations;else root.BossFormations=formations;})(globalThis);\n")
-    print('Built',ROOT/'kult-diabolic.xex','with verified original-loader replay.')
+    print('Built',ROOT/'kult-diabolic.xex','(intro + game) and kult-diabolic-nointro.xex with verified original-loader replay.')
 if __name__=='__main__':main()

@@ -16,6 +16,7 @@ Held=$2D92
 Phase=$2D93
 Skip=$2D94
 Poll
+ jsr $CE0F
  lda #0
  sta Skip
  lda $F398
@@ -85,6 +86,8 @@ DisplayFrame
  pha
  lda $7460 ; Do not spend the effect while the game is paused.
  bne FrameDone
+ jsr $CE03
+ jsr $0A90
  jsr $DF06
  lda Time
  beq FrameDone
@@ -105,13 +108,13 @@ Collect
  cmp #5
  bne BombGift
  lda Stock
- cmp #3
+ cmp #9
  bcs Collected
  inc Stock
  bne Collected
 BombGift
  lda $2D70
- cmp #3
+ cmp #9
  bcs Collected
  inc $2D70
 Collected
@@ -124,5 +127,5 @@ NormalScroll
  jmp $DF0F
 PlayerShots
  ; Player firing and projectiles always advance at normal speed.
- jmp $F22F
+ jmp $CE06
  ert * > $2F00

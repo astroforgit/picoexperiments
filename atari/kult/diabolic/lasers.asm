@@ -33,6 +33,7 @@ End=$2DDD
 Load
  and #31
  jsr $3B00
+ jsr $0A8D
  lda $FB8B
  bpl Done
  lda #8
@@ -59,6 +60,7 @@ ClearActors
  lda #1
  sta Phase
  lda #WarningFrames
+ jsr $38AE
  sta Timer
 Done
  rts
@@ -104,18 +106,8 @@ WaveGate
 NormalGate
  jmp $030F
 WaveKind
- ; Extended encounter: high bit of the sprite slot, native kind zero.
- dey
- lda ($80),y
- bmi LaserKind
- iny
- lda ($80),y
- and #$E0
- rts
-LaserKind
- iny
- lda #$10
- rts
+ jmp $0A96
+
 Update
  lda $2D20
  cmp #8
@@ -127,6 +119,7 @@ LaserUpdate
  lda #1
  sta Phase
  lda #WarningFrames
+ jsr $38AE
  sta Timer
  lda #0
  sta Rendered
@@ -155,6 +148,7 @@ Warn
  lda #1
  sta Phase
  lda #WarningFrames
+ jsr $38AE
  sta Timer
  jmp Collision
 Energize
