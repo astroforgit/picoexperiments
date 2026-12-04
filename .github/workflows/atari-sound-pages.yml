@@ -7,6 +7,7 @@ on:
       - '.github/workflows/atari-sound-pages.yml'
       - 'atari-sound/**'
       - 'rubikchess/**'
+      - 'astroforgames/**'
       - 'atari/zorro/editor/**'
       - 'atari/zorro/Zorro (1985)(Datasoft)(US).xex'
   workflow_dispatch:
@@ -34,6 +35,8 @@ jobs:
         run: python3 atari-sound/web/build_site.py _site
       - name: Add Qubic Chess
         run: cp -R rubikchess _site/rubikchess
+      - name: Add Astrofor Games
+        run: cp -R astroforgames _site/astroforgames
       - name: Configure Pages
         uses: actions/configure-pages@v5
       - name: Upload site

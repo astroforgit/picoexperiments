@@ -1,0 +1,1576 @@
+[
+  {
+    "slug": "infected-saturn",
+    "name": "Infected Saturn",
+    "platform": "VBXE",
+    "genre": "Shoot ’em up",
+    "description": "Dodge bullet patterns while laying down a stream of fire. Hold the second fire button to push the bomb sight farther across the ground, then release to strike.",
+    "date": "2026-12-02",
+    "images": [
+      {
+        "id": "30826",
+        "image": "30826.webp",
+        "url": "https://atarionline.pl/forum/?PostBackAction=Download&AttachmentID=30826",
+        "label": "infectedbp.gif",
+        "origin": "Forum attachment"
+      },
+      {
+        "id": "30829",
+        "image": "30829.webp",
+        "url": "https://atarionline.pl/forum/?PostBackAction=Download&AttachmentID=30829",
+        "label": "infected.gif",
+        "origin": "Forum attachment"
+      }
+    ],
+    "downloads": [
+      {
+        "label": "praxis.xex",
+        "url": "praxis.xex",
+        "origin": "Matches forum release",
+        "sha256": "5a11340dfb2b0f85626e99f4bfbe62912268bfd52e155deaa6b06fb1afde4ccd",
+        "bytes": 554520
+      },
+      {
+        "label": "infected-saturn-intro.xex",
+        "url": "infected-saturn-intro.xex",
+        "origin": "Matches forum release",
+        "sha256": "1ce1ffa8619131bdc8d70a9d310439f85d437f01274539a3faa15b0046c3bc0c",
+        "bytes": 484459
+      }
+    ],
+    "sources": [
+      {
+        "name": "Game source",
+        "url": "https://github.com/astroforgit/picoexperiments/tree/1162db78d7d0ebf1bd1034515fbd52c84ce96ed3/atari/praxis-fighter-x"
+      }
+    ],
+    "note": "",
+    "posts": [
+      {
+        "url": "https://atarionline.pl/forum/comments.php?DiscussionID=8500&page=1#Comment_208158",
+        "date": "2026-12-02",
+        "title": "Infected Saturn-bullet hell(atari vbxe)"
+      },
+      {
+        "url": "https://atarionline.pl/forum/comments.php?DiscussionID=8500&page=1#Comment_208159",
+        "date": "2026-12-02",
+        "title": "Infected Saturn-bullet hell(atari vbxe)"
+      }
+    ]
+  },
+  {
+    "slug": "kurcze-blade",
+    "name": "Kurcze Blade",
+    "platform": "XL/XE + VBXE editions",
+    "genre": "Platformer",
+    "description": "Guide a runaway chicken through 29 rooms. Each room has an exit and an optional feather, but the feather only counts if you carry it out alive.",
+    "date": "2026-12-01",
+    "images": [
+      {
+        "id": "30819",
+        "image": "30819.webp",
+        "url": "https://atarionline.pl/forum/?PostBackAction=Download&AttachmentID=30819",
+        "label": "kurcze.gif",
+        "origin": "Forum attachment"
+      }
+    ],
+    "downloads": [
+      {
+        "label": "feather-standard.xex",
+        "url": "feather-standard.xex",
+        "origin": "Matches forum release",
+        "sha256": "4ec1071bd75a09852d0d2e5179cb750b2dfaa0163ad1a38edbea937b9b96687e",
+        "bytes": 34416
+      },
+      {
+        "label": "feather-vbxe.xex",
+        "url": "feather-vbxe.xex",
+        "origin": "Repository build",
+        "sha256": "8c8e76ba42c33bd483cbb842d83aa5d91498398ce86526304808074c0c190994",
+        "bytes": 297498
+      },
+      {
+        "label": "kurcze-blade-intro.xex",
+        "url": "kurcze-blade-intro.xex",
+        "origin": "Matches forum release",
+        "sha256": "ab052407960f67905c97f5278eefd26c6f0d9bd74452cb0cfc4773ca24c096ec",
+        "bytes": 26480
+      }
+    ],
+    "sources": [
+      {
+        "name": "Game source",
+        "url": "https://github.com/astroforgit/picoexperiments/tree/1162db78d7d0ebf1bd1034515fbd52c84ce96ed3/atari/feather"
+      }
+    ],
+    "note": "",
+    "posts": [
+      {
+        "url": "https://atarionline.pl/forum/comments.php?DiscussionID=5520&page=15#Comment_208143",
+        "date": "2026-12-01",
+        "title": "Nowe gry na Atari XL/XE"
+      }
+    ]
+  },
+  {
+    "slug": "motherfuckers",
+    "name": "MOTHERFUCKERS",
+    "platform": "Atari XL/XE",
+    "genre": "Shoot ’em up",
+    "description": "A bullet-hell experiment for a stock 64 KB Atari. The follow-up post shows the revised enemy waves and boss attack patterns in motion.",
+    "date": "2026-11-25",
+    "images": [
+      {
+        "id": "30749",
+        "image": "30749.webp",
+        "url": "https://atarionline.pl/forum/?PostBackAction=Download&AttachmentID=30749",
+        "label": "mf1.png",
+        "origin": "Forum attachment"
+      },
+      {
+        "id": "30748",
+        "image": "30748.webp",
+        "url": "https://atarionline.pl/forum/?PostBackAction=Download&AttachmentID=30748",
+        "label": "mf2.png",
+        "origin": "Forum attachment"
+      },
+      {
+        "id": "30753",
+        "image": "30753.webp",
+        "url": "https://atarionline.pl/forum/?PostBackAction=Download&AttachmentID=30753",
+        "label": "mf-wave-and-boss-attacks.gif",
+        "origin": "Forum attachment"
+      }
+    ],
+    "downloads": [
+      {
+        "label": "praxis-standard.xex",
+        "url": "praxis-standard.xex",
+        "origin": "Matches forum release",
+        "sha256": "218b056e9d20fc4ee2a4bbd443b08211f214be3caf8f21a02b8114ce23e9bfbe",
+        "bytes": 35154
+      }
+    ],
+    "sources": [
+      {
+        "name": "Game source",
+        "url": "https://github.com/astroforgit/picoexperiments/tree/1162db78d7d0ebf1bd1034515fbd52c84ce96ed3/atari/praxis-fighter-x-standard"
+      }
+    ],
+    "note": "",
+    "posts": [
+      {
+        "url": "https://atarionline.pl/forum/comments.php?DiscussionID=5520&page=15#Comment_207918",
+        "date": "2026-11-25",
+        "title": "Nowe gry na Atari XL/XE"
+      },
+      {
+        "url": "https://atarionline.pl/forum/comments.php?DiscussionID=5520&page=15#Comment_207943",
+        "date": "2026-11-26",
+        "title": "Nowe gry na Atari XL/XE"
+      }
+    ]
+  },
+  {
+    "slug": "alpine-ascent",
+    "name": "Alpine Ascent",
+    "platform": "XL/XE + VBXE editions",
+    "genre": "Platformer",
+    "description": "An Atari conversion of the PICO-8 climbing game. Astrofor posted the VBXE edition first and followed it with a separate build for standard graphics hardware.",
+    "date": "2026-11-24",
+    "images": [
+      {
+        "id": "30726",
+        "image": "30726.webp",
+        "url": "https://atarionline.pl/forum/?PostBackAction=Download&AttachmentID=30726",
+        "label": "as.png",
+        "origin": "Forum attachment"
+      }
+    ],
+    "downloads": [
+      {
+        "label": "alpine-ascent-standard.xex",
+        "url": "alpine-ascent-standard.xex",
+        "origin": "Matches forum release",
+        "sha256": "06d4551790a00a639a3e87d846806ed622ef93532a70fb527c70b1e04d62690d",
+        "bytes": 32905
+      },
+      {
+        "label": "alpine-ascent.xex",
+        "url": "alpine-ascent.xex",
+        "origin": "Matches forum release",
+        "sha256": "be1a390bc151b913b249784992bbe2afd58683411b83f2d04cd339cd24fcb9db",
+        "bytes": 184306
+      }
+    ],
+    "sources": [
+      {
+        "name": "Game source",
+        "url": "https://github.com/astroforgit/picoexperiments/tree/1162db78d7d0ebf1bd1034515fbd52c84ce96ed3/atari/alpine-ascent"
+      },
+      {
+        "name": "Standard Atari source",
+        "url": "https://github.com/astroforgit/picoexperiments/tree/1162db78d7d0ebf1bd1034515fbd52c84ce96ed3/atari/alpine-ascent-standard"
+      }
+    ],
+    "note": "",
+    "posts": [
+      {
+        "url": "https://atarionline.pl/forum/comments.php?DiscussionID=5520&page=15#Comment_207842",
+        "date": "2026-11-24",
+        "title": "Nowe gry na Atari XL/XE"
+      },
+      {
+        "url": "https://atarionline.pl/forum/comments.php?DiscussionID=5520&page=15#Comment_207850",
+        "date": "2026-11-24",
+        "title": "Nowe gry na Atari XL/XE"
+      }
+    ]
+  },
+  {
+    "slug": "into-the-dark",
+    "name": "Into the Dark",
+    "platform": "Atari XL/XE",
+    "genre": "Shoot ’em up",
+    "description": "Fly through eight sectors on a modified Kult engine. Switch weapons under automatic fire, then spend time-slow, shield and bomb charges to survive the boss encounters.",
+    "date": "2026-11-22",
+    "images": [
+      {
+        "id": "30706",
+        "image": "30706.webp",
+        "url": "https://atarionline.pl/forum/?PostBackAction=Download&AttachmentID=30706",
+        "label": "01-title-screen.png",
+        "origin": "Forum attachment"
+      },
+      {
+        "id": "30705",
+        "image": "30705.webp",
+        "url": "https://atarionline.pl/forum/?PostBackAction=Download&AttachmentID=30705",
+        "label": "00-overview.png",
+        "origin": "Forum attachment"
+      }
+    ],
+    "downloads": [
+      {
+        "label": "kult-diabolic.xex",
+        "url": "kult-diabolic.xex",
+        "origin": "Repository build",
+        "sha256": "3562189bf557c78ba54c02b40869122ca18ab41060871754918d42dad0b49105",
+        "bytes": 92257
+      },
+      {
+        "label": "kult-diabolic-nointro.xex",
+        "url": "kult-diabolic-nointro.xex",
+        "origin": "Matches forum release",
+        "sha256": "ff0c49fd2c051041142093a523653055b535645c0f7449b6d388b0cb6e9ae462",
+        "bytes": 38937
+      }
+    ],
+    "sources": [
+      {
+        "name": "Game source",
+        "url": "https://github.com/astroforgit/picoexperiments/tree/1162db78d7d0ebf1bd1034515fbd52c84ce96ed3/atari/kult/diabolic"
+      }
+    ],
+    "note": "The repository includes an illustrated introduction. The second executable boots directly into the game and matches the forum download.",
+    "posts": [
+      {
+        "url": "https://atarionline.pl/forum/comments.php?DiscussionID=8480&page=1#Comment_207729",
+        "date": "2026-11-22",
+        "title": "Gra \"Into the Dark\" (Atari XL/XE)"
+      }
+    ]
+  },
+  {
+    "slug": "qubic-chess",
+    "name": "Qubic Chess",
+    "platform": "Browser",
+    "genre": "Strategy",
+    "description": "A chess move begins with a twist of the cube. Preview how a slice turn rearranges the six boards before moving a piece, against the computer or a second player.",
+    "date": "2026-11-12",
+    "images": [
+      {
+        "id": "30603",
+        "image": "30603.webp",
+        "url": "https://atarionline.pl/forum/?PostBackAction=Download&AttachmentID=30603",
+        "label": "rubil.jpg",
+        "origin": "Forum attachment"
+      }
+    ],
+    "downloads": [
+      {
+        "label": "Play in browser",
+        "url": "https://astroforgit.github.io/picoexperiments/rubikchess/",
+        "origin": "Browser edition"
+      }
+    ],
+    "sources": [
+      {
+        "name": "Game source",
+        "url": "https://github.com/astroforgit/picoexperiments/tree/b31b75472cd7ad89cc0e28cdc1f45c23182ab86e/rubikchess"
+      }
+    ],
+    "note": "",
+    "posts": [
+      {
+        "url": "https://atarionline.pl/forum/comments.php?DiscussionID=234&page=31#Comment_207305",
+        "date": "2026-11-12",
+        "title": "Gry w szachy na Atari"
+      }
+    ]
+  },
+  {
+    "slug": "retro-fans-league",
+    "name": "Retro Fans League",
+    "platform": "VBXE",
+    "genre": "Sports",
+    "description": "A top-down football game populated by imaginary teams after the author's attempt to recruit childhood sporting heroes. Play uses C64-derived football rules and sprites with VBXE pitch graphics.",
+    "date": "2026-11-11",
+    "images": [
+      {
+        "id": "30596",
+        "image": "30596.webp",
+        "url": "https://atarionline.pl/forum/?PostBackAction=Download&AttachmentID=30596",
+        "label": "rfn.jpg",
+        "origin": "Forum attachment"
+      },
+      {
+        "id": "30597",
+        "image": "30597.webp",
+        "url": "https://atarionline.pl/forum/?PostBackAction=Download&AttachmentID=30597",
+        "label": "rfl.jpg",
+        "origin": "Forum attachment"
+      },
+      {
+        "id": "30598",
+        "image": "30598.webp",
+        "url": "https://atarionline.pl/forum/?PostBackAction=Download&AttachmentID=30598",
+        "label": "team.jpg",
+        "origin": "Forum attachment"
+      },
+      {
+        "id": "30599",
+        "image": "30599.webp",
+        "url": "https://atarionline.pl/forum/?PostBackAction=Download&AttachmentID=30599",
+        "label": "rrr.jpg",
+        "origin": "Forum attachment"
+      }
+    ],
+    "downloads": [
+      {
+        "label": "pilka.xex",
+        "url": "pilka.xex",
+        "origin": "Repository build",
+        "sha256": "92988303c29e91f499ee0ddb3f1cad2aa122f9e2b10d7a635bd073b650089c96",
+        "bytes": 402929
+      }
+    ],
+    "sources": [
+      {
+        "name": "Game source",
+        "url": "https://github.com/astroforgit/picoexperiments/tree/1162db78d7d0ebf1bd1034515fbd52c84ce96ed3/atari/pilka"
+      }
+    ],
+    "note": "The repository build includes the joystick and loader fixes committed after the announcement.",
+    "posts": [
+      {
+        "url": "https://atarionline.pl/forum/comments.php?DiscussionID=8464&page=1#Comment_207290",
+        "date": "2026-11-11",
+        "title": "Gra \"Retro Fans League\""
+      },
+      {
+        "url": "https://atarionline.pl/forum/comments.php?DiscussionID=8464&page=1#Comment_207293",
+        "date": "2026-11-11",
+        "title": "Gra \"Retro Fans League\""
+      }
+    ]
+  },
+  {
+    "slug": "the-galactic-catch",
+    "name": "The Galactic Catch",
+    "platform": "VBXE",
+    "genre": "Fishing",
+    "description": "Cast a fishing line from a Paris rooftop into the night sky. Watch the float for a bite, strike at the right moment and reel in stars.",
+    "date": "2026-11-08",
+    "images": [
+      {
+        "id": "screen",
+        "image": "screen.webp",
+        "url": "screen.webp",
+        "label": "The Galactic Catch",
+        "origin": "Game capture"
+      }
+    ],
+    "downloads": [
+      {
+        "label": "star-fisher.xex",
+        "url": "star-fisher.xex",
+        "origin": "Repository build",
+        "sha256": "d93e3ac680f9d3bb6713ffdbcadf48b0ed2a8f2a6b8cfbba7cff05fd17d2c465",
+        "bytes": 331287
+      }
+    ],
+    "sources": [
+      {
+        "name": "Game source",
+        "url": "https://github.com/astroforgit/picoexperiments/tree/1162db78d7d0ebf1bd1034515fbd52c84ce96ed3/atari/roof/game"
+      }
+    ],
+    "note": "",
+    "posts": [
+      {
+        "url": "https://atarionline.pl/forum/comments.php?DiscussionID=8457&page=1#Comment_207057",
+        "date": "2026-11-08",
+        "title": "The Galactic Catch"
+      }
+    ]
+  },
+  {
+    "slug": "contra",
+    "name": "Contra",
+    "platform": "VBXE",
+    "genre": "Run and gun",
+    "description": "An Atari conversion of Contra with running, jumping and directional gunfire. The forum updates document changes to joystick handling, speed and the invincibility effect.",
+    "date": "2026-11-06",
+    "images": [
+      {
+        "id": "30525",
+        "image": "30525.webp",
+        "url": "https://atarionline.pl/forum/?PostBackAction=Download&AttachmentID=30525",
+        "label": "c2.jpg",
+        "origin": "Forum attachment"
+      }
+    ],
+    "downloads": [
+      {
+        "label": "contra.xex",
+        "url": "contra.xex",
+        "origin": "Matches forum release",
+        "sha256": "19d3de1153f646180a3eec38ebeed5f11b95d028453e3062670de579872309ff",
+        "bytes": 189384
+      },
+      {
+        "label": "contra3.xex",
+        "url": "contra3.xex",
+        "origin": "Forum release",
+        "sha256": "5a2eb95d751d153ab80f48d8341e3d8f2df21c53fea5212747c250956f64e423",
+        "bytes": 189384
+      }
+    ],
+    "sources": [
+      {
+        "name": "Game source",
+        "url": "https://github.com/astroforgit/picoexperiments/tree/1162db78d7d0ebf1bd1034515fbd52c84ce96ed3/atari/contra"
+      }
+    ],
+    "note": "The repository executable matches the file attached to the opening announcement. The separate contra3 build is preserved as posted.",
+    "posts": [
+      {
+        "url": "https://atarionline.pl/forum/comments.php?DiscussionID=5520&page=12#Comment_206986",
+        "date": "2026-11-06",
+        "title": "Nowe gry na Atari XL/XE"
+      },
+      {
+        "url": "https://atarionline.pl/forum/comments.php?DiscussionID=5520&page=13#Comment_207039",
+        "date": "2026-11-07",
+        "title": "Nowe gry na Atari XL/XE"
+      },
+      {
+        "url": "https://atarionline.pl/forum/comments.php?DiscussionID=5520&page=13#Comment_207101",
+        "date": "2026-11-08",
+        "title": "Nowe gry na Atari XL/XE"
+      }
+    ]
+  },
+  {
+    "slug": "cauldron",
+    "name": "Cauldron",
+    "platform": "VBXE",
+    "genre": "Action adventure",
+    "description": "A Halloween conversion for Atari XL/XE with VBXE. Fly the witch across the overworld and enter the platforming sections on foot.",
+    "date": "2026-10-31",
+    "images": [
+      {
+        "id": "screen",
+        "image": "screen.webp",
+        "url": "screen.webp",
+        "label": "Cauldron",
+        "origin": "Game capture"
+      }
+    ],
+    "downloads": [
+      {
+        "label": "cauldron.xex",
+        "url": "cauldron.xex",
+        "origin": "Matches forum release",
+        "sha256": "4c128f3f445b7c01cccbcfc1172d0492fa87b91aecb219f58ba48d8667293319",
+        "bytes": 95010
+      }
+    ],
+    "sources": [
+      {
+        "name": "Game source",
+        "url": "https://github.com/astroforgit/picoexperiments/tree/1162db78d7d0ebf1bd1034515fbd52c84ce96ed3/atari/cauldron"
+      }
+    ],
+    "note": "",
+    "posts": [
+      {
+        "url": "https://atarionline.pl/forum/comments.php?DiscussionID=5520&page=11#Comment_206600",
+        "date": "2026-10-31",
+        "title": "Nowe gry na Atari XL/XE"
+      }
+    ]
+  },
+  {
+    "slug": "dusiolek",
+    "name": "Dusiołek",
+    "platform": "VBXE",
+    "genre": "Dungeon crawler",
+    "description": "A wizard throws the troublesome Dusiołek into a dungeon. The announcement includes the illustrated introduction. The local project also contains a playable dungeon crawler.",
+    "date": "2026-10-29",
+    "images": [
+      {
+        "id": "30421",
+        "image": "30421.webp",
+        "url": "https://atarionline.pl/forum/?PostBackAction=Download&AttachmentID=30421",
+        "label": "dusiolekintr.png",
+        "origin": "Forum attachment"
+      }
+    ],
+    "downloads": [
+      {
+        "label": "lich.xex",
+        "url": "lich.xex",
+        "origin": "Repository build",
+        "sha256": "cee0e027c8b7c18413be509378306c5659fc2a76f4a05aaa7e8bab520d2c478c",
+        "bytes": 62916
+      },
+      {
+        "label": "dusiolek-intro.xex",
+        "url": "dusiolek-intro.xex",
+        "origin": "Matches forum release",
+        "sha256": "2877ac41c01cded6cd34360f5b5b45d74081b074aef9517fe3ce1d6c151f317a",
+        "bytes": 522882
+      }
+    ],
+    "sources": [
+      {
+        "name": "Game source",
+        "url": "https://github.com/astroforgit/picoexperiments/tree/1162db78d7d0ebf1bd1034515fbd52c84ce96ed3/atari/lich"
+      }
+    ],
+    "note": "The XEX in the announcement is an intro. The repository game is a port of Curse of the Lich King by Johan Peitz, with audio by Gruber.",
+    "posts": [
+      {
+        "url": "https://atarionline.pl/forum/comments.php?DiscussionID=5520&page=11#Comment_206455",
+        "date": "2026-10-29",
+        "title": "Nowe gry na Atari XL/XE"
+      }
+    ]
+  },
+  {
+    "slug": "prince-and-the-nymph",
+    "name": "Prince and the Nymph",
+    "platform": "VBXE",
+    "genre": "Strategy",
+    "description": "Recruit an army, clear four lairs and defeat the necromancer who kidnapped the forest nymph. Encounters and unit matchups shape the campaign.",
+    "date": "2026-10-20",
+    "images": [
+      {
+        "id": "30292",
+        "image": "30292.webp",
+        "url": "https://atarionline.pl/forum/?PostBackAction=Download&AttachmentID=30292",
+        "label": "nu4.jpg",
+        "origin": "Forum attachment"
+      },
+      {
+        "id": "30290",
+        "image": "30290.webp",
+        "url": "https://atarionline.pl/forum/?PostBackAction=Download&AttachmentID=30290",
+        "label": "nu2.jpg",
+        "origin": "Forum attachment"
+      },
+      {
+        "id": "30291",
+        "image": "30291.webp",
+        "url": "https://atarionline.pl/forum/?PostBackAction=Download&AttachmentID=30291",
+        "label": "nu1.jpg",
+        "origin": "Forum attachment"
+      },
+      {
+        "id": "30293",
+        "image": "30293.webp",
+        "url": "https://atarionline.pl/forum/?PostBackAction=Download&AttachmentID=30293",
+        "label": "nu3.jpg",
+        "origin": "Forum attachment"
+      }
+    ],
+    "downloads": [
+      {
+        "label": "prince-and-the-nymph-v1.42.atr",
+        "url": "prince-and-the-nymph-v1.42.atr",
+        "origin": "Forum release",
+        "sha256": "850edf449a6acd1f5c24c4eae3be560324d9f96eea4982888c73358abc82b52f",
+        "bytes": 1455248
+      },
+      {
+        "label": "prince-and-the-nymph-bootv1.32.atr",
+        "url": "prince-and-the-nymph-bootv1.32.atr",
+        "origin": "Forum release",
+        "sha256": "fc9bb9cc4c95983b2b81941dec6d295a5e956176854fb19fbaef661c3c461d70",
+        "bytes": 1454224
+      }
+    ],
+    "sources": [
+      {
+        "name": "Game source",
+        "url": "https://github.com/astroforgit/picoexperiments/tree/1162db78d7d0ebf1bd1034515fbd52c84ce96ed3/steamlinejs/heroes"
+      }
+    ],
+    "note": "The forum disk is labeled v1.42. The repository release manifest says v1.3. The download below preserves the later forum release.",
+    "posts": [
+      {
+        "url": "https://atarionline.pl/forum/comments.php?DiscussionID=8420&page=1#Comment_205907",
+        "date": "2026-10-20",
+        "title": "Gra \"Prince and the Nymph\" (Atari VBXE)"
+      },
+      {
+        "url": "https://atarionline.pl/forum/comments.php?DiscussionID=8420&page=1#Comment_205908",
+        "date": "2026-10-20",
+        "title": "Gra \"Prince and the Nymph\" (Atari VBXE)"
+      },
+      {
+        "url": "https://atarionline.pl/forum/comments.php?DiscussionID=8420&page=1#Comment_206006",
+        "date": "2026-10-22",
+        "title": "Gra \"Prince and the Nymph\" (Atari VBXE)"
+      },
+      {
+        "url": "https://atarionline.pl/forum/comments.php?DiscussionID=8420&page=1#Comment_206026",
+        "date": "2026-10-23",
+        "title": "Gra \"Prince and the Nymph\" (Atari VBXE)"
+      }
+    ]
+  },
+  {
+    "slug": "ghosts-n-goblins",
+    "name": "Ghosts’n Goblins Arcade",
+    "platform": "VBXE",
+    "genre": "Platformer",
+    "description": "An experimental conversion of the Commodore 64 release. The two builds demonstrate different scrolling trade-offs: smoother backgrounds in one and steadier sprite placement in the other.",
+    "date": "2026-10-18",
+    "images": [
+      {
+        "id": "screen",
+        "image": "screen.webp",
+        "url": "screen.webp",
+        "label": "Ghosts’n Goblins Arcade",
+        "origin": "Game capture"
+      }
+    ],
+    "downloads": [
+      {
+        "label": "gng.xex",
+        "url": "gng.xex",
+        "origin": "Forum release",
+        "sha256": "56f78945571163061b5532c7120a3de6f106bc9c32f3b4d26ab31d7ad0612892",
+        "bytes": 172857
+      },
+      {
+        "label": "gng2.xex",
+        "url": "gng2.xex",
+        "origin": "Forum release",
+        "sha256": "3c10706ad4e0836ba4483ded2f3114c8c73e2ab5b07311f80ec7b0e311b72cc1",
+        "bytes": 172857
+      }
+    ],
+    "sources": [
+      {
+        "name": "Game source",
+        "url": "https://github.com/astroforgit/picoexperiments/tree/1162db78d7d0ebf1bd1034515fbd52c84ce96ed3/atari/gg"
+      }
+    ],
+    "note": "",
+    "posts": [
+      {
+        "url": "https://atarionline.pl/forum/comments.php?DiscussionID=221&page=116#Comment_205802",
+        "date": "2026-10-18",
+        "title": "Ciekawostki"
+      }
+    ]
+  },
+  {
+    "slug": "agent-polska",
+    "name": "Agent Polska",
+    "platform": "Atari XL/XE",
+    "genre": "Adventure",
+    "description": "Agent John Kowalski returns to Poland. The announcement imagines rival factions pursuing a fuzz-bomb, while the playable Agent USA modification relocates the original game to a Polish map.",
+    "date": "2026-10-14",
+    "images": [
+      {
+        "id": "30240",
+        "image": "30240.webp",
+        "url": "https://atarionline.pl/forum/?PostBackAction=Download&AttachmentID=30240",
+        "label": "map.png",
+        "origin": "Forum attachment"
+      }
+    ],
+    "downloads": [
+      {
+        "label": "agent-polska.xex",
+        "url": "agent-polska.xex",
+        "origin": "Repository build",
+        "sha256": "eeaa54118987699975f80692e49a3b0a8a84939e5486381a326285077fdaf9f0",
+        "bytes": 38546
+      }
+    ],
+    "sources": [
+      {
+        "name": "Game source",
+        "url": "https://github.com/astroforgit/picoexperiments/tree/1162db78d7d0ebf1bd1034515fbd52c84ce96ed3/atari/agent-polska"
+      }
+    ],
+    "note": "The forum post announced the premise and showed a map. The download is the playable repository modification.",
+    "posts": [
+      {
+        "url": "https://atarionline.pl/forum/comments.php?DiscussionID=4050&page=1#Comment_205496",
+        "date": "2026-10-14",
+        "title": "Kod źródłowy Agent USA"
+      }
+    ]
+  },
+  {
+    "slug": "phoenix",
+    "name": "Phoenix",
+    "platform": "VBXE",
+    "genre": "Shoot ’em up",
+    "description": "A proof-of-concept Atari adaptation of the Amiga conversion of Phoenix. Fight the bird formations and the mothership in a fixed-screen arcade shooter.",
+    "date": "2026-10-12",
+    "images": [
+      {
+        "id": "30204",
+        "image": "30204.webp",
+        "url": "https://atarionline.pl/forum/?PostBackAction=Download&AttachmentID=30204",
+        "label": "phoenix1.png",
+        "origin": "Forum attachment"
+      },
+      {
+        "id": "30205",
+        "image": "30205.webp",
+        "url": "https://atarionline.pl/forum/?PostBackAction=Download&AttachmentID=30205",
+        "label": "phenix.png",
+        "origin": "Forum attachment"
+      }
+    ],
+    "downloads": [
+      {
+        "label": "phoenix.xex",
+        "url": "phoenix.xex",
+        "origin": "Matches forum release",
+        "sha256": "baa6ab7bf197ade4b2c9a13dfe7b376c096d54ab728d7e96c6088a8f1272772b",
+        "bytes": 90720
+      }
+    ],
+    "sources": [
+      {
+        "name": "Game source",
+        "url": "https://github.com/astroforgit/picoexperiments/tree/1162db78d7d0ebf1bd1034515fbd52c84ce96ed3/atari/phoenix"
+      }
+    ],
+    "note": "",
+    "posts": [
+      {
+        "url": "https://atarionline.pl/forum/comments.php?DiscussionID=5520&page=9#Comment_205258",
+        "date": "2026-10-12",
+        "title": "Nowe gry na Atari XL/XE"
+      }
+    ]
+  },
+  {
+    "slug": "bimbaj",
+    "name": "Bimbaj",
+    "platform": "Atari XL/XE",
+    "genre": "Puzzle",
+    "description": "Extend an elephant’s trunk across puzzle boards. Bimbaj tells stories between levels and hides a password at the end of the journey.",
+    "date": "2026-10-11",
+    "images": [
+      {
+        "id": "30181",
+        "image": "30181.webp",
+        "url": "https://atarionline.pl/forum/?PostBackAction=Download&AttachmentID=30181",
+        "label": "bimbay1.png",
+        "origin": "Forum attachment"
+      },
+      {
+        "id": "30182",
+        "image": "30182.webp",
+        "url": "https://atarionline.pl/forum/?PostBackAction=Download&AttachmentID=30182",
+        "label": "bimbay.png",
+        "origin": "Forum attachment"
+      }
+    ],
+    "downloads": [
+      {
+        "label": "bimbaj.xex",
+        "url": "bimbaj.xex",
+        "origin": "Matches forum release",
+        "sha256": "070792967e97c0220e349bc8f9995c27768650503455327d4ca1c62bc0722952",
+        "bytes": 42220
+      }
+    ],
+    "sources": [
+      {
+        "name": "Game source",
+        "url": "https://github.com/astroforgit/picoexperiments/tree/1162db78d7d0ebf1bd1034515fbd52c84ce96ed3/steamlinejs/atari"
+      }
+    ],
+    "note": "",
+    "posts": [
+      {
+        "url": "https://atarionline.pl/forum/comments.php?DiscussionID=5520&page=9#Comment_205189",
+        "date": "2026-10-11",
+        "title": "Nowe gry na Atari XL/XE"
+      }
+    ]
+  },
+  {
+    "slug": "the-lair",
+    "name": "The Lair",
+    "platform": "VBXE",
+    "genre": "Beat ’em up",
+    "description": "A PICO-8 brawler converted to Atari, complete with the flying kick that prompted the announcement. The repository build adds later corrections to the game-over graphics.",
+    "date": "2026-10-03",
+    "images": [
+      {
+        "id": "30120",
+        "image": "30120.webp",
+        "url": "https://atarionline.pl/forum/?PostBackAction=Download&AttachmentID=30120",
+        "label": "lair1.png",
+        "origin": "Forum attachment"
+      },
+      {
+        "id": "30121",
+        "image": "30121.webp",
+        "url": "https://atarionline.pl/forum/?PostBackAction=Download&AttachmentID=30121",
+        "label": "lair.png",
+        "origin": "Forum attachment"
+      }
+    ],
+    "downloads": [
+      {
+        "label": "lair.xex",
+        "url": "lair.xex",
+        "origin": "Repository build",
+        "sha256": "99d8ee82e8d321c4b6f7f1eb2814ca5456d866e631f051b2d86c9994dbf95019",
+        "bytes": 123270
+      }
+    ],
+    "sources": [
+      {
+        "name": "Game source",
+        "url": "https://github.com/astroforgit/picoexperiments/tree/1162db78d7d0ebf1bd1034515fbd52c84ce96ed3/atari/lair"
+      }
+    ],
+    "note": "The repository build identifies itself as v1.3 and includes the later game-over graphics fix.",
+    "posts": [
+      {
+        "url": "https://atarionline.pl/forum/comments.php?DiscussionID=5520&page=9#Comment_204835",
+        "date": "2026-10-03",
+        "title": "Nowe gry na Atari XL/XE"
+      }
+    ]
+  },
+  {
+    "slug": "celeste",
+    "name": "Celeste",
+    "platform": "XL/XE + VBXE editions",
+    "genre": "Platformer",
+    "description": "Climb the mountain one room at a time in this Atari adaptation of the PICO-8 platformer. A directional dash carries you across gaps that an ordinary jump cannot clear.",
+    "date": "2026-10-01",
+    "images": [
+      {
+        "id": "30099",
+        "image": "30099.webp",
+        "url": "https://atarionline.pl/forum/?PostBackAction=Download&AttachmentID=30099",
+        "label": "celeste.png",
+        "origin": "Forum attachment"
+      },
+      {
+        "id": "30098",
+        "image": "30098.webp",
+        "url": "https://atarionline.pl/forum/?PostBackAction=Download&AttachmentID=30098",
+        "label": "cel.png",
+        "origin": "Forum attachment"
+      },
+      {
+        "id": "30852",
+        "image": "30852.webp",
+        "url": "https://atarionline.pl/forum/?PostBackAction=Download&AttachmentID=30852",
+        "label": "celeste.gif",
+        "origin": "Forum attachment"
+      }
+    ],
+    "downloads": [
+      {
+        "label": "celeste-standard.xex",
+        "url": "celeste-standard.xex",
+        "origin": "Matches forum release",
+        "sha256": "307a1d716c8bc94dc260b9d8199312b6210655be7889d4bb4a93215ae5c0bcef",
+        "bytes": 30959
+      },
+      {
+        "label": "celeste.xex",
+        "url": "celeste.xex",
+        "origin": "Matches forum release",
+        "sha256": "efda062b99610c08be43ee6b1eeb40ed8c27de82a6c5e2fbffab9bf3c41a29d2",
+        "bytes": 42871
+      }
+    ],
+    "sources": [
+      {
+        "name": "Game source",
+        "url": "https://github.com/astroforgit/picoexperiments/tree/1162db78d7d0ebf1bd1034515fbd52c84ce96ed3/atari/celeste"
+      }
+    ],
+    "note": "",
+    "posts": [
+      {
+        "url": "https://atarionline.pl/forum/comments.php?DiscussionID=8388&page=1#Comment_204730",
+        "date": "2026-10-01",
+        "title": "Gra \"Celeste\" (Atari VBXE)"
+      },
+      {
+        "url": "https://atarionline.pl/forum/comments.php?DiscussionID=5520&page=15#Comment_208244",
+        "date": "2026-12-04",
+        "title": "Nowe gry na Atari XL/XE"
+      }
+    ]
+  },
+  {
+    "slug": "hard-maza",
+    "name": "Hard Maza",
+    "platform": "Atari XL/XE",
+    "genre": "Racing",
+    "description": "Astrofor’s one-lap racing modification of Jakub Husák’s SpeedMaza. The narrow, winding road pulses with the music as your speed and distance climb.",
+    "date": "2026-09-30",
+    "images": [
+      {
+        "id": "screen",
+        "image": "screen.webp",
+        "url": "screen.webp",
+        "label": "Hard Maza",
+        "origin": "Game capture"
+      }
+    ],
+    "downloads": [
+      {
+        "label": "race.xex",
+        "url": "race.xex",
+        "origin": "Matches forum release",
+        "sha256": "2e4c25beb60cf98b910431056ad3d10a7fcea61436a7b59b27e10dbc379dc98c",
+        "bytes": 25313
+      }
+    ],
+    "sources": [
+      {
+        "name": "Game source",
+        "url": "https://github.com/astroforgit/picoexperiments/tree/1162db78d7d0ebf1bd1034515fbd52c84ce96ed3/atari/speed/race"
+      }
+    ],
+    "note": "",
+    "posts": [
+      {
+        "url": "https://atarionline.pl/forum/comments.php?DiscussionID=7083&page=1#Comment_204710",
+        "date": "2026-09-30",
+        "title": "SPEEDMAZA - kto to przeszedł?"
+      }
+    ]
+  },
+  {
+    "slug": "bikini-race",
+    "name": "Bikini Race",
+    "platform": "VBXE",
+    "genre": "Racing",
+    "description": "A VBXE racing game announced with an invitation to compete for fame and money. The follow-up build revises the title screen and includes fresh screenshots.",
+    "date": "2026-09-25",
+    "images": [
+      {
+        "id": "30078",
+        "image": "30078.webp",
+        "url": "https://atarionline.pl/forum/?PostBackAction=Download&AttachmentID=30078",
+        "label": "bik2.png",
+        "origin": "Forum attachment"
+      },
+      {
+        "id": "30071",
+        "image": "30071.webp",
+        "url": "https://atarionline.pl/forum/?PostBackAction=Download&AttachmentID=30071",
+        "label": "bik.png",
+        "origin": "Forum attachment"
+      },
+      {
+        "id": "30072",
+        "image": "30072.webp",
+        "url": "https://atarionline.pl/forum/?PostBackAction=Download&AttachmentID=30072",
+        "label": "br.png",
+        "origin": "Forum attachment"
+      },
+      {
+        "id": "30079",
+        "image": "30079.webp",
+        "url": "https://atarionline.pl/forum/?PostBackAction=Download&AttachmentID=30079",
+        "label": "br2.png",
+        "origin": "Forum attachment"
+      }
+    ],
+    "downloads": [
+      {
+        "label": "race-vbxe.xex",
+        "url": "race-vbxe.xex",
+        "origin": "Matches forum release",
+        "sha256": "5a7ffe92a3eef5e939d49c1e5370d41f540851efea10ad25e4d50bc3e192ceaf",
+        "bytes": 93641
+      }
+    ],
+    "sources": [
+      {
+        "name": "Game source",
+        "url": "https://github.com/astroforgit/picoexperiments/tree/1162db78d7d0ebf1bd1034515fbd52c84ce96ed3/atari/race"
+      }
+    ],
+    "note": "",
+    "posts": [
+      {
+        "url": "https://atarionline.pl/forum/comments.php?DiscussionID=5520&page=8#Comment_204642",
+        "date": "2026-09-25",
+        "title": "Nowe gry na Atari XL/XE"
+      },
+      {
+        "url": "https://atarionline.pl/forum/comments.php?DiscussionID=5520&page=9#Comment_204657",
+        "date": "2026-09-26",
+        "title": "Nowe gry na Atari XL/XE"
+      }
+    ]
+  },
+  {
+    "slug": "double-dragon",
+    "name": "Double Dragon",
+    "platform": "VBXE",
+    "genre": "Beat ’em up",
+    "description": "An Atari beat ’em up developed across several forum releases. The archive includes the native repository build and the explicitly identified music-free forum edition.",
+    "date": "2026-09-12",
+    "images": [
+      {
+        "id": "30137",
+        "image": "30137.webp",
+        "url": "https://atarionline.pl/forum/?PostBackAction=Download&AttachmentID=30137",
+        "label": "dd1.png",
+        "origin": "Forum attachment"
+      },
+      {
+        "id": "29962",
+        "image": "29962.webp",
+        "url": "https://atarionline.pl/forum/?PostBackAction=Download&AttachmentID=29962",
+        "label": "dd.jpg",
+        "origin": "Forum attachment"
+      },
+      {
+        "id": "30136",
+        "image": "30136.webp",
+        "url": "https://atarionline.pl/forum/?PostBackAction=Download&AttachmentID=30136",
+        "label": "dd.png",
+        "origin": "Forum attachment"
+      }
+    ],
+    "downloads": [
+      {
+        "label": "double-dragon.xex",
+        "url": "double-dragon.xex",
+        "origin": "Repository build",
+        "sha256": "22566931a72dc8d0a90e696cc13730d380c0e390fc2aa7afb82f19a4bda4316d",
+        "bytes": 263328
+      },
+      {
+        "label": "double-dragon-vbxe1.42.xex",
+        "url": "double-dragon-vbxe1.42.xex",
+        "origin": "Forum release",
+        "sha256": "69b915b1209820820e2e9697bfb1cb06caeabf75654acd674c718f4d0947e377",
+        "bytes": 419098
+      }
+    ],
+    "sources": [
+      {
+        "name": "Game source",
+        "url": "https://github.com/astroforgit/picoexperiments/tree/1162db78d7d0ebf1bd1034515fbd52c84ce96ed3/steamlinejs/dd"
+      }
+    ],
+    "note": "The repository also contains a native full-game port. The separately labeled v1.42 forum build omits music.",
+    "posts": [
+      {
+        "url": "https://atarionline.pl/forum/comments.php?DiscussionID=221&page=115#Comment_204319",
+        "date": "2026-09-12",
+        "title": "Ciekawostki"
+      },
+      {
+        "url": "https://atarionline.pl/forum/comments.php?DiscussionID=221&page=115#Comment_204339",
+        "date": "2026-09-14",
+        "title": "Ciekawostki"
+      },
+      {
+        "url": "https://atarionline.pl/forum/comments.php?DiscussionID=221&page=116#Comment_204437",
+        "date": "2026-09-19",
+        "title": "Ciekawostki"
+      },
+      {
+        "url": "https://atarionline.pl/forum/comments.php?DiscussionID=5520&page=9#Comment_204890",
+        "date": "2026-10-04",
+        "title": "Nowe gry na Atari XL/XE"
+      },
+      {
+        "url": "https://atarionline.pl/forum/comments.php?DiscussionID=2861&page=27#Comment_205576",
+        "date": "2026-10-15",
+        "title": "Zmiany w bazie gier, dem, użytków"
+      }
+    ]
+  },
+  {
+    "slug": "sven",
+    "name": "Sven",
+    "platform": "VBXE",
+    "genre": "Arcade",
+    "description": "Sven the black sheep makes his Atari debut. Astrofor introduced the VBXE port as a playable beta and shared two screenshots with the first build.",
+    "date": "2026-09-07",
+    "images": [
+      {
+        "id": "29941",
+        "image": "29941.webp",
+        "url": "https://atarionline.pl/forum/?PostBackAction=Download&AttachmentID=29941",
+        "label": "sven1.jpg",
+        "origin": "Forum attachment"
+      },
+      {
+        "id": "29942",
+        "image": "29942.webp",
+        "url": "https://atarionline.pl/forum/?PostBackAction=Download&AttachmentID=29942",
+        "label": "sven.jpg",
+        "origin": "Forum attachment"
+      }
+    ],
+    "downloads": [
+      {
+        "label": "sven-vbxe.xex",
+        "url": "sven-vbxe.xex",
+        "origin": "Matches forum release",
+        "sha256": "3e3971ad49cd35317cd82fc2a645ce62af2020cf68c64d1ff051b091c6d30935",
+        "bytes": 344602
+      }
+    ],
+    "sources": [
+      {
+        "name": "Game source",
+        "url": "https://github.com/astroforgit/picoexperiments/tree/1162db78d7d0ebf1bd1034515fbd52c84ce96ed3/steamlinejs/pixi-sven-master/atari"
+      }
+    ],
+    "note": "",
+    "posts": [
+      {
+        "url": "https://atarionline.pl/forum/comments.php?DiscussionID=8360&page=1#Comment_204193",
+        "date": "2026-09-07",
+        "title": "Gra \"Sven\" (Atari VBXE)"
+      }
+    ]
+  },
+  {
+    "slug": "porter",
+    "name": "Porter Patch",
+    "platform": "VBXE",
+    "genre": "Puzzle platformer",
+    "description": "Explore a connected cave in this PICO-8 conversion. The later repository version brightens the cave, adds teleport buttons and targets a steady 30 Hz.",
+    "date": "2026-09-05",
+    "images": [
+      {
+        "id": "29932",
+        "image": "29932.webp",
+        "url": "https://atarionline.pl/forum/?PostBackAction=Download&AttachmentID=29932",
+        "label": "porter.jpg",
+        "origin": "Forum attachment"
+      }
+    ],
+    "downloads": [
+      {
+        "label": "porter-vbxe.xex",
+        "url": "porter-vbxe.xex",
+        "origin": "Repository build",
+        "sha256": "c188675a922a06da7bd914ba0406fdaf6641370ba1d37bbeba7fd02f42a4a748",
+        "bytes": 164385
+      }
+    ],
+    "sources": [
+      {
+        "name": "Game source",
+        "url": "https://github.com/astroforgit/picoexperiments/tree/1162db78d7d0ebf1bd1034515fbd52c84ce96ed3/steamlinejs/porter"
+      }
+    ],
+    "note": "The repository build updates the cave graphics, teleport controls and frame pacing after the forum release.",
+    "posts": [
+      {
+        "url": "https://atarionline.pl/forum/comments.php?DiscussionID=5520&page=8#Comment_204145",
+        "date": "2026-09-05",
+        "title": "Nowe gry na Atari XL/XE"
+      },
+      {
+        "url": "https://atarionline.pl/forum/comments.php?DiscussionID=5520&page=8#Comment_204174",
+        "date": "2026-09-05",
+        "title": "Nowe gry na Atari XL/XE"
+      }
+    ]
+  },
+  {
+    "slug": "romek",
+    "name": "Romek",
+    "platform": "Atari XL/XE",
+    "genre": "Puzzle",
+    "description": "Romek comes home to find his Atari in disarray. His peculiar method of restoring order frames this native adaptation of NinaBirb’s PuzzleScript game.",
+    "date": "2026-09-02",
+    "images": [
+      {
+        "id": "29918",
+        "image": "29918.webp",
+        "url": "https://atarionline.pl/forum/?PostBackAction=Download&AttachmentID=29918",
+        "label": "romek.jpg",
+        "origin": "Forum attachment"
+      }
+    ],
+    "downloads": [
+      {
+        "label": "romek.xex",
+        "url": "romek.xex",
+        "origin": "Forum release",
+        "sha256": "c0f36cd209569a7d7810db12345936d53349e62daa5ec9c86e506fe0b6be8f71",
+        "bytes": 18633
+      }
+    ],
+    "sources": [
+      {
+        "name": "Game source",
+        "url": "https://github.com/astroforgit/picoexperiments/tree/1162db78d7d0ebf1bd1034515fbd52c84ce96ed3/steamlinejs/transition"
+      }
+    ],
+    "note": "",
+    "posts": [
+      {
+        "url": "https://atarionline.pl/forum/comments.php?DiscussionID=5520&page=8#Comment_204105",
+        "date": "2026-09-02",
+        "title": "Nowe gry na Atari XL/XE"
+      }
+    ]
+  },
+  {
+    "slug": "sokoban-3d",
+    "name": "Sokoban… in 3D!",
+    "platform": "Atari XL/XE",
+    "genre": "Puzzle",
+    "description": "A short adaptation of Beekie’s PuzzleScript puzzle. Two levels appear identical at first. The trick is figuring out what has changed.",
+    "date": "2026-08-29",
+    "images": [
+      {
+        "id": "screen",
+        "image": "screen.webp",
+        "url": "screen.webp",
+        "label": "Sokoban… in 3D!",
+        "origin": "Game capture"
+      }
+    ],
+    "downloads": [
+      {
+        "label": "sokoban-3d.xex",
+        "url": "sokoban-3d.xex",
+        "origin": "Matches forum release",
+        "sha256": "e763fd8f14e657654e606c0bbf88622961386f4125b39508231f7cd9b3c69519",
+        "bytes": 6542
+      }
+    ],
+    "sources": [
+      {
+        "name": "Game source",
+        "url": "https://github.com/astroforgit/picoexperiments/tree/1162db78d7d0ebf1bd1034515fbd52c84ce96ed3/atari/sokoban-3d"
+      }
+    ],
+    "note": "",
+    "posts": [
+      {
+        "url": "https://atarionline.pl/forum/comments.php?DiscussionID=5520&page=8#Comment_204019",
+        "date": "2026-08-29",
+        "title": "Nowe gry na Atari XL/XE"
+      },
+      {
+        "url": "https://atarionline.pl/forum/comments.php?DiscussionID=8360&page=1#Comment_204221",
+        "date": "2026-09-08",
+        "title": "Gra \"Sven\" (Atari VBXE)"
+      }
+    ]
+  },
+  {
+    "slug": "sojka",
+    "name": "Sójka",
+    "platform": "VBXE",
+    "genre": "Platformer",
+    "description": "A jay loses her nest and lands in a parallel universe. Collect keys and cross gravity-changing islands to find a new home in this interpretation of Sulka.",
+    "date": "2026-08-26",
+    "images": [
+      {
+        "id": "29881",
+        "image": "29881.webp",
+        "url": "https://atarionline.pl/forum/?PostBackAction=Download&AttachmentID=29881",
+        "label": "sojka.png",
+        "origin": "Forum attachment"
+      }
+    ],
+    "downloads": [
+      {
+        "label": "sulka-vbxe.xex",
+        "url": "sulka-vbxe.xex",
+        "origin": "Repository build",
+        "sha256": "09e182fc1fa517c8476725c5be5fc2b0ed78df570e90619fbb4eb35f93ed2e9d",
+        "bytes": 41000
+      }
+    ],
+    "sources": [
+      {
+        "name": "Game source",
+        "url": "https://github.com/astroforgit/picoexperiments/tree/1162db78d7d0ebf1bd1034515fbd52c84ce96ed3/steamlinejs/sulka"
+      }
+    ],
+    "note": "",
+    "posts": [
+      {
+        "url": "https://atarionline.pl/forum/comments.php?DiscussionID=5520&page=8#Comment_203955",
+        "date": "2026-08-26",
+        "title": "Nowe gry na Atari XL/XE"
+      }
+    ]
+  },
+  {
+    "slug": "boulder-dash",
+    "name": "Boulder Dash · The Cyber Girl vs The World",
+    "platform": "Browser",
+    "genre": "Arcade",
+    "description": "A browser reimagining of Boulder Dash about an Atari fan, her Commodore-loving ex and an escalating encounter with RoboCop.",
+    "date": "2026-07-23",
+    "images": [
+      {
+        "id": "screen",
+        "image": "screen.webp",
+        "url": "screen.webp",
+        "label": "Boulder Dash · The Cyber Girl vs The World",
+        "origin": "Game capture"
+      }
+    ],
+    "downloads": [
+      {
+        "label": "Play in browser",
+        "url": "https://astroforgit.github.io/games/boulder.html",
+        "origin": "Browser edition"
+      }
+    ],
+    "sources": [
+      {
+        "name": "Game source",
+        "url": "https://github.com/astroforgit/games/blob/main/boulder.html"
+      }
+    ],
+    "note": "",
+    "posts": [
+      {
+        "url": "https://atarionline.pl/forum/comments.php?DiscussionID=2645&page=1#Comment_203408",
+        "date": "2026-07-23",
+        "title": "Boulder Dash"
+      }
+    ]
+  },
+  {
+    "slug": "cosmic-abyss",
+    "name": "Cosmic Abyss",
+    "platform": "VBXE + browser",
+    "genre": "Survival strategy",
+    "description": "Four systems are failing aboard the research ship Orpheus. Balance power, materials and life support while Captain Mara Venn repairs the ship and finds a route home.",
+    "date": "2026-07-20",
+    "images": [
+      {
+        "id": "screen",
+        "image": "screen.webp",
+        "url": "screen.webp",
+        "label": "Cosmic Abyss",
+        "origin": "Repository artwork"
+      }
+    ],
+    "downloads": [
+      {
+        "label": "cosmic-abyss.xex",
+        "url": "cosmic-abyss.xex",
+        "origin": "Author’s repository",
+        "sha256": "1ecb9f11dbbd7a7cb79c63ba2ecc9710d4a239a5c6603b6032f6d76da82f43b4",
+        "bytes": 37001
+      },
+      {
+        "label": "Play in browser",
+        "url": "https://astroforgit.github.io/starsurvival/intro/",
+        "origin": "Browser edition"
+      }
+    ],
+    "sources": [
+      {
+        "name": "Game source",
+        "url": "https://github.com/astroforgit/starsurvival"
+      }
+    ],
+    "note": "The Atari download comes from the author’s starsurvival repository, where the executable was updated after the announcement.",
+    "posts": [
+      {
+        "url": "https://atarionline.pl/forum/comments.php?DiscussionID=8302&page=1#Comment_203298",
+        "date": "2026-07-20",
+        "title": "nowa gra cosmic abyss na atari"
+      }
+    ]
+  },
+  {
+    "slug": "neon-drive",
+    "name": "Neon Drive · Midnight City",
+    "platform": "Browser",
+    "genre": "Driving",
+    "description": "A late-night synthwave drive with a vocal soundtrack. Astrofor described it as an attempt to make the relaxing, Atari-inspired game he wanted to play.",
+    "date": "2026-03-15",
+    "images": [
+      {
+        "id": "screen",
+        "image": "screen.webp",
+        "url": "screen.webp",
+        "label": "Neon Drive · Midnight City",
+        "origin": "Game capture"
+      }
+    ],
+    "downloads": [
+      {
+        "label": "Play in browser",
+        "url": "https://astroforgit.github.io/games/",
+        "origin": "Browser edition"
+      }
+    ],
+    "sources": [
+      {
+        "name": "Game source",
+        "url": "https://github.com/astroforgit/games"
+      }
+    ],
+    "note": "",
+    "posts": [
+      {
+        "url": "https://atarionline.pl/forum/comments.php?DiscussionID=221&page=114#Comment_200731",
+        "date": "2026-03-15",
+        "title": "Ciekawostki"
+      }
+    ]
+  },
+  {
+    "slug": "w-starym-kinie",
+    "name": "W starym kinie",
+    "platform": "XL/XE + VBXE editions",
+    "genre": "Platformer",
+    "description": "Developed in public in the “Robimy grę z Astroforem” series. The workshop posts document the scrolling scenery and character movement, followed years later by a VBXE build.",
+    "date": "2020-10-03",
+    "images": [
+      {
+        "id": "15692",
+        "image": "15692.webp",
+        "url": "https://atarionline.pl/forum/?PostBackAction=Download&AttachmentID=15692",
+        "label": "Screenshot 2020-10-03 at 22.19.56.png",
+        "origin": "Forum attachment"
+      }
+    ],
+    "downloads": [
+      {
+        "label": "starekino-vbxe.xex",
+        "url": "starekino-vbxe.xex",
+        "origin": "Forum release",
+        "sha256": "d11328586a9f1343ba8d38613fd305b9269522e79b5f620423d57227a00878c9",
+        "bytes": 412497
+      },
+      {
+        "label": "wsk2.xex",
+        "url": "wsk2.xex",
+        "origin": "Forum release",
+        "sha256": "cec0f172ada39fcc7350c0dedf0cf7cf6be4a9949974326a4e97130e07bd81c0",
+        "bytes": 6902
+      }
+    ],
+    "sources": [
+      {
+        "name": "Game source",
+        "url": "https://github.com/atarionline/starekino"
+      }
+    ],
+    "note": "The source link leads to the workshop project. The VBXE executable comes from the later forum update.",
+    "posts": [
+      {
+        "url": "https://atarionline.pl/forum/comments.php?DiscussionID=5541&page=1#Comment_135509",
+        "date": "2020-10-03",
+        "title": "Robimy grę z Astroforem - nowy cykl"
+      },
+      {
+        "url": "https://atarionline.pl/forum/comments.php?DiscussionID=5541&page=1#Comment_135508",
+        "date": "2020-10-03",
+        "title": "Robimy grę z Astroforem - nowy cykl"
+      },
+      {
+        "url": "https://atarionline.pl/forum/comments.php?DiscussionID=5619&page=1#Comment_138816",
+        "date": "2020-12-06",
+        "title": "Tablica w (Mad)Pascalu"
+      },
+      {
+        "url": "https://atarionline.pl/forum/comments.php?DiscussionID=5541&page=2#Comment_206168",
+        "date": "2026-10-25",
+        "title": "Robimy grę z Astroforem - nowy cykl"
+      }
+    ]
+  },
+  {
+    "slug": "stary-dom",
+    "name": "Stary Dom · Multiplayer",
+    "platform": "Atari XL/XE",
+    "genre": "Adventure",
+    "description": "A multiplayer modification of Stary Dom. Find the golden key to escape the mansion, or challenge the player carrying it to a duel.",
+    "date": "2019-11-24",
+    "images": [
+      {
+        "id": "screen",
+        "image": "screen.webp",
+        "url": "screen.webp",
+        "label": "Stary Dom · Multiplayer",
+        "origin": "Game capture"
+      }
+    ],
+    "downloads": [
+      {
+        "label": "starydom.xex",
+        "url": "starydom.xex",
+        "origin": "Forum release",
+        "sha256": "f690c26fa66fb69fa1bc34ee4288eea8fb01b01efa72dfca4524da7dc81b0ddf",
+        "bytes": 22840
+      }
+    ],
+    "sources": [
+      {
+        "name": "Game source",
+        "url": "https://gitlab.com/astrofornew/oldmansion"
+      }
+    ],
+    "note": "This is Astrofor’s multiplayer modification of the original Stary Dom.",
+    "posts": [
+      {
+        "url": "https://atarionline.pl/forum/comments.php?DiscussionID=195&page=3#Comment_117607",
+        "date": "2019-11-24",
+        "title": "STARY DOM - Bajtek 4/87"
+      }
+    ]
+  }
+]
