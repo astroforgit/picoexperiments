@@ -108,6 +108,9 @@ load_room
         asl
         ora room_x
         sta lvl
+        .if STANDARD
+        jsr stock_load_map
+        .else
         ; copy the room's 16x16 tiles out of VRAM ($28000)
         ldx #0
 lr_row  stx tmp+4
@@ -163,6 +166,7 @@ lr_copy lda (ptr),y
         inx
         cpx #16
         bne lr_row
+        .endif
         jsr bake_room
         ; entities
         lda #0
@@ -244,6 +248,7 @@ spawn_types dta T_SPAWN,T_SPRING,T_BALLOON,T_FALLFLOOR,T_FRUIT,T_FLYFRUIT
 
 ; Pre-render map layer 4 (background) to $30000 and layer 2 (terrain)
 ; to $34000.  Neither changes while the room is shown.
+        .if STANDARD=0
 bake_room
         jsr bcb_begin
         lda #K_NONE
@@ -370,6 +375,7 @@ bl_next inc bk_i
         bne bl_loop
         rts
 
+        .endif
 ; ---------------------------------------------------------- effects
 init_effects
         ldx #16
@@ -637,7 +643,11 @@ gu_done rts
 
 ; ---------------------------------------------------------- _draw
 game_draw
+        .if STANDARD
+        jsr stock_restore
+        .else
         jsr bcb_begin
+        .endif
         ; start game flash (pal() on colours 1,5,6,7,12,13)
         lda #10
         ldx start_game
@@ -681,7 +691,11 @@ gd_d5   tya
 gd_bg1  ldx new_bg
         beq gd_bg2
         lda #2
-gd_bg2  sta dr_c
+gd_bg2
+        .if STANDARD
+        jsr stock_sky
+        .else
+        sta dr_c
         lda #BIAS
         sta dr_x
         sta dr_y
@@ -689,21 +703,28 @@ gd_bg2  sta dr_c
         sta dr_x1
         sta dr_y1
         jsr fill_rect
+        .endif
         ; clouds
         lda lvl
         cmp #31
         beq gd_nocl
         jsr draw_clouds
 gd_nocl ; bg terrain
+        .if STANDARD=0
         lda #$00
         jsr layer_draw
+        .endif
         ; platforms / big chest
         lda #0
         sta gd_pass
         jsr draw_objects
         ; terrain
+        .if STANDARD
+        jsr stock_foreground
+        .else
         lda #$40
         jsr layer_draw
+        .endif
         ; other objects
         lda #1
         sta gd_pass
@@ -713,6 +734,7 @@ gd_nocl ; bg terrain
         jsr draw_dead
         ; draw outside of the screen for screenshake (only visible while
         ; the camera is shaken)
+        .if STANDARD=0
         lda cam_x
         ora cam_y
         beq gd_nobrd
@@ -732,7 +754,12 @@ gd_brd  stx tmp+4
         ldx tmp+4
         dex
         bpl gd_brd
+        .endif
 gd_nobrd
+        .if STANDARD
+        jmp gd_nocr
+stock_credits
+        .endif
         ; credits
         lda lvl
         cmp #31
@@ -776,7 +803,11 @@ brd_y1  dta BIAS+133,BIAS-1,BIAS+133,BIAS+133
 str_xc  dta c'x+c',0
 str_matt dta c'matt thorson',0
 str_noel dta c'noel berry',0
+        .if STANDARD
+str_port dta c'atari version: astrofor',0
+        .else
 str_port dta c'atari vbxe version: astrofor',0
+        .endif
 
 ; draw pass 0: platforms and big chest, pass 1: everything else
 draw_objects
@@ -847,7 +878,9 @@ dc_c    sta dr_c
         lda dr_x1
         cmp dr_x
         bcc dc_skip
+        .if STANDARD=0
         jsr fill_rect
+        .endif
 dc_skip ldx tmp+4
         ; wrap: x > 128 -> x = -w, y = rnd(120)
         lda cl_xh,x
@@ -916,6 +949,11 @@ dp_loop stx tmp+4
         lda dr_x
         cmp #BIAS+134
         bcs dp_nodraw
+        .if STANDARD
+        ldx tmp+4
+        cpx #6
+        bcs dp_nodraw
+        .endif
         jsr fill_rect
 dp_nodraw
         ldx tmp+4

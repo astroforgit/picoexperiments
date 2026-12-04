@@ -47,6 +47,9 @@ VB_BANK = $5f
 ; $28000 tile map 128x64        $30000 bg layer   $34000 terrain layer
 ; $7f000 blitter list
 
+        .ifndef STANDARD
+STANDARD = 0
+        .endif
 SOUND   = 1          ; POKEY sound effects
 PLAY_MUSIC = 0          ; 1 = also play the cart's music
 BIAS    = 64
@@ -335,13 +338,20 @@ main
         cli
         lda #1
         sta NOCLIK          ; silent keyboard (XL OS)
+        .if STANDARD=0
         jsr detect_vbxe
         bcs vbxe_ok
         jmp no_vbxe
 vbxe_ok
+        .endif
         ; clear variables
         mwa #VARS ptr
+        .if STANDARD
+        jsr stock_unpack
+        ldx #13
+        .else
         ldx #$20
+        .endif
         lda #0
         tay
 clr_vars sta (ptr),y
@@ -375,7 +385,11 @@ is_ntsc lda #60
         sta snd_add
 hz_done
         jsr sound_init
+        .if STANDARD
+        jsr stock_setup
+        .else
         jsr vbxe_setup
+        .endif
         jsr init_effects
         ; install the deferred VBI
         lda #7
@@ -389,17 +403,39 @@ main_loop
         lda ticks
         beq main_loop
         dec ticks
+        .if STANDARD
+        lda #0
+        sta st_skip
+        .endif
         jsr read_input
         jsr game_update
         lda freeze
         bne main_loop
         ; wait until the previously presented frame is on screen, so the
         ; buffer we are about to draw is no longer displayed
+        .if STANDARD
+        ; Some object timers and effects advance in game_draw. Run that pass
+        ; even on catch-up ticks, omitting only the bitmap writes.
+        lda ticks
+        beq stock_visible_tick
+        lda st_skips
+        cmp #3
+        bcs stock_visible_tick
+        inc st_skips
+        inc st_skip
+        jsr game_draw
+        jmp main_loop
+stock_visible_tick
+        lda #0
+        sta st_skips
+        .endif
 wait_present
         lda present_req
         bne wait_present
         jsr game_draw
+        .if STANDARD=0
         jsr bcb_kick            ; the blitter draws while the next tick runs
+        .endif
         lda back_bank
         ora #$80
         sta present_req
@@ -412,6 +448,12 @@ wait_present
 vbi
         lda present_req
         beq vbi_nopresent
+        .if STANDARD
+        and #1
+        tax
+        lda screen_high,x
+        sta display_address+1
+        .else
         ldy #VB_BLIT            ; show the frame once the blitter is done
         lda (vb),y
         bne vbi_nopresent
@@ -427,6 +469,7 @@ vbi
         iny
         lda #2
         sta (vb),y
+        .endif
         lda #0
         sta present_req
 vbi_nopresent
@@ -440,7 +483,11 @@ vbi_nopresent
         bcc vbi_noTick
         sbc hz
         ldx ticks           ; at most two ticks of backlog
+        .if STANDARD
+        cpx #4
+        .else
         cpx #2
+        .endif
         bcs vbi_noTick
         inc ticks
 vbi_noTick
@@ -653,7 +700,11 @@ no_vbxe
 nv_text dta $7d,c'CELESTE requires VBXE (FX core) at $D600 or $D700',$9b
 nv_len  = *-nv_text
 
+        .if STANDARD
+        icl 'src/standard.asm'
+        .else
         icl 'src/vbxe.asm'
+        .endif
         icl 'src/objects.asm'
         icl 'src/types.asm'
         icl 'src/game.asm'
@@ -671,6 +722,7 @@ code_end
 ; ============================================================ loading
 ; The staging area $a000-$bfff is filled three times while the XEX loads;
 ; each INI routine copies it into VBXE memory.
+        .if STANDARD=0
         org $a000
         ins 'data/gfx.bin'
         ini stage_gfx
@@ -680,4 +732,8 @@ code_end
         org $a000
         ins 'data/stage.bin'
         ini stage_misc
+        .else
+        org $a000
+        ins 'gen/standard/tiles.bin'
+        .endif
         run main

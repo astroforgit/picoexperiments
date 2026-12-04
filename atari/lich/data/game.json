@@ -998,7 +998,7 @@
       "heal": 1,
       "hpmax": 0,
       "depth": 1,
-      "name": "jabłko",
+      "name": "brukiew",
       "found": "pot"
     },
     {
@@ -1008,7 +1008,7 @@
       "heal": 2,
       "hpmax": 0,
       "depth": 2,
-      "name": "marchew",
+      "name": "słonina",
       "found": "pot"
     },
     {
@@ -1018,7 +1018,7 @@
       "heal": 5,
       "hpmax": 0,
       "depth": 3,
-      "name": "chleb",
+      "name": "placek",
       "found": "pot"
     },
     {
@@ -1028,7 +1028,7 @@
       "heal": 10,
       "hpmax": 0,
       "depth": 4,
-      "name": "zupa",
+      "name": "lura",
       "found": "pot"
     },
     {
@@ -1038,7 +1038,7 @@
       "heal": 15,
       "hpmax": 0,
       "depth": 5,
-      "name": "stek",
+      "name": "zdziczyzna",
       "found": "pot"
     },
     {
@@ -1048,7 +1048,7 @@
       "heal": 0,
       "hpmax": 1,
       "depth": 2,
-      "name": "fiolka",
+      "name": "fraszka",
       "found": "shelves"
     },
     {
@@ -1058,7 +1058,7 @@
       "heal": 0,
       "hpmax": 3,
       "depth": 4,
-      "name": "mikstura",
+      "name": "poemacik",
       "found": "shelves"
     },
     {
@@ -1068,7 +1068,7 @@
       "heal": 0,
       "hpmax": 0,
       "depth": 1,
-      "name": "kij",
+      "name": "rózga",
       "found": "chest"
     },
     {
@@ -1078,7 +1078,7 @@
       "heal": 0,
       "hpmax": 0,
       "depth": 2,
-      "name": "sztylet",
+      "name": "kozik",
       "found": "chest"
     },
     {
@@ -1088,7 +1088,7 @@
       "heal": 0,
       "hpmax": 0,
       "depth": 6,
-      "name": "bułat",
+      "name": "bułkamłot",
       "found": "chest"
     },
     {
@@ -1098,7 +1098,7 @@
       "heal": 0,
       "hpmax": 0,
       "depth": 3,
-      "name": "topór",
+      "name": "tasaczek",
       "found": "chest"
     },
     {
@@ -1108,7 +1108,7 @@
       "heal": 0,
       "hpmax": 0,
       "depth": 7,
-      "name": "włócznia",
+      "name": "wykałacha",
       "found": "chest"
     },
     {
@@ -1118,7 +1118,7 @@
       "heal": 0,
       "hpmax": 0,
       "depth": 8,
-      "name": "pałasz",
+      "name": "żelazicho",
       "found": "chest"
     },
     {
@@ -1128,7 +1128,7 @@
       "heal": 0,
       "hpmax": 0,
       "depth": 5,
-      "name": "maczuga",
+      "name": "kijogrzmot",
       "found": "chest"
     },
     {
@@ -1138,7 +1138,7 @@
       "heal": 0,
       "hpmax": 0,
       "depth": 4,
-      "name": "miecz",
+      "name": "rondel",
       "found": "chest"
     }
   ],
@@ -2071,10 +2071,10 @@
     "tr_2": "klątwa: ",
     "tr_3": "łaska: ",
     "st_1": "",
-    "st_2": " zarazy",
-    "st_3": " zamętu",
+    "st_2": " sraczuśka",
+    "st_3": " świrmanka",
     "st_4": " bazyliszka",
-    "st_5": " pijawki",
+    "st_5": " wysysaczka",
     "s_embark": "(*) ^wyrusz",
     "s_credit1": "^autor: @^johan^peitz",
     "s_credit2": "^dźwięk: @^gruber_^music  v1.2",

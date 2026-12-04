@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Infected Saturn · Briefing editor</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#11141b;color:#eff4ed;font:16px/1.5 "Segoe UI",sans-serif}main{max-width:1080px;margin:auto;padding:clamp(16px,4vw,48px)}header,nav,footer{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header{justify-content:space-between;border-bottom:1px solid #485345;padding-bottom:18px}h1{font-size:clamp(24px,4vw,38px);margin:0}header small{color:#bded85;font-weight:bold}nav{margin:26px 0}select,button,textarea{font:inherit;background:#212732;color:inherit;border:1px solid #576075;border-radius:5px;padding:8px}select{max-width:100%}button{cursor:pointer}button:disabled{opacity:.45}button:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid #b5fb75}article{display:grid;grid-template-columns:1fr 1fr;gap:20px}label,figcaption{display:block;font-weight:600;margin-bottom:8px}textarea{width:100%;min-height:180px;padding:14px;resize:vertical;font:18px/1.5 monospace}figure{margin:0}.stage{min-height:180px;background:#080b13;display:grid;place-items:center;padding:12px}.stage img{max-width:100%;width:auto;height:auto;image-rendering:pixelated}p{color:#bbcad0}footer{margin-top:24px}#save{background:#bcf17e;color:#13200c;font-weight:700}#state{min-height:1.5em}h2{margin-bottom:4px}#detail{margin-top:0}@media(max-width:600px){article{gap:8px;grid-template-columns:55% 1fr}textarea{font-size:15px}.stage{padding:4px}}
+</style>
+<main><header><div><small>INFECTED SATURN</small><h1>Briefing editor</h1></div><span id="position"></span></header>
+<nav aria-label="Slides"><button id="prev" aria-label="Previous slide">←</button><select id="slide" aria-label="Choose slide"></select><button id="next" aria-label="Next slide">→</button></nav>
+<h2 id="heading"></h2><p id="detail"></p>
+<article><div><label for="caption">Slide text</label><textarea id="caption" spellcheck="true"></textarea><p id="fit" aria-live="polite"></p></div>
+<figure><figcaption>Atari artwork</figcaption><div class="stage"><img id="picture" alt=""></div></figure></article>
+<footer><button id="save">Export captions</button><button id="load">Import captions</button><input id="file" type="file" accept=".json" hidden></footer>
+<p id="state" role="status"></p><p>To use an export in the Atari game, replace <code>art/briefing/captions.json</code> and rebuild.</p></main>
+<script type="application/json" id="data">BRIEFING_DATA</script>
+<script>
+const {slides,pictures}=JSON.parse(document.querySelector('#data').textContent);
+const el=id=>document.getElementById(id);
+const defaults=slides.map(s=>s.text), key='infected-saturn-briefing:'+JSON.stringify(defaults);
+let texts=defaults.slice(), index=0;
+function validList(value){return Array.isArray(value)&&value.length===slides.length&&value.every(s=>typeof s==='string')}
+try{const draft=JSON.parse(localStorage.getItem(key));if(validList(draft))texts=draft}catch{}
+function persist(){try{localStorage.setItem(key,JSON.stringify(texts));el('state').textContent='Draft saved in this browser.'}catch{el('state').textContent='Browser storage unavailable. Export captions to keep your edits.'}}
+function fit(text,i){
+ const story=slides[i].group==='Mission briefing', columns=story?40:21;
+ const shown=story?slides[i].title+': '+text:text;
+ const words=shown.trim().split(/\s+/), limit=slides[i].captionLines;
+ if(!text.trim())return {error:'Enter a caption.'};
+ if(!/^[A-Za-z0-9 .,:'"?/<>\s-]+$/.test(text))return {error:'The Atari font cannot display one or more characters.'};
+ let rows=1,width=0;
+ for(const word of words){
+  if(word.length>columns)return {error:'Each word must fit within '+columns+' characters.'};
+  if(width&&width+1+word.length>columns){rows++;width=0}
+  width+=word.length+(width?1:0)
+ }
+ if(slides[i].group==='Mission briefing'){
+  const pages=Math.ceil(rows/limit);
+  return {info:rows+' Atari lines across '+pages+(pages===1?' page':' pages')};
+ }
+ return rows>limit?{error:'Caption needs '+rows+' lines. This card holds '+limit+'.'}:{info:rows+' of '+limit+' Atari lines'}
+}
+function check(){const result=fit(texts[index],index);el('fit').textContent=result.error||result.info;el('caption').setAttribute('aria-invalid',String(!!result.error))}
+for(const group of new Set(slides.map(s=>s.group))){
+ const section=document.createElement('optgroup');section.label=group;
+ slides.forEach((s,i)=>{if(s.group===group)section.append(new Option((i+1)+'. '+s.title,i))});el('slide').append(section)
+}
+function show(i){index=i;const s=slides[i];el('slide').value=i;el('heading').textContent=s.title;el('detail').textContent=s.detail||s.group;el('position').textContent=(i+1)+' / '+slides.length;el('caption').value=texts[i];el('picture').src=pictures[s.image];el('picture').alt=s.title+' illustration';el('picture').style.width=s.detail?'216px':'512px';el('prev').disabled=i===0;el('next').disabled=i===slides.length-1;check()}
+el('slide').onchange=e=>show(Number(e.target.value));el('prev').onclick=()=>show(index-1);el('next').onclick=()=>show(index+1);
+el('caption').oninput=e=>{texts[index]=e.target.value;check();persist()};
+el('save').onclick=()=>{
+ const invalid=texts.findIndex((s,i)=>fit(s,i).error);
+ if(invalid>=0){show(invalid);el('state').textContent='Correct this caption before exporting.';el('caption').focus();return}
+ const file=new Blob([JSON.stringify(texts.map(s=>s.trim().replace(/\s+/g,' ')),null,2)+'\n'],{type:'application/json'});
+ const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download='captions.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);el('state').textContent='Exported all '+slides.length+' captions.'
+};
+el('load').onclick=()=>el('file').click();
+el('file').onchange=async e=>{try{let imported=JSON.parse(await e.target.files[0].text());if(Array.isArray(imported)&&imported.length===slides.length+1)imported=imported.slice(0,-1);if(!validList(imported))throw Error();texts=imported;show(index);persist()}catch{el('state').textContent='Choose a captions JSON file containing '+slides.length+' text entries.'}finally{e.target.value=''}};
+show(0)
+</script></html>

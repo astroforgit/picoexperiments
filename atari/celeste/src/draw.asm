@@ -6,6 +6,7 @@
 ; ------------------------------------------------------------------
 
 ; destination = back_bank : (dr_y - cam_y) : (dr_x - cam_x)
+        .if STANDARD=0
 set_dst lda dr_x
         sec
         sbc cam_x
@@ -302,6 +303,7 @@ ld_k    lda tmp
         jsr set_dst
         jmp bcb_add
 
+        .endif
 ; ---------------------------------------------------------- numbers
 ; decimal of A(lo)/Y(hi) into txtbuf from offset X, zero terminated;
 ; tmp = offset of the terminator

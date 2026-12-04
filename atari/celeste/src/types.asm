@@ -1659,6 +1659,9 @@ plu_last
         sta o_v1,x
         rts
 platform_draw
+        .if STANDARD
+        jmp stock_platform
+        .else
         lda o_x,x
         sta dr_x
         lda o_y,x
@@ -1680,6 +1683,7 @@ platform_draw
         ldx self
         rts
 
+        .endif
 ; =========================================================== message
 ; v0 index (half characters), v1 last
 MSG_LEN = 68

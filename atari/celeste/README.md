@@ -1,11 +1,15 @@
-# Celeste for Atari VBXE
+# Celeste for Atari XL/XE
 
 This is an Atari XL/XE + VBXE port of *Celeste* (Classic) by Matt Thorson and Noel Berry. The
 source is the PICO-8 cartridge `[Platform]/celeste.p8.png`. All 31 levels, the title screen,
 objects, fruit, the memorial text, the summit screen, the timer and the death count are
 ported. POKEY plays the sound effects; the music is switched off (see *Sound* below).
 
-It needs an Atari XL/XE with a VBXE FX core at `$D600` or `$D700`.
+The vanilla edition runs on a 64 KB Atari XL/XE with BASIC disabled. Load `celeste-standard.xex` directly, or run `./run.sh --standard` from WSL. Add `--ntsc` for NTSC. Build it with `./build.sh --standard` (MADS and Python 3).
+ 
+Both editions share the movement and collision code, all rooms, objects, controls and POKEY effects. Stock ANTIC displays two alternating 128×128 four-color bitmaps. Room geometry is cached, and each frame restores the parts touched by moving objects. Distant scenery is stippled. The stock edition reduces snowfall, omits the drifting clouds and keeps the camera steady. Red hair indicates a ready dash, blue indicates a spent dash, and flashing hair indicates two dashes.
+
+The original `celeste.xex` uses a VBXE FX core at `$D600` or `$D700`.
 
 ## Build and run
 
@@ -16,6 +20,8 @@ It needs an Atari XL/XE with a VBXE FX core at `$D600` or `$D700`.
 ```
 
 ## Controls
+
+Both editions use the same keyboard and joystick controls and inherit the active Altirra input mappings.
 
 | Action | Joystick | Keyboard |
 | --- | --- | --- |

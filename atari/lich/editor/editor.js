@@ -179,10 +179,25 @@ function codeToEntity() {
   for (let i = G.monsters.length; i >= 1; i--) map.set(G.monsters[i - 1].code, i);
   return map;
 }
+function updatePolishItemNames(game) {
+  if (game.polish_item_names_revision >= 1 || (game.language && game.language !== 'pl')) return;
+  const oldNames = ['jabłko', 'marchew', 'chleb', 'zupa', 'stek', 'fiolka', 'mikstura',
+    'kij', 'sztylet', 'bułat', 'topór', 'włócznia', 'pałasz', 'maczuga', 'miecz'];
+  oldNames.forEach((name, index) => {
+    const item = game.items[index];
+    if (item && item.name === name) item.name = DEFAULT_GAME.items[index].name;
+  });
+  const oldSuffixes = {st_2: ' zarazy', st_3: ' zamętu', st_5: ' pijawki'};
+  for (const [key, suffix] of Object.entries(oldSuffixes)) {
+    if (game.texts[key] === suffix) game.texts[key] = DEFAULT_GAME.texts[key];
+  }
+  game.polish_item_names_revision = 1;
+}
 function newGame(g) {
   G = g;
   for (const k of Object.keys(DEFAULT_GAME)) if (!(k in G) && !['art_style', 'art_revision', 'monster_art_style', 'monster_art_revision', 'bestiary_revision', 'overhang_revision', 'overhangs', 'matched_masonry_revision', 'door_trap_art_revision', 'reference_matches', 'language'].includes(k)) G[k] = clone(DEFAULT_GAME[k]);
   for (const k of Object.keys(DEFAULT_GAME.params)) if (!(k in G.params)) G.params[k] = DEFAULT_GAME.params[k];
+  updatePolishItemNames(G);
   if(typeof installBestiary==='function')installBestiary();
   if(typeof installTallProps==='function')installTallProps();
   loadSheets();
