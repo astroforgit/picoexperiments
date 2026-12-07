@@ -1,0 +1,7 @@
+# The original game and everything made from it stay out of git:
+# put DigPitRunnerDemo.pdx here and run ./build.sh.
+DigPitRunnerDemo.pdx/
+pdx-out/
+gen/
+digpit.xex
+__pycache__/

@@ -40,3 +40,12 @@ redraws the VIC-II picture (with the sprite collisions the game uses) and
 POKEY plays the SID. It needs a VBXE FX core. Build it with `./build.sh` in
 that folder, or build and start it in Altirra with `./run.sh`. The output
 is `cauldron/cauldron.xex`.
+
+## Dig-Pit Runner (VBXE)
+
+A VBXE port of CrankWork Games' Playdate demo *Dig-Pit Runner* is in
+[`DigPit`](DigPit). It uses the demo's own levels (Tiled maps), graphics, fonts
+and cutscene scripts, read from the `.pdx` bundle; the game rules were read
+from the demo's compiled Lua and rewritten in 6502 code. It needs a VBXE FX
+core. Build it with `./build.sh` in that folder, or build and start it in
+Altirra with `./run.sh`. The output is `DigPit/digpit.xex`.
