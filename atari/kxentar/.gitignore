@@ -1,0 +1,23 @@
+# The original game and everything made from it stay out of git: copy the
+# DOS game files (KX*.VOL, KXASC.VOL, kx.exe ...) here and run ./build.sh.
+*.VOL
+*.EXE
+*.exe
+*.001
+*.REC
+*.NFO
+*.MS
+*.CFG
+*.CRD
+*.ADV
+*.GPH
+*.TXC
+*.TXT
+*.url
+Read.txt
+PLAY.BAT
+car/
+gen/
+kxentar.car
+__pycache__/
+art/
