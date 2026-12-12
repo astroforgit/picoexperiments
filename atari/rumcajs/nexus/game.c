@@ -147,9 +147,9 @@ static void newgame(void) {
     memset(savedring, 0, 6);
     memset(switchdir, 0, 12);
     memset(savedswitch, 0, 12);
-    zone = 2;
-    spawnx = 380;
-    spawny = 1000;
+    zone = RUM_PLAY_ZONE;
+    spawnx = RUM_PLAY_X;
+    spawny = RUM_PLAY_Y;
     hp = maxhp = 3;
     gun = 1;
     bombs = gems = keys = winning = 0;
@@ -337,15 +337,15 @@ static void player(void) {
     py = ny;
 }
 static void fire(int x, int y, s8 dx, u8 enemy) {
-    u8 i;
-    for (i = 0; i < 12; i++)
-        if (!shots[i].time) {
-            shots[i].x = x;
-            shots[i].y = y;
-            shots[i].dx = dx;
-            shots[i].enemy = enemy;
-            shots[i].time = 120;
-            shots[i].sub = 0;
+    Shot *shot;
+    for (shot = shots; shot != shots + 12; ++shot)
+        if (!shot->time) {
+            shot->x = x;
+            shot->y = y;
+            shot->dx = dx;
+            shot->enemy = enemy;
+            shot->time = 120;
+            shot->sub = 0;
             break;
         }
 }
@@ -950,7 +950,7 @@ static void block(u8 i, int x, int y, u8 id) {
         return;
     rect(id == 68 ? 2 : id == 69 ? 6 : 1, (id == 68 ? 0xac00 : id == 69 ? 0x8000 : id == 67 ? 0x4000 : 0) + skip, 136, x, y, w, h, 1);
 }
-/* The HUD is a transparent strip in its own VRAM bank. */
+/* Cache the high-contrast status strip in its own VRAM bank. */
 static u8 hud_dirty = 1, oldhp, oldgun, oldbomb, oldkeys;
 static u16 oldgems;
 static void hud(void) {
@@ -964,12 +964,14 @@ static void hud(void) {
         hud_dirty = 0;
         hud_mode = 1;
         cmd[15] = 0;
-        rect(0, 0, 0, 0, 0, 128, 19, 0);
+        cmd[16] = 17;
+        rect(0, 0, 0, 0, 0, 128, 10, 0);
+        cmd[16] = 0;
         cmd[15] = 255;
         for (i = 0; i < hp; i++)
             icon(85, 1 + 8 * i, 1);
         if (keys)
-            icon(72, 1, 10);
+            icon(72, 56, 1);
         if (gun)
             icon(87, 80, 1);
         if (bombs)
@@ -982,7 +984,7 @@ static void hud(void) {
         rect(7, 0x8400 + (gems % 10) * 64, 8, 120, 1, 8, 8, 1);
         hud_mode = 0;
     }
-    rect(7, 0xb000, 128, 0, 0, 128, keys ? 19 : 10, 1);
+    rect(7, 0xb000, 128, 0, 0, 128, 10, 0);
 }
 static void meter(u8 x, u8 y, u8 width, u8 color) {
     if (!width)
@@ -994,6 +996,7 @@ static void meter(u8 x, u8 y, u8 width, u8 color) {
     cmd[15] = 255;
 }
 static void render(void) {
+    Shot *shot;
     int x, y;
     u8 i, n, k, id, row, frame;
     full_screen = 0;
@@ -1089,9 +1092,9 @@ static void render(void) {
         frame = walks[row] + ((clock60 >> 3) & 3) + (dir[i] < 0 ? 16 : 0);
         actor(frame, ox[i], oy[i]);
     }
-    for (i = 0; i < 12; i++)
-        if (shots[i].time)
-            icon(76, shots[i].x - camx - 4, shots[i].y - camy - 4);
+    for (shot = shots; shot != shots + 12; ++shot)
+        if (shot->time)
+            icon(shot->enemy ? 77 : 76, shot->x - camx - 4, shot->y - camy - 4);
     for (i = 0; i < 5; i++)
         if (charges[i].t)
             icon(charges[i].t > 30 ? 89 : 171 + (30 - charges[i].t) / 7, charges[i].x - camx - 4,

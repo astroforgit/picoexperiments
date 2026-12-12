@@ -1,6 +1,6 @@
 from pathlib import Path
 import random,re
-from cave import WALL,CAP
+from cave import wall_tile,CAP
 
 lua=(Path(__file__).resolve().parents[1]/'insp/neatonexus/game.lua').read_bytes().decode('latin1')
 defs=[[[[int(n) for n in group.split(',')] for group in row.split(';')] for row in tile.split('$')] for tile in re.search(r'tiledata=split\(\s*"([^"]+)',lua)[1].split('!')]
@@ -13,13 +13,17 @@ def rasterize(blocks):
         k,x,y=b[:3];x-=1;y-=1
         w,h=b[3:] if len(b)==5 else (1,1)
         if not k or k>=64:continue
+        if k==20:  # Carve a passage through previously drawn terrain.
+            for j in range(h):
+                for i in range(w):put(x+i,y+j,0)
+            continue
         rng=random.Random(x+y+2);td=defs[k-1]
         # Both metal-wall brushes now lay continuous courses of cave stone.
         # World-space phases keep adjacent rectangles joined at their seams.
         if k in (8,9):
             for j in range(h):
                 for i in range(w):
-                    tile=WALL[(y+j)%len(WALL)][(x+i)%len(WALL[0])]
+                    tile=wall_tile(x+i,y+j)
                     if k==9 and j==0 and w>1 and h>1:
                         tile=CAP[0 if i==0 else 2 if i==w-1 else 1]
                     put(x+i,y+j,tile)

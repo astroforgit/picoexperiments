@@ -5,7 +5,7 @@ sys.path.insert(0,str(Path('../lair/tools').resolve()))
 from emu import Atari
 
 symbols={k:int(v,16) for k,v in re.findall(r'^sym\s+.*?name="(_\w+)".*?,val=(0x[0-9A-Fa-f]+)',Path('gen/nexus.dbg').read_text(),re.M)}
-levels=json.loads(Path('insp/neatonexus/levels.json').read_text())
+levels=json.loads(Path('nexus/levels.json').read_text())
 symbols.update({name:int(addr,16) for addr,name in re.findall(r'^al ([0-9A-Fa-f]+) \.(_\w+)$',Path('gen/nexus.lbl').read_text(),re.M)})
 a=Atari('rumcajs.xex')
 a.boot()
@@ -87,6 +87,19 @@ for _ in range(125):
 entries=[b for b in levels[g('area')] if b[0]>=64]
 assert r[symbols['_removed']+next(i for i,b in enumerate(entries) if b[0]==67)]
 print('Verified all six areas, outdoor display, audio, jumps (%d/%d px), transition, key/lock, moving platform, gun, checkpoint, bombs and breakable.'%(tap,full))
+# Approach the relocated lever from the upper return entrance. Its neighbor
+# controls a different gate and must stay off on this side of the lever.
+area(4,128,920)
+for _ in range(16):
+    if g('px',2)>=137:break
+    step(7)
+step(14)
+assert g('zone')==4 and r[symbols['_switchdir']+2*g('area')]==1
+gate_y=symbols['_oy']  # First object in the guardian room is the vertical gate.
+before=int.from_bytes(r[gate_y:gate_y+2],'little')
+step()
+assert int.from_bytes(r[gate_y:gate_y+2],'little')<before
+print('Verified the relocated upper-gallery lever moves its gate.')
 # Drive the assembled combat handler with its normal cc65 calling convention.
 # This isolates the two different boss rules from the route through the six maps.
 sp=int(re.search(r'al ([0-9A-Fa-f]+) \.sp$',Path('gen/nexus.lbl').read_text(),re.M)[1],16)

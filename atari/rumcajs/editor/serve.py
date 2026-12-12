@@ -16,7 +16,7 @@ LEVELS = ROOT / 'nexus/levels.json'
 REFERENCE = json.loads((ROOT / 'insp/neatonexus/levels.json').read_text())
 sys.path.insert(0, str(ROOT / 'nexus'))
 from terrain import rasterize
-from cave import cave_tiles
+from playbuild import build_preview
 
 def validate(area, records):
     if not isinstance(records, list) or not records or records[0] != REFERENCE[area][0]:
@@ -26,7 +26,7 @@ def validate(area, records):
         if not isinstance(row,list) or not row or any(type(v) != int for v in row):
             raise ValueError('Invalid object record.')
         k = row[0]
-        if k not in (*range(1,20), *range(64,91)) or len(row) != (5 if k < 70 else 3):
+        if k not in (*range(1,21), *range(64,91)) or len(row) != (5 if k < 70 else 3):
             raise ValueError('Invalid object type or size.')
         if not (0 <= row[1] <= 256 and 0 <= row[2] <= 128 and all(1 <= n <= 255 for n in row[3:])):
             raise ValueError('An object coordinate or dimension is out of range.')
@@ -60,6 +60,10 @@ class Editor(BaseHTTPRequestHandler):
 
     def do_GET(self):
         files={'/':('index.html','text/html'),'/app.js':('app.js','application/javascript'),'/style.css':('style.css','text/css')}
+        for name in ('cpu6502','vbxe','player','solver'):
+            files['/'+name+'.js']=(name+'.js','application/javascript')
+        files['/tested-routes']=('tested-routes.html','text/html')
+        files['/tested-routes.json']=('tested-routes.json','application/json')
         if self.path in files:
             name,kind=files[self.path]
             self.send_data((FILES/name).read_bytes(),kind+'; charset=utf-8')
@@ -88,6 +92,12 @@ class Editor(BaseHTTPRequestHandler):
                 if type(area)!=int or not 0<=area<6:raise ValueError('Unknown area.')
                 validate(area,body['records'])
                 return self.send_data(rasterize(body['records']),'application/octet-stream')
+            if self.path in ('/play','/solve','/cave-demo'):
+                levels,area=body['levels'],1 if self.path=='/cave-demo' else body['area']
+                if type(area)!=int or not 0<=area<6 or not isinstance(levels,list) or len(levels)!=6:
+                    raise ValueError('Select a valid area for the playtest.')
+                for i,records in enumerate(levels):validate(i,records)
+                return self.send_data(build_preview(ROOT,levels,area,solve=self.path!='/play',cave_demo=self.path=='/cave-demo'),'application/octet-stream')
             if self.path not in ('/save','/build'):return self.send_error(404)
             if body['revision']!=project()['revision']:
                 return self.obj({'error':'The project was changed elsewhere. Reload before saving.'},409)
@@ -104,7 +114,7 @@ class Editor(BaseHTTPRequestHandler):
                 run=subprocess.run(['./build.sh'],cwd=ROOT,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
                 if run.returncode:result['error']='Levels saved. Build failed. '+run.stdout[-1600:]
             return self.obj(result)
-        except (ValueError,TypeError,KeyError,IndexError) as exc:self.obj({'error':str(exc)},400)
+        except (ValueError,TypeError,KeyError,IndexError,subprocess.TimeoutExpired) as exc:self.obj({'error':str(exc)},400)
 
 if __name__=='__main__':
     port=int(sys.argv[1]) if len(sys.argv)>1 else 8743

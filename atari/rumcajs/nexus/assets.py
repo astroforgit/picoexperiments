@@ -4,7 +4,7 @@ from PIL import Image,ImageDraw,ImageOps
 out=Path('gen'); ref=Path('insp/neatonexus')
 levels=json.loads(Path('nexus/levels.json').read_text())
 from terrain import rasterize
-from cave import cave_tiles
+from cave import cave_tiles,RELIEF_IDS
 out.mkdir(exist_ok=True)
 ram=bytearray(0x80000)
 enemy_palette=bytes.fromhex('211913 39291f 65402a 96633c c48954 f1c064 b94e2e 893d28 626337 969248 45422c 543642 915e72 c995a0 e5cda4 fff0cd')
@@ -25,14 +25,14 @@ far=panorama.quantize(176)
 pal[48*3:64*3]=colors;pal[64*3:240*3]=bytes(far.getpalette())[:176*3]
 pal[240*3:]=cave_palette
 ram[0x18000:0x18000+far.width*far.height]=bytes(n+64 for n in far.getdata())
-flags=(ref/'flags.bin').read_bytes();(out/'solid.bin').write_bytes(bytes(f&1 for f in flags));gfx=Image.open(ref/'sprites.png')
+flags=(ref/'flags.bin').read_bytes();(out/'solid.bin').write_bytes(bytes(1 if i in RELIEF_IDS else f&1 for i,f in enumerate(flags)));gfx=Image.open(ref/'sprites.png')
 for i in range(256):
     x,y=i%16*8,i//16*8
     tile=gfx.crop((x,y,x+8,y+8))
     # Tile 0 in the stage map is air, but sprite zero is part of the cart's player.
     data=bytes(0 if i==0 or n==12 else 48+n for n in tile.getdata())
     if i in cave:
-        data=bytes(240+c if n!=12 else 0 for c,n in zip(cave[i].getdata(),tile.getdata()))
+        data=bytes(240+c if i in RELIEF_IDS or n!=12 else 0 for c,n in zip(cave[i].getdata(),tile.getdata()))
     ram[0x70000+i*64:0x70040+i*64]=data
     data=bytes(0 if n==0 else 48+n for n in tile.getdata())
     ram[0x74000+i*64:0x74040+i*64]=data
@@ -130,10 +130,21 @@ def array(v):return '{'+','.join(str(x) for x in v)+'}'
 (out/'world.h').write_text('static const unsigned char bounds[6][4]={'+','.join(map(array,bounds))+'};\nstatic const unsigned char counts[]='+array(counts)+';\nstatic const Object objects[]={'+','.join(map(array,objects))+'};\n')
 from fairy import install
 install(ram,pal)
-# Small pixel HUD glyphs.
-for i in range(10):
-    im=Image.new('L',(8,8));ImageDraw.Draw(im).text((1,-2),str(i),fill=55)
-    ram[0x78400+i*64:0x78440+i*64]=im.tobytes()
+# Hand-hinted 5x7 digits, stored in the same 8x8 cells as the HUD icons.
+digits = (
+    (14,27,27,27,27,27,14), (4,12,28,12,12,12,30),
+    (14,27,3,6,12,24,31), (30,3,3,14,3,3,30),
+    (6,14,22,22,31,6,6), (31,24,24,30,3,27,14),
+    (14,24,24,30,27,27,14), (31,3,6,6,12,12,12),
+    (14,27,27,14,27,27,14), (14,27,27,15,3,3,14),
+)
+for i,rows in enumerate(digits):
+    glyph=bytearray(64)
+    for y,row in enumerate(rows):
+        for x in range(5):
+            if row & (16>>x):
+                glyph[y*8+x+1]=11
+    ram[0x78400+i*64:0x78440+i*64]=glyph
 # POKEY note events, retaining the cart's four pattern channels and note lengths.
 sfx=(ref/'sfx.bin').read_bytes()
 speed=[];end=[]

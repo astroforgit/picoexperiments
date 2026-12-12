@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rumcajs · Tested paths</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#131d19;color:#ebeee4;font:15px/1.5 system-ui,sans-serif}main{max-width:1160px;margin:auto;padding:20px}h1{font:600 30px Georgia,serif;color:#f5dc9a;margin:.3em 0}
+a{color:#b4edcf}button,select{background:#26372e;border:1px solid #617968;color:#fff;padding:6px 10px;border-radius:4px;font:inherit}button{cursor:pointer}.bar{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin:12px 0}.bar label{display:flex;align-items:center;gap:8px}#pos{flex:1;min-width:100px;accent-color:#74ffd0}
+canvas{width:100%;height:clamp(280px,52vh,600px);display:block;background:#101813;border:1px solid #526453}#summary{max-width:85ch}output{font-variant-numeric:tabular-nums}p{margin:.5em 0}#note{color:#edce95}
+</style></head>
+<body><main><a href="/">Rumcajs level editor</a><h1>Tested paths</h1>
+<p id="summary">Follow one continuous playthrough from the starting forest to the ending. The nine sections are in travel order, including the return trip with bombs.</p>
+<div class="bar"><label>Route <select id="track"></select></label><label><input id="whole" type="checkbox"> Show whole area</label></div>
+<p id="note"></p><canvas id="map" aria-label="Recorded player path on the level terrain"></canvas>
+<div class="bar"><button id="play" disabled>Replay path</button><input id="pos" type="range" min="0" value="0" aria-label="Position in recording"><output id="stats"></output></div>
+</main><script>
+'use strict';
+const el=id=>document.getElementById(id),canvas=el('map'),ctx=canvas.getContext('2d');
+const order=[5,4,0,1,2,3],terrain=document.createElement('canvas'),sheet=new Image();
+terrain.width=2048;terrain.height=1024;
+let levels,tracks,track,request=0,frame=0,origin=0,active=false,view;
+function stop(){cancelAnimationFrame(frame);frame=0;el('play').textContent='Replay path';}
+async function select(){
+ stop();active=false;el('play').disabled=true;
+ const token=++request;track=tracks[el('track').selectedIndex];
+ const area=order[track.area-1],records=levels[area];
+ const res=await fetch('/preview',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({area,records})});
+ if(!res.ok)throw Error('Could not load the terrain.');
+ const m=new Uint8Array(await res.arrayBuffer());if(token!==request)return;
+ const t=terrain.getContext('2d');t.clearRect(0,0,2048,1024);
+ m.forEach((v,i)=>{if(v)t.drawImage(sheet,(v%16)*8,(v>>4)*8,8,8,(i%256)*8,(i>>8)*8,8,8);});
+ for(const [k,x,y,w,h] of records){
+  if(k>=67&&k<=69){t.fillStyle=k===67?'#937969':'#b29462';t.fillRect((x-1)*8,(y-1)*8,w*8,h*8);}
+ }
+ const p=track.points;el('pos').max=p.length-1;el('pos').value=p.length-1;
+ const b=records[0];view=[(b[1]-1)*8,(b[2]-1)*8,b[3]*8,b[4]*8];
+ el('note').textContent=track.note;
+ active=true;el('play').disabled=false;paint();
+}
+function paint(){
+ if(!active)return;
+ const w=canvas.clientWidth,h=canvas.clientHeight,ratio=devicePixelRatio||1;
+ canvas.width=Math.round(w*ratio);canvas.height=Math.round(h*ratio);
+ ctx.setTransform(ratio,0,0,ratio,0,0);ctx.fillStyle='#101813';ctx.fillRect(0,0,w,h);
+ const p=track.points;let [x,y,ww,hh]=view;
+ if(!el('whole').checked){
+  const xs=p.map(a=>a[1]),ys=p.map(a=>a[2]);x=Math.min(...xs)-24;y=Math.min(...ys)-30;
+  ww=Math.max(...xs)+24-x;hh=Math.max(...ys)+18-y;
+ }
+ const scale=Math.min((w-24)/ww,(h-24)/hh),dx=(w-ww*scale)/2-x*scale,dy=(h-hh*scale)/2-y*scale;
+ const sx=a=>a[1]*scale+dx,sy=a=>(a[2]-5)*scale+dy;
+ ctx.save();ctx.translate(dx,dy);ctx.scale(scale,scale);ctx.imageSmoothingEnabled=false;ctx.globalAlpha=.72;ctx.drawImage(terrain,0,0);ctx.restore();
+ function path(end,color,width){ctx.beginPath();ctx.moveTo(sx(p[0]),sy(p[0]));for(let i=1;i<=end;i++)ctx.lineTo(sx(p[i]),sy(p[i]));ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke();}
+ const i=+el('pos').value;
+ path(p.length-1,'#697c76',2);path(i,'#18241e',5);path(i,'#75ffc1',2.5);
+ function dot(a,color,r){ctx.beginPath();ctx.arc(sx(a),sy(a),r,0,2*Math.PI);ctx.fillStyle=color;ctx.fill();ctx.strokeStyle='#15231e';ctx.lineWidth=1.5;ctx.stroke();}
+ dot(p[0],'#fff4c0',4);dot(p.at(-1),'#80dff9',5);dot(p[i],'#fff',3);
+ const a=p[i];el('stats').textContent='Tile '+(Math.floor(a[1]/8)+1)+', '+Math.ceil(a[2]/8)+' · Hearts '+a[3]+' · Keys '+a[4]+' · Bombs '+(a[5]?'yes':'no')+(a[6]?' · Ending reached':'');
+}
+function animate(now){
+ const p=track.points;let i=+el('pos').value;
+ while(i+1<p.length&&p[i+1][0]<=(now-origin)*.15)i++;
+ el('pos').value=i;paint();
+ if(i+1===p.length)stop();else frame=requestAnimationFrame(animate);
+}
+el('play').onclick=()=>{if(frame){stop();return;}if(+el('pos').value===track.points.length-1)el('pos').value=0;
+ origin=performance.now()-track.points[+el('pos').value][0]/.15;el('play').textContent='Pause';frame=requestAnimationFrame(animate);};
+el('pos').oninput=()=>{stop();paint();};el('whole').onchange=paint;
+const fail=e=>{active=false;stop();el('play').disabled=true;el('note').textContent=e.message;};
+el('track').onchange=()=>select().catch(fail);new ResizeObserver(paint).observe(canvas);
+(async()=>{sheet.src='/tiles.png';const [data,project]=await Promise.all([fetch('/tested-routes.json').then(r=>r.json()),fetch('/project').then(r=>r.json()),sheet.decode()]);
+ if(project.revision!==data.revision)throw Error('The saved maps have changed since these recordings. The recorded paths need to be tested again.');
+ levels=project.levels;tracks=data.tracks;
+ for(const t of tracks)el('track').add(new Option('Area '+t.area+' · '+t.title));
+ await select();
+})().catch(fail);
+</script></body></html>

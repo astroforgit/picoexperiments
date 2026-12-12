@@ -17,12 +17,22 @@ GROUNDCOVER = {
     199: (  # Small woodland mushroom
         "........", "........", "...rr...", "..hrrr..",
         ".rrrrrr.", ".uuuuu..", "...tt...", "...ut..."),
-    121: (  # Left half of the two-tile bellflower patch
-        "........", "....gg..", "...gbb..", "...gbBb.",
-        "...g....", ".l.g....", "..gg.l..", "...dg..."),
+}
+# Ceiling plants meet a root pixel at x=3 in the tile above. The repeatable
+# vine also ends there, so long strands and their tips join edge to edge.
+HANGING_PLANTS = {
+    121: (
+        "...d....", "...gg...", "....gl..", "...gg...",
+        "..bbb...", "..bBb...", ".bbbbb..", "..B.B..."),
     122: (
-        "........", "........", "........", "..gg....",
-        ".bb.g...", "bBb.g.l.", "....gg..", "...lgd..")
+        "...d....", "..gg....", ".lg.....", "..gg....",
+        "...gg...", "...bbb..", "..bBBb..", "..bb.bb."),
+    105: (
+        "...d....", "..lg....", "..gg....", "...gg...",
+        "....gll.", "...ggg..", "...g....", "...d...."),
+    106: (
+        "...g....", "..gg....", ".lgg....", ".gg.....",
+        "..g.....", "..l.....", "........", "........")
 }
 PLANT_INK = {'.':0, 'g':51, 'd':42, 'l':41, 'r':38, 'h':10,
              'u':19, 't':10, 'b':22, 'B':60}
@@ -49,23 +59,42 @@ def install(ram, palette):
     def put(base,tile,image):
         start=base+64*tile
         ram[start:start+64]=image.tobytes()
-    for tile,cell in {104:0,70:1,71:2,72:4,53:5,54:6,85:7,87:8,89:10}.items():
+    for tile,cell in {104:0,70:1,71:2,53:5,54:6,87:8,89:10}.items():
         put(icons,tile,prop(cell))
-    # At eight pixels the locked state needs its own silhouette: a silver
-    # shackle around dark negative space and a brass plate with a keyhole.
-    locked_switch = (
-        "RR.sss..",
-        "rR.sos..",
-        ".w.sos..",
-        ".woYYYo.",
-        "..oYkYo.",
-        "..oYkYo.",
-        "..oGGGo.",
-        ".ooooooo",
+    # Draw the key on its final grid so the bow stays hollow and the teeth stay distinct.
+    key = (
+        "........",
+        ".hh.....",
+        "h..g....",
+        "h..hhhhh",
+        ".ggggggg",
+        ".....g.g",
+        ".....b.b",
+        "........",
     )
-    ink = {'.':0,'R':5,'r':3,'w':18,'o':1,'s':25,'Y':15,'k':1,'G':21}
+    brass = {'.':0, 'h':58, 'g':57, 'b':36}
+    put(icons,72,Image.frombytes('L',(8,8),bytes(brass[c] for row in key for c in row)))
+    # Use solid palette indices: fractional ink values would select unrelated
+    # Atari colors. Two lobes and a pointed base read clearly at 8x8.
+    heart=(".rr..rr.","rhRRRRRr","rRRRRRRr","rRRRRRRr",
+           ".rRRRRr.","..rRRr..","...rr...","........")
+    red={'.':0,'r':4,'R':5,'h':6}
+    put(icons,85,Image.frombytes('L',(8,8),bytes(red[c] for row in heart for c in row)))
+    # Fill the tile with a padlock while the switch requires a key.
+    locked_switch = (
+        "..ssss..",
+        ".ss..ss.",
+        ".ss..ss.",
+        "GYYYYYYG",
+        "YhhkkYYY",
+        "YYYkkYYY",
+        "YYYkYYYY",
+        ".GGGGGG.",
+    )
+    ink = {'.':0,'s':55,'G':36,'Y':57,'h':58,'k':1}
     put(icons,73,Image.frombytes('L',(8,8),bytes(ink[c] for row in locked_switch for c in row)))
-    for tile,cell,size in [(76,9,3),(171,11,4),(172,12,8),(173,13,8),(174,14,7),(175,14,4)]:
+    # Keep the original fiery pistol round in tile 76. Tile 77 is the enemy shot.
+    for tile,cell,size in [(77,9,3),(171,11,4),(172,12,8),(173,13,8),(174,14,7),(175,14,4)]:
         image=Image.new('L',(8,8))
         image.paste(prop(cell,(size,size)),((8-size)//2,(8-size)//2))
         put(icons,tile,image)
@@ -74,7 +103,7 @@ def install(ram, palette):
     strip=prop(20,(16,8),True)
     for n,tile in enumerate(range(176,182)):
         put(terrain,tile,strip.crop(((n%2)*8,0,(n%2)*8+8,8)))
-    for tile,rows in GROUNDCOVER.items():
+    for tile,rows in {**GROUNDCOVER, **HANGING_PLANTS}.items():
         data=bytes(PLANT_INK[pixel] for row in rows for pixel in row)
         put(terrain,tile,Image.frombytes('L',(8,8),data))
     # Place shelf fungi on one edge variant of the cave stone column.
@@ -91,7 +120,7 @@ def install(ram, palette):
 
     # Hidden passages borrow the actual terrain palette and pattern. Keep a wide
     # repeat for single-blit rows, with a bank edge on each side of the earth.
-    from cave import WALL
+    from cave import wall_tile
     import random
     faces=Image.new('L',(192,72))
     rng=random.Random(64)
@@ -102,7 +131,7 @@ def install(ram, palette):
             elif row<6:
                 tile=144 if col==0 else 149 if col==23 else rng.choice((145,145,161,146,147,162,163))
             else:
-                tile=WALL[row-6][(col-1)%4]
+                tile=wall_tile(col-1,row-6)
             start=terrain+tile*64
             faces.paste(Image.frombytes('L',(8,8),bytes(ram[start:start+64])),(col*8,row*8))
     ram[0x10000:0x10000+192*72]=faces.tobytes()
