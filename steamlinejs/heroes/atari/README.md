@@ -7,6 +7,26 @@ The complete game starts with `./run-prince-and-the-nymph.sh` or the Windows
 compatible. See [release instructions](../release/README.txt) for the title menu,
 controls, credits, story disk and current verification limits.
 
+## Standalone cartridge
+
+Mount [prince-and-the-nymph.car](prince-and-the-nymph.car) as an AtariMax
+8 Mbit cartridge (CAR type 42) on an XL/XE with 64 KiB RAM and VBXE FX.
+On Windows you can also run `run-prince-and-the-nymph.cmd -Cartridge`
+with your existing Altirra VBXE profile. No disk is needed.
+
+The loading bar advances before and after the three introduction screens.
+Press and release Fire, Enter or Space on each screen. In town, use the
+dock or Escape/SELECT to **SAVE RAM** or **LOAD RAM**. The one checkpoint
+lasts only for the current session. Resetting or powering off loses it.
+Use the boot ATR edition for persistent saves.
+
+From `atari/city`, run `python3 tools/build-cartridge.py` with MADS on PATH
+and liblz4 installed. This assembles the current game using the existing
+generated assets. Run `sh build.sh` first after changing art or data, or
+to generate the symbol file for the py65 tests. Run
+`python3 tools/test-cartridge.py` to exercise the ROM, compare the city
+and all twelve pictures, and check the RAM checkpoint without disk access.
+
 ## Earlier prototype notes
 
 The native **[Greenhaven city screen](city/README.md)** is available separately

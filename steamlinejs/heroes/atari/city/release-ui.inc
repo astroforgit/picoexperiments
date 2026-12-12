@@ -484,7 +484,11 @@ s_author dta c'AUTHOR: ASTROFOR',0
 s_start dta c'START GAME',0
 s_help dta c'HOW TO PLAY',0
 s_info dta c'ENEMY INFO',0
+        .ifdef CARTRIDGE
+s_load_game dta c'LOAD RAM ',0
+        .else
 s_load_game dta c'LOAD GAME',0
+        .endif
 s_no_save dta c'NO SAVED GAME',0
 s_sound_on dta c'SOUND: ON',0
 s_sound_off dta c'SOUND: OFF',0

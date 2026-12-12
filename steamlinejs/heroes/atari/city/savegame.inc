@@ -278,11 +278,23 @@ row_hi  dta >s_save,>s_load,>s_back
 status_lo dta 0,<s_saving,<s_saved,<s_save_failed,<s_loading,<s_no_save,<s_need_disk
 status_hi dta 0,>s_saving,>s_saved,>s_save_failed,>s_loading,>s_no_save,>s_need_disk
 s_title dta c'GAME MENU',0
+        .ifdef CARTRIDGE
+s_save  dta c'SAVE RAM ',0
+        .else
 s_save  dta c'SAVE GAME',0
+        .endif
+        .ifdef CARTRIDGE
+s_load  dta c'LOAD RAM ',0
+        .else
 s_load  dta c'LOAD GAME',0
+        .endif
 s_back  dta c'BACK',0
 s_saving dta c'SAVING...',0
+        .ifdef CARTRIDGE
+s_saved dta c'RAM SAVED. ',0
+        .else
 s_saved dta c'GAME SAVED.',0
+        .endif
 s_save_failed dta c'SAVE FAILED: DISK LOCKED?',0
 s_loading dta c'LOADING...',0
 s_no_save dta c'NO SAVED GAME.',0
