@@ -20,6 +20,7 @@ FRAME_CYCLES = 32760        # PAL frame minus refresh with ANTIC DMA off
 XITVBV = 0xE462
 SETVBV = 0xE45C
 CIOV = 0xE456
+SIOV = 0xE459
 
 
 class Mem:
@@ -90,6 +91,39 @@ class Atari:
         self.blit_model = True
         self.potgo_at = 0  # VBXE memory: 1 access per 14.18 MHz clock
         self.hooks = {}    # pc -> f(atari); True = it moved the pc itself
+        self.disk = None   # D1: ATR image (bytearray) for SIOV, None: no drive
+
+    @classmethod
+    def from_snapshot(cls, path):
+        """An Atari at the moment of a save state from play (tools/bugstate.py):
+        RAM, VBXE memory, CPU registers, cartridge bank and MEMAC bank (the
+        game keeps them in cbank / vbank), the XDL and palette 1 (pal_cur).
+        Labels of that build: .lab"""
+        d = np.load(path)
+        a = cls(Path(str(d['car'])))
+        a.lab = load_labels(Path(str(d['lab'])))
+        ram = d['ram']
+        for i in range(0x10000):
+            if not 0xD000 <= i < 0xD800:
+                a.mem.ram[i] = int(ram[i])
+        a.mem.ram[0xD301] = int(ram[0xD301])       # PORTB (the OS off)
+        a.mem.ram[0xD40E] = 0x40                    # NMIEN: VBI
+        a.vram[:] = d['vram']
+        a.cbank = a.mem.ram[0x96]                   # cbank
+        a.memc = a.vregs[0x5E] = 0x78               # MEMC_ON
+        a.bank = a.vregs[0x5F] = a.mem.ram[0x84]    # vbank
+        a.vregs[0x40] = 0x05
+        a.vregs[0x41], a.vregs[0x42], a.vregs[0x43] = 0x00, 0xF0, 0x07   # V_XDL
+        pc = a.lab.get('PAL_CUR')
+        if pc:
+            a.palette[1, :16] = np.frombuffer(bytes(a.mem.ram[pc:pc + 48]), np.uint8).reshape(16, 3)
+        # POKEY is not in the dump: a sound effect playing goes on at its rate
+        a.pokey[0] = a.lab.get('SFX_AUDF', 0)
+        cpu = a.cpu
+        cpu.pc, cpu.a, cpu.x, cpu.y, cpu.sp, cpu.p = (int(v) for v in d['regs'])
+        a.set_input()
+        a.next_frame = cpu.processorCycles + FRAME_CYCLES
+        return a
 
     # ------------------------------------------------------------ I/O
     def memac_on(self):
@@ -310,6 +344,10 @@ class Atari:
         if pc == CIOV:
             cpu.pc = cpu.stPopWord() + 1
             return
+        if pc == SIOV and self.mem.ram[0xD301] & 1:
+            self.sio()
+            cpu.pc = cpu.stPopWord() + 1
+            return
         if pc == XITVBV:
             cpu.y = cpu.stPop()
             cpu.x = cpu.stPop()
@@ -319,6 +357,27 @@ class Atari:
             self.in_vbi = False
             return
         cpu.step()
+
+    def sio(self):
+        """SIOV for D1: (128-byte sectors of self.disk): R / W / P; Y = DSTATS."""
+        ram = self.mem.ram
+        dev, cmd = ram[0x300] + ram[0x301] - 1, ram[0x302]
+        buf = ram[0x304] | ram[0x305] << 8
+        n = ram[0x308] | ram[0x309] << 8
+        sec = ram[0x30A] | ram[0x30B] << 8
+        st = 0x8A                               # timeout: no drive
+        if self.disk is not None and dev == 0x31 and 1 <= sec <= 720 and n == 128:
+            o = 16 + (sec - 1) * 128
+            if cmd == 0x52:
+                ram[buf:buf + 128] = self.disk[o:o + 128]
+                st = 1
+            elif cmd in (0x57, 0x50):
+                self.disk[o:o + 128] = ram[buf:buf + 128]
+                st = 1
+        self.sio_log = getattr(self, 'sio_log', []) + [(chr(cmd), sec, st)]
+        ram[0x303] = st
+        self.cpu.y = st
+        self.cpu.p = (self.cpu.p & ~0x82) | (0x80 if st & 0x80 else 0)
 
     def vblank(self):
         """OS VBI: RTCLOK, then the deferred vector (if the CPU allows)."""
@@ -341,7 +400,7 @@ class Atari:
             self.pokey_log.append(bytes(self.pokey))
             return
         vec = ram[0x224] | (ram[0x225] << 8)
-        if self.in_vbi:
+        if self.in_vbi or vec == 0:
             return
         self.in_vbi = True
         cpu.stPushWord(cpu.pc)

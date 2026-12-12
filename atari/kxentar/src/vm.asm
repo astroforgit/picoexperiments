@@ -1203,8 +1203,11 @@ en_x    ldx t5
         lda fp+1
         adc #0
         sta fsp+1
+        cmp #>$fc00             ; (the frames reach the KZ decoder: stop)
+        bcs en_ov
         ldy ysv
         jmp next
+en_ov   jmp no_vbxe
 
 ; RET: return ACC
 op_ret  stx t3
@@ -1274,7 +1277,7 @@ op_host FETCH
         sta hret
         sta hret+1
         jsr host_call
-        lda sbank
+hc_ret  lda sbank               ; (label: tests)
         sta cbank
         sta CARTSEL
         pla

@@ -83,6 +83,10 @@ h_e2    jsr far
         dta OVL1, a(o_e2)
 h_9f    jsr far
         dta OVL1, a(o_9f)
+h_bgs   jsr far                 ; (src/scroll.asm)
+        dta OVL1, a(o_bgs)
+h_7d    jsr far
+        dta OVL1, a(o_7d)
 h_9d    jsr far
         dta OVL1, a(o_9d)
 h_85    jsr far
@@ -175,12 +179,46 @@ h_f0    jsr far
         dta OVL0, a(o_f0)
 h_e6    jsr far
         dta OVL0, a(o_e6)
+h_dc    jsr far
+        dta OVL0, a(o_dc)
+h_1c    jsr far
+        dta OVL0, a(o_1c)
+h_75    jsr far
+        dta OVL0, a(o_75)
+h_ed    jsr far
+        dta OVL0, a(o_ed)
+h_ee    jsr far
+        dta OVL0, a(o_ee)
+h_ef    jsr far
+        dta OVL0, a(o_ef)
+h_ptx   jsr far
+        dta OVL0, a(o_ptx)
 h_72    jsr far
         dta OVL0, a(o_72)
 h_f5    jsr far
         dta OVL0, a(o_f5)
 h_f9    jsr far
         dta OVL0, a(o_f9)
+h_5b    jsr far
+        dta OVL0, a(o_5b)
+h_5d    jsr far
+        dta OVL0, a(o_5d)
+h_5e    jsr far
+        dta OVL0, a(o_5e)
+h_60    jsr far
+        dta OVL0, a(o_60)
+h_61    jsr far
+        dta OVL0, a(o_61)
+h_62    jsr far
+        dta OVL0, a(o_62)
+h_63    jsr far
+        dta OVL0, a(o_63)
+h_e9    jsr far
+        dta OVL0, a(o_e9)
+h_ff    jsr far
+        dta OVL0, a(o_ff)
+h_svin    jsr far
+        dta OVL0, a(o_svin)
 h_c7    jsr far
         dta OVL0, a(o_c7)
 h_a1    jsr far

@@ -301,7 +301,9 @@ mn_nl   inc mn_t
         lda #0
         sta mn_t
 mn_n1   lda mn_t
+        stx mn_cx               ; (mn_ok uses X)
         jsr mn_ok
+        ldx mn_cx
         bcs mn_nx1
         dex
         bne mn_nl
@@ -316,12 +318,15 @@ mn_pl   dec mn_t
         dey
         sty mn_t
 mn_p1   lda mn_t
+        stx mn_cx
         jsr mn_ok
+        ldx mn_cx
         bcs mn_px
         dex
         bne mn_pl
 mn_px   lda mn_t
         rts
+mn_cx   dta 0
 
 ; 97(): show the highlight of the current item again (f_27cc)
 h_97    lda G_BASE+$132b

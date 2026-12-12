@@ -694,6 +694,9 @@ h_19    jsr hms_fr
         lda frames
         ldy #0
         sta (ha),y
+        tya                     ; (+1: host 1c's last count)
+        iny
+        sta (ha),y
         rts
 h_1a    ldy #0
         lda frames

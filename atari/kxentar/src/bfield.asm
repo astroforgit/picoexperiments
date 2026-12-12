@@ -774,7 +774,7 @@ bf_num  ldy #2                  ; at (x * 16 + $20, y * 16 + $40)
         bne *+4
         lda #3
         sta dfg
-        lda #0
+        lda #$ff                ; (no box behind the digits)
         sta dbg
         ldy #$20
         lda (p1),y
@@ -817,5 +817,7 @@ bnu_f   lda bnu_fmt,x
         sta hargc
         jsr rcall
         dta a(h_1005)
+        lda #0                  ; (the usual background again)
+        sta dbg
 bnu_x   rts
 bnu_fmt dta c'%+4i', 0

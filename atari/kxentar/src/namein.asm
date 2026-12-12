@@ -11,6 +11,7 @@ h_93    lda ha+6
         lda ha+5
         sta ha+1
         jsr h_88
+        jsr ni_wid
         ldx #9                  ; the box
 ni_b    lda ni_box,x
         sta ha,x
@@ -25,6 +26,8 @@ ni_o    lda ni_out,x
         jsr h_44
         lda #7                  ; black on white, like the PC
         sta dbg
+        lda #0                  ; (after a popup: white text)
+        sta dfg
         lda #<248               ; the prompt's lines
         sta dcx
         sta dleft
@@ -142,6 +145,51 @@ ni_get  ldy #0
         inc p1+1
         cmp #0
         rts
+
+; the box as wide as the prompt's longest line (at least the PC's 168)
+ni_wid  lda #<TEXTBUF
+        sta p1
+        lda #>TEXTBUF
+        sta p1+1
+        lda #19                 ; (19 * 8 + 16 = 168)
+        sta ni_l
+        ldx #0
+nq_1    jsr ni_get
+        beq nq_e
+        inx
+        bne nq_1
+nq_e    cpx ni_l
+        bcc *+5
+        stx ni_l
+        jsr ni_get              ; end of a line: another one?
+        beq nq_x
+        cmp #'^'
+        beq nq_x
+        ldx #1
+        bne nq_1
+nq_x    lda #0                  ; w = 8 * n + 16
+        sta ni_box+5
+        lda ni_l
+        asl
+        rol ni_box+5
+        asl
+        rol ni_box+5
+        asl
+        rol ni_box+5
+        clc
+        adc #16
+        sta ni_box+4
+        bcc *+5
+        inc ni_box+5
+        clc                     ; x1 = 240 + w - 1
+        lda ni_box+4
+        adc #<239
+        sta ni_out+4
+        lda ni_box+5
+        adc #>239
+        sta ni_out+5
+        rts
+ni_l    dta 0
 
 ni_box  dta a(240),a(160),a(168),a(78),a(7)
 ni_out  dta a(240),a(160),a(407),a(237),a(1)

@@ -38,6 +38,7 @@ start   sei
         jmp no_vbxe
 have_vbxe
         jsr setup_xdl
+        jsr h_svin              ; the OS's pages from the loader (disk saves)
         ldx #<pal_def
         lda #>pal_def
         jsr set_pal16
@@ -121,6 +122,14 @@ no_vbxe lda #$34
         .error "program overlaps SEQBUF"
         .endif
 
+; ------------------------------------------------------------ KZ decoder
+        org $fc00               ; (RAM under the OS, above the call frames)
+        icl 'kz.asm'
+        .print "kz decoder end: ", *
+        .if * > $fffa
+        .error "kz decoder too big"
+        .endif
+
 ; ------------------------------------------------------------ overlay 0
         org $8000
         icl 'panel.asm'
@@ -129,6 +138,8 @@ no_vbxe lda #$34
         icl 'battle.asm'
         icl 'items.asm'
         icl 'shop.asm'
+        icl 'ptext.asm'
+        icl 'save.asm'
         .if * > $BF00
         .error "overlay 0 too big"
         .endif
@@ -136,6 +147,7 @@ no_vbxe lda #$34
         org $8000               ; overlay 1: battles
         icl 'bfield.asm'
         icl 'bengine.asm'
+        icl 'scroll.asm'
         .if * > $BF00
         .error "overlay 1 too big"
         .endif

@@ -13,13 +13,10 @@ h_f3    lda #$34                ; copy check
         sta hret+1
         rts
 
-h_5b                            ; (0 on the PC)
 h_107                           ; close
 h_e8                            ; KX.CRD check
-h_e9                            ; write a file (CREDIT's record): none
 h_4                             ; (sound driver: wait for the fade)
         rts
-h_63                            ; read a file: there are none -> 0
 h_106                           ; open a VOL entry: not found -> 0
         lda #0
         sta hret
@@ -426,8 +423,9 @@ h_1007  lda ha
 h_41    rts
 
 
-; 90(picture): a story scene - black, then the picture (none on the
-; cartridge: black stays), dialogue without the frame after it
+; 90(picture): a story scene - black, then the picture (censored or text
+; ones, see scenes.json: black stays), dialogue without the frame after it;
+; drawn on page 0, not the memory page (the map's sprite sheet is there)
 h_90    jsr h_73
         lda #0
         sta G_BASE+$1396
@@ -440,8 +438,25 @@ h_90    jsr h_73
         lda #0
         sta G_BASE+$1497
         sta G_BASE+$1495
+        lda G_BASE+$139c        ; straight onto the screen: the memory page
+        pha                     ; holds the map's sprite sheet
+        lda #0
+        jsr set_page
         jsr h_52
+        pla
+        jsr set_page
         jmp h_72
+
+; f2(): the title menu's "Credits" (no f2 in the game: tools/scripts.py
+; puts it there in place of f0, exit to DOS): popup 0x1617, any key
+h_f2    lda #<$1617
+        sta ha
+        lda #>$1617
+        sta ha+1
+        lda #$ff
+        sta ha+2
+        sta ha+3
+        jmp h_95
 
 ; sound effects: TODO (KXEFF). ea(n) plays effect n (1 = played; 0 as
 ; with sound off), f4(n) = ea + 17, 17 waits for it; 27 starts music 0xfa0
@@ -468,9 +483,18 @@ h_6
 h_1e
 h_21                            ; wait for the music's end
 h_8b                            ; next story picture: none on the cartridge
-h_f8                            ; (QUAKE's screen buffer)
 h_47                            ; (STATUS debug menu keys)
 h_9     rts
+
+; f8: QUAKE's second memory buffer (its copy of the hidden page) - here page
+; 3, the battle sheets (loaded again for every battle), so the map's sprite
+; sheets on the memory page survive; f9 (o_f9) switches back
+h_f8    lda mempg
+        sta f8_pg
+        lda #3
+        sta mempg
+        rts
+f8_pg   dta 0                   ; (0: no f8 open)
 h_48    lda #1                  ; (STATUS debug menu: a key -> leave)
         sta hret
         lda #0
