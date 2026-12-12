@@ -33,7 +33,6 @@ NMIST   = $d40f
 NMIRES  = $d40f
 
 MEMW    = $7000             ; MEMAC-A window (4K) - never code or data here
-OVL_BANK = 31                  ; code overlays: banks 31, 30, ... (src/far.asm, tools/build.py)
 MEMC_ON = $78               ; window at $7000, 4K, CPU access
 
 ; VBXE registers (offsets from VB)

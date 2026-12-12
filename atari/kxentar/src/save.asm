@@ -357,7 +357,9 @@ sp_l    lda (ha),y
         beq sp_p
         iny
         bne sp_l
-sp_p    sec
+sp_p    lda #0                  ; invalid names must never reuse the previous slot
+        sta zv_nm
+        sec
         rts
 sp_e    ldy #0
 sn_l    lda (ha),y
@@ -373,7 +375,9 @@ sn_l    lda (ha),y
         iny
         cpy #8
         bne sn_l
-sn_e    lda #0
+sn_e    cpy #0                  ; an empty name terminates the save list
+        beq sp_p
+        lda #0
 sn_z    sta zv_nm,y
         iny
         cpy #9
@@ -530,7 +534,13 @@ o62_l   lda zv_nm,y
         rts
 ; ff(name): upper case; 0 = a usable name
 o_ff    jsr zv_name
-        ldy #8
+        bcc off_ok
+        lda #1
+        sta hret
+        lda #0
+        sta hret+1
+        rts
+off_ok  ldy #8
 off_l   lda zv_nm,y
         sta (ha),y
         dey
@@ -560,6 +570,7 @@ o_61    jsr zv_name
         rts
 o61_0   lda #0
         sta hret
+        sta hret+1
         rts
 
 ; 60(name): delete -> 0, or 1 (not there, disk error)

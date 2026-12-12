@@ -82,7 +82,7 @@ class Cart:
         pos = 0
         while pos < len(data):
             b = self.sbank
-            assert b < BANKS, 'cartridge full'
+            assert b < BANKS - 1, 'cartridge full: bank $FF is reserved for cartridge disable'
             assert self.fill[b] in (0, self.spos), 'stream bank in use'
             n = min(DATA - self.spos, len(data) - pos)
             self.banks[b][self.spos:self.spos + n] = data[pos:pos + n]

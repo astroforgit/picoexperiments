@@ -163,11 +163,38 @@ def art():
     return out
 
 
-def pictures():
+def censored_art(ch):
+    """Require validated replacements for all marked story scenes."""
+    import json
+    import check_art
+    root = vol.GAME / 'art'
+    marked = {n for n, choice in ch.items() if choice.get('censor')}
+    if not marked:
+        raise ValueError('No censored scenes selected in scenes.json')
+    manifest = json.loads((root / 'manifest.json').read_text())
+    records = {m['number']: m for m in manifest if m['group'] == 'A'}
+    out = {}
+    for n in sorted(marked):
+        if n not in records or n in INTRO_PICS:
+            raise ValueError(f'Picture {n} is not a cartridge story scene')
+        m = records[n]
+        path = root / 'censored' / (m['name'] + '.png')
+        if not path.is_file():
+            raise ValueError(f'Missing censored picture: {path}')
+        errors, _ = check_art.check(m, path, root / 'atari' / path.name)
+        if errors:
+            raise ValueError(f'{path.name}: ' + ', '.join(errors))
+        out[n] = art_blob(m, path)
+    return out
+
+
+def pictures(censored=False):
     """[(number, blob)] for the pictures the cartridge carries: the kept
     originals, replaced or joined by the redrawn ones in art/vbxe."""
     new = art()
     ch = choices()
+    replacements = censored_art(ch) if censored else {}
+    new.update(replacements)
     out = {}
     pen = {}
     for first, name in PIC_FILES + STORY_FILES:
@@ -185,10 +212,11 @@ def pictures():
     # scenes.json: another picture's data, or none (the text is drawn)
     for n, c in ch.items():
         r = c.get('replace')
-        if isinstance(r, int) and r in out:
+        if n not in replacements and isinstance(r, int) and r in out:
             out[n] = out[r]
     for n, k, y, lines in text_pictures():
-        out.pop(n, None)
+        if n not in replacements:
+            out.pop(n, None)
     return sorted(out.items())
 
 
@@ -342,12 +370,12 @@ def default_palette(img):
     return bytes(v for i in range(16) for v in grb_rgb(struct.unpack_from('<H', img, a + 2 * i)[0]))
 
 
-def place(cart, dir_bank):
+def place(cart, dir_bank, censored=False):
     """Stream pictures and banks into the cartridge, fill the directories."""
     pdir = bytearray(4 * NPICS)
     size = 0
     seen = {}                   # (a replaced picture shares the data)
-    for n, blob in pictures():
+    for n, blob in pictures(censored):
         if id(blob) not in seen:
             seen[id(blob)] = cart.stream_add(blob, dir_bank + 1)
             size += len(blob)
