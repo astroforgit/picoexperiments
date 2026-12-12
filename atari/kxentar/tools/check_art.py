@@ -37,16 +37,16 @@ def check(m, path, orig_path):
         if any(int(c[k:k + 2], 16) % 17 for k in (1, 3, 5)):
             errs.append('palette entry %d %s: each channel must be a multiple of 17 '
                         '(00 11 22 .. ff)' % (i, c))
-    orig = np.array(Image.open(orig_path))
     if m['group'] in ('A', 'B'):
         if pal[0] != '#000000':
             errs.append('palette entry 0 must stay #000000')
         if pal[7] != '#ffffff':
             errs.append('palette entry 7 must stay #ffffff')
-        n8 = int((pix == 8).sum()) if pix.shape == orig.shape else 0
-        if n8 > int((orig == 8).sum()):
+        n8 = int((pix == 8).sum())
+        if n8:
             errs.append('%d pixels use index 8 (reserved for the text colour)' % n8)
     else:
+        orig = np.array(Image.open(orig_path))
         if pal != m['palette']:
             errs.append('group C: the palette must stay exactly as it is')
         if pix.shape == orig.shape and not np.array_equal(pix == 8, orig == 8):

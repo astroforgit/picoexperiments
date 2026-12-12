@@ -31,7 +31,7 @@ The port runs the game's own scripts and uses its own graphics:
   the CPU (same 4K window) or the blitter. A per-set match penalty trades
   size for speed (`media.KZ_PEN`): story pictures take about 2-4 s to
   appear, battle cells about 1 s; faces and the dialogue boxes are kept
-  raw. Everything fits in 244 of the 256 banks.
+  raw. The standard build uses 244 banks and the 26-scene censored build uses 250.
 * `scenes.json` holds the choices for each story picture: censor (only
   with `KX_CENSOR=1 ./build.sh`: the original stays off the cartridge and
   the area black; by default every picture goes on), replace
@@ -45,7 +45,6 @@ The port runs the game's own scripts and uses its own graphics:
   4-bit, played by a POKEY timer IRQ straight from the cartridge
   (`tools/sfx.py`, `src/sfx.asm`). The long voice clips of `KXEFF1.VOL` are
   left out.
-* Saving and loading are not done yet.
 
 ## Build and run
 
@@ -55,6 +54,8 @@ folder; they are not in git. Then:
 ```sh
 ./build.sh            # -> kxentar.car and kxintro.xex
                       #    (Python 3 with numpy and Pillow, MADS, gcc)
+./build.sh --censored # -> kxentar-censored.car (requires local replacement art)
+./run.sh --censored   # build and play the censored cartridge
 ./run.sh              # build, then open it in Altirra to play (sound on);
                       # ./play.sh does the same
 ./intro.sh            # build, then play the opening (kxintro.xex) in Altirra
@@ -62,6 +63,14 @@ folder; they are not in git. Then:
                       # saves gen/alt/boot.png and closes
 python3 tools/shot.py 60   # headless: boot, 60 frames, gen/shot.png
 ```
+
+For the censored cartridge, run `python3 tools/export_art.py` once if
+`art/manifest.json` is missing. Copy the replacement PNGs from the artwork
+pack's `art/vbxe/` into `art/censored/`, keeping their filenames. The build
+requires a valid indexed replacement for every cartridge scene marked
+`censor` in `scenes.json`. These take precedence over general overrides.
+The two cartridges share the original dialogue and save disk. The separate
+intro XEX is built by the standard command.
 
 Saved games (File menu, "Restore game" on the title) go to an ATR disk in
 D1:, `saves/kxsave.atr` (not in git). `./run.sh` makes an empty one the
@@ -93,9 +102,10 @@ the overlays write to the old addresses and break the game.
 |---|---|
 | 0 | `src/boot.asm`: copies the program into RAM |
 | 1-2 | program (6502 code), copied to RAM at start |
-| 8-22 | sound effects (`tools/sfx.py`) |
-| 30, 31 | code overlays, run from the cartridge (`src/far.asm`) |
-| 32+ | data: graphics converted for VBXE, maps, scripts, text |
+| 3-7 | fonts and initial VM data in the censored build |
+| 8-23 | sound effects (`tools/sfx.py`) |
+| 30, 31 (censored 24, 25) | code overlays, run from the cartridge (`src/far.asm`) |
+| 32+ (censored 26+) | data: graphics converted for VBXE, maps, scripts, text |
 
 Every bank ends with the same 16-byte stub at `$BFF0` (select bank 0, jump
 to `$8000`) and the cartridge vectors, so the cartridge starts whichever

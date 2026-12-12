@@ -5,7 +5,11 @@
 # Saved games (the File menu) go to saves/kxsave.atr in D1: (made empty the first time).
 set -euo pipefail
 cd "$(dirname "$0")"
-./build.sh
+if [[ ${1:-} == --censored ]]; then
+    ./build.sh --censored
+else
+    ./build.sh
+fi
 python3 - "$@" <<'PY'
 import re, subprocess, sys
 from pathlib import Path
@@ -16,8 +20,10 @@ wdir = subprocess.run(['powershell.exe', '-NoProfile', '-Command', '$env:TEMP'],
 ldir = Path(subprocess.run(['wslpath', wdir], capture_output=True, text=True).stdout.strip())
 ldir.mkdir(parents=True, exist_ok=True)
 intro = sys.argv[1:2] == ['intro']
-(ldir / 'game.car').write_bytes(Path('kxentar.car').read_bytes())
-(ldir / 'intro.xex').write_bytes(Path('kxintro.xex').read_bytes())
+cart_name = 'kxentar-censored.car' if sys.argv[1:2] == ['--censored'] else 'kxentar.car'
+(ldir / 'game.car').write_bytes(Path(cart_name).read_bytes())
+if intro:
+    (ldir / 'intro.xex').write_bytes(Path('kxintro.xex').read_bytes())
 (ldir / 'main.lab').write_bytes(Path('gen/main.lab').read_bytes())   # (tools/bugstate.py)
 save = Path('saves/kxsave.atr')
 if not save.exists():                   # an empty disk: no saves yet
