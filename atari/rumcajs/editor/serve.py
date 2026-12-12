@@ -91,7 +91,7 @@ class Editor(BaseHTTPRequestHandler):
                 area=body['area']
                 if type(area)!=int or not 0<=area<6:raise ValueError('Unknown area.')
                 validate(area,body['records'])
-                return self.send_data(rasterize(body['records']),'application/octet-stream')
+                return self.send_data(rasterize(body['records'],area),'application/octet-stream')
             if self.path in ('/play','/solve','/cave-demo'):
                 levels,area=body['levels'],1 if self.path=='/cave-demo' else body['area']
                 if type(area)!=int or not 0<=area<6 or not isinstance(levels,list) or len(levels)!=6:

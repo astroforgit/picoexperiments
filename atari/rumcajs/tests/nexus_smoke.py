@@ -208,7 +208,7 @@ print('Verified quarter-speed horizontal parallax and a fixed horizon in all thr
 sys.path.insert(0,str(Path('nexus').resolve()))
 from terrain import rasterize
 for index,records in enumerate(json.loads(Path('nexus/levels.json').read_text())):
-    expected=rasterize(records)
+    expected=rasterize(records,index)
     setv('mapbank',index*32)
     for y in range(13,128,32):
         for x in range(17,256,32):

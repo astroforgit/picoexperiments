@@ -7,18 +7,18 @@ import shutil
 import subprocess
 import tempfile
 from terrain import rasterize
-from cave import RELIEF_IDS
+from underground import collision_flags
 
 ORDER = (5,4,0,1,2,3)
 
 def starting_position(root, area, records):
     if area == 0:
         return 380,1000
-    tiles = rasterize(records)
-    flags = (root/'insp/neatonexus/flags.bin').read_bytes()
+    tiles = rasterize(records,area)
+    flags = collision_flags()
     def solid(x,y):
         tile = tiles[y*256+x]
-        return tile in RELIEF_IDS or bool(flags[tile]&1)
+        return bool(flags[tile])
     _,bx,by,width,height = records[0]
     # Prefer the entrance from the previous area; the eastern areas enter low.
     candidates = ((x,y) for x in range(max(1,bx), min(255,bx+width-1))

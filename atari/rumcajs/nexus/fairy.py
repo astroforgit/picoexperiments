@@ -38,6 +38,8 @@ PLANT_INK = {'.':0, 'g':51, 'd':42, 'l':41, 'r':38, 'h':10,
              'u':19, 't':10, 'b':22, 'B':60}
 
 def install(ram, palette):
+    from underground import install_tiles, GATE
+    install_tiles(ram)
     sheet = Image.open('sprites/fairy-props.png').convert('RGBA')
     # Reserve the forest's 176 indices for parallax. Index zero is transparent.
     usable = list(range(1,64)) + list(range(240,256))
@@ -114,7 +116,7 @@ def install(ram, palette):
 
     # Each pre-tiled surface still costs one hardware blit regardless of its size.
     for address,tile,cell in [(0x14000,67,18),(0x68000,69,15),(0x2ac00,68,16)]:
-        pattern=prop(cell,stretch=True).tobytes()
+        pattern=GATE if tile==68 else prop(cell,stretch=True).tobytes()
         put(icons,tile,Image.frombytes('L',(8,8),pattern))
         ram[address:address+16320]=bytes(pattern[(y%8)*8+x%8] for y in range(120) for x in range(136))
 
@@ -122,19 +124,21 @@ def install(ram, palette):
     # repeat for single-blit rows, with a bank edge on each side of the earth.
     from cave import wall_tile
     import random
-    faces=Image.new('L',(192,72))
+    faces=Image.new('L',(168,96))
     rng=random.Random(64)
-    for row in range(9):
-        for col in range(24):
+    for row in range(12):
+        for col in range(21):
             if row<3:
                 tile=rng.choice((66,82,67,68,84,83,83,83))
             elif row<6:
-                tile=144 if col==0 else 149 if col==23 else rng.choice((145,145,161,146,147,162,163))
-            else:
+                tile=144 if col==0 else 149 if col==20 else rng.choice((145,145,161,146,147,162,163))
+            elif row<9:
                 tile=wall_tile(col-1,row-6)
+            else:
+                tile=37+((row-9)%2)*4+(col-1)%4
             start=terrain+tile*64
             faces.paste(Image.frombytes('L',(8,8),bytes(ram[start:start+64])),(col*8,row*8))
-    ram[0x10000:0x10000+192*72]=faces.tobytes()
+    ram[0x10000:0x10000+168*96]=faces.tobytes()
     faces=faces.convert('P')
     faces.putpalette(palette)
     faces.save('sprites/secret-faces.png',transparency=0)

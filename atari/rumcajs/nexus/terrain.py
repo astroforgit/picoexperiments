@@ -5,7 +5,9 @@ from cave import wall_tile,CAP
 lua=(Path(__file__).resolve().parents[1]/'insp/neatonexus/game.lua').read_bytes().decode('latin1')
 defs=[[[[int(n) for n in group.split(',')] for group in row.split(';')] for row in tile.split('$')] for tile in re.search(r'tiledata=split\(\s*"([^"]+)',lua)[1].split('!')]
 
-def rasterize(blocks):
+from underground import decorate
+
+def rasterize(blocks, area=None):
     m=bytearray(32768)
     def put(x,y,v):
         if 0<=x<256 and 0<=y<128:m[y*256+x]=v
@@ -60,4 +62,4 @@ def rasterize(blocks):
                 row=td[-1 if j==h-1 else min(j,1,len(td)-1)]
                 v=rng.choice(row[-1 if i==w-1 else min(i,1,len(row)-1)])
                 if v:put(x+i,y+j,v)
-    return m
+    return decorate(m,area) if area in (1,2,3) else m

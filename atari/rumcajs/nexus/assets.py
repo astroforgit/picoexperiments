@@ -4,6 +4,7 @@ from PIL import Image,ImageDraw,ImageOps
 out=Path('gen'); ref=Path('insp/neatonexus')
 levels=json.loads(Path('nexus/levels.json').read_text())
 from terrain import rasterize
+from underground import PALETTE, collision_flags
 from cave import cave_tiles,RELIEF_IDS
 out.mkdir(exist_ok=True)
 ram=bytearray(0x80000)
@@ -21,11 +22,13 @@ panorama.paste(forest,(0,0))
 panorama.paste(ImageOps.mirror(forest),(256,0))
 panorama.paste(forest.crop((0,0,128,120)),(512,0))
 cave,cave_palette=cave_tiles()
-far=panorama.quantize(176)
-pal[48*3:64*3]=colors;pal[64*3:240*3]=bytes(far.getpalette())[:176*3]
+far=panorama.quantize(160)
+pal[224*3:240*3]=PALETTE
+pal[48*3:64*3]=colors;pal[64*3:224*3]=bytes(far.getpalette())[:160*3]
 pal[240*3:]=cave_palette
 ram[0x18000:0x18000+far.width*far.height]=bytes(n+64 for n in far.getdata())
-flags=(ref/'flags.bin').read_bytes();(out/'solid.bin').write_bytes(bytes(1 if i in RELIEF_IDS else f&1 for i,f in enumerate(flags)));gfx=Image.open(ref/'sprites.png')
+(out/'solid.bin').write_bytes(collision_flags())
+gfx=Image.open(ref/'sprites.png')
 for i in range(256):
     x,y=i%16*8,i//16*8
     tile=gfx.crop((x,y,x+8,y+8))
@@ -103,7 +106,7 @@ for i,address in enumerate([0x44000,0x53000]):
 chunks={};chunkids=[]
 objects=[]; bounds=[]; counts=[]
 for level,blocks in enumerate(levels):
-    m=rasterize(blocks)
+    m=rasterize(blocks,level)
     rec=[]; keys=locks=switches=platforms=0
     bounds.append([blocks[0][1]-1,blocks[0][2]-1,blocks[0][3],blocks[0][4]])
     for b in blocks[1:]:
@@ -127,7 +130,7 @@ for data,i in chunks.items():
     ram[0x30000+i*1024:0x30400+i*1024]=data
 (out/'chunks.bin').write_bytes(bytes(chunkids))
 def array(v):return '{'+','.join(str(x) for x in v)+'}'
-(out/'world.h').write_text('static const unsigned char bounds[6][4]={'+','.join(map(array,bounds))+'};\nstatic const unsigned char counts[]='+array(counts)+';\nstatic const Object objects[]={'+','.join(map(array,objects))+'};\n')
+(out/'world.h').write_text('static const unsigned char bounds[6][4]={'+','.join(map(array,bounds))+'};\nstatic const unsigned char counts[]='+array(counts)+';\nstatic const unsigned int offsets[]='+array([sum(counts[:i]) for i in range(6)])+';\nstatic const Object objects[]={'+','.join(map(array,objects))+'};\n')
 from fairy import install
 install(ram,pal)
 # Hand-hinted 5x7 digits, stored in the same 8x8 cells as the HUD icons.

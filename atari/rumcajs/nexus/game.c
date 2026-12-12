@@ -92,11 +92,8 @@ static void save(void) {
 }
 static void load(void) {
     u8 i, k;
-    u16 start = 0;
     area = order[zone];
-    for (i = 0; i < area; i++)
-        start += counts[i];
-    obj = objects + start;
+    obj = objects + offsets[area];
     count = counts[area];
     mapbank = area << 5;
     memset(shots, 0, sizeof shots);
@@ -908,7 +905,9 @@ static void actor(u8 id, int x, int y) {
    phase so scrolling never moves the texture relative to adjacent rock. */
 static void secret_strip(int left, int top, int right, int bottom, u8 kind_id, int edge_src) {
     int sx, sy, height;
-    u16 base = (kind_id - 64) * 4608u;
+    u16 base = (kind_id - 64) * 4032u;
+    if (area == 1 && kind_id == 64)
+        base = 12096u;
     if (left < 0) left = 0;
     if (top < 0) top = 0;
     if (right > 128) right = 128;
@@ -919,7 +918,7 @@ static void secret_strip(int left, int top, int right, int bottom, u8 kind_id, i
     while (top < bottom) {
         height = 24 - sy;
         if (height > bottom - top) height = bottom - top;
-        rect(1, base + sy * 192u + sx, 192, left, top, right-left, height, 1);
+        rect(1, base + sy * 168u + sx, 168, left, top, right-left, height, 1);
         top += height;
         sy = 0;
     }
@@ -929,7 +928,7 @@ static void secret_face(u8 i, int x, int y) {
     if (kind[i] == 65) {
         if (wide[i] > 1)
             secret_strip(x,y,x+8,bottom,65,0);
-        secret_strip(right-8,y,right,bottom,65,184);
+        secret_strip(right-8,y,right,bottom,65,160);
         x += 8;
         right -= 8;
     }

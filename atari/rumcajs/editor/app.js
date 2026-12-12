@@ -131,7 +131,7 @@ function draw(){
  const b=box(bounds()),sx=(b.x-left)*z,sy=(b.y-topY)*z;
  ctx.save();ctx.beginPath();ctx.rect(sx,sy,b.w*z,b.h*z);ctx.clip();
  if(area===0||area>=4){ctx.fillStyle='#b4a279';ctx.fillRect(sx,sy,b.w*z,b.h*z);if(forest.naturalWidth)ctx.drawImage(forest,0,0,w,h);}
- else{ctx.fillStyle='#20202b';ctx.fillRect(sx,sy,b.w*z,b.h*z);}
+ else{ctx.fillStyle='#000000';ctx.fillRect(sx,sy,b.w*z,b.h*z);}
  ctx.drawImage(terrain,-left*z,-topY*z,2048*z,1024*z);ctx.restore();
  function outline(r,color,fill=false){const a=box(r),x=(a.x-left)*z,y=(a.y-topY)*z,ww=a.w*z,hh=a.h*z;
  if(fill){ctx.fillStyle=color+'55';ctx.fillRect(x,y,ww,hh);}ctx.strokeStyle=color;ctx.strokeRect(x+.5,y+.5,ww-1,hh-1);}
@@ -139,8 +139,9 @@ function draw(){
  for(const r of rows().slice(1)){if(r[0]<64)continue;const a=box(r),x=(a.x-left)*z,y=(a.y-topY)*z;if(x>w||y>h||x+a.w*z<0||y+a.h*z<0)continue;
  const cat=r[0]<70?1:r[0]<73?2:r[0]<79?3:4;outline(r,colors[cat],true);if(r[0]<=66){
  for(let j=0;j<a.h;j+=8)for(let i=0;i<a.w;i+=8){
- const u=r[0]===65&&i===a.w-8?184:r[0]===65&&i===0?0:8+((a.x+i)&31);
- ctx.drawImage(secretFaces,u,(r[0]-64)*24+((a.y+j)%24+24)%24,8,8,x+i*z,y+j*z,8*z,8*z);
+ const u=r[0]===65&&i===a.w-8?160:r[0]===65&&i===0?0:8+((a.x+i)&31);
+ const faceY=area===1&&r[0]===64?72+((a.y+j)%24+24)%24:(r[0]-64)*24+((a.y+j)%24+24)%24;
+ ctx.drawImage(secretFaces,u,faceY,8,8,x+i*z,y+j*z,8*z,8*z);
  }}
  const v=icons[r[0]];if(v){for(let j=0;j<a.h;j+=8)for(let i=0;i<a.w;i+=8)ctx.drawImage(iconsImage,(v%16)*8,(v>>4)*8,8,8,x+i*z,y+j*z,8*z,8*z);}
  if(r[0]>=87){const row=r[0]-87,cw=humans.width/4,ch=humans.height/4;
