@@ -6,12 +6,13 @@ const groups={
  Switches:[[70,'Reverse switch'],[71,'Forward switch'],[72,'Locked switch']],
  Pickups:[[73,'Key'],[74,'Golden acorn'],[75,'Firefly lantern checkpoint'],[76,'Gingerbread heart'],[77,'Flintlock pistol'],[78,'Bombs']],
  Enemies:[[79,'Chestnut spider'],[80,'Ladybird beetle'],[81,'Stag beetle'],[82,'Hopping orb-weaver'],[83,'Hopping stag beetle'],[84,'Ladybird patrol'],[85,'Stag guardian'],[86,'Orb-weaver guardian']],
+ 'Flying enemies and traps':[[91,'Diving raven'],[92,'Cave bat'],[93,'Retracting spikes']],
  'Human enemies':[[87,'Courtier'],[88,'Black-clad henchman'],[89,'Bluecoat soldier'],[90,'Plumed officer']]
 };
 const names=new Map(Object.values(groups).flat()),colors=['#eec576','#f4ac63','#9be4bf','#a4e7ef','#fb9394'];
 const order=[5,4,0,1,2,3],map=$('map'),ctx=map.getContext('2d');
 const terrain=document.createElement('canvas');terrain.width=2048;terrain.height=1024;
-const tilectx=terrain.getContext('2d'),tiles=new Image(),forest=new Image(),enemies=new Image(),humans=new Image(),iconsImage=new Image(),secretFaces=new Image();
+const tilectx=terrain.getContext('2d'),tiles=new Image(),forest=new Image(),enemies=new Image(),hazards=new Image(),humans=new Image(),iconsImage=new Image(),secretFaces=new Image();
 let levels,revision,area=0,selected=-1,tool='select',z=2,left=0,topY=0,drag=null,space=false,busy=false,dirty=false,request=0,ready=false;
 const past=[],future=[];
 const rows=()=>levels[area],bounds=()=>rows()[0];
@@ -29,7 +30,7 @@ function center(x,y){left=x-map.clientWidth/(2*z);topY=y-map.clientHeight/(2*z);
 function fit(){const b=box(bounds());z=Math.max(.15,Math.min(5,(map.clientWidth-30)/b.w,(map.clientHeight-30)/b.h));center(b.x+b.w/2,b.y+b.h/2);}
 function zoom(f,sx=map.clientWidth/2,sy=map.clientHeight/2){const x=left+sx/z,y=topY+sy/z;z=Math.min(10,Math.max(.15,z*f));left=x-sx/z;topY=y-sy/z;draw();}
 $('fit').onclick=fit;$('minus').onclick=()=>zoom(.8);$('plus').onclick=()=>zoom(1.25);$('grid').onchange=draw;
-const important=k=>(k>=64&&k<=78)||k===85||k===86;
+const important=k=>(k>=64&&k<=78)||k===85||k===86||k===93;
 let highlighting=false;
 function listLandmarks(){
  if(!highlighting)return;
@@ -144,7 +145,11 @@ function draw(){
  ctx.drawImage(secretFaces,u,faceY,8,8,x+i*z,y+j*z,8*z,8*z);
  }}
  const v=icons[r[0]];if(v){for(let j=0;j<a.h;j+=8)for(let i=0;i<a.w;i+=8)ctx.drawImage(iconsImage,(v%16)*8,(v>>4)*8,8,8,x+i*z,y+j*z,8*z,8*z);}
- if(r[0]>=87){const row=r[0]-87,cw=humans.width/4,ch=humans.height/4;
+ if(r[0]>=91){
+  const frame=[0,2,7][r[0]-91];
+  ctx.drawImage(hazards,frame*16,0,16,16,x-4*z,y,8*z,8*z);
+ }
+ else if(r[0]>=87){const row=r[0]-87,cw=humans.width/4,ch=humans.height/4;
  ctx.drawImage(humans,0,row*ch,cw,ch,x-11*z,y-13*z,22*z,22*z);}
  else if(r[0]>=79){const row=[1,0,2,3,2,0,2,3][r[0]-79],cw=enemies.width/4,ch=enemies.height/4;
  ctx.drawImage(enemies,0,row*ch,cw,ch,x-4*z,y-10*z,16*z,18*z);}
@@ -223,7 +228,7 @@ async function persist(action){if(busy)return;busy=true;document.querySelector('
  catch(e){info(e.message);}finally{busy=false;document.querySelector('main').inert=false;$('save').disabled=$('build').disabled=false;}}
 $('save').onclick=()=>persist('save');$('build').onclick=()=>persist('build');
 new ResizeObserver(draw).observe(map);
-(async()=>{try{tiles.src='/tiles.png';secretFaces.src='/secret-faces.png';forest.src='/forest.png';enemies.src='/enemies.png';humans.src='/humans.png';iconsImage.src='/icons.png';const [data]=await Promise.all([fetch('/project').then(r=>r.json()),tiles.decode(),secretFaces.decode(),forest.decode(),enemies.decode(),humans.decode(),iconsImage.decode()]);levels=data.levels;revision=data.revision;ready=true;$('solve').disabled=false;$('play').disabled=false;center(380,Math.min(965,1016-map.clientHeight/(2*z)));info('Saved');window.dispatchEvent(new Event('editor-ready'));await preview();}catch(e){info(e.message);}})();
+(async()=>{try{tiles.src='/tiles.png';secretFaces.src='/secret-faces.png';forest.src='/forest.png';enemies.src='/enemies.png';hazards.src='/hazards.png';humans.src='/humans.png';iconsImage.src='/icons.png';const [data]=await Promise.all([fetch('/project').then(r=>r.json()),tiles.decode(),secretFaces.decode(),forest.decode(),enemies.decode(),hazards.decode(),humans.decode(),iconsImage.decode()]);levels=data.levels;revision=data.revision;ready=true;$('solve').disabled=false;$('play').disabled=false;center(380,Math.min(965,1016-map.clientHeight/(2*z)));info('Saved');window.dispatchEvent(new Event('editor-ready'));await preview();}catch(e){info(e.message);}})();
 let routeWorker=null,routePoints=[],partialRoute=false;
 function clearRoute(){
  if(routeWorker)routeWorker.terminate();

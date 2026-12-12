@@ -5,7 +5,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 const assert = require('node:assert/strict');
 
-async function main() {
+async function loadGame() {
   const root = path.resolve(__dirname, '..');
   const read = file => fs.readFileSync(path.join(root, file));
   const labels = Object.fromEntries([...read('gen/nexus.lbl').toString().matchAll(/^al ([\da-f]+) \._(\w+)$/gmi)]
@@ -21,9 +21,15 @@ async function main() {
     image = Buffer.from(await response.arrayBuffer());
     assert(image.equals(atari), 'Web playtest differs from the Atari release');
   }
-  const inputs = read('tests/campaign.inputs');
   const Machine = vm.runInThisContext(read('editor/cpu6502.js') + '\n' + read('editor/vbxe.js') + '\nRumcajsMachine;');
   const machine = new Machine(image);
+  return {machine,labels,read};
+}
+module.exports = {loadGame};
+
+async function main() {
+  const {machine,labels,read} = await loadGame();
+  const inputs = read('tests/campaign.inputs');
   let index = 0, previous = -1, earnedBombs = false;
   const visits = [];
   const readByte = machine.rd.bind(machine);
@@ -49,4 +55,4 @@ async function main() {
   assert.deepEqual(visits, [3,4,5,6,5,4,3,2,1]);
   console.log('Ending reached with ' + machine.m[labels.hp] + ' heart(s). Areas ' + visits.join(' -> '));
 }
-main().catch(error => { console.error(error); process.exitCode = 1; });
+if (require.main === module) main().catch(error => { console.error(error); process.exitCode = 1; });

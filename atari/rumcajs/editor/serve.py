@@ -26,12 +26,12 @@ def validate(area, records):
         if not isinstance(row,list) or not row or any(type(v) != int for v in row):
             raise ValueError('Invalid object record.')
         k = row[0]
-        if k not in (*range(1,21), *range(64,91)) or len(row) != (5 if k < 70 else 3):
+        if k not in (*range(1,21), *range(64,94)) or len(row) != (5 if k < 70 else 3):
             raise ValueError('Invalid object type or size.')
         if not (0 <= row[1] <= 256 and 0 <= row[2] <= 128 and all(1 <= n <= 255 for n in row[3:])):
             raise ValueError('An object coordinate or dimension is out of range.')
         kinds.append(k)
-    limits = [(range(64,91),248,'objects'), ((68,69,*range(79,91)),90,'moving actors'),
+    limits = [(range(64,94),248,'objects'), ((68,69,*range(79,94)),90,'moving actors'),
               ((68,69),24,'moving platforms'), ((70,71,72),16,'switches'), ((73,),8,'keys'), ((72,),8,'locks')]
     for group,limit,name in limits:
         if sum(k in group for k in kinds)>limit:
@@ -72,6 +72,7 @@ class Editor(BaseHTTPRequestHandler):
         elif self.path=='/secret-faces.png':self.send_data((ROOT/'sprites/secret-faces.png').read_bytes(),'image/png')
         elif self.path=='/icons.png':self.send_data((ROOT/'sprites/game-icons.png').read_bytes(),'image/png')
         elif self.path=='/enemies.png':self.send_data((ROOT/'sprites/woodland-creatures.png').read_bytes(),'image/png')
+        elif self.path=='/hazards.png':self.send_data((ROOT/'sprites/hazards.png').read_bytes(),'image/png')
         elif self.path=='/humans.png':self.send_data((ROOT/'sprites/opponents.png').read_bytes(),'image/png')
         elif self.path=='/forest.png':self.send_data((ROOT/'forest.png').read_bytes(),'image/png')
         elif self.path=='/rumcajs.xex':self.send_data((ROOT/'rumcajs.xex').read_bytes(),'application/octet-stream')

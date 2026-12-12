@@ -236,3 +236,36 @@ step(7,1)
 for _ in range(12):step()
 assert r[symbols['_life']+guard]==2
 print('Verified guard aim, enemy shot, crouch dodge and follow-up hit.')
+
+# Releasing a direction must return to a stable pose. Use live rendered
+# pixels to distinguish the breathing and blinking phases from standing.
+call('newgame')
+def pose_pixels():
+    call('visible');call('render');call('show')
+    x=(g('px',2)-g('camx',2))*4
+    y=(g('py',2)-g('camy',2))*4
+    return a.screenshot().crop((x-40,y-80,x+40,y)).tobytes()
+
+for _ in range(10):step(7)
+for _ in range(15):step()
+standing=pose_pixels()
+assert g('vx',2)==0 and g('walkphase')==0
+origin=g('px',2)
+for _ in range(90):step()
+breathing=pose_pixels()
+for _ in range(18):step()
+assert len({standing,breathing,pose_pixels()})==3
+for _ in range(16):step(13)
+kneeling=pose_pixels()
+step(13)
+assert kneeling!=standing and pose_pixels()==kneeling
+assert g('crouch')==8 and not g('idle') and g('px',2)==origin
+for _ in range(32):step(5)
+assert g('px',2)==origin+16 and not g('face')
+for _ in range(32):step(9)
+assert g('px',2)==origin and g('face')
+step(13)
+assert g('crouch')==8 and not g('vx',2)
+step()
+assert not g('crouch') and g('px',2)==origin
+print('Verified standing, breathing, blinking, held kneel and bidirectional crawl.')

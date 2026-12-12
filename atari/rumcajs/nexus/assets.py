@@ -40,7 +40,7 @@ for i in range(256):
     data=bytes(0 if n==0 else 48+n for n in tile.getdata())
     ram[0x74000+i*64:0x74040+i*64]=data
 # Store each opaque bounding rectangle once; the VBXE can read it backwards.
-frame_info=[(0,0,0,0,0,0,0)]*128
+frame_info=[(0,0,0,0,0,0,0)]*160
 sprite_ranges=iter([(0x4000,0x8000),(0x62000,0x68000),(0x6c000,0x70000)])
 sprite_ptr,sprite_end=next(sprite_ranges)
 def put_frame(i,im):
@@ -58,8 +58,10 @@ def put_frame(i,im):
     sprite_ptr+=len(data)
 
 raw=Path('sprites/rumcajs.bin').read_bytes()
+player=[]
 for i in range(16):
     im=Image.frombytes('L',(56,64),raw[i*3584:(i+1)*3584]).resize((40,44),Image.NEAREST)
+    player.append(im)
     put_frame(i,im)
     put_frame(i+16,ImageOps.mirror(im))
 atlas=Image.open('sprites/woodland-creatures.png').convert('RGBA')
@@ -103,6 +105,10 @@ for row,height in enumerate([32,41,38,39]):
         im=atlas_frame(actions,3,pose+1,row,pose_height,human_colors,16)
         put_frame(index,im)
         put_frame(index+16,im)
+import hazards
+hazards.install(put_frame,pal)
+import player_poses
+player_poses.install(put_frame,player)
 # Frame descriptors share a single VBXE window; keep CPU RAM for game code.
 for i,(addr,bank,x,y,w,h,mirror) in enumerate(frame_info):
     start=0x7c000+i*8
@@ -125,9 +131,11 @@ for level,blocks in enumerate(levels):
             if k in (68,69):link=platforms;platforms+=1
             if k in (70,71,72):link=switches;switches+=1
             if k==73:link=keys;keys+=1
-            lock=locks if k==72 else 0
-            locks+=k==72
-            rec.append((k,x&255,y&255,w,h,link,lock));continue
+            # Locks are always one cell wide. Reuse that byte for their key index.
+            if k==72:
+                w=locks
+                locks+=1
+            rec.append((k,x&255,y&255,w,h,link));continue
     for cy in range(0,128,32):
         for cx in range(0,256,32):
             data=b''.join(m[(cy+j)*256+cx:(cy+j)*256+cx+32] for j in range(32))
@@ -178,8 +186,9 @@ for area,count in enumerate(counts):
     for cy in range(8):
         for cx in range(16):
             indices=[]
-            for idx,(k,x,y,w,h,link,lock) in enumerate(objects[start:start+count]):
+            for idx,(k,x,y,w,h,link) in enumerate(objects[start:start+count]):
                 if k in (68,69) or k>=79:continue
+                if k==72:w=1
                 if x*8 <= (cx+1)*128+112 and (x+w)*8>=cx*128-112 and y*8<=(cy+1)*128+104 and (y+h)*8>=cy*128-104:
                     indices.append(idx)
             ptr=0x9000+(area*128+cy*16+cx)*3

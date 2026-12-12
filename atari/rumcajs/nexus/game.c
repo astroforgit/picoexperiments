@@ -6,7 +6,7 @@ typedef unsigned char u8;
 typedef signed char s8;
 typedef unsigned int u16;
 typedef struct {
-    u8 kind, x, y, w, h, link, lock;
+    u8 kind, x, y, width_or_lock, h, link;
 } Object;
 #include "../gen/world.h"
 extern u8 cmd[], mapx, mapy, mapbank, front;
@@ -19,11 +19,11 @@ u8 tile(void);
 #define FLAG_BYTES ((COUNT + 7) / 8)
 #define VIEW_W 128
 #define VIEW_H 120
-static const u8 order[] = {5, 4, 0, 1, 2, 3}, enemy_hp[] = {3, 4, 4, 4, 4, 6, 50, 16, 3, 3, 4, 4},
-                cast[] = {1, 0, 2, 3, 2, 0, 2, 3, 4, 5, 6, 7};
-static const u8 walks[] = {32, 36, 40, 44, 64, 68, 72, 76};
-static const u8 creature_height[] = {10, 11, 14, 13, 16, 20, 19, 19};
-static const u8 creature_width[] = {6, 7, 8, 8, 6, 5, 5, 6};
+static const u8 order[] = {5, 4, 0, 1, 2, 3}, enemy_hp[] = {3, 4, 4, 4, 4, 6, 50, 16, 3, 3, 4, 4, 2, 1, 0},
+                cast[] = {1, 0, 2, 3, 2, 0, 2, 3, 4, 5, 6, 7, 8, 9, 10};
+static const u8 walks[] = {32, 36, 40, 44, 64, 68, 72, 76, 104, 106, 109};
+static const u8 creature_height[] = {10, 11, 14, 13, 16, 20, 19, 19, 6, 5, 7};
+static const u8 creature_width[] = {6, 7, 8, 8, 6, 5, 5, 6, 4, 4, 4};
 #define IS_GUARDIAN(k) ((k) == 85 || (k) == 86)
 static int previous_feet;
 /* VRAM address zero retains the terrain, parallax and stationary objects. */
@@ -33,7 +33,7 @@ static int boss_timer, boss_vx, boss_vy;
 static u8 boss_index, found_secret[6][FLAG_BYTES], secret_seen;
 static u8 boss_xf, boss_yf, boss_run, boss_charge, boss_shots, moving[24], movingnum;
 static u8 start_down;
-static u8 crouch, walkphase;
+static u8 crouch, walkphase, idle;
 static u8 zone, area, count, clock60, buttons, last, edge, face, ground, boost, buffer, heldjump;
 static int px, py, vx, vy, camx, camy, cachex, cachey, spawnx, spawny;
 static u8 fx, fy, hp, maxhp, invul, gun, bombs, keys, shootcd, bombcd, winning, respawn, ride, checkpoint;
@@ -103,7 +103,7 @@ static void load(void) {
     boss_index = 255;
     for (i = 0; i < count; i++) {
         kind[i] = obj[i].kind;
-        wide[i] = obj[i].w;
+        wide[i] = kind[i] == 72 ? 1 : obj[i].width_or_lock;
         tall[i] = obj[i].h;
         removed[i] = flagged(gone, i);
         k = kind[i];
@@ -134,7 +134,7 @@ static void load(void) {
     px = spawnx;
     py = spawny;
     vx = vy = fx = fy = ground = boost = heldjump = buffer = 0;
-    invul = shootcd = bombcd = respawn = crouch = walkphase = 0;
+    invul = shootcd = bombcd = respawn = crouch = walkphase = idle = 0;
     ride = checkpoint = 255;
     cachex = listx = -3000;
 }
@@ -225,25 +225,30 @@ static void player(void) {
     int nx, ny, left, right, top, bottom, delta;
     u8 n, i, k, land = 0, ceil = 0;
     if ((buttons & 2) && ground && vy == 0) {
-        if (crouch < 12)
+        if (crouch < 8)
             ++crouch;
-        vx = fx = 0;
-    } else
+        if (crouch == 8 && (buttons & 12) && !(buttons & 48) && !shootcd) {
+            face = (buttons & 4) != 0;
+            vx = face ? -128 : 128;
+        } else
+            vx = fx = 0;
+    } else {
+        if (crouch)
+            vx = fx = 0;
         crouch = 0;
+    }
     if (!crouch && (buttons & 4)) {
         vx = clamp(vx - 64, -346, 346);
         face = 1;
     } else if (!crouch && (buttons & 8)) {
         vx = clamp(vx + 64, -346, 346);
         face = 0;
-    } else {
+    } else if (!crouch) {
         delta = ground < 4 ? 3 : 32;
         vx += vx < 0 ? delta : -delta;
         if (abs(vx) < 38)
             vx = 0;
     }
-    if (vx)
-        ++walkphase;
     /* Some controller mappings assert Up or the second trigger with Fire.
        Discard pending jump input as well as the current jump edge. */
     if (buttons & 16) {
@@ -331,6 +336,14 @@ static void player(void) {
         --ground;
     if (land)
         ground = 7;
+    if (vx)
+        ++walkphase;
+    else
+        walkphase = 0;
+    if (!land || vx || crouch || shootcd || (buttons & 16))
+        idle = 0;
+    else if (++idle == 186)
+        idle = 90;
     px = nx;
     py = ny;
 }
@@ -471,7 +484,9 @@ static void weapons(void) {
                 w = creature_width[cast[k - 79]];
                 h = creature_height[cast[k - 79]];
             }
-            if (k >= 87)
+            if (k == 93)
+                continue;
+            if (k >= 87 && k <= 90)
                 h = guard_height(i, s, h);
             if (abs(ox[i] - s->x) <= w && s->y >= oy[i] - h && s->y <= oy[i]) {
                 hit(i, 1);
@@ -507,7 +522,7 @@ static void weapons(void) {
             if (k == 67 &&
                 overlaps(b->x, b->y + 7, 15, 22, ox[i], oy[i], ox[i] + wide[i] * 8, oy[i] + tall[i] * 8))
                 localtime[i] = 30;
-            if (k >= 79 && !b->enemy && abs(ox[i] - b->x) < 20 && abs(oy[i] - 8 - b->y) < 20)
+            if (k >= 79 && k != 93 && !b->enemy && abs(ox[i] - b->x) < 20 && abs(oy[i] - 8 - b->y) < 20)
                 hit(i, 4);
         }
     }
@@ -598,7 +613,7 @@ static void interact(void) {
         if (k >= 70 && k <= 72) {
             if (!(edge & 1) || px <= x - 8 || px >= x + 16 || py != y + 8)
                 continue;
-            bit = 1 << obj[i].lock;
+            bit = 1 << obj[i].width_or_lock;
             if (k == 72 && !flagged(unlock, i)) {
                 if (!(keyring[area] & bit))
                     continue;
@@ -730,6 +745,30 @@ static u8 guard_aim(u8 i, int x, int y) {
     }
     return 1;
 }
+/* Home is three tiles above the floor. A dive retraces the same path
+   so a flier cannot chase the player into the next room. */
+static void swoop(u8 i, u8 raven) {
+    u8 t = localtime[i];
+    int x = ox[i], y = oy[i];
+    if (!t) {
+        dir[i] = px < x ? -1 : 1;
+        if (abs(px-x) <= 46 && py >= y && py <= y+32)
+            localtime[i] = 100;
+        return;
+    }
+    if (t <= 92 && t > 68) {
+        if (!dynwall(x,y+1)) {
+            ++oy[i];
+            if (raven && (t & 1))
+                ox[i] += dir[i];
+        }
+    } else if (t <= 50 && t > 26) {
+        if (y > oy0(i)+8)
+            --oy[i];
+        if (raven && (t & 1) && x != ox0(i))
+            ox[i] -= dir[i];
+    }
+}
 static void monsters(void) {
     u8 n, i, k, w, h;
     int x, y, side;
@@ -753,7 +792,18 @@ static void monsters(void) {
             --localtime[i];
         if (stun[i])
             --stun[i];
-        if (IS_GUARDIAN(k) && !stun[i]) {
+        if (k == 93) {
+            u8 phase = patrol_beat(i);
+            state[i] = phase < 48 ? 0 : phase < 64 ? 1 : 2;
+            if (state[i] == 2 && abs(px-x) < 8 && py > y-7 && py <= y)
+                hurt();
+            continue;
+        }
+        if (k >= 91) {
+            swoop(i, k == 91);
+            x = ox[i];
+            y = oy[i];
+        } else if (IS_GUARDIAN(k) && !stun[i]) {
             boss_move(i, k);
             x = ox[i];
             y = oy[i];
@@ -1142,7 +1192,14 @@ static void render(void) {
         k = kind[i];
         row = cast[k - 79];
         frame = walks[row] + ((clock60 >> 3) & 3) + (dir[i] < 0 ? 16 : 0);
-        if (k >= 87) {
+        if (k == 93)
+            frame = 109 + state[i];
+        else if (k >= 91) {
+            frame = k == 91 ? 104 : 107;
+            frame += ((clock60 >> 2) & 1) + (dir[i] < 0 ? 16 : 0);
+            if (k == 92 && localtime[i] <= 26)
+                frame = 106;
+        } else if (k >= 87) {
             u8 pose = 96 + (k-87)*2 + (dir[i] < 0 ? 16 : 0);
             if (localtime[i])
                 frame = pose;
@@ -1158,13 +1215,22 @@ static void render(void) {
         if (charges[i].t)
             icon(charges[i].t > 30 ? 89 : 171 + (30 - charges[i].t) / 7, charges[i].x - camx - 4,
                  charges[i].y - camy - 8);
-    frame = ground      ? (crouch ? 8 + (crouch >> 2) : (walkphase >> 3) & 3)
-            : vy < -256 ? 4
-            : vy < 0    ? 5
-            : vy < 256  ? 6
-                        : 7;
     if (shootcd)
         frame = 12 + ((16 - shootcd) >> 2);
+    else if (!ground)
+        frame = vy < -256 ? 4 : vy < 0 ? 5 : vy < 256 ? 6 : 7;
+    else if (crouch) {
+        /* Settle onto the knees, then alternate the planted hand and boot. */
+        frame = crouch < 4 ? 11 : crouch < 8 ? 9 : 131 + ((walkphase >> 3) & 3);
+    }
+    else if (vx)
+        frame = (walkphase >> 3) & 3;
+    else if (idle < 90 || idle >= 146)
+        frame = 128;
+    else if (idle < 103 || idle >= 132)
+        frame = 129;
+    else
+        frame = idle >= 112 && idle < 118 ? 130 : 135;
     if (!(invul & 8))
         actor(frame + (face ? 16 : 0), px, py);
     hud();
