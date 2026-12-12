@@ -2,7 +2,7 @@ CARTRIDGE_HULLS=1
 vb=$80
 ptr=$82
 list=$84
- org $2000
+ org $1800
  icl 'vbxe-loader.asm'
 start
  jsr detect
@@ -51,8 +51,8 @@ color
  iny
  lda #7
  sta (vb),y
- jmp $2200
- org $2200
+ jmp $1900
+ org $1900
  ins 'gen/nexus.bin'
  ert *> $9000
  ini disable_basic

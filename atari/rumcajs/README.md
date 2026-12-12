@@ -16,6 +16,8 @@ Run `./run.sh` in this folder to open `rumcajs.xex` in Altirra. The executable s
 
 Land on a walking spider or beetle to defeat it and bounce. Side contact costs a heart. The two guardians keep their own combat rules.
 
+Human guards patrol up to five tiles either side of their starting point. When one raises a pistol, hold Down to duck or jump over the shot. If the guard ducks your first shot, fire again as soon as the pistol is ready. You can also stomp a guard.
+
 Collect hearts to restore health. Every hundred gems increase the heart capacity. Keys fit particular locks. Switches move gates and platforms, and bombs can open cracked blocks. Checkpoints and area transitions save progress for the current play session.
 
 ## Cartridge and build

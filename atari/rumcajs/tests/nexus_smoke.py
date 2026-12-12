@@ -215,3 +215,24 @@ for index,records in enumerate(json.loads(Path('nexus/levels.json').read_text())
             setv('mapx',x);setv('mapy',y);call('tile')
             assert a.cpu.a==expected[y*256+x],(index,x,y)
 print('Verified tile lookup against the editor across all six maps.')
+
+# The gallery guard must fire left, duck a distant round, then be
+# vulnerable to the next trigger press while recovering.
+call('newgame')
+area(3,475,888)
+guard=next(i for i in range(g('count')) if r[symbols['_kind']+i]==88)
+step()
+setv('clock60',-17*guard-1)
+step()
+assert r[symbols['_aim']+guard]==31
+for _ in range(22):step()
+shot=symbols['_shots']
+assert r[shot+6] and r[shot+4]>127 and r[shot+5]
+step(7,1)
+for _ in range(3):step()
+assert r[symbols['_localtime']+guard] and r[symbols['_life']+guard]==3
+for _ in range(13):step()
+step(7,1)
+for _ in range(12):step()
+assert r[symbols['_life']+guard]==2
+print('Verified guard aim, enemy shot, crouch dodge and follow-up hit.')

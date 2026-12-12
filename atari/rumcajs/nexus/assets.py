@@ -40,7 +40,7 @@ for i in range(256):
     data=bytes(0 if n==0 else 48+n for n in tile.getdata())
     ram[0x74000+i*64:0x74040+i*64]=data
 # Store each opaque bounding rectangle once; the VBXE can read it backwards.
-frame_info=[(0,0,0,0,0,0,0)]*96
+frame_info=[(0,0,0,0,0,0,0)]*128
 sprite_ranges=iter([(0x4000,0x8000),(0x62000,0x68000),(0x6c000,0x70000)])
 sprite_ptr,sprite_end=next(sprite_ranges)
 def put_frame(i,im):
@@ -93,6 +93,14 @@ for row,height in enumerate([32,41,38,39]):
     for col in range(4):
         index=64+row*4+col
         im=atlas_frame(humans,4,col,row,height,human_colors,16)
+        put_frame(index,im)
+        put_frame(index+16,im)
+
+actions=Image.open('sprites/opponent-actions.png').convert('RGBA')
+for row,height in enumerate([32,41,38,39]):
+    for pose,pose_height in enumerate((height*2//3,height)):
+        index=96+row*2+pose
+        im=atlas_frame(actions,3,pose+1,row,pose_height,human_colors,16)
         put_frame(index,im)
         put_frame(index+16,im)
 # Frame descriptors share a single VBXE window; keep CPU RAM for game code.

@@ -43,6 +43,7 @@ static u8 savedhp, savedmax, savedgun, savedbomb, savedkeys;
 static const Object *obj;
 static u8 gone[6][FLAG_BYTES], saved[6][FLAG_BYTES], unlock[6][FLAG_BYTES], savedunlock[6][FLAG_BYTES];
 static u8 kind[COUNT], wide[COUNT], tall[COUNT], removed[COUNT];
+static u8 aim[COUNT];
 static u8 mobile[90], nmobile;
 static u8 plist[COUNT], mlist[COUNT], ilist[COUNT], np, nm, ni;
 static u8 list[COUNT], num, localtime[COUNT], life[COUNT], state[COUNT], frac[COUNT], shield,
@@ -109,7 +110,7 @@ static void load(void) {
         ox[i] = ox0(i);
         oy[i] = oy0(i);
         dir[i] = 1;
-        state[i] = stun[i] = motion[i] = localtime[i] = frac[i] = 0;
+        aim[i] = state[i] = stun[i] = motion[i] = localtime[i] = frac[i] = 0;
         if (k == 68)
             oy[i] += platform_saved[area][obj[i].link];
         if (k == 69)
@@ -410,6 +411,18 @@ static u8 dynwall(int x, int y) {
 }
 static u8 body_height(void) { return crouch >= 4 && !shootcd ? 9 : 13; }
 static u8 patrol_beat(u8 i) { return (clock60 + i * 17) & 127; }
+/* Guards use localtime for the crouch and motion for dodge recovery.
+   A fast follow-up or a shot at close range can still hit them. */
+static u8 guard_height(u8 i, Shot *s, u8 height) {
+    int delta = ox[i] - s->x;
+    if (!motion[i] && state[i] && s->y == oy[i] - 9 &&
+        (s->dx > 0 ? delta : -delta) > 10 && abs(delta) <= 32) {
+        localtime[i] = 13;
+        motion[i] = 88;
+        dir[i] = delta > 0 ? -1 : 1;
+    }
+    return localtime[i] ? 8 : height;
+}
 static void weapons(void) {
     u8 n, i, j, k;
     int h, w;
@@ -458,6 +471,8 @@ static void weapons(void) {
                 w = creature_width[cast[k - 79]];
                 h = creature_height[cast[k - 79]];
             }
+            if (k >= 87)
+                h = guard_height(i, s, h);
             if (abs(ox[i] - s->x) <= w && s->y >= oy[i] - h && s->y <= oy[i]) {
                 hit(i, 1);
                 s->time = 0;
@@ -687,6 +702,34 @@ static void boss_move(u8 i, u8 k) {
     ox[i] = x;
     oy[i] = y + fpstep(boss_vy, &boss_yf);
 }
+static u8 guard_blocked(u8 i, int x, int y, s8 d, u8 w, u8 h) {
+    int side = d > 0 ? x + w : x - w - 1;
+    return abs(x + d - ox0(i)) > 40 || !wall(side, y + 2) ||
+           dynwall(side, y - 2) || dynwall(side, y - 10) || dynwall(side, y - h + 1);
+}
+/* Hold aim before firing. Check the lane once at release, including gates. */
+static u8 guard_aim(u8 i, int x, int y) {
+    int distance = abs(px - x), probe;
+
+    if (motion[i])
+        --motion[i];
+    if (localtime[i] || !state[i] || distance > 60 || abs(py - y) > 2) {
+        aim[i] = 0;
+        return localtime[i] != 0;
+    }
+    if (!aim[i] && patrol_beat(i) == 0)
+        aim[i] = 32;
+    if (!aim[i])
+        return 0;
+    dir[i] = px < x ? -1 : 1;
+    if (--aim[i] == 10) {
+        for (probe = 4; probe < distance; probe += 4)
+            if (dynwall(x + (dir[i] < 0 ? -probe : probe), y - 10))
+                return 1;
+        fire(x + dir[i]*6, y - 10, dir[i]*6, 1);
+    }
+    return 1;
+}
 static void monsters(void) {
     u8 n, i, k, w, h;
     int x, y, side;
@@ -714,6 +757,9 @@ static void monsters(void) {
             boss_move(i, k);
             x = ox[i];
             y = oy[i];
+        } else if (k >= 87 && guard_aim(i, x, y)) {
+            if (localtime[i])
+                h = 8;
         } else {
             if ((k == 82 || k == 83) && !stun[i] && patrol_beat(i) == 32 && wall(x, y))
                 mfall[i] = -900;
@@ -741,7 +787,14 @@ static void monsters(void) {
                         side = x + w;
                     else
                         side = x - w - 1;
-                    if (wall(side, y - 2) || (!mfall[i] && !wall(side, y + 2))) {
+                    if (k >= 87) {
+                        if (guard_blocked(i, x, y, d, w, h)) {
+                            d = -d;
+                            dir[i] = d;
+                            if (guard_blocked(i, x, y, d, w, h))
+                                d = 0;
+                        }
+                    } else if (wall(side, y - 2) || (!mfall[i] && !wall(side, y + 2))) {
                         d = -d;
                         dir[i] = d;
                     }
@@ -1089,6 +1142,13 @@ static void render(void) {
         k = kind[i];
         row = cast[k - 79];
         frame = walks[row] + ((clock60 >> 3) & 3) + (dir[i] < 0 ? 16 : 0);
+        if (k >= 87) {
+            u8 pose = 96 + (k-87)*2 + (dir[i] < 0 ? 16 : 0);
+            if (localtime[i])
+                frame = pose;
+            else if (aim[i])
+                frame = pose+1;
+        }
         actor(frame, ox[i], oy[i]);
     }
     for (shot = shots; shot != shots + 12; ++shot)
