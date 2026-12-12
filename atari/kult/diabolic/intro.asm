@@ -9,6 +9,7 @@ SDMCTL=$022F
 SDLSTL=$0230
 RTCLOK=$12 ; $13-$14: frames, low byte in $14
 ATRACT=$4D
+STICK0=$0278
 STRIG0=$0284
 CH=$02FC
 DlA=$7740 ; each display list stays inside one 1 KB block
@@ -25,6 +26,7 @@ Setup
  sta SDMCTL
  sta Shown
  sta Skip
+ sta StickReady
  sta FireUp ; a fire button held at boot must be released first
  lda #$0C
  sta $02C5 ; hi-res pixels and text: light grey
@@ -54,10 +56,9 @@ Show
  sta SDLSTL+1
  lda #$22 ; normal-width playfield, display-list DMA
  sta SDMCTL
- lda RTCLOK+2
+ jsr ReadClock
  sta StartLow
- lda RTCLOK+1
- sta StartHigh
+ sty StartHigh
  inc Shown
  rts
 Finish
@@ -75,11 +76,11 @@ WaitFrame
  sta ATRACT
  jsr Input
  bcs Ready
- lda RTCLOK+2
+ jsr ReadClock
  sec
  sbc StartLow
  tax
- lda RTCLOK+1
+ tya
  sbc StartHigh
  cmp #>Delay
  bcc WaitFrame
@@ -88,8 +89,27 @@ WaitFrame
  bcc WaitFrame
 Ready
  rts
+; A VBI can advance the clock between reads, including $00FF -> $0100.
+ReadClock
+ ldy RTCLOK+1
+ lda RTCLOK+2
+ cpy RTCLOK+1
+ bne ReadClock
+ rts
 Input
  ; C=1 to show the next picture. Fire counts once per press.
+ ; Require neutral before accepting a deliberate right press.
+ lda STICK0
+ and #$0F
+ cmp #$0F
+ bne CheckRight
+ sta StickReady
+CheckRight
+ cmp #7
+ bne CheckFire
+ lda StickReady
+ bne SkipRest
+CheckFire
  lda STRIG0
  bne Released
  lda FireUp
@@ -110,6 +130,7 @@ Keys
  and #$3F
  cmp #$1C ; Esc: skip the rest
  bne NotEsc
+SkipRest
  sta Skip
  sec
  rts
@@ -131,6 +152,7 @@ CaptionTable
  :8 dta a(Captions+#*160)
 Shown dta 0
 Skip dta 0
+StickReady dta 0
 FireUp dta 0
 StartLow dta 0
 StartHigh dta 0

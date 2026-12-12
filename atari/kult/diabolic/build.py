@@ -390,24 +390,31 @@ def create_runtime(settings=None,assemble=False,write_files=False):
     assert len(ram)==65536
     return p,ram,patches,frames
 
+def with_story(out):
+    import intro_assets
+    full=intro_assets.build((ROOT/'intro.bin').read_bytes())+out
+    # The game overwrites the story buffers. Only INITAD may differ.
+    release,game=kult(full)[0],kult(out)[0]
+    if release[:0x2e2]!=game[:0x2e2] or release[0x2e4:]!=game[0x2e4:]:
+        raise ValueError("Intro changed game memory")
+    return full
+
+def release_files(p,ram,patches,out):
+    full=with_story(out)
+    old=p['banks']['ram']
+    manifest={'original_sha256':hashlib.sha256(p['original']).hexdigest(),'output_sha256':hashlib.sha256(out).hexdigest(),'release_sha256':hashlib.sha256(full).hexdigest(),'runtime_changed_bytes':sum(a!=b for a,b in zip(old,ram)),'patches':{f'{a:04X}':{'before':x,'after':y} for a,(x,y) in patches.items()},'cpu_depacker_verified':True}
+    return {'kult-diabolic-nointro.xex':out, 'kult-diabolic.xex':full,
+            'manifest.json':(json.dumps(manifest,indent=2)+'\n').encode()}
+
 def main():
     from workshop import load_project
     p,ram,patches,frames=create_runtime(load_project(),assemble=True,write_files=True)
-    old=p['banks']['ram']
-    out=package(p,ram);(ROOT/'kult-diabolic-nointro.xex').write_bytes(out)
-    # Release file: the illustrated intro (intro.asm) loads and plays first.
-    import intro_assets
     subprocess.run([os.environ.get('MADS','mads'),str(ROOT/'intro.asm'),'-o:'+str(ROOT/'intro.bin')],check=True,stdout=subprocess.PIPE)
-    full=intro_assets.build((ROOT/'intro.bin').read_bytes())+out
-    with_intro,game_only=kult(full)[0],kult(out)[0]
-    # The game overwrites all intro memory; only the INIT vector differs.
-    assert [i for i in range(65536) if with_intro[i]!=game_only[i]]==[0x2e2,0x2e3]
-    (ROOT/'kult-diabolic.xex').write_bytes(full)
+    for name,data in release_files(p,ram,patches,package(p,ram)).items():
+        (ROOT/name).write_bytes(data)
     preview=Image.new('1',(164,20))
     for f,im in enumerate(frames):preview.paste(im,(f*41,2))
     preview.resize((656,80),Image.Resampling.NEAREST).convert('RGB').save(ROOT/'ship.png')
-    manifest={'original_sha256':hashlib.sha256(p['original']).hexdigest(),'output_sha256':hashlib.sha256(out).hexdigest(),'release_sha256':hashlib.sha256(full).hexdigest(),'runtime_changed_bytes':sum(a!=b for a,b in zip(old,ram)),'patches':{f'{a:04X}':{'before':x,'after':y} for a,(x,y) in patches.items()},'cpu_depacker_verified':True}
-    (ROOT/'manifest.json').write_text(json.dumps(manifest,indent=2)+'\n')
     laser_patterns=json.loads((ROOT.parent/'editor/laser-patterns.json').read_text())
     (ROOT.parent/'editor/laser-patterns.js').write_text('// Generated from laser-patterns.json.\n(function(root){const data='+json.dumps(laser_patterns,separators=(',',':'))+";if(typeof module!=='undefined')module.exports=data;else root.LaserPatterns=data;})(globalThis);\n")
     formations=json.loads((ROOT.parent/'editor/boss-formations.json').read_text())

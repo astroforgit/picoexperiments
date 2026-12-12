@@ -12,7 +12,9 @@ no VBXE): the eight Bimbaj pictures from `../intro-story`, each 320×160
 monochrome hi-res with four lines of dialogue in the Atari font below. Like the
 CETAS slideshow, it plays while the file loads. Each picture loads into a hidden
 buffer while the previous one is shown, and an XEX INIT call switches to it after
-7 seconds or on Fire, Space or Return. Esc skips the remaining waits. The game then
+7 seconds or on Fire, Space or Return. Press Right on joystick 1 (after centering it) or Esc to skip the remaining waits.
+The loader still reads the picture data. This is Into the Dark's own story.
+The original Kult menu and music remain in `../Kult (v1).xex`. The game then
 loads over all intro memory ($3000–$790F), so it costs the game nothing.
 
 - `kult-diabolic.xex`: intro + game (92 KB; release file).

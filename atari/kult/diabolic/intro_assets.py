@@ -16,7 +16,7 @@ CODE=0x7000;CAPTIONS=0x7200;DL_A=0x7740;DL_B=0x7800 # ANTIC lists can't cross 1 
 BUFFERS=(0x3000,0x5000) # lines 0-101 here, 102-159 at +$1000 (no 4 KB crossing)
 # Dialogue from intro-story/STORYBOARD.md, at most 36 characters per line.
 CAPTIONS_TEXT=[
- ['At a military base the general sees','Bimbaj\'s black-metal band on TV.','They sing of fighting aliens','to save the Earth.'],
+ ["On TV, Bimbaj's black-metal band","sings of saving Earth from aliens.","The general has an idea...","FIRE: Next     RIGHT or ESC: Skip"],
  ['GENERAL: "Bring Bimbaj here."','SOLDIER: "Sir, it is only a song.','He is an artist!"','GENERAL: "I know. Follow the order."'],
  ['A puzzled Bimbaj is escorted','through the gate of the base.','','BIMBAJ: "Why did you bring me here?"'],
  ['GENERAL: "Szeregowy Bimbaj!','Your mission is to save the Earth.','You will fly our new two-engine','space jet."'],

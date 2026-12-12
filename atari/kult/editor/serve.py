@@ -46,7 +46,7 @@ class Handler(BaseHTTPRequestHandler):
             name='index.html' if path=='/' else path[1:];self.send(200,(HERE/name).read_bytes(),mimetypes.guess_type(name)[0] or 'text/plain')
         else:self.send(404,b'Not found','text/plain')
     def do_POST(self):
-        if not (self.path.startswith('/api/export/') or self.path in ('/api/diabolic/export','/api/diabolic/apply')):
+        if not (self.path.startswith('/api/export/') or self.path in ('/api/diabolic/export','/api/diabolic/export-intro','/api/diabolic/apply')):
             self.send(404,b'Not found','text/plain');return
         origin=self.headers.get('Origin')
         if origin and origin not in ('http://'+self.headers.get('Host',''),'https://'+self.headers.get('Host','')):
@@ -55,8 +55,8 @@ class Handler(BaseHTTPRequestHandler):
             size=int(self.headers.get('Content-Length','0'))
             if not 0<size<=2_000_000:raise ValueError('Invalid request size')
             edits=json.loads(self.rfile.read(size))
-            if self.path in ('/api/diabolic/export','/api/diabolic/apply'):
-                data=workshop.export(edits,apply=self.path.endswith('/apply'))
+            if self.path in ('/api/diabolic/export','/api/diabolic/export-intro','/api/diabolic/apply'):
+                data=workshop.export(edits,apply=self.path.endswith('/apply'),intro=self.path.endswith('/export-intro'))
                 if self.path.endswith('/apply'):
                     self.send(200,json.dumps({'ok':True,'bytes':len(data)}).encode(),'application/json');return
             else:data=export(self.path.rsplit('/',1)[-1],edits)

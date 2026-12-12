@@ -152,7 +152,10 @@ bombs, shields and weapon choice. **Loop selected wave** resumes individual path
 tuning. **Play draft in browser game** opens `/web/` with a snapshot of the draft,
 without changing the applied Atari game. Browser playback shares the current
 native sprites, circular pickups and bottom-only HUD. Save/Open project retains
-wave edits; Apply to local game rebuilds the native executable.
+wave edits. **XEX with story** includes the eight illustrated scenes. **XEX
+without story** boots straight to the title. **Apply to local game** rebuilds
+both files and updates the build manifest and project. The two downloads use
+the same game payload. Neither is a cartridge image.
 
 ### Sub-boss bullet formations
 

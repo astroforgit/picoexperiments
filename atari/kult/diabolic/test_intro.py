@@ -46,7 +46,7 @@ class Intro(unittest.TestCase):
     def cpu(self):
         c=MPU(memory=[0]*65536);m=c.memory
         m[0x7000:0x7000+len(self.code)]=list(self.code)
-        m[0x2fc]=0xff;m[0x284]=1
+        m[0x2fc]=0xff;m[0x284]=1;m[0x278]=15
         return c
     def call(self,c,pc,frames=None,limit=400000):
         c.pc=pc;c.stPushWord(0x1ff);steps=0
@@ -57,6 +57,29 @@ class Intro(unittest.TestCase):
         return True
     def tick(self,c):
         m=c.memory;t=(m[0x13]<<8|m[0x14])+1;m[0x13],m[0x14]=t>>8&255,t&255
+    def test_timer_wraps_across_16_bit_clock(self):
+        c=self.cpu();m=c.memory
+        self.call(c,0x7000)
+        m[0x13:0x15]=[255,250]
+        self.call(c,0x7003)
+        self.assertTrue(self.call(c,0x7003,frames=self.tick))
+        elapsed=((m[0x13]<<8|m[0x14])-0xfffa)&0xffff
+        self.assertIn(elapsed,(350,351))
+    def test_skip_with_joystick_requires_neutral(self):
+        c=self.cpu();m=c.memory;m[0x278]=7
+        self.call(c,0x7000);self.call(c,0x7003)
+        def steer(cpu):
+            self.tick(cpu)
+            frame=m[0x14]
+            if frame==4:m[0x278]=15
+            if frame==6:m[0x278]=6  # diagonal must not skip
+            if frame==9:m[0x278]=7
+        self.assertTrue(self.call(c,0x7003,frames=steer,limit=5000))
+        self.assertEqual(m[0x14],9)
+        m[0x278]=15
+        for _ in range(6):self.assertTrue(self.call(c,0x7003,limit=500))
+        self.assertTrue(self.call(c,0x7006,limit=500))
+        self.assertEqual(m[0x22f],0)
     def test_first_picture_then_timer_fire_keys_and_escape(self):
         c=self.cpu();m=c.memory;self.call(c,0x7000)
         self.assertEqual(m[0x22f],0)

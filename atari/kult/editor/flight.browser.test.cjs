@@ -11,7 +11,9 @@ const browser=await chromium.launch({headless:true});try{
  await page.locator('#flight').focus();const before=await page.evaluate(()=>encounter.player.x);await page.keyboard.down('ArrowRight');await page.waitForTimeout(240);await page.keyboard.up('ArrowRight');assert.ok(await page.evaluate(()=>encounter.player.x)>before);
  await page.click('#pause');const tick=await page.evaluate(()=>encounter.tick);await page.waitForTimeout(150);assert.equal(await page.evaluate(()=>encounter.tick),tick);await page.click('#pause');
  let wait=page.waitForEvent('download');await page.click('#save');const saved=await wait;const json=JSON.parse(await fs.readFile(await saved.path(),'utf8'));assert.equal(json.ship,'ship-2');assert.equal(json.slots[json.waves[0][0][0]],'sheet-16');assert.equal(json.motions[json.waves[0][0][1]][0],-3);
- wait=page.waitForEvent('download');await page.click('#export');const xex=await wait;assert.equal((await fs.readFile(await xex.path())).length,35097);
+ wait=page.waitForEvent('download');await page.click('#export');const xex=await wait;const game=await fs.readFile(await xex.path());
+ wait=page.waitForEvent('download');await page.click('#exportIntro');const release=await fs.readFile(await (await wait).path());
+ assert.ok(release.length>game.length);assert.deepEqual(release.subarray(-game.length),game);
  await page.click('#apply');applied=true;await page.waitForFunction(()=>document.querySelector('#status').textContent.startsWith('Applied.'),{timeout:30000});const current=(await (await fetch(url+'/api/diabolic')).json()).project;assert.equal(current.ship,'ship-2');
  await page.screenshot({path:'/home/marcin/tmp/pico/atari/kult/editor/flight-preview.png',fullPage:true});
  await page.setInputFiles('#projectFile',{name:'project.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(initial))});await page.waitForFunction(id=>document.querySelector('#ship').value===id,initial.ship);

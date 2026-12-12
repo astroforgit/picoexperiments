@@ -175,17 +175,22 @@ def public():
     from bullet_waves import measure
     applied=load_project()
     return dict(bossFormations=json.loads((ROOT.parent/'editor/boss-formations.json').read_text()),bulletWaves=measure(applied,ram[0x7164:0x7264]),guardian=guardian,mainBoss='boss-insect-queen',hud=list(hud_ram[0x6684:0x6a84]),digits=list(ram[0x4c00:0x4c50]),drops=drops,pickups=json.loads((ROOT/'art/pickups.json').read_text()),project=applied,defaults=default_project(),catalog=catalog(),playerBullet=[int(f'{b:08b}'[::-1],2) for b in ram[0x7278:0x7280]],sine=list(ram[0x7164:0x7264]))
-def export(value,apply=False):
+def export(value,apply=False,*,intro=False):
     spec=importlib.util.spec_from_file_location("diabolic_native_build",ROOT/"build.py")
     builder=importlib.util.module_from_spec(spec);spec.loader.exec_module(builder)
-    create_runtime,package=builder.create_runtime,builder.package
     settings=validate(value)
     with LOCK:
-        p,ram,_,_=create_runtime(settings)
-        binary=package(p,ram)
-        if apply:
-            (ROOT/'game-project.json.tmp').write_text(json.dumps(settings,indent=2)+'\n')
-            (ROOT/'kult-diabolic.xex.tmp').write_bytes(binary)
-            os.replace(ROOT/'kult-diabolic.xex.tmp',ROOT/'kult-diabolic.xex')
-            os.replace(ROOT/'game-project.json.tmp',ROOT/'game-project.json')
-        return binary
+        p,ram,patches,_=builder.create_runtime(settings)
+        game=builder.package(p,ram)
+        if not apply:
+            return builder.with_story(game) if intro else game
+        files=builder.release_files(p,ram,patches,game)
+        files['game-project.json']=(json.dumps(settings,indent=2)+'\n').encode()
+        # Finish building and staging every file before replacing live copies.
+        from tempfile import TemporaryDirectory
+        with TemporaryDirectory(dir=ROOT) as staging:
+            for name,data in files.items():
+                (Path(staging)/name).write_bytes(data)
+            for name in files:
+                os.replace(Path(staging)/name,ROOT/name)
+        return files['kult-diabolic.xex']

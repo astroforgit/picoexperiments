@@ -31,7 +31,25 @@ function render(){if(!encounter)return;const frame=Math.floor(encounter.tick/3)%
 }
 function loop(time){if(!last)last=time;acc+=Math.min(.15,(time-last)/1000);last=time;while(acc>=.06){if(encounter&&!paused){(campaign||encounter).update({left:keys.has('ArrowLeft'),right:keys.has('ArrowRight'),up:keys.has('ArrowUp'),down:keys.has('ArrowDown'),fire:!!campaign||keys.has('ControlLeft')||keys.has('ControlRight'),clock:keys.has('KeyZ')||keys.has('KeyX')||keys.has('KeyC'),shield:keys.has('Space'),bomb:keys.has('ShiftLeft')||keys.has('ShiftRight')});if(campaign){const previous=encounter;encounter=campaign.encounter;highlightWave();if(previous!==encounter)$('waveTimeline').children[encounter.wave].scrollIntoView({block:'nearest',inline:'nearest'});}}acc-=.06;}render();renderWavePlans(time);requestAnimationFrame(loop);}
 function download(blob,name){const a=document.createElement('a'),url=URL.createObjectURL(blob);a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
-async function submit(apply){if(busy)return;busy=true;$('apply').disabled=$('export').disabled=true;status('Building and checking the Atari executable…');try{FlightWorkshop.validate(project,payload.catalog);const r=await fetch('/api/diabolic/'+(apply?'apply':'export'),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(project)});if(!r.ok)throw Error(await r.text());if(apply){await r.json();status('Applied. Restart diabolic/run-emulator.sh to play your selections.');}else{download(await r.blob(),'kult-diabolic-custom.xex');status('Verified Atari executable downloaded.');}}catch(e){status(e.message,true);}finally{busy=false;$('apply').disabled=$('export').disabled=false;}}
+async function submit(apply,intro=false){
+ if(busy)return;
+ const buttons=['apply','export','exportIntro'].map(id=>$(id));
+ busy=true;buttons.forEach(b=>b.disabled=true);
+ status('Building and checking the Atari executable…');
+ try{
+  FlightWorkshop.validate(project,payload.catalog);
+  const action=apply?'apply':intro?'export-intro':'export';
+  const r=await fetch('/api/diabolic/'+action,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(project)});
+  if(!r.ok)throw Error(await r.text());
+  if(apply){
+   await r.json();status('Applied. Both versions updated. Restart diabolic/run-emulator.sh to play.');
+  }else{
+   download(await r.blob(),intro?'kult-diabolic-custom.xex':'kult-diabolic-custom-nointro.xex');
+   status('Verified Atari executable downloaded.');
+  }
+ }catch(e){status(e.message,true);}
+ finally{busy=false;buttons.forEach(b=>b.disabled=false);}
+}
 // Capture the actual simulator's unopposed movement, including meteor entry/drain.
 function captureWave(sector,wave){
  const sim=new FlightWorkshop.Encounter(project,payload.sine,sector,wave,{loop:false,bulletWaves:measuredBulletWaves,laserVariant:previewVariants().laserVariant??sector%3,curtainVariant:previewVariants().curtainVariant??0}),frames=[];
@@ -119,7 +137,7 @@ function mount(){
  $('save').onclick=()=>download(new Blob([JSON.stringify(project,null,2)],{type:'application/json'}),'kult-diabolic-project.json');$('open').onclick=()=>$('projectFile').click();
  $('projectFile').onchange=async()=>{try{const file=$('projectFile').files[0];if(!file)return;const next=FlightWorkshop.validate(JSON.parse(await file.text()),payload.catalog);project=next;$('ship').value=project.ship;for(const [id,key] of [['fireMode','mode'],['fireInterval','interval'],['fireSpeed','speed']])$(id).value=project.firing[key];showWave();persist();status('Project loaded. Apply to local game to rebuild the Atari version.');}catch(e){status(e.message,true);}finally{$('projectFile').value='';}};
  $('loadApplied').onclick=async()=>{try{const r=await fetch('/api/diabolic');if(!r.ok)throw Error('Could not load the current game');const data=await r.json();project=FlightWorkshop.validate(clone(data.project),payload.catalog);$('ship').value=project.ship;for(const [id,key] of [['fireMode','mode'],['fireInterval','interval'],['fireSpeed','speed']])$(id).value=project.firing[key];showWave();persist();status('Loaded the current Atari game settings.');}catch(e){status(e.message,true);}};
- $('apply').onclick=()=>submit(true);$('export').onclick=()=>submit(false);
+ $('apply').onclick=()=>submit(true);$('export').onclick=()=>submit(false);$('exportIntro').onclick=()=>submit(false,true);
  $('useRedesigns').onclick=()=>{project.slots=Array.from({length:32},(_,i)=>`redesign-${i}`);showWave();persist();status('All 32 redesigns selected. Apply to local game to save.');};
  for(let i=0;i<32;i++){const card=document.createElement('article'),title=document.createElement('h3'),pair=document.createElement('div');card.className='enemy-comparison';title.textContent=`Enemy ${String(i+1).padStart(2,'0')}`;pair.className='enemy-pair';card.append(title,pair);for(const [prefix,label] of [['original','Original'],['redesign','Redesigned']]){const button=document.createElement('button'),canvas=document.createElement('canvas'),caption=document.createElement('span');canvas.width=canvas.height=64;canvas.dataset.id=`${prefix}-${i}`;caption.textContent=label;button.title=`Use ${label.toLowerCase()} enemy ${i+1} in slot ${i+1}`;button.append(canvas,caption);button.onclick=()=>{project.slots[i]=canvas.dataset.id;record()[0]=i;showWave();changed();};pair.append(button);}$('originalGrid').append(card);}
  for(const a of payload.catalog.enemies){const b=document.createElement('button'),c=document.createElement('canvas'),label=document.createElement('span');c.width=c.height=64;c.dataset.id=a.id;label.textContent=a.name;b.append(c,label);b.onclick=()=>{$('design').value=a.id;$('design').dispatchEvent(new Event('change'));};$('galleryGrid').append(b);}
