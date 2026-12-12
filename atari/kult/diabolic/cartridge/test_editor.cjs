@@ -1,0 +1,35 @@
+const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright')
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path')
+const {pathToFileURL}=require('node:url')
+;(async()=>{
+ const b=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,headless:true})
+ try{
+  const p=await b.newPage()
+  const original=fs.readFileSync(path.join(__dirname,'Into-the-Dark-1MB.car'))
+  await p.goto(pathToFileURL(path.join(__dirname,'Wave-Editor.html')).href)
+  const buttons=p.locator('#grid button')
+  assert.equal(await buttons.count(),48)
+  assert.ok(await buttons.nth(2).isDisabled())
+  async function download(){
+   const wait=p.waitForEvent('download')
+   await p.click('#save')
+   return fs.readFileSync(await (await wait).path())
+  }
+  assert.deepEqual(await download(),original)
+  await buttons.first().click()
+  await p.selectOption('#sector',{value:'7'})
+  assert.equal(await p.inputValue('#sector'),'7')
+  await buttons.last().click()
+  const changed=await download()
+  const start=16+0x4000+0x2ca0-0x300
+  assert.equal(changed[start]&3,((original[start]&3)+1)%4)
+  assert.equal(changed[start+95]>>6,((original[start+95]>>6)+1)%4)
+  assert.equal(changed.readUInt32BE(8),changed.subarray(16).reduce((a,v)=>a+v,0))
+  assert.equal(changed.subarray(16).reduce((n,v,i)=>n+(v!==original[i+16]),0),2)
+  await p.click('#undo')
+  await p.selectOption('#sector','0')
+  await p.click('#undo')
+  assert.deepEqual(await download(),original)
+  console.log('Cartridge download, checksum, wave locks, sector changes and reset OK')
+ }finally{await b.close()}
+})().catch(err=>{console.error(err);process.exitCode=1})
