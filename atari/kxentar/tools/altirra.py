@@ -5,6 +5,9 @@ standard settings of atari/babajaga plus the VBXE FX 1.26 device, audio off.
 The user's own Altirra profile is not touched.
 
     python3 tools/altirra.py OUTDIR script.txt     # or script lines on stdin
+    KX_CART=path python3 tools/altirra.py ...      # another cartridge image
+    KX_DISK=path ...                               # a disk in D1: (read / write; the
+                                                   # changed image is copied back)
 
 Script lines:
     wait N            run N PAL frames
@@ -53,7 +56,9 @@ def main():
     ldir.mkdir(parents=True, exist_ok=True)
     for f in list(ldir.glob('*.png')) + list(ldir.glob('debug.log')):
         f.unlink()
-    (ldir / 'game.car').write_bytes((ROOT / 'kxentar.car').read_bytes())
+    import os
+    car = Path(os.environ.get('KX_CART', ROOT / 'kxentar.car'))
+    (ldir / 'game.car').write_bytes(car.read_bytes())
     ini = (REPO / 'atari' / 'babajaga' / 'altirra-standard.ini').read_text()
     ini = ini.replace('"Devices" = "[]"', VBXE)
     ini = ini.replace('"Pause when inactive" = 1', '"Pause when inactive" = 0')
@@ -96,6 +101,10 @@ def main():
     arglist = ['/nosi', '/w', '/portablealt', f'"{wdir}\\altirra.ini"', '/noautoprofile',
                '/hardware', '800xl', '/memsize', '64K', '/pal', '/nobasic', '/nostereo',
                '/cart', f'"{wdir}\\game.car"', '/autotest', '/debug']
+    disk = os.environ.get('KX_DISK')
+    if disk:
+        (ldir / 'disk.atr').write_bytes(Path(disk).read_bytes())
+        arglist += ['/bootrw', '/disk', f'"{wdir}\\disk.atr"']
     for c in cmds:
         arglist.append('/debugcmd:"' + c.replace('"', '\\"') + '"')
     quoted = ','.join("'" + x.replace("'", "''") + "'" for x in arglist)
@@ -108,6 +117,8 @@ def main():
         print(out.stdout.strip())
     for f in ldir.glob('*.png'):
         (outdir / f.name).write_bytes(f.read_bytes())
+    if disk:
+        Path(disk).write_bytes((ldir / 'disk.atr').read_bytes())
     log = ldir / 'debug.log'
     if log.exists():
         (outdir / 'debug.log').write_bytes(log.read_bytes())

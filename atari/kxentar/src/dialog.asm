@@ -8,7 +8,7 @@
 
 MSGRAW  = $c400             ; a message as stored (up to $200 bytes)
 MSGBUF  = G_BASE+$81e       ; the PC's DS:16F0 (host 89's result)
-SPW     = 11                ; width of a space (the font's is 0)
+SPW     = 6                 ; width of a space (the font's is 0; tools/pfont.py)
 
         .macro peek             ; A = byte at the address in :1 (Y = 0)
         lda :1
@@ -27,6 +27,8 @@ SPW     = 11                ; width of a space (the font's is 0)
 ; ------------------------------------------------------------ parsing
 ; message t0:t1 of the bank in A (0: the script's bank, else the system
 ; one) -> (p1) parsed; C = 1 if missing
+; a system message (for overlays: rcall keeps no A)
+msg_sys lda #1
 msg_get pha
         lda t0
         pha
@@ -107,7 +109,9 @@ mp_nx   jsr mp_get
 mp_eol  jsr mp_put
         inc G_BASE+$1328
         jmp mp_line
-mp_end  jmp mp_put
+mp_end  jsr mp_put              ; (an empty message: two NULs, for do_2)
+        lda #0
+        jmp mp_put
 
 mp_get  ldy #0
         lda (p0),y
@@ -307,30 +311,6 @@ h89_g   pha
         jmp msg_get
 
 ; dc(s): "name" capitalisation: first letter upper case, the rest lower
-h_dc    lda ha
-        sta p0
-        lda ha+1
-        sta p0+1
-        ldy #0
-        lda (p0),y
-        beq hdc_x
-        cmp #'a'
-        bcc hdc_n
-        cmp #'z'+1
-        bcs hdc_n
-        sbc #$1f                ; (C = 0: - $20)
-        sta (p0),y
-hdc_n   iny
-        lda (p0),y
-        beq hdc_x
-        cmp #'A'
-        bcc hdc_n
-        cmp #'Z'+1
-        bcs hdc_n
-        adc #$20
-        sta (p0),y
-        bne hdc_n
-hdc_x   rts
 
 ; c6(n, colour): palette entry n := the PC's GRB colour
 h_c6    lda ha+3
@@ -629,7 +609,11 @@ dt_nl   lda sg_e                ; next source line
         sta dl_p+1
         inc16 dl_p
         jmp dt_line
-dt_end  jmp dlg_key
+dt_end  lda dl_nw                ; (a text picture: no key)
+        bne dt_nw
+        jmp dlg_key
+dt_nw   lda #0
+        rts
 
 dlg_clr lda #0
         sta dl_ln
@@ -784,6 +768,25 @@ seg_draw
         sta gx
         lda dl_wx+1
         sta gx+1
+        lda dl_nw               ; (a text picture: centred)
+        beq sd_nc
+        sec
+        lda dl_ww
+        sbc sg_w
+        sta t0
+        lda dl_ww+1
+        sbc sg_w+1
+        lsr
+        ror t0
+        sta t1
+        clc
+        lda gx
+        adc t0
+        sta gx
+        lda gx+1
+        adc t1
+        sta gx+1
+sd_nc
         lda dl_wy+1             ; gy = wy / 2 + 10 * line
         lsr
         lda dl_wy
@@ -865,6 +868,7 @@ dl_face dta a(0)
 dl_last dta a(0)
 dl_id   dta a(0)
 dl_buf  dta a(0)
+dl_nw   dta 0                   ; 1: dlg_text does not wait for a key
 dl_key  dta 0
 dl_k1   dta 0
 dl_f    dta 0

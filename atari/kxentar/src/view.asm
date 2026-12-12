@@ -154,6 +154,8 @@ ccc_r   sta (tp),y
         dey
         bpl ccc_r
         rts
+bg_vx   dta 0                   ; the view (G+7BE / 7C0) V_BG was drawn
+bg_vy   dta 0                   ; for (src/scroll.asm)
 
 ; redraw the cells of the view that changed (f_6328 + f_63a6)
 bg_build
@@ -205,23 +207,43 @@ bg_build
         sta mbcb+9
         lda #>PW
         sta mbcb+10
-bg_row  ; this row's cells -> rowbuf (0 outside the map)
-        ldx #71
-        lda #0
+bg_row  ldx #0                  ; this row's span of cells: all of
+        ldy #72                 ; it, or after a plain scroll
+        lda bg_full             ; (src/scroll.asm) only the new
+        bne bgs_s               ; row / column
+        lda bg_r
+        cmp bg_br
+        beq bgs_s
+        ldx bg_bc
+        bpl bgs_c
+        jmp bgs_n               ; (no new column: nothing in this row)
+bgs_c   txa
+        clc
+        adc #2
+        tay
+bgs_s   stx bg_x0
+        sty bg_x1
+        lda #0                  ; the span -> rowbuf (0 outside the map)
 bgr_z   sta rowbuf,x
-        dex
-        bpl bgr_z
+        inx
+        cpx bg_x1
+        bcc bgr_z
         lda bg_r
         cmp bg_ch
         bcs bg_cmp
-        lda G_BASE+$7be
+        lda bg_x0
+        lsr
+        clc
+        adc G_BASE+$7be
         sta t4
         clc
         lda G_BASE+$7c0
         adc bg_r
         jsr mcell
-        ldx #0
+        ldx bg_x0
 bgr_l   cpx bg_cw2
+        bcs bg_cmp
+        cpx bg_x1
         bcs bg_cmp
         ldy #0
         lda (vp),y
@@ -245,7 +267,7 @@ bg_cmp  lda bg_cp               ; changed cells -> list
         sta bg_d
         lda bgrow_h,x
         sta bg_d+1
-        ldy #0
+        ldy bg_x0
 bgc_l   lda rowbuf,y
         cmp (tp),y
         bne bgc_ch
@@ -288,8 +310,9 @@ bgc_ch  lda rowbuf,y
         sta mbcb+8
         jsr bl_add
         ldy bg_y
-bgc_nx  cpy #72
+bgc_nx  cpy bg_x1
         bcc bgc_l
+bgs_n
         clc
         lda bg_cp
         adc #72
@@ -301,7 +324,9 @@ bgc_nr  inc bg_r
         cmp #15
         bcs bg_x
         jmp bg_row
-bg_x    rts
+bg_x    lda #1                  ; (the next build: every cell, unless
+        sta bg_full             ; a scroll says otherwise)
+        rts
 ; X = min(X, A) ; bg_min2: also bg_cw2 = 2 * result
 bg_min  stx t0
         cmp t0
@@ -324,6 +349,11 @@ bg_ch   dta 0
 bg_cp   dta a(0)
 bg_d    dta a(0)
 bg_y    dta 0
+bg_x0   dta 0                   ; this row's span (rowbuf indices)
+bg_x1   dta 0
+bg_full dta 1                   ; 0: only row bg_br and column bg_bc * 2
+bg_br   dta $ff                 ; ($ff: none; src/scroll.asm)
+bg_bc   dta $ff
 bgrow_l :15 dta <(V_BG+#*8*PW)
 bgrow_h :15 dta >(V_BG+#*8*PW)
 rowbuf  :72 dta 0
@@ -720,9 +750,10 @@ vu_2    lda bg_lost             ; (a battle drew over V_BG)
         lda G_BASE+$1330
         and #$1c
         beq vu_3
-vu_b    lda #0
+vu_b    jsr h_87
+        jsr h_bgs               ; V_BG and the cache follow a scroll
+        lda #0
         sta bg_lost
-        jsr h_87
         jsr bg_build
 vu_3    lda G_BASE+$1330
         and #$bf
@@ -767,143 +798,6 @@ pc_l    sta mbcb+0,x
 ; ------------------------------------------------------------ 7d: scroll
 ; the view follows the hero (G+149C = directions it moved), one cell at a
 ; time near the edges (8 cells across, 4 up and down)
-h_7d    lda G_BASE+$14ca
-        sta sp2
-        lda G_BASE+$14cb
-        sta sp2+1
-        lda #0
-        sta sc_f
-        lda #8
-        sta sc_bit
-s7_l    lda G_BASE+$149c
-        and sc_bit
-        bne s7_go
-        jmp s7_n
-s7_go
-        lda sc_f
-        and #$f0
-        sta sc_f
-        lda G_BASE+$7ca         ; 1: room on the left
-        cmp G_BASE+$7be
-        bpl s7_1
-        lda #1
-        jsr sc_or
-s7_1    ldy #A_X                ; 4: hero near the left edge
-        lda (sp2),y
-        sec
-        sbc G_BASE+$7be
-        sec
-        sbc #9
-        bpl s7_2
-        lda #4
-        jsr sc_or
-s7_2    lda G_BASE+$7ce         ; 2: room on the right
-        cmp G_BASE+$7c2
-        bmi s7_3
-        lda #2
-        jsr sc_or
-s7_3    lda G_BASE+$7c2         ; 8: hero near the right edge
-        sec
-        ldy #A_X
-        sbc (sp2),y
-        sec
-        sbc #9
-        bpl s7_4
-        lda #8
-        jsr sc_or
-s7_4    lda sc_bit
-        cmp #1
-        beq s7_up
-        cmp #2
-        beq s7_dn
-        cmp #4
-        beq s7_lf
-        ; right
-        lda sc_f
-        and #$0a
-        cmp #$0a
-        bne s7_n
-        lda G_BASE+$7ce
-        sec
-        sbc #$23
-        sta t0
-        lda G_BASE+$7be
-        cmp t0
-        bpl s7_n
-        inc G_BASE+$7be
-        lda #$10
-        bne s7_or
-s7_lf   lda sc_f
-        and #5
-        cmp #5
-        bne s7_n
-        lda G_BASE+$7ca
-        cmp G_BASE+$7be
-        bpl s7_n
-        dec G_BASE+$7be
-        lda #$20
-        bne s7_or
-s7_up   lda G_BASE+$7cc         ; room above, hero within 4 of the top
-        cmp G_BASE+$7c0
-        bpl s7_n
-        ldy #A_Y
-        lda (sp2),y
-        sec
-        sbc G_BASE+$7c0
-        sec
-        sbc #5
-        bpl s7_n
-        dec G_BASE+$7c0
-        lda #$80
-        bne s7_or
-s7_dn   lda G_BASE+$7d0         ; room below, hero within 4 of the bottom
-        cmp G_BASE+$7c4
-        bmi s7_n
-        lda G_BASE+$7c4
-        sec
-        ldy #A_Y
-        sbc (sp2),y
-        sec
-        sbc #5
-        bpl s7_n
-        lda G_BASE+$7d0
-        sec
-        sbc #$0e
-        sta t0
-        lda G_BASE+$7c0
-        cmp t0
-        bpl s7_n
-        inc G_BASE+$7c0
-        lda #$40
-s7_or   jsr sc_or
-        jsr h_87
-s7_n    lsr sc_bit
-        beq s7_e
-        jmp s7_l
-s7_e
-        lda sc_f
-        and #$f0
-        beq s7_x
-        ldx #0                  ; scrolled: the party is not half way
-s7_p    lda ACT0+A_F2,x
-        and #$fe
-        sta ACT0+A_F2,x
-        lda ACT0+A_FR,x
-        eor #1
-        sta ACT0+A_FR,x
-        txa
-        clc
-        adc #18
-        tax
-        cpx #54
-        bne s7_p
-        lda G_BASE+$1330
-        ora #4
-        sta G_BASE+$1330
-s7_x    rts
-sc_or   ora sc_f
-        sta sc_f
-        rts
 sc_f    dta 0
 sc_bit  dta 0
 ccache  :1080 dta 0             ; the view's cells as drawn (36 x 15 words)

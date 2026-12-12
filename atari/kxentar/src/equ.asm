@@ -61,6 +61,20 @@ V_XDL   = $7f000            ; display list
 V_BCB   = $7f100            ; blitter lists
 
 ; ------------------------------------------------------------ zero page
+; KZ picture decoder (src/kz.asm); in the intro XEX (src/intro.asm, the
+; OS on: $60-$6B is the OS's) at $A0
+        .ifdef INTRO
+KZZ     = $a0
+        .else
+KZZ     = $60
+        .endif
+kz_bb   = KZZ                   ; bits left, then a 1
+kz_sk   = KZZ+1                 ; <> 0: seek before writing
+kzs     = KZZ+2                 ; source pointer (CPU copies)
+kz_g    = KZZ+4                 ; gamma / count
+kz_s    = KZZ+6                 ; piece length
+kz_rem  = KZZ+8                 ; bytes left in the row
+kz_off  = KZZ+10                ; offset
 ; map engine (src/map.asm, src/view.asm)
 ap      = $70               ; actor being moved
 sp2     = $72               ; other actor
@@ -97,7 +111,7 @@ tg      = $9e               ; target
 ; ------------------------------------------------------------ script VM
 G_BASE  = $d800             ; game data (G space), $1500 bytes
 SHEAP   = $ed00             ; script data heap
-FSTACK  = $fa00             ; call frames (to $fdff)
+FSTACK  = $fa00             ; call frames (to $fbff; the KZ decoder from $fc00)
 TEXTBUF = $c000             ; host text results (host_88 ...)
 HA_MAX  = 12                ; host argument words kept
 

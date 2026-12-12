@@ -137,8 +137,12 @@ mc_hit  ; offset table entry: 2 + 2 count + 2 k
         sta t3
         asl t2
         rol t3
-        inc t2
-        inc t2                  ; (even: no carry)
+        lda t2                  ; + 2 (the low byte may be $FE)
+        clc
+        adc #2
+        sta t2
+        bcc *+4
+        inc t3
         jsr sr_seek
         jsr sr_get
         sta t2

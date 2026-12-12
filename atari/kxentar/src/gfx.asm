@@ -108,8 +108,8 @@ pic_show
         ldy #3
         lda (p0),y
         bne pic_1
-        sec
-        rts
+        jmp h_ptx               ; missing: a text picture? (scenes.json)
+                                ; -> carry clear when its text was shown
 pic_1   ldy #1
         lda (p0),y
         tax                     ; address
@@ -120,7 +120,8 @@ pic_1   ldy #1
         lda (p0),y              ; bank
         ldy t2
         jsr sr_open
-        ; header: x byte (word), y, width bytes (word), height, palette, 0,
+        ; header: x byte (word), y, width bytes (word), height, palette,
+        ; 1 = rows KZ-compressed,
         ; then the PC's x, y, width, height (words) -> G+13E6..13EC
         ldx #0
 pic_h   jsr sr_get
@@ -167,6 +168,9 @@ pic_np  ; destination of the first row
         tay
         lda pic_hd+2
         jsr vaddr
+        lda pic_hd+7            ; compressed rows (src/kz.asm)
+        beq pic_row
+        jmp kz_pic
 pic_row lda pic_hd+5
         bne pic_r1
         clc

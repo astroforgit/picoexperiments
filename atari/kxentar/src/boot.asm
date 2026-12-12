@@ -37,6 +37,18 @@ loader_img
         and #$fe                ; OS ROM off
         ora #$02                ; BASIC off
         sta PORTB
+        ldx #$7f                ; the OS's page 0 and pages 2-3 as the OS
+sn_0    lda $00,x               ; left them -> $C000 (for disk saves, see
+        sta $c000,x             ; src/save.asm)
+        dex
+        bpl sn_0
+        ldx #0
+sn_1    lda $0200,x
+        sta $c080,x
+        lda $0300,x
+        sta $c180,x
+        inx
+        bne sn_1
         lda #<segtab
         sta p0
         lda #>segtab

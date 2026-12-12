@@ -18,6 +18,9 @@ def zp_names():
         m = re.match(r'(\w+)\s*=\s*\$([0-9a-f]+)', line, re.I)
         if m and int(m.group(2), 16) < 0x100:
             zp.add(m.group(1).lower())
+        m = re.match(r'(\w+)\s*=\s*KZZ\b', line)     # (the KZ block)
+        if m:
+            zp.add(m.group(1).lower())
     return zp
 
 
@@ -45,7 +48,7 @@ NOBANK = {
     'h_42', 'h_44', 'h_29', 'h_2a', 'h_37', 'h_38', 'h_3e', 'h_3f', 'h_b0',
     'h_b1', 'h_ad', 'h_ae', 'h_af', 'h_b6', 'h_b7', 'set_page', 'pf_run',
     'h_1000', 'h_1001', 'bcopy', 'rect_fill', 'dputc', 'glyph', 'rcall', 'vaddr', 'va_vs',
-    'wait_frame', 'mul8', 'vseek', 'vnext', 'far_va', 'rnd16', 'spr_cell', 'cell_src', 'bl_add', 'bl_run', 'blit_wait', 'h_pncmd',
+    'wait_frame', 'mul8', 'vseek', 'vnext', 'vsel', 'far_va', 'rnd16', 'spr_cell', 'cell_src', 'bl_add', 'bl_run', 'blit_wait', 'h_pncmd',
 }
 
 

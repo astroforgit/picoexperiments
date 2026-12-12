@@ -1,0 +1,187 @@
+{
+ "about": "Story picture decisions, edited with tools/cutscenes.py serve. textonly: the picture is only text (the editor does not show it); use_text: the game shows the text at the bottom and leaves the picture blank; censor: never put the original on the cartridge; replace: show that picture number instead.",
+ "pictures": {
+  "233": {
+   "replace": 232
+  },
+  "249": {
+   "censor": true
+  },
+  "274": {
+   "censor": true
+  },
+  "275": {
+   "censor": true
+  },
+  "276": {
+   "censor": true
+  },
+  "277": {
+   "censor": true
+  },
+  "278": {
+   "censor": true
+  },
+  "280": {
+   "censor": true
+  },
+  "281": {
+   "censor": true
+  },
+  "282": {
+   "censor": true
+  },
+  "283": {
+   "censor": true
+  },
+  "284": {
+   "censor": true
+  },
+  "285": {
+   "censor": true
+  },
+  "286": {
+   "censor": true
+  },
+  "287": {
+   "censor": true
+  },
+  "289": {
+   "censor": true
+  },
+  "290": {
+   "censor": true
+  },
+  "292": {
+   "censor": true
+  },
+  "293": {
+   "censor": true
+  },
+  "295": {
+   "censor": true
+  },
+  "296": {
+   "censor": true
+  },
+  "297": {
+   "censor": true
+  },
+  "298": {
+   "censor": true
+  },
+  "299": {
+   "censor": true
+  },
+  "301": {
+   "censor": true
+  },
+  "302": {
+   "censor": true
+  },
+  "303": {
+   "textonly": true,
+   "use_text": true,
+   "text": "",
+   "note": "an empty (black) picture"
+  },
+  "327": {
+   "censor": true
+  },
+  "393": {
+   "textonly": true,
+   "use_text": true,
+   "text": "Help!"
+  },
+  "394": {
+   "textonly": true,
+   "use_text": true,
+   "text": "Desmond...\nOh, that voice...\nand that smile...\nOh, do I miss her!"
+  },
+  "395": {
+   "textonly": true,
+   "use_text": true,
+   "text": "Three years ago in that female-only paradise,\nStrawberry Fields."
+  },
+  "396": {
+   "textonly": true,
+   "use_text": true,
+   "text": "The prophetess foretold the coming"
+  },
+  "397": {
+   "textonly": true,
+   "use_text": true,
+   "text": "Demons assaulted us! We fought but -"
+  },
+  "398": {
+   "textonly": true,
+   "use_text": true,
+   "text": "The demons turned our women into monsters!"
+  },
+  "399": {
+   "textonly": true,
+   "use_text": true,
+   "text": "They were after the gems!\nThe Gems of Eldriana (?)!"
+  },
+  "400": {
+   "textonly": true,
+   "use_text": true,
+   "text": "You must be the Knight of Xentar!\nHelp us, please!"
+  },
+  "401": {
+   "textonly": true,
+   "use_text": true,
+   "text": "Demon...\nHuh?! A puny human saved Strawberry Fields?\nImpossible! We'll take care of you!\nHa ha ha!"
+  },
+  "402": {
+   "textonly": true,
+   "use_text": true,
+   "text": "Desmond...\nAh! They were so grateful for having saved them,\nif only I could've stayed longer."
+  },
+  "403": {
+   "textonly": true,
+   "use_text": true,
+   "text": "Desmond...\nRolf! Buddy!"
+  },
+  "404": {
+   "textonly": true,
+   "use_text": true,
+   "text": "Phoenix. A town of special importance\nto the people of Xentar.\nThe knights triumphed over the demons here."
+  },
+  "405": {
+   "textonly": true,
+   "use_text": true,
+   "text": "No one knows (?) who she is,\nshe was searching for something\nin the Phoenix Tower."
+  },
+  "406": {
+   "textonly": true,
+   "use_text": true,
+   "text": "All life is threatened once again!"
+  },
+  "407": {
+   "textonly": true,
+   "use_text": true,
+   "text": "Help!!"
+  },
+  "408": {
+   "textonly": true,
+   "use_text": true,
+   "text": "Searching for the legendary Falcon Sword,\nthe only weapon a Demon fears."
+  },
+  "409": {
+   "textonly": true,
+   "use_text": true,
+   "text": "Desmond...\nAnd we got it first!\nThe Falcon Sword and the Genji Armor."
+  },
+  "410": {
+   "textonly": true,
+   "use_text": true,
+   "text": "Jessanya (?)...\nI'll get the Falcon Sword back!\nWho's to stop me? Ha ha ha!"
+  },
+  "411": {
+   "textonly": true,
+   "use_text": true,
+   "text": "And so,\nDesmond's latest adventure..."
+  }
+ }
+}

@@ -541,8 +541,13 @@ gtp_l   lda G_BASE+$13f8,y
         rts
 
 ; f5(offset): the screen shown from offset (QUAKE's shake: lines * 320);
-; f9(): back to 0.  The XDL entry's address (V_XDL+6)
-o_f9    lda #0
+; f9(): back to 0, and the memory page before f8.  The XDL entry's address (V_XDL+6)
+o_f9    lda f8_pg             ; (the memory page before f8)
+        beq of9_1
+        sta mempg
+        lda #0
+        sta f8_pg
+of9_1   lda #0
         sta ha
         sta ha+1
 o_f5    lda #<(V_XDL+6)
