@@ -37,19 +37,25 @@ for page in (0xd600,0xd700):
         assert m.get('popup_choice') == expected
     m.call('draw_city')
     capture(m, 'barracks')
-    m.cpu.sp = 255
-    m.cpu.stPushWord(0x5ff)
-    m.cpu.pc = r.LABELS['poll_input']
-    press = r.LABELS['tavern.open.press']
-    release = r.LABELS['tavern.open.release']
-    m.mem.ram[0xd010] = 0
-    m.run_until(release)
-    m.mem.ram[0xd010] = 1
-    m.run_until(press)
-    frames = set()
+    frames = []
     count = r.LABELS['tavern.count']
     assert count == 6
-    for i in range(count):
+    for visit in range(count+1):
+        i = visit % count
+        m.cpu.sp = 255
+        m.cpu.stPushWord(0x5ff)
+        m.cpu.pc = r.LABELS['poll_input']
+        m.mem.ram[0xd010] = 0
+        m.run_until(r.LABELS['gallery.wait_button.release'])
+        # Holding the entry press must keep this same rumor on screen.
+        m.cpu.step()
+        m.run_until(r.LABELS['gallery.wait_button.release'])
+        m.mem.ram[0xd010] = 1
+        m.run_until(r.LABELS['gallery.wait_button.press'])
+        m.mem.ram[0xd300] = 254
+        m.cpu.step()
+        m.run_until(r.LABELS['gallery.wait_button.press'])
+        m.mem.ram[0xd300] = 255
         address = m.mem.ram[r.LABELS['tavern.stories_lo']+i] + 256*m.mem.ram[r.LABELS['tavern.stories_hi']+i]
         lines = bytes(m.mem.ram[address:0x9000]).split(b'\0\0',1)[0].split(b'\0')
         assert len(lines) <= 8 and all(0 < len(line) <= 36 for line in lines)
@@ -57,26 +63,19 @@ for page in (0xd600,0xd700):
         assert m.get('tavern.index') == i
         capture(m, 'rumor-'+str(i+1))
         start = m.get('front_bank')*65536
-        frames.add(bytes(m.mem.vram[start:start+64000]))
-        m.mem.ram[0xd010] = 0
-        m.run_until(release)
+        frames.append(bytes(m.mem.vram[start:start+64000]))
+        if visit % 2:
+            m.mem.ram[0x2fc] = 28  # Escape
+        else:
+            m.mem.ram[0xd010] = 0
+        m.run_until(r.LABELS['gallery.wait_button.finish'])
         m.mem.ram[0xd010] = 1
-        m.run_until(press)
-    assert len(frames) == 6 and m.get('tavern.index') == 0
-    m.mem.ram[0xd300] = 254
-    m.run_until(release)
-    m.mem.ram[0xd300] = 255
-    m.run_until(press)
-    assert m.get('tavern.index') == 5
-    if page == 0xd600:
-        m.mem.ram[0xd300] = 253
-    else:
-        m.mem.ram[0x2fc] = 28
-    m.run_until(r.LABELS['tavern.open.finish'])
-    m.mem.ram[0xd300] = 255
-    m.run_until(0x600)
-    assert campaign(m) == before and m.get('popup_choice') == 2
-    m.release()
+        m.run_until(0x600)
+        assert campaign(m) == before and m.get('popup_choice') == 2
+        assert m.get('popup_open') and m.get('tavern.index') == (i+1) % count
+        m.release()
+        m.call('draw_city')
+    assert len(set(frames[:count])) == count and frames[0] == frames[count]
     m.key(0x3e)
     m.fire()
     m.release()
@@ -88,4 +87,4 @@ for page in (0xd600,0xd700):
     assert m.get('popup_choice') == 2
     m.call('confirm_action')
     assert not m.get('popup_open')
-    print(f'PASS ${page:04X}: six rumors, wrap both ways, exit, campaign unchanged, other building unchanged.')
+    print(f'PASS ${page:04X}: one rumor per visit, seventh repeats first, Fire/Escape exit, campaign unchanged, other building unchanged.')

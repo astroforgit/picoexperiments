@@ -1,52 +1,15 @@
 ; Barracks common room. Nothing here consumes gold, turns or encounter RNG.
 .local tavern
 .proc open
-redraw  jsr draw
-release mva #0 neutral
-quiet   jsr wait_frame
-        jsr release_ui.input
-        bne release
-        inc neutral
-        lda neutral
-        cmp #2
-        bcc quiet
-press   jsr wait_frame
-        jsr release_ui.input
-        beq press
-        cmp #1
-        beq previous
-        cmp #3
-        bne leave
+        jsr draw
+        ; One story per visit. Require a fresh press and release to leave.
+        jsr gallery.wait_button
         inc index
         lda index
         cmp #COUNT
-        bcc turn
+        bcc done
         mva #0 index
-        beq turn
-previous
-        lda index
-        bne dec_index
-        mva #COUNT index
-dec_index
-        dec index
-turn    lda #SFX_CLICK
-        jsr sfx.play
-        jmp redraw
-leave   lda #SFX_BACK
-        jsr sfx.play
-        ; Swallow the exit press so Down cannot select Back on return.
-        mva #0 neutral
-finish  jsr wait_frame
-        jsr release_ui.input
-        beq released
-        mva #0 neutral
-        beq finish
-released
-        inc neutral
-        lda neutral
-        cmp #2
-        bcc finish
-        mva #$ff key_temp
+done    mva #$ff key_temp
         sta CH
         rts
 .endp
@@ -139,13 +102,12 @@ art     dta c'......66.....9..'
         dta c'1111001111110111'
 .endp
 index   dta 0
-neutral dta 0
 pixel   dta 0
 button  dta c'TAVERN - HEAR RUMORS',0
 title   dta c'THE CROOKED CROWN',0
 counter dta c'RUMOR '
 number  dta c'1/6',0
-keys    dta c'UP: PREV   FIRE: NEXT   DOWN OR ESC: BACK',0
+keys    dta c'FIRE OR ESC: BACK    VISIT AGAIN FOR MORE',0
 stories_lo dta <arena,<nymph,<archer,<chapel,<ogre,<painter
 COUNT = *-stories_lo
 stories_hi dta >arena,>nymph,>archer,>chapel,>ogre,>painter

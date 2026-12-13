@@ -10,8 +10,9 @@ controls, credits, story disk and current verification limits.
 ## The Crooked Crown
 
 Open **Barracks → Tavern - Hear Rumors** from the city, even on the first
-turn. Fire, Enter or Space tells the next story. Up returns to the previous
-one. Down, Escape or Select takes you back to the Barracks. Visiting costs
+turn. Each visit reveals one rumor. Fire, Enter, Space, Escape or Select
+returns you to the Barracks. Come back for the next rumor. After the sixth,
+the stories repeat. Visiting costs
 nothing and leaves the encounter seed alone. A new campaign starts with
 the prince and his two arena notices.
 
