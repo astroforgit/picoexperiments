@@ -41,7 +41,7 @@ for page in [0xd600,0xd700]:
  m.call('battle.enemy_act');assert val(m,'unit_hp',0)==1 and val(m,'unit_charge',1)==0
  fixture(m,[2,21],[0,1],[0,1],[6,7]);m.put('battle.enemy_id',1);m.call('battle.enemy_act');arr(m,'unit_cell',[7,1]);m.call('battle.enemy_act');assert val(m,'unit_hp',0)==6 and val(m,'unit_cell',1)==1
  # Imp retreats to an open adjacent cell, increasing its distance from the victim.
- fixture(m,[2,23],[0,1],[0,1],[6,4]);hit(m,1,0);assert val(m,'unit_cell',1)==2 and val(m,'unit_hp',0)==4
+ fixture(m,[2,23],[0,1],[0,1],[6,4]);hit(m,1,0);assert val(m,'unit_cell',1)==2 and val(m,'unit_hp',0)==6-val(m,'type_damage',23)
  # Warlock: delayed skeletons, two alive, delayed actions, recycled full slots.
  fixture(m,[2,22],[0,1],[0,6],[6,9]);m.put('battle.enemy_id',1);m.call('battle.enemy_act');assert m.get('battle.unit_count')==2
  m.put('battle.turn_number',2);m.call('battle.enemy_act');assert m.get('battle.unit_count')==3 and val(m,'unit_type',2)==18 and val(m,'unit_spawned',2)==2

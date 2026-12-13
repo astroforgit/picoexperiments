@@ -25,4 +25,4 @@ fs.writeFileSync(path.join(__dirname,'balance-audit.json'),JSON.stringify(result
 
 // Native replays run at the game's default level.
 const options=strategy=>({strategy,seed:1,difficulty:difficulty.default,trace:true});
-for(const [name,strategy] of [['native-campaign-plan','ranged'],['native-defeat-plan','mounted']])fs.writeFileSync(path.join(__dirname,name+'.json'),JSON.stringify({config,options:options(strategy),run:sim.simulateCampaign(config,options(strategy))},null,2)+'\n');
+for(const [name,strategy] of [['native-campaign-plan','infantry'],['native-defeat-plan','mounted']])fs.writeFileSync(path.join(__dirname,name+'.json'),JSON.stringify({config,options:options(strategy),run:sim.simulateCampaign(config,options(strategy))},null,2)+'\n');

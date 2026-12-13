@@ -125,10 +125,17 @@ The viewer streams one page at a time using the existing framebuffers; it
 needs the companion disk and reserves no per-picture VRAM caches.
 
 Integrated balance
-Starts with 100 gold and two Militia (3 HP, 2 damage). The editor's current recruitment,
-individual upgrade and building prices are imported. Chapel costs 40/50/30,
+Starts with 100 gold and two Militia (5 HP, 2 damage). The editor's current recruitment,
+individual upgrade and building prices are imported. Chapel costs 40/50/70,
 unlocking the fourth/fifth slots and then a 10-gold recruitment discount.
-Cavalry deals 3 damage; Demon has 3 HP, from the earlier simulation candidate.
+Barracks troops have 5/6/9 HP and deal 2/2/4 damage. Lodge troops have
+5/5/7 HP and deal 2/3/4 damage. Archery troops deal 1/2/3 damage.
+Skeletons and Bone Archers still ignore arrows. Bring melee troops to the
+Catacombs. Save some gold for replacing casualties before expanding the city.
+
+Movement lifts foot troops one pixel and mounted troops two pixels on passing
+poses. Ranged attacks leave a gold trail. Actual damage triggers three fading
+frames of impact sparks around the red damage marker. Timing is unchanged.
 
 Unlimited encounters and unlocks
 34 weighted enemy groups across four regions and three initial difficulty stages.

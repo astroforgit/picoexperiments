@@ -37,6 +37,16 @@ def check(page,capture=False):
  m.mem.hero_blits.clear();m.call('battle.animate_move')
  assert len({p for _,p in m.mem.hero_blits})>=2
  assert len({d%65536 for d,_ in m.mem.hero_blits})>=4
+ # Passing poses rise one pixel on foot and two when mounted.
+ m.put('render_bank',m.get('back_bank'))
+ m.put('battle.animation_active',1);m.put('battle.animation_unit',0)
+ m.put('battle.draw_id',0);m.put('battle.animation_y',90);m.put('battle.animation_x',104)
+ for unit,rise in [(0,1),(6,2)]:
+  m.put('battle.unit_type',unit)
+  for phase in range(4):
+   m.put('battle.animation_step',phase);m.call('battle.fighter')
+   assert m.get('battle.foot_y')==90-(phase%2)*rise
+ m.put('battle.animation_active',0);m.put('battle.unit_type',0)
  # Melee attacker changes poses and lunges; it is not only a flashing defender.
  m.put('battle.attacker_unit',0);m.put('battle.defender_unit',1)
  m.mem.ram[r.LABELS['battle.unit_cell']+1]=1
@@ -49,6 +59,16 @@ def check(page,capture=False):
  m.call('battle.prepare_projectile');assert m.get('battle.attack_ranged')==1
  x=m.get('battle.projectile_x');m.call('battle.advance_projectile')
  assert m.get('battle.projectile_x')>x
+ # The half-step tail should follow the head in either direction.
+ for dx in (12,-12):
+  m.put('battle.attack_frame',6);m.put('battle.projectile_dx',dx&255)
+  m.put('battle.projectile_dy',2);m.put('battle.projectile_x',104);m.put('battle.projectile_y',90)
+  start=m.get('back_bank')*65536;m.put('render_bank',m.get('back_bank'))
+  m.call('battle.projectile')
+  head=start+78*320+104;tail=start+76*320+104-dx
+  assert m.mem.vram[head:head+5]==bytes([3])*5
+  assert m.mem.vram[tail:tail+3]==bytes([2])*3
+ m.put('battle.attack_frame',0)
  if capture:
   # A contact sheet/GIF contains actual emulated framebuffers, not mocked sprites.
   from PIL import Image

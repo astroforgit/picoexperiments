@@ -50,7 +50,10 @@ for farming gold: replays keep the same enemies and reward. Chapel upgrades unlo
 fourth/fifth army slots and eventually reduce recruitment costs.
 Survivors recover HP; dead soldiers stay dead and replacements cost gold.
 Keep money for replacements, and avoid buying buildings you cannot afford
-soldiers for. Different purchasing routes carry different risks.
+soldiers for. For a reliable opening, add a Militia, then a Hunter when
+the fourth slot opens, then another Militia in the fifth slot. Upgrade the
+Barracks troops before entering the later lairs. Skeletons and Bone Archers
+ignore arrows, so keep melee troops alive in the Catacombs.
 Killing the final Warlock wins immediately and plays the wedding ending.
 Losing every soldier without enough gold for any available recruit is game over.
 Fire starts a fresh campaign after defeat or after the final ending page.
@@ -81,7 +84,7 @@ Game, code, art, story, design and balance: astrofor.
 
 VALIDATION
 Automated tests execute the assembled 6502 program on both D600/D700 VBXE
-mappings. A complete 12-victory campaign replays legal purchases, upgrades,
+mappings. A complete 13-victory campaign replays legal purchases, upgrades,
 movement and combat with real economy/AI/casualty code, no free gold/troops,
 and no forced victories. Menu, input, sound-register writes, defeat, final
 victory, intro reclamation, exact disk-streamed pictures and missing media

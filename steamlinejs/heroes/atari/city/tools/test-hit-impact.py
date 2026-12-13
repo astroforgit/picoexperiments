@@ -44,6 +44,14 @@ for page in [0xd600,0xd700]:
     m.put('battle.impact_damage',damage);m.put('battle.attack_frame',frame);m.call('battle.hit_dot')
     size=2*min(4,damage)-1
     assert m.mem.vram[start:start+64000].count(9)==(size*size if frame in [2,3,4] else 0),(page,damage,frame)
+    if frame in (2,3,4):
+     spread,color,width={2:(9,6,1),3:(7,2,2),4:(5,3,2)}[frame]
+     for dx in (-spread,spread):
+      for dy in (-spread,spread):
+       pos=start+(76+dy)*320+base+dx
+       assert m.mem.vram[pos:pos+width]==bytes([color])*width,(frame,dx,dy)
+    else:
+     assert not any(m.mem.vram[start:start+64000])
  print(f'PASS ${page:04X}: actual HP/armor/Ogre damage preview without mutation; eight attack frames; both teams recoil/recover; 1/3/5/7 pixel red impacts; summons suppressed.')
  if '--preview' in sys.argv and page==0xd600:
   from PIL import Image

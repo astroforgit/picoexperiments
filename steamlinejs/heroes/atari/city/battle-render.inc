@@ -121,6 +121,17 @@ hex_hi dta >$E400,>$E700,>$EA00,>$ED00,>$F000
         bne ?base
         mva animation_x foot_x
         mva animation_y foot_y
+        ; Lift the moving sprite on the passing poses, without moving the hex.
+        lda animation_step
+        and #1
+        beq ?base
+        dec foot_y
+        lda unit_type,x
+        cmp #6
+        bcc ?base
+        cmp #9
+        bcs ?base
+        dec foot_y              ; mounted gait
 ?base   lda attack_frame
         beq ?ground
         cpx attacker_unit
@@ -464,7 +475,8 @@ recoil_offset dta 0
         sbc impact_radius
         sta calc_y
         mva #9 fr_col
-        jmp fill_rect
+        jsr fill_rect
+        jmp impact_sparks
 ?done   rts
 .endp
 impact_radius dta 0

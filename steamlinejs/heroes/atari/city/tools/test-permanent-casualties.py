@@ -30,7 +30,7 @@ for page in [0xd600,0xd700]:
   if result!='defeat':
    m.call('battle.start');assert m.get('battle.hero_count')==2
    assert [m.mem.ram[r.LABELS['battle.hero_army_slot']+i] for i in range(2)]==[0,4]
-   assert m.mem.ram[r.LABELS['battle.unit_hp']]==4 # A living survivor recovers HP.
+   assert m.mem.ram[r.LABELS['battle.unit_hp']]==m.mem.ram[r.LABELS['battle.type_hp']+1] # A living survivor recovers HP.
   else:m.call('can_enter_battle');assert not m.cpu.p&1
  setup(m);kill(m,1,True);assert m.array('army_units')[2]==255 and m.get('army_count')==2
  assert m.mem.ram[r.LABELS['battle.unit_type']+1]==19 and m.mem.ram[r.LABELS['battle.unit_team']+1]==1

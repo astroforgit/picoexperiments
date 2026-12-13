@@ -959,6 +959,7 @@ battle_data_end equ *
         .endl
         icl 'enemy-path.inc'
         icl 'outro.inc'
+        icl 'battle-effects.inc'
 runtime_data_end
         ert runtime_data_end>$8000
         org $8000

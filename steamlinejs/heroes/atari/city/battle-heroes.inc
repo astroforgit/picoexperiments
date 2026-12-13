@@ -245,8 +245,9 @@ pose_packed dta 0
         sta calc_y
         mwa #5 fr_w
         mva #2 fr_h
-        mva #2 fr_col
+        mva #3 fr_col
         jsr fill_rect
+        jmp projectile_tail
 ?done   rts
 .endp
 attack_ranged dta 0

@@ -6,7 +6,7 @@ const generated=fs.readFileSync(__dirname+'/../atari/city/generated/battle-conte
 const table=generated.match(/^distance_table dta ([^\n]+)/m)[1].split(',').map(Number);
 for(let a=0;a<42;a++)for(let b=0;b<42;b++){assert.equal(sim.distance(a,b),table[a*42+b]&127);assert.equal(sim.clear(a,b,new Set([10,31])),!(table[a*42+b]&128));}
 let encounter={enemies:[{...data.enemies.find(u=>u.id==='minibeast'),cell:1}],terrain:[10,31],playerCells:[0]};
-let battle=sim.simulateBattle(data,['barracks-2'],encounter,{trace:true});assert.equal(battle.outcome,'victory');assert.equal(battle.rounds,2);assert.equal(battle.survivors[0].hp,3);
+let battle=sim.simulateBattle(data,['barracks-2'],encounter,{trace:true});assert.equal(battle.outcome,'victory');assert.equal(battle.rounds,2);assert.equal(battle.survivors[0].hp,data.players.find(u=>u.id==="barracks-2").hp-1);
 for(const event of battle.trace.filter(e=>e.action==='attack'))assert.equal(event.hpBefore-event.hpAfter,event.damage);
 const bossData=clone(data);bossData.players[0].shootRange=9;bossData.players[0].damage=99;
 encounter={enemies:[{...data.enemies.find(u=>u.id==='warlock'),cell:6},{...data.enemies[0],cell:34}],terrain:[10,31],playerCells:[0]};
@@ -35,7 +35,7 @@ for(const strategy of Object.keys(sim.strategies))for(let seed=1;seed<=12;seed++
   }
  }
 }
-const legacy=clone(data);legacy.permanentCasualties=false;legacy.endlessLairs=false;const mounted=sim.simulateCampaign(legacy,{strategy:'mounted',seed:1,earlyPractice:true,trace:true});assert(mounted.battles.some(b=>b.replay&&b.region===0));
+const legacy=clone(data);legacy.permanentCasualties=false;legacy.endlessLairs=false;const mounted=sim.simulateCampaign(legacy,{strategy:'mounted',difficulty:1,seed:1,earlyPractice:true,trace:true});assert(mounted.battles.some(b=>b.replay&&b.region===0));
 console.log('PASS: all 1764 native geometry/shot pairs, fixed damage, boss victory, delayed skeleton summoning, purchase legality, 60 deterministic campaigns, gold conservation, movement occupancy and attack/AP limits.');
 
 const page=fs.readFileSync(__dirname+'/../unit-editor.html','utf8');

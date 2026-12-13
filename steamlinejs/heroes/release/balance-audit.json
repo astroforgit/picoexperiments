@@ -1,7 +1,7 @@
 {
   "title": "Prince and the Nymph",
   "credit": "Author: astrofor",
-  "configHash": "98891395ea5634ab42cff99f08e7e085a0c8b55849d7d723ab52381e5bc83708",
+  "configHash": "4ad2dfed31dcafaddec69ba0b2e1ea9a05ce16ec7deb41311b67f00aaa24c209",
   "model": "Five fixed shopping/tactical bots, all 256 native encounter seeds. Completion frequencies are not human win rates. Native campaign execution is checked separately. Failed rigid purchase plans do not prove a human softlock.",
   "experiments": [
     {
@@ -12,27 +12,24 @@
           "strategy": "infantry",
           "name": "Infantry",
           "runs": 256,
-          "completed": 0,
-          "completionRate": 0,
-          "meanFights": 11.63671875,
-          "meanReplays": 1.55078125,
-          "meanDefeats": 2.55078125,
+          "completed": 256,
+          "completionRate": 1,
+          "meanFights": 13,
+          "meanReplays": 0,
+          "meanDefeats": 0,
           "meanDraws": 0,
-          "meanRounds": 51.5625,
-          "meanGold": 58.53515625,
-          "meanSpent": 1060.8984375,
+          "meanRounds": 55.84765625,
+          "meanGold": 1400.46875,
+          "meanSpent": 739.53125,
           "reached": [
             256,
             256,
-            190,
-            0
+            256,
+            256
           ],
-          "failures": {
-            "GAME OVER: no soldiers and no affordable available recruit.": 203,
-            "This fully upgraded party repeatedly loses the same enemy group; further farming cannot upgrade it.": 53
-          },
-          "gameOvers": 203,
-          "strategyStops": 53
+          "failures": {},
+          "gameOvers": 0,
+          "strategyStops": 0
         },
         {
           "strategy": "ranged",
@@ -40,75 +37,75 @@
           "runs": 256,
           "completed": 0,
           "completionRate": 0,
-          "meanFights": 5.11328125,
-          "meanReplays": 0.6484375,
-          "meanDefeats": 1.6484375,
+          "meanFights": 5.73046875,
+          "meanReplays": 0.90234375,
+          "meanDefeats": 1.90234375,
           "meanDraws": 0,
-          "meanRounds": 24.125,
-          "meanGold": 2.265625,
-          "meanSpent": 341.8359375,
+          "meanRounds": 28.01953125,
+          "meanGold": 3.33984375,
+          "meanSpent": 377.5390625,
           "reached": [
             256,
-            90,
+            122,
             0,
             0
           ],
           "failures": {
-            "GAME OVER: no soldiers and no affordable available recruit.": 256
+            "The fallback replay is also unwinnable with this army.": 58,
+            "GAME OVER: no soldiers and no affordable available recruit.": 198
           },
-          "gameOvers": 256,
-          "strategyStops": 0
+          "gameOvers": 198,
+          "strategyStops": 58
         },
         {
           "strategy": "mounted",
           "name": "Mounted",
           "runs": 256,
-          "completed": 0,
-          "completionRate": 0,
-          "meanFights": 4,
+          "completed": 253,
+          "completionRate": 0.98828125,
+          "meanFights": 12.94140625,
           "meanReplays": 0,
-          "meanDefeats": 2,
+          "meanDefeats": 0.01171875,
           "meanDraws": 0,
-          "meanRounds": 14.08203125,
-          "meanGold": 0,
-          "meanSpent": 215,
+          "meanRounds": 44.7578125,
+          "meanGold": 809.08203125,
+          "meanSpent": 1314.74609375,
           "reached": [
             256,
-            0,
-            0,
-            0
+            256,
+            256,
+            253
           ],
           "failures": {
-            "GAME OVER: no soldiers and no affordable available recruit.": 256
+            "GAME OVER: no soldiers and no affordable available recruit.": 3
           },
-          "gameOvers": 256,
+          "gameOvers": 3,
           "strategyStops": 0
         },
         {
           "strategy": "casters",
           "name": "Casters",
           "runs": 256,
-          "completed": 127,
-          "completionRate": 0.49609375,
-          "meanFights": 8.73828125,
-          "meanReplays": 0.44921875,
-          "meanDefeats": 0.953125,
+          "completed": 249,
+          "completionRate": 0.97265625,
+          "meanFights": 12.84375,
+          "meanReplays": 0.01171875,
+          "meanDefeats": 0.0390625,
           "meanDraws": 0,
-          "meanRounds": 37.96484375,
-          "meanGold": 372.44140625,
-          "meanSpent": 745.29296875,
+          "meanRounds": 53.296875,
+          "meanGold": 886.38671875,
+          "meanSpent": 1212.96875,
           "reached": [
             256,
-            180,
-            127,
-            127
+            256,
+            251,
+            251
           ],
           "failures": {
-            "GAME OVER: no soldiers and no affordable available recruit.": 120,
-            "The fallback replay is also unwinnable with this army.": 9
+            "GAME OVER: no soldiers and no affordable available recruit.": 7
           },
-          "gameOvers": 120,
-          "strategyStops": 9
+          "gameOvers": 7,
+          "strategyStops": 0
         },
         {
           "strategy": "mixed",
@@ -116,24 +113,25 @@
           "runs": 256,
           "completed": 0,
           "completionRate": 0,
-          "meanFights": 4.26171875,
-          "meanReplays": 0.26171875,
-          "meanDefeats": 1.8984375,
+          "meanFights": 4.4140625,
+          "meanReplays": 0.13671875,
+          "meanDefeats": 1.98046875,
           "meanDraws": 0,
-          "meanRounds": 15.328125,
-          "meanGold": 10,
-          "meanSpent": 235.87890625,
+          "meanRounds": 17.359375,
+          "meanGold": 9.375,
+          "meanSpent": 246.09375,
           "reached": [
             256,
-            0,
+            40,
             0,
             0
           ],
           "failures": {
-            "GAME OVER: no soldiers and no affordable available recruit.": 256
+            "GAME OVER: no soldiers and no affordable available recruit.": 236,
+            "The fallback replay is also unwinnable with this army.": 20
           },
-          "gameOvers": 256,
-          "strategyStops": 0
+          "gameOvers": 236,
+          "strategyStops": 20
         }
       ]
     },
@@ -145,26 +143,27 @@
           "strategy": "infantry",
           "name": "Infantry",
           "runs": 256,
-          "completed": 0,
-          "completionRate": 0,
-          "meanFights": 5.69921875,
-          "meanReplays": 1,
-          "meanDefeats": 2,
+          "completed": 238,
+          "completionRate": 0.9296875,
+          "meanFights": 12.6875,
+          "meanReplays": 0.18359375,
+          "meanDefeats": 0.25390625,
           "meanDraws": 0,
-          "meanRounds": 23.01171875,
-          "meanGold": 14.39453125,
-          "meanSpent": 348.53515625,
+          "meanRounds": 59.046875,
+          "meanGold": 1289.12109375,
+          "meanSpent": 733.2421875,
           "reached": [
             256,
-            179,
-            0,
-            0
+            244,
+            238,
+            238
           ],
           "failures": {
-            "GAME OVER: no soldiers and no affordable available recruit.": 256
+            "The fallback replay is also unwinnable with this army.": 7,
+            "GAME OVER: no soldiers and no affordable available recruit.": 11
           },
-          "gameOvers": 256,
-          "strategyStops": 0
+          "gameOvers": 11,
+          "strategyStops": 7
         },
         {
           "strategy": "ranged",
@@ -172,75 +171,77 @@
           "runs": 256,
           "completed": 0,
           "completionRate": 0,
-          "meanFights": 3.91796875,
-          "meanReplays": 0.36328125,
-          "meanDefeats": 1.5546875,
+          "meanFights": 4.46875,
+          "meanReplays": 0.45703125,
+          "meanDefeats": 1.54296875,
           "meanDraws": 0,
-          "meanRounds": 16.9453125,
-          "meanGold": 5.21484375,
-          "meanSpent": 240.6640625,
+          "meanRounds": 22.54296875,
+          "meanGold": 6.34765625,
+          "meanSpent": 291.46484375,
           "reached": [
             256,
-            0,
+            61,
             0,
             0
           ],
           "failures": {
-            "GAME OVER: no soldiers and no affordable available recruit.": 256
+            "GAME OVER: no soldiers and no affordable available recruit.": 212,
+            "The fallback replay is also unwinnable with this army.": 44
           },
-          "gameOvers": 256,
-          "strategyStops": 0
+          "gameOvers": 212,
+          "strategyStops": 44
         },
         {
           "strategy": "mounted",
           "name": "Mounted",
           "runs": 256,
-          "completed": 0,
-          "completionRate": 0,
-          "meanFights": 3.359375,
-          "meanReplays": 0,
-          "meanDefeats": 2.359375,
+          "completed": 42,
+          "completionRate": 0.1640625,
+          "meanFights": 8.9921875,
+          "meanReplays": 0.765625,
+          "meanDefeats": 1.79296875,
           "meanDraws": 0,
-          "meanRounds": 11.796875,
-          "meanGold": 6.6015625,
-          "meanSpent": 143.3984375,
+          "meanRounds": 37.3203125,
+          "meanGold": 126.640625,
+          "meanSpent": 807.109375,
           "reached": [
-            256,
-            0,
-            0,
-            0
+            238,
+            207,
+            161,
+            42
           ],
           "failures": {
-            "GAME OVER: no soldiers and no affordable available recruit.": 256
+            "GAME OVER: no soldiers and no affordable available recruit.": 108,
+            "The fallback replay is also unwinnable with this army.": 106
           },
-          "gameOvers": 256,
-          "strategyStops": 0
+          "gameOvers": 108,
+          "strategyStops": 106
         },
         {
           "strategy": "casters",
           "name": "Casters",
           "runs": 256,
-          "completed": 0,
-          "completionRate": 0,
-          "meanFights": 4.703125,
-          "meanReplays": 0.703125,
-          "meanDefeats": 1.703125,
+          "completed": 104,
+          "completionRate": 0.40625,
+          "meanFights": 8.64453125,
+          "meanReplays": 0.45703125,
+          "meanDefeats": 1.07421875,
           "meanDraws": 0,
-          "meanRounds": 19.890625,
-          "meanGold": 6.796875,
-          "meanSpent": 293.203125,
+          "meanRounds": 41.5625,
+          "meanGold": 371.30859375,
+          "meanSpent": 723.88671875,
           "reached": [
             256,
-            0,
-            0,
-            0
+            211,
+            106,
+            104
           ],
           "failures": {
-            "GAME OVER: no soldiers and no affordable available recruit.": 169,
-            "The fallback replay is also unwinnable with this army.": 87
+            "The fallback replay is also unwinnable with this army.": 51,
+            "GAME OVER: no soldiers and no affordable available recruit.": 101
           },
-          "gameOvers": 169,
-          "strategyStops": 87
+          "gameOvers": 101,
+          "strategyStops": 51
         },
         {
           "strategy": "mixed",
@@ -248,13 +249,13 @@
           "runs": 256,
           "completed": 0,
           "completionRate": 0,
-          "meanFights": 3.671875,
+          "meanFights": 3.8203125,
           "meanReplays": 0,
-          "meanDefeats": 1.671875,
+          "meanDefeats": 1.94140625,
           "meanDraws": 0,
-          "meanRounds": 13.0625,
-          "meanGold": 3.203125,
-          "meanSpent": 211.796875,
+          "meanRounds": 15.3359375,
+          "meanGold": 0.703125,
+          "meanSpent": 206.42578125,
           "reached": [
             256,
             0,
@@ -262,10 +263,11 @@
             0
           ],
           "failures": {
-            "GAME OVER: no soldiers and no affordable available recruit.": 256
+            "GAME OVER: no soldiers and no affordable available recruit.": 188,
+            "The fallback replay is also unwinnable with this army.": 68
           },
-          "gameOvers": 256,
-          "strategyStops": 0
+          "gameOvers": 188,
+          "strategyStops": 68
         }
       ]
     },
@@ -277,26 +279,27 @@
           "strategy": "infantry",
           "name": "Infantry",
           "runs": 256,
-          "completed": 0,
-          "completionRate": 0,
-          "meanFights": 4,
-          "meanReplays": 0,
-          "meanDefeats": 1,
+          "completed": 136,
+          "completionRate": 0.53125,
+          "meanFights": 10.03515625,
+          "meanReplays": 0.59375,
+          "meanDefeats": 1.0625,
           "meanDraws": 0,
-          "meanRounds": 16.1015625,
-          "meanGold": 9.0234375,
-          "meanSpent": 290.9765625,
+          "meanRounds": 50.921875,
+          "meanGold": 699.8046875,
+          "meanSpent": 637.65625,
           "reached": [
             256,
-            0,
-            0,
-            0
+            235,
+            136,
+            136
           ],
           "failures": {
-            "GAME OVER: no soldiers and no affordable available recruit.": 256
+            "GAME OVER: no soldiers and no affordable available recruit.": 84,
+            "The fallback replay is also unwinnable with this army.": 36
           },
-          "gameOvers": 256,
-          "strategyStops": 0
+          "gameOvers": 84,
+          "strategyStops": 36
         },
         {
           "strategy": "ranged",
@@ -304,24 +307,25 @@
           "runs": 256,
           "completed": 0,
           "completionRate": 0,
-          "meanFights": 3,
+          "meanFights": 3.5,
           "meanReplays": 0,
-          "meanDefeats": 1.51171875,
+          "meanDefeats": 1.6953125,
           "meanDraws": 0,
-          "meanRounds": 12.25,
-          "meanGold": 2.44140625,
-          "meanSpent": 179.296875,
+          "meanRounds": 16.796875,
+          "meanGold": 4.5703125,
+          "meanSpent": 198.7890625,
           "reached": [
-            256,
+            238,
             0,
             0,
             0
           ],
           "failures": {
-            "GAME OVER: no soldiers and no affordable available recruit.": 256
+            "GAME OVER: no soldiers and no affordable available recruit.": 189,
+            "The fallback replay is also unwinnable with this army.": 67
           },
-          "gameOvers": 256,
-          "strategyStops": 0
+          "gameOvers": 189,
+          "strategyStops": 67
         },
         {
           "strategy": "mounted",
@@ -329,24 +333,25 @@
           "runs": 256,
           "completed": 0,
           "completionRate": 0,
-          "meanFights": 2,
+          "meanFights": 3.3828125,
           "meanReplays": 0,
-          "meanDefeats": 2,
+          "meanDefeats": 1.64453125,
           "meanDraws": 0,
-          "meanRounds": 7.203125,
-          "meanGold": 5,
-          "meanSpent": 95,
+          "meanRounds": 13.9296875,
+          "meanGold": 1.42578125,
+          "meanSpent": 197.6171875,
           "reached": [
-            0,
+            238,
             0,
             0,
             0
           ],
           "failures": {
-            "GAME OVER: no soldiers and no affordable available recruit.": 256
+            "GAME OVER: no soldiers and no affordable available recruit.": 173,
+            "The fallback replay is also unwinnable with this army.": 83
           },
-          "gameOvers": 256,
-          "strategyStops": 0
+          "gameOvers": 173,
+          "strategyStops": 83
         },
         {
           "strategy": "casters",
@@ -354,25 +359,25 @@
           "runs": 256,
           "completed": 0,
           "completionRate": 0,
-          "meanFights": 4.23046875,
-          "meanReplays": 0.3203125,
-          "meanDefeats": 1.66796875,
+          "meanFights": 4.5390625,
+          "meanReplays": 0.75,
+          "meanDefeats": 2.01171875,
           "meanDraws": 0,
-          "meanRounds": 19.08203125,
-          "meanGold": 10.625,
-          "meanSpent": 253.984375,
+          "meanRounds": 21.0859375,
+          "meanGold": 5.44921875,
+          "meanSpent": 261.54296875,
           "reached": [
-            256,
-            0,
+            238,
+            3,
             0,
             0
           ],
           "failures": {
-            "The fallback replay is also unwinnable with this army.": 82,
-            "GAME OVER: no soldiers and no affordable available recruit.": 174
+            "The fallback replay is also unwinnable with this army.": 87,
+            "GAME OVER: no soldiers and no affordable available recruit.": 169
           },
-          "gameOvers": 174,
-          "strategyStops": 82
+          "gameOvers": 169,
+          "strategyStops": 87
         },
         {
           "strategy": "mixed",
@@ -380,24 +385,25 @@
           "runs": 256,
           "completed": 0,
           "completionRate": 0,
-          "meanFights": 3,
+          "meanFights": 3.3671875,
           "meanReplays": 0,
-          "meanDefeats": 2,
+          "meanDefeats": 1.62890625,
           "meanDraws": 0,
-          "meanRounds": 11.3515625,
-          "meanGold": 7.1875,
-          "meanSpent": 142.8125,
+          "meanRounds": 14.21875,
+          "meanGold": 5.46875,
+          "meanSpent": 193.57421875,
           "reached": [
-            256,
+            238,
             0,
             0,
             0
           ],
           "failures": {
-            "GAME OVER: no soldiers and no affordable available recruit.": 256
+            "GAME OVER: no soldiers and no affordable available recruit.": 173,
+            "The fallback replay is also unwinnable with this army.": 83
           },
-          "gameOvers": 256,
-          "strategyStops": 0
+          "gameOvers": 173,
+          "strategyStops": 83
         }
       ]
     }
@@ -421,9 +427,9 @@
       }
     ],
     "meanPlanCompletion": {
-      "easy": 0.09921875,
-      "medium": 0,
-      "hard": 0
+      "easy": 0.5921875,
+      "medium": 0.3,
+      "hard": 0.10625
     }
   },
   "decision": "Stats come from the playtested editor balance. Difficulty changes only the enemy groups. The fixed bots never farm or adapt per region, so their completion rates understate a human player; use them to compare levels, not as win rates."
