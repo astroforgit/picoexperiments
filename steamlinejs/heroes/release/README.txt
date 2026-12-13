@@ -30,6 +30,12 @@ The introduction reclaims its picture/code memory after loading.
 MENU AND CONTROLS
 After the picture introduction, choose Start Game, How to Play, or Enemy Info
 (special enemies and their abilities).
+Use a joystick or an Amiga or Atari ST mouse on port 1. At the title,
+press M or select the row under Sound and press Fire to cycle JOYSTICK,
+AMIGA, ATARI ST, AMIGA FAST and ATARI ST FAST. Match the mouse type in
+your emulator. Fast halves the travel needed for a step. Moving the mouse
+steps the current highlight or battle cursor. Left-click chooses and
+right-click acts like SELECT. The setting lasts until you restart.
 Joystick, WASD or arrow keys navigate. Fire, Enter or Space chooses an action.
 Release between presses. Escape or SELECT goes back or opens the battle menu.
 The RETREAT button ends a battle at once but costs a third of its victory gold.

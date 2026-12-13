@@ -43,7 +43,12 @@
 .endp
 
 .proc wait_frame
-        lda RTCLOK+2
+        ; The temporary intro runs before the input module has loaded.
+        lda sfx_ready
+        beq ?plain
+        lda mouse.mode
+        jne mouse.wait
+?plain  lda RTCLOK+2
 ?wait   cmp RTCLOK+2
         beq ?wait
         lda sfx_ready

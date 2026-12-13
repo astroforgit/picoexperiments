@@ -1,5 +1,5 @@
 ; Decompress a 4bpp pose into the shared VBXE scratch sprite at $7E000.
-; $8400..$87FF is CPU staging scratch, separate from ANTIC and the aperture.
+; $8400..$85FF is CPU staging scratch, separate from ANTIC and the aperture.
 
         icl 'generated/hero-animation.inc'
 .proc hero_sprite

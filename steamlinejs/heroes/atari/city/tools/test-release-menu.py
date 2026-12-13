@@ -48,6 +48,13 @@ for mapping in (0xd600,0xd700):
  pc,sp,stack=m.cpu.pc,m.cpu.sp,bytes(m.mem.ram[0x100:0x200]);m.cpu.a=1;m.call('sfx.play');m.cpu.pc,m.cpu.sp=pc,sp;m.mem.ram[0x100:0x200]=stack
  assert m.mem.ram[0xd203]==0 and m.get('sfx.frames')==0,'Sound off is silent'
  event(m,33);assert m.get('sfx.enabled')==1 and m.get('release_ui.page')==0
+ event(m,0x3e);assert m.get('release_ui.choice')==5
+ m.mem.ram[0x270]=228
+ for mode in (1,2,3,4,0):
+  event(m,12)
+  assert m.get('mouse.mode')==mode
+  assert m.get('mouse.speed')==(4 if mode>=3 else 8)
+  if mapping==0xd600 and mode==2:screen(m,'mouse-st.png')
  event(m,0x3e);assert m.get('release_ui.choice')==0
  # Hold the Start press during handoff; no city popup/purchase may occur.
  m.mem.ram[0xd010]=0;m.run_until(r.LABELS['main_loop'])

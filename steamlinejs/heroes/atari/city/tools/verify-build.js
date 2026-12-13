@@ -5,7 +5,7 @@ const assert=require("assert/strict");
 const labels=Object.fromEntries(fs.readFileSync("generated/city-vbxe.lab","utf8").split("\n").map(l=>l.trim().split(/\s+/)).filter(p=>p.length===3).map(p=>[p[2].toLowerCase(),parseInt(p[1],16)]));
 const data=fs.readFileSync("city-vbxe.xex");
 assert.equal(data.readUInt16LE(0),65535);
-let tavernLoaded=false;
+let tavernLoaded=false,mouseLoaded=false;
 let i=2,uploads=0,init=0,run,storyLoaded=false;
 while(i<data.length){
   const start=data.readUInt16LE(i);i+=2;if(start===65535)continue;
@@ -16,6 +16,12 @@ while(i<data.length){
   else if(start===0x2e2){assert.equal(n,2);init++;if(data.readUInt16LE(i)===labels.story_intro){assert(storyLoaded);assert.equal(uploads,48,'Show the intro before loading game graphics');}}
   else if(start===0x2e0){assert.equal(n,2);run=data.readUInt16LE(i);}
   else if(start===0x7000){assert.equal(start,labels.story_intro);assert.equal(end+1,labels.story_intro_end);storyLoaded=true;}
+  else if(start===0x8600){
+    assert.equal(start,labels['mouse.mode']);
+    assert.equal(end+1,labels.mouse_end);
+    assert(end<0x8800,'Mouse code overlaps tavern');
+    mouseLoaded=true;
+  }
   else if(start===0x8800){
     assert.equal(start,labels['tavern.open']);
     assert.equal(end+1,labels.tavern_end);
@@ -28,6 +34,7 @@ while(i<data.length){
 }
 assert.equal(uploads,159);assert.equal(init,161);assert.equal(run,labels.main);
 assert(storyLoaded);
+assert(mouseLoaded,'Missing mouse driver');
 assert(tavernLoaded,'Missing Barracks tavern');
 for(let page=1;page<=3;page++)assert.equal(fs.statSync(`generated/intro-${page}.bin`).size,65536);
 assert.equal(fs.statSync('generated/title.bin').size,65536);
@@ -76,6 +83,7 @@ for(let i=1;i<=12;i++)assert.equal(fs.statSync(`generated/story-${i}.bin`).size,
 for(const a of anim.idleCaches||[])allocations.push([a,a+896,'idle sprite cache']);
 allocations.push([anim.cache[0],anim.cache[0]+anim.cache[1],'decoded hero cache']);
 anim.addresses.forEach((a,i)=>{
+ assert(anim.lengths[i]<=512,'Compressed pose overlaps mouse driver');
  assert((a>>12)===((a+anim.lengths[i]-1)>>12),'Compressed pose crosses aperture bank');
  allocations.push([a,a+anim.lengths[i],'hero pose '+i]);
 });

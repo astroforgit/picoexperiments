@@ -67,11 +67,11 @@ for boot_disk in (1,0):
  if not boot_disk:
   m.put('render_bank',m.get('back_bank'));m.call('savegame.draw');screenshot(m,'dock-menu-xex.png')
 print('PASS: dock reachable from Lodge/Tower, outlined, named, Fire opens the game menu; the XEX version explains saves need the ATR.')
-# Title menu on the boot ATR: six rows, LOAD GAME last; a missing save is reported.
+# Title menu on the boot ATR: seven rows, LOAD GAME last; a missing save is reported.
 m=r.Machine(0xd600,menu=True);m.mem.story_disk=boot;m.put('savegame.boot_disk',1)
 vctl=0xd600+0x40;on=m.mem.ram[vctl];m.mem.ram[vctl]=0  # prepare paints both banks before the display starts
 m.call('release_ui.prepare');m.mem.ram[vctl]=on
-m.put('release_ui.choice',5);m.put('release_ui.page',0);m.call('release_ui.draw')
-assert m.get('release_ui.rows')==6 and m.get('release_ui.menu_top')==90
+m.put('release_ui.choice',6);m.put('release_ui.page',0);m.call('release_ui.draw')
+assert m.get('release_ui.rows')==7 and m.get('release_ui.menu_top')==76
 screenshot(m,'title-load-game.png')
-print('PASS: boot ATR title menu has six rows with LOAD GAME.')
+print('PASS: boot ATR title menu has seven rows with LOAD GAME.')

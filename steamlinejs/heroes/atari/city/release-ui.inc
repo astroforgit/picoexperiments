@@ -13,6 +13,10 @@ release_ui_start
 redraw  jsr draw
 loop    jsr wait_frame
         jsr input
+        jsr mouse.shortcut
+        cmp #5
+        beq redraw
+        cmp #0
         jeq released
         sta action
         mva #0 neutral
@@ -42,6 +46,8 @@ menu    lda action
         cmp #4
         beq sound
         cmp #5
+        beq control
+        cmp #6
         beq loadgame
         sec
         sbc #1                  ; rows 2/3 open pages 1/2
@@ -53,6 +59,8 @@ level   inc difficulty
         bcc relevel
         mva #0 difficulty
 relevel jsr starting_gold
+        jmp redraw
+control jsr mouse.cycle
         jmp redraw
 sound   jsr sfx.toggle
         jmp redraw
@@ -127,10 +135,10 @@ fire    lda STRIG0
         beq confirm
         cmp #28
         beq back
-        lda CONSOL
+        jsr mouse.console
         and #2
         beq back
-        lda PORTA
+        jsr mouse.menu
         and #15
         cmp #14
         beq up
@@ -163,14 +171,14 @@ back    lda #4
 ; hidden copy, so the other bank keeps the menu and the painting under the
 ; panel. Returning presents that bank and repairs the other from it.
 MENU_X = 106
-MENU_Y = 104
+MENU_Y = 90
 ROW_X = 110
 ROW_W = 100
 .proc prepare
-        ; The boot ATR adds LOAD GAME: six rows, box 14 pixels taller.
+        ; The boot ATR adds LOAD GAME: seven rows, box 14 pixels taller.
         lda savegame.boot_disk
         clc
-        adc #5
+        adc #6
         sta rows
         lda #1
         sec
@@ -179,10 +187,10 @@ ROW_W = 100
         lda savegame.boot_disk
         beq ?short
         mva #MENU_Y-14 menu_top
-        mva #94 menu_height
+        mva #108 menu_height
         jmp ?sized
 ?short  mva #MENU_Y menu_top
-        mva #80 menu_height
+        mva #94 menu_height
 ?sized
         mva #1 background_bank
         mva #0 render_bank
@@ -252,7 +260,7 @@ next    ldx line
         bcc next
 back    labeltext 229,190,s_back
         jmp show_it
-menu    labeltext 241,190,s_controls
+menu    labeltext 218,190,s_controls
         mva #0 line
 row     jsr row_top
         sta calc_y
@@ -284,7 +292,11 @@ label   jsr row_top
         ldy difficulty
         mva battle.difficulty_label_lo,y text_src
         mva battle.difficulty_label_hi,y text_src+1
-sound   cpx #4
+sound   cpx #5
+        bne audio
+        jsr mouse.label
+        jmp say
+audio   cpx #4
         bne say
         lda sfx.enabled
         bne say
@@ -461,10 +473,10 @@ measured
         ldx line
         rts
 .endp
-row_y dta 95,109,123,137,151,165     ; six rows; five start at row_base 1
-row_lo dta <s_start,<s_start,<s_help,<s_info,<s_sound_on,<s_load_game
-row_hi dta >s_start,>s_start,>s_help,>s_info,>s_sound_on,>s_load_game
-rows dta 5
+row_y dta 81,95,109,123,137,151,165 ; six rows or seven with Load
+row_lo dta <s_start,<s_start,<s_help,<s_info,<s_sound_on,<mouse.joy,<s_load_game
+row_hi dta >s_start,>s_start,>s_help,>s_info,>s_sound_on,>mouse.joy,>s_load_game
+rows dta 6
 row_base dta 1
 menu_top dta MENU_Y
 menu_height dta 80
@@ -492,14 +504,14 @@ s_load_game dta c'LOAD GAME',0
 s_no_save dta c'NO SAVED GAME',0
 s_sound_on dta c'SOUND: ON',0
 s_sound_off dta c'SOUND: OFF',0
-s_controls dta c'FIRE: CHOOSE',0
+s_controls dta c'M:MOUSE FIRE:OK',0
 s_back dta c'FIRE/ESC: BACK',0
 help_lo dta <h0,<h1,<h2,<h3,<h4,<h5,<h6,<h7,<h8,<h9,<h10,<h11
 help_hi dta >h0,>h1,>h2,>h3,>h4,>h5,>h6,>h7,>h8,>h9,>h10,>h11
-h0 dta c'BUILD AN ARMY TO RESCUE THE NYMPH.',0
-h1 dta c'JOYSTICK / WASD / ARROWS: MOVE',0
-h2 dta c'FIRE / ENTER / SPACE: CHOOSE',0
-h3 dta c'ESC / SELECT: BACK OR RETREAT',0
+h0 dta c'BUILD AN ARMY TO SAVE THE NYMPH.',0
+h1 dta c'JOY MOUSE WASD ARROWS: MOVE',0
+h2 dta c'LEFT CLICK FIRE ENTER SPACE: CHOOSE',0
+h3 dta c'RIGHT CLICK ESC SELECT: BACK',0
 h4 dta c'PALACE: BUILD, RECRUIT AND UPGRADE',0
 h5 dta c'CHAPEL: UNLOCK MORE ARMY SLOTS',0
 h6 dta c'THREE WINS UNLOCK THE NEXT LAIR',0

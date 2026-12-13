@@ -5,7 +5,10 @@ RELEASE
 Run ./atari/run-prince-and-the-nymph.sh or the Windows .cmd launcher.
 The old run-heroes-vbxe3 entry points remain compatible.
 A title menu follows the introduction: Start Game, Level, How to Play,
-Enemy Info, Sound On/Off (Fire toggles; off silences every cue for the session).
+Enemy Info, Sound On/Off and input device. The M shortcut cycles port 1
+through joystick, Amiga, Atari ST and fast versions of both mice. Mouse
+movement steps the existing selection, left-click confirms and right-click
+acts as SELECT. See atari/README.md for setup and testing.
 Level cycles EASY / MEDIUM / HARD; MEDIUM is the default. Every level has the
 same gold (100 start, normal rewards) and the same unit stats. Each encounter
 group lists its enemies per level in greenhaven-unit-balance.json: enemies

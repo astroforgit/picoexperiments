@@ -329,7 +329,7 @@ main_loop
 .endp
 
 .proc poll_input
-        lda PORTA
+        jsr mouse.stick
         and #15
         cmp old_stick
         beq ?fire
@@ -359,7 +359,7 @@ main_loop
         bne ?console
         mva #1 action_mask
 ?console
-        lda CONSOL
+        jsr mouse.console
         and #2
         bne ?keyboard
         lda action_mask
@@ -920,11 +920,9 @@ s_level dta c'LEVEL',0
 s_of_three dta c'/ 3',0
 s_of_five dta c'/ 5',0
 s_army dta c'ARMY',0
-s_empty dta c'EMPTY PLOT - READY TO BUILD',0
 s_updated dta c'ARMY UPDATED - FIRE TO INSPECT',0
 s_controls dta c'JOY/WASD: SELECT   FIRE/ENTER: INSPECT',0
 s_arrow dta c'>',0
-s_max dta c'MAX LEVEL',0
 s_replace dta c'UPGRADE UNIT TO',0
 s_recruit dta c'RECRUIT CURRENT UNIT',0
 s_current dta c'CURRENT UNIT',0
@@ -967,7 +965,11 @@ runtime_data_end
         org $8000
 text_screen
         :1024 dta 0
-        ; Keep $8400..$87ff free for story, save and sprite staging.
+        ; $8400..$85ff is story, save and compressed sprite staging.
+        org $8600
+        icl 'mouse.inc'
+mouse_end
+        ert mouse_end>$8800
         org $8800
         icl 'tavern.inc'
 tavern_end
