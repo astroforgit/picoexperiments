@@ -7,6 +7,19 @@ The complete game starts with `./run-prince-and-the-nymph.sh` or the Windows
 compatible. See [release instructions](../release/README.txt) for the title menu,
 controls, credits, story disk and current verification limits.
 
+## The Crooked Crown
+
+Open **Barracks → Tavern - Hear Rumors** from the city, even on the first
+turn. Fire, Enter or Space tells the next story. Up returns to the previous
+one. Down, Escape or Select takes you back to the Barracks. Visiting costs
+nothing and leaves the encounter seed alone. A new campaign starts with
+the prince and his two arena notices.
+
+The six stories and the tankard sign live in `city/tavern.inc`. The text
+area fits eight lines of 36 characters per story. From `atari/city`, run
+`python3 tools/test-tavern.py --screens /tmp/crown-preview` after building
+to check both VBXE mappings and capture the Barracks and each page.
+
 ## Standalone cartridge
 
 Mount [prince-and-the-nymph.car](prince-and-the-nymph.car) as an AtariMax

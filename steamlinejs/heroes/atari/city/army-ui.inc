@@ -150,7 +150,7 @@
         jsr draw_text
 ?rows   mva #0 button_index
 ?row    ldx button_index
-        lda button_y,x
+        jsr popup_row
         sta calc_y
         mwa #32 calc_x
         mwa #256 fr_w
@@ -163,7 +163,7 @@
         jsr gallery.button_available
         bcc ?label
         ldx button_index
-        lda button_y,x
+        jsr popup_row
         sta calc_y
         mwa #32 calc_x
         mwa #256 fr_w
@@ -172,7 +172,7 @@
         jsr outline
 ?label  lda button_index
         cmp #2
-        jeq ?back
+        jcs ?back
         cmp #1
         beq ?secondary
         lda upgrade_available
@@ -186,7 +186,7 @@
         jcs ?text
         mwa #s_upgrade_building text_src
         lda current_level
-        bne ?text
+        jne ?text
         mwa #s_build text_src
         jmp ?text
 ?secondary
@@ -218,17 +218,23 @@
         bne ?text
         mwa #s_empty_slot text_src
         jmp ?text
-?back   mwa #s_back text_src
+?back   cmp #2
+        bne ?leave
+        lda selected_plot
+        bne ?leave
+        mwa #tavern.button text_src
+        jmp ?text
+?leave  mwa #s_back text_src
 ?text   mwa #40 text_x
         ldx button_index
-        lda button_y,x
+        jsr popup_row
         clc
         adc #3
         sta text_y
         jsr draw_text
         lda button_index
         cmp #2
-        beq ?next
+        bcs ?next
         cmp #1
         beq ?secondary_price
         lda upgrade_available
@@ -245,7 +251,7 @@
 ?price  jsr format_number
         mwa #242 text_x
         ldx button_index
-        lda button_y,x
+        jsr popup_row
         clc
         adc #3
         sta text_y
@@ -255,18 +261,34 @@
         mwa #s_gold_suffix text_src
         jsr draw_text
 ?next   inc button_index
-        lda button_index
-        cmp #3
+        jsr popup_count
+        cpy button_index
         beq ?done
         jmp ?row
 ?done   rts
 .endp
 button_index dta 0
+; Only the Barracks has an extra row, between Recruit and Back.
+.proc popup_count
+        ldy #3
+        lda selected_plot
+        bne ?done
+        iny
+?done   rts
+.endp
+.proc popup_row
+        lda selected_plot
+        beq ?barracks
+        lda button_y,x
+        rts
+?barracks lda barracks_y,x
+        rts
+.endp
 button_y dta 108,122,136
+barracks_y dta 102,115,128,141
 s_gate dta c'ENCOUNTER GATE',0
 s_locked_slot dta c'LOCKED',0
 s_unlock_help dta c'UPGRADE CHAPEL TO UNLOCK',0
-s_support_only dta c'SUPPORT BUILDING',0
 s_chapel_capacity dta c'ARMY CAPACITY:',0
 chapel_effect_lo dta <s_chapel_1,<s_chapel_2,<s_chapel_3
 chapel_effect_hi dta >s_chapel_1,>s_chapel_2,>s_chapel_3

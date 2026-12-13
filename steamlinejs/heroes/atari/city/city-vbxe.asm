@@ -174,6 +174,7 @@ main_loop
         eor RTCLOK+2
         sta battle.encounter_seed
         mva #0 selected_plot
+        sta tavern.index
         sta screen_mode
         sta selected_location
         sta popup_open
@@ -278,15 +279,17 @@ main_loop
         cpx #2
         beq ?previous
         inc popup_choice
-        lda popup_choice
-        cmp #3
-        bcc ?redraw
+        jsr popup_count
+        cpy popup_choice
+        bne ?redraw
         mva #0 popup_choice
         jmp ?redraw
 ?previous
         dec popup_choice
         bpl ?redraw
-        mva #2 popup_choice
+        jsr popup_count
+        dey
+        sty popup_choice
         jmp ?redraw
 ?city   lda direction_offsets,x
         clc
@@ -920,7 +923,6 @@ s_army dta c'ARMY',0
 s_empty dta c'EMPTY PLOT - READY TO BUILD',0
 s_updated dta c'ARMY UPDATED - FIRE TO INSPECT',0
 s_controls dta c'JOY/WASD: SELECT   FIRE/ENTER: INSPECT',0
-s_popup_help dta c'JOY: CHOOSE  FIRE: OK  ESC/SELECT: BACK',0
 s_arrow dta c'>',0
 s_max dta c'MAX LEVEL',0
 s_replace dta c'UPGRADE UNIT TO',0
@@ -965,6 +967,11 @@ runtime_data_end
         org $8000
 text_screen
         :1024 dta 0
+        ; Keep $8400..$87ff free for story, save and sprite staging.
+        org $8800
+        icl 'tavern.inc'
+tavern_end
+        ert tavern_end>$9000
         org $A000
         icl 'release-ui.inc'
         ; Outside release_ui_end: the gallery viewer reuses the block above.

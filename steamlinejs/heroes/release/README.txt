@@ -36,6 +36,9 @@ The RETREAT button ends a battle at once but costs a third of its victory gold.
 At the palace, inspect buildings to build/upgrade or recruit. Select soldiers
 in the lower army row to upgrade or dismiss them (dismissing refunds
 everything that soldier cost). The wall gate opens the map.
+Visit the Barracks and choose TAVERN - HEAR RUMORS for six free stories
+at The Crooked Crown. Fire, Enter or Space advances. Up goes back one
+story. Down, Escape or SELECT returns to the Barracks.
 In battle, select a soldier, then a highlighted destination or valid enemy.
 Attacking ends that soldier's turn. Double-press Fire on the selected soldier,
 or choose Skip, to finish its turn. After all soldiers finish, enemies act.

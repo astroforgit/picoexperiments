@@ -5,6 +5,7 @@ const assert=require("assert/strict");
 const labels=Object.fromEntries(fs.readFileSync("generated/city-vbxe.lab","utf8").split("\n").map(l=>l.trim().split(/\s+/)).filter(p=>p.length===3).map(p=>[p[2].toLowerCase(),parseInt(p[1],16)]));
 const data=fs.readFileSync("city-vbxe.xex");
 assert.equal(data.readUInt16LE(0),65535);
+let tavernLoaded=false;
 let i=2,uploads=0,init=0,run,storyLoaded=false;
 while(i<data.length){
   const start=data.readUInt16LE(i);i+=2;if(start===65535)continue;
@@ -15,12 +16,19 @@ while(i<data.length){
   else if(start===0x2e2){assert.equal(n,2);init++;if(data.readUInt16LE(i)===labels.story_intro){assert(storyLoaded);assert.equal(uploads,48,'Show the intro before loading game graphics');}}
   else if(start===0x2e0){assert.equal(n,2);run=data.readUInt16LE(i);}
   else if(start===0x7000){assert.equal(start,labels.story_intro);assert.equal(end+1,labels.story_intro_end);storyLoaded=true;}
+  else if(start===0x8800){
+    assert.equal(start,labels['tavern.open']);
+    assert.equal(end+1,labels.tavern_end);
+    assert(end<0x9000,'Tavern overlaps the VBXE aperture');
+    tavernLoaded=true;
+  }
   else if(start===0xa000){assert.equal(n,labels.battle_groups_end-labels.release_ui_start);assert(end<0xc000);}
   else assert((start>=0x2000&&end<0x6000)||(start===0x8000&&end===0x83ff),"Unexpected CPU memory region");
   i+=n;
 }
 assert.equal(uploads,159);assert.equal(init,161);assert.equal(run,labels.main);
 assert(storyLoaded);
+assert(tavernLoaded,'Missing Barracks tavern');
 for(let page=1;page<=3;page++)assert.equal(fs.statSync(`generated/intro-${page}.bin`).size,65536);
 assert.equal(fs.statSync('generated/title.bin').size,65536);
 assert(labels.code_end<=0x6000);assert.equal(fs.statSync("generated/palette.bin").size,768);

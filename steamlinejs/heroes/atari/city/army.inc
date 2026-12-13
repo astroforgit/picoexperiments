@@ -166,8 +166,13 @@
         jmp ?redraw
 ?popup  lda popup_choice
         cmp #2
-        beq ?close
-        cmp #1
+        bcc ?normal
+        bne ?close
+        lda selected_plot
+        bne ?close
+        jsr tavern.open
+        jmp ?redraw
+?normal cmp #1
         beq ?secondary
         jsr purchase
         jmp ?redraw
