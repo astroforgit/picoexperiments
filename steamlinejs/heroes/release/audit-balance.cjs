@@ -20,9 +20,19 @@ const mean=id=>all(id).reduce((a,b)=>a+b,0)/all(id).length;
 const means=difficulty.levels.map(l=>mean('difficulty-'+l.name.toLowerCase()));
 if(!(means[0]>=means[1]&&means[1]>=means[2]))throw Error('Difficulty levels are out of order: '+means.join(' / '));
 result.difficulty={levels:difficulty.levels,meanPlanCompletion:Object.fromEntries(difficulty.levels.map((l,i)=>[l.name.toLowerCase(),means[i]]))};
-result.decision='Stats come from the playtested editor balance. Difficulty changes only the enemy groups. The fixed bots never farm or adapt per region, so their completion rates understate a human player; use them to compare levels, not as win rates.';
+// Compare one shopping plan across identical starting seeds on Medium.
+const medium=result.experiments.find(e=>e.id==='difficulty-medium');
+const withDuels=Array.from({length:256},(_,seed)=>sim.simulateCampaign(config,{strategy:'casters',difficulty:1,seed,openingDuels:7}));
+result.duelComparison={difficulty:'medium',strategy:'casters',seeds:256,
+ noDuels:medium.summary.find(s=>s.strategy==='casters').completed,
+ sevenDuels:withDuels.filter(r=>r.completed).length};
+result.decision='Stats come from the playtested editor balance. Difficulty changes only the enemy groups. The five fixed purchase plans omit duels and try a fallback battle after a loss. The separate native replay exercises seven opening duels. These results measure the plans, not human difficulty.';
 fs.writeFileSync(path.join(__dirname,'balance-audit.json'),JSON.stringify(result,null,2)+'\n');
 
 // Native replays run at the game's default level.
-const options=strategy=>({strategy,seed:1,difficulty:difficulty.default,trace:true});
-for(const [name,strategy] of [['native-campaign-plan','infantry'],['native-defeat-plan','mounted']])fs.writeFileSync(path.join(__dirname,name+'.json'),JSON.stringify({config,options:options(strategy),run:sim.simulateCampaign(config,options(strategy))},null,2)+'\n');
+for(const [name,strategy,openingDuels] of [['native-campaign-plan','casters',7],['native-defeat-plan','mounted',0]]){
+ const options={strategy,openingDuels,seed:1,difficulty:difficulty.default,trace:true};
+ const run=sim.simulateCampaign(config,options);
+ if(name==='native-campaign-plan'?!run.completed:!run.gameOver)throw Error('Unexpected outcome for '+name);
+ fs.writeFileSync(path.join(__dirname,name+'.json'),JSON.stringify({config,options,run},null,2)+'\n');
+}

@@ -3,13 +3,13 @@
     "scenario": "native-campaign-plan",
     "mapping": "0xd600",
     "fight": 1,
-    "region": "Dark Forest",
-    "gold": 80,
+    "region": "Dark Forest duel",
+    "gold": 45,
     "army": [
       0,
       0,
-      0,
-      0,
+      12,
+      255,
       255
     ]
   },
@@ -17,181 +17,279 @@
     "scenario": "native-campaign-plan",
     "mapping": "0xd600",
     "fight": 2,
-    "region": "Dark Forest",
-    "gold": 80,
+    "region": "Dark Forest duel",
+    "gold": 20,
     "army": [
       0,
       0,
-      0,
-      0,
-      0
+      12,
+      255,
+      255
     ]
   },
   {
     "scenario": "native-campaign-plan",
     "mapping": "0xd600",
     "fight": 3,
-    "region": "Dark Forest",
-    "gold": 85,
+    "region": "Dark Forest duel",
+    "gold": 32,
     "army": [
-      1,
       0,
+      0,
+      12,
       255,
-      0,
-      0
+      255
     ]
   },
   {
     "scenario": "native-campaign-plan",
     "mapping": "0xd600",
     "fight": 4,
-    "region": "Catacombs",
-    "gold": 120,
+    "region": "Dark Forest duel",
+    "gold": 27,
     "army": [
-      1,
-      1,
-      1,
-      1,
-      1
+      0,
+      0,
+      12,
+      12,
+      255
     ]
   },
   {
     "scenario": "native-campaign-plan",
     "mapping": "0xd600",
     "fight": 5,
-    "region": "Catacombs",
-    "gold": 230,
+    "region": "Dark Forest duel",
+    "gold": 42,
     "army": [
-      255,
-      1,
-      255,
-      1,
-      1
+      0,
+      0,
+      12,
+      12,
+      255
     ]
   },
   {
     "scenario": "native-campaign-plan",
     "mapping": "0xd600",
     "fight": 6,
-    "region": "Catacombs",
-    "gold": 135,
+    "region": "Dark Forest duel",
+    "gold": 57,
     "army": [
-      2,
-      1,
-      1,
-      1,
-      1
+      0,
+      0,
+      12,
+      12,
+      255
     ]
   },
   {
     "scenario": "native-campaign-plan",
     "mapping": "0xd600",
     "fight": 7,
-    "region": "Monster Caves",
-    "gold": 160,
+    "region": "Dark Forest duel",
+    "gold": 27,
     "army": [
-      2,
-      2,
-      2,
-      2,
-      1
+      0,
+      0,
+      12,
+      12,
+      255
     ]
   },
   {
     "scenario": "native-campaign-plan",
     "mapping": "0xd600",
     "fight": 8,
-    "region": "Monster Caves",
-    "gold": 275,
+    "region": "Dark Forest",
+    "gold": 52,
     "army": [
-      2,
-      2,
-      2,
-      2,
-      2
+      0,
+      0,
+      12,
+      12,
+      12
     ]
   },
   {
     "scenario": "native-campaign-plan",
     "mapping": "0xd600",
     "fight": 9,
-    "region": "Monster Caves",
-    "gold": 455,
+    "region": "Dark Forest",
+    "gold": 117,
     "army": [
-      2,
-      2,
-      2,
-      2,
-      2
+      0,
+      0,
+      12,
+      12,
+      12
     ]
   },
   {
     "scenario": "native-campaign-plan",
     "mapping": "0xd600",
     "fight": 10,
-    "region": "Necromancer Ruins",
-    "gold": 635,
+    "region": "Dark Forest",
+    "gold": 102,
     "army": [
-      2,
-      2,
+      0,
+      0,
       255,
-      2,
-      2
+      12,
+      12
     ]
   },
   {
     "scenario": "native-campaign-plan",
     "mapping": "0xd600",
     "fight": 11,
-    "region": "Necromancer Ruins",
-    "gold": 795,
+    "region": "Catacombs",
+    "gold": 92,
     "army": [
-      2,
-      2,
-      2,
-      2,
-      2
+      255,
+      0,
+      13,
+      13,
+      13
     ]
   },
   {
     "scenario": "native-campaign-plan",
     "mapping": "0xd600",
     "fight": 12,
-    "region": "Necromancer Ruins",
-    "gold": 1045,
+    "region": "Catacombs",
+    "gold": 117,
     "army": [
       255,
-      2,
-      2,
-      2,
-      2
+      255,
+      13,
+      13,
+      13
     ]
   },
   {
     "scenario": "native-campaign-plan",
     "mapping": "0xd600",
     "fight": 13,
+    "region": "Catacombs",
+    "gold": 197,
+    "army": [
+      1,
+      255,
+      13,
+      13,
+      13
+    ]
+  },
+  {
+    "scenario": "native-campaign-plan",
+    "mapping": "0xd600",
+    "fight": 14,
+    "region": "Monster Caves",
+    "gold": 142,
+    "army": [
+      255,
+      255,
+      13,
+      13,
+      255
+    ]
+  },
+  {
+    "scenario": "native-campaign-plan",
+    "mapping": "0xd600",
+    "fight": 15,
+    "region": "Monster Caves",
+    "gold": 162,
+    "army": [
+      255,
+      255,
+      13,
+      255,
+      14
+    ]
+  },
+  {
+    "scenario": "native-campaign-plan",
+    "mapping": "0xd600",
+    "fight": 16,
+    "region": "Monster Caves",
+    "gold": 182,
+    "army": [
+      255,
+      255,
+      14,
+      14,
+      14
+    ]
+  },
+  {
+    "scenario": "native-campaign-plan",
+    "mapping": "0xd600",
+    "fight": 17,
     "region": "Necromancer Ruins",
-    "gold": 1385,
+    "gold": 312,
+    "army": [
+      1,
+      255,
+      255,
+      14,
+      14
+    ]
+  },
+  {
+    "scenario": "native-campaign-plan",
+    "mapping": "0xd600",
+    "fight": 18,
+    "region": "Necromancer Ruins",
+    "gold": 252,
+    "army": [
+      2,
+      1,
+      14,
+      255,
+      14
+    ]
+  },
+  {
+    "scenario": "native-campaign-plan",
+    "mapping": "0xd600",
+    "fight": 19,
+    "region": "Necromancer Ruins",
+    "gold": 387,
+    "army": [
+      255,
+      255,
+      14,
+      14,
+      14
+    ]
+  },
+  {
+    "scenario": "native-campaign-plan",
+    "mapping": "0xd600",
+    "fight": 20,
+    "region": "Necromancer Ruins",
+    "gold": 667,
     "army": [
       2,
       2,
-      2,
-      2,
-      2
+      14,
+      14,
+      14
     ]
   },
   {
     "scenario": "native-campaign-plan",
     "mapping": "0xd700",
     "fight": 1,
-    "region": "Dark Forest",
-    "gold": 80,
+    "region": "Dark Forest duel",
+    "gold": 45,
     "army": [
       0,
       0,
-      0,
-      0,
+      12,
+      255,
       255
     ]
   },
@@ -199,168 +297,266 @@
     "scenario": "native-campaign-plan",
     "mapping": "0xd700",
     "fight": 2,
-    "region": "Dark Forest",
-    "gold": 80,
+    "region": "Dark Forest duel",
+    "gold": 20,
     "army": [
       0,
       0,
-      0,
-      0,
-      0
+      12,
+      255,
+      255
     ]
   },
   {
     "scenario": "native-campaign-plan",
     "mapping": "0xd700",
     "fight": 3,
-    "region": "Dark Forest",
-    "gold": 85,
+    "region": "Dark Forest duel",
+    "gold": 32,
     "army": [
-      1,
       0,
+      0,
+      12,
       255,
-      0,
-      0
+      255
     ]
   },
   {
     "scenario": "native-campaign-plan",
     "mapping": "0xd700",
     "fight": 4,
-    "region": "Catacombs",
-    "gold": 120,
+    "region": "Dark Forest duel",
+    "gold": 27,
     "army": [
-      1,
-      1,
-      1,
-      1,
-      1
+      0,
+      0,
+      12,
+      12,
+      255
     ]
   },
   {
     "scenario": "native-campaign-plan",
     "mapping": "0xd700",
     "fight": 5,
-    "region": "Catacombs",
-    "gold": 230,
+    "region": "Dark Forest duel",
+    "gold": 42,
     "army": [
-      255,
-      1,
-      255,
-      1,
-      1
+      0,
+      0,
+      12,
+      12,
+      255
     ]
   },
   {
     "scenario": "native-campaign-plan",
     "mapping": "0xd700",
     "fight": 6,
-    "region": "Catacombs",
-    "gold": 135,
+    "region": "Dark Forest duel",
+    "gold": 57,
     "army": [
-      2,
-      1,
-      1,
-      1,
-      1
+      0,
+      0,
+      12,
+      12,
+      255
     ]
   },
   {
     "scenario": "native-campaign-plan",
     "mapping": "0xd700",
     "fight": 7,
-    "region": "Monster Caves",
-    "gold": 160,
+    "region": "Dark Forest duel",
+    "gold": 27,
     "army": [
-      2,
-      2,
-      2,
-      2,
-      1
+      0,
+      0,
+      12,
+      12,
+      255
     ]
   },
   {
     "scenario": "native-campaign-plan",
     "mapping": "0xd700",
     "fight": 8,
-    "region": "Monster Caves",
-    "gold": 275,
+    "region": "Dark Forest",
+    "gold": 52,
     "army": [
-      2,
-      2,
-      2,
-      2,
-      2
+      0,
+      0,
+      12,
+      12,
+      12
     ]
   },
   {
     "scenario": "native-campaign-plan",
     "mapping": "0xd700",
     "fight": 9,
-    "region": "Monster Caves",
-    "gold": 455,
+    "region": "Dark Forest",
+    "gold": 117,
     "army": [
-      2,
-      2,
-      2,
-      2,
-      2
+      0,
+      0,
+      12,
+      12,
+      12
     ]
   },
   {
     "scenario": "native-campaign-plan",
     "mapping": "0xd700",
     "fight": 10,
-    "region": "Necromancer Ruins",
-    "gold": 635,
+    "region": "Dark Forest",
+    "gold": 102,
     "army": [
-      2,
-      2,
+      0,
+      0,
       255,
-      2,
-      2
+      12,
+      12
     ]
   },
   {
     "scenario": "native-campaign-plan",
     "mapping": "0xd700",
     "fight": 11,
-    "region": "Necromancer Ruins",
-    "gold": 795,
+    "region": "Catacombs",
+    "gold": 92,
     "army": [
-      2,
-      2,
-      2,
-      2,
-      2
+      255,
+      0,
+      13,
+      13,
+      13
     ]
   },
   {
     "scenario": "native-campaign-plan",
     "mapping": "0xd700",
     "fight": 12,
-    "region": "Necromancer Ruins",
-    "gold": 1045,
+    "region": "Catacombs",
+    "gold": 117,
     "army": [
       255,
-      2,
-      2,
-      2,
-      2
+      255,
+      13,
+      13,
+      13
     ]
   },
   {
     "scenario": "native-campaign-plan",
     "mapping": "0xd700",
     "fight": 13,
+    "region": "Catacombs",
+    "gold": 197,
+    "army": [
+      1,
+      255,
+      13,
+      13,
+      13
+    ]
+  },
+  {
+    "scenario": "native-campaign-plan",
+    "mapping": "0xd700",
+    "fight": 14,
+    "region": "Monster Caves",
+    "gold": 142,
+    "army": [
+      255,
+      255,
+      13,
+      13,
+      255
+    ]
+  },
+  {
+    "scenario": "native-campaign-plan",
+    "mapping": "0xd700",
+    "fight": 15,
+    "region": "Monster Caves",
+    "gold": 162,
+    "army": [
+      255,
+      255,
+      13,
+      255,
+      14
+    ]
+  },
+  {
+    "scenario": "native-campaign-plan",
+    "mapping": "0xd700",
+    "fight": 16,
+    "region": "Monster Caves",
+    "gold": 182,
+    "army": [
+      255,
+      255,
+      14,
+      14,
+      14
+    ]
+  },
+  {
+    "scenario": "native-campaign-plan",
+    "mapping": "0xd700",
+    "fight": 17,
     "region": "Necromancer Ruins",
-    "gold": 1385,
+    "gold": 312,
+    "army": [
+      1,
+      255,
+      255,
+      14,
+      14
+    ]
+  },
+  {
+    "scenario": "native-campaign-plan",
+    "mapping": "0xd700",
+    "fight": 18,
+    "region": "Necromancer Ruins",
+    "gold": 252,
+    "army": [
+      2,
+      1,
+      14,
+      255,
+      14
+    ]
+  },
+  {
+    "scenario": "native-campaign-plan",
+    "mapping": "0xd700",
+    "fight": 19,
+    "region": "Necromancer Ruins",
+    "gold": 387,
+    "army": [
+      255,
+      255,
+      14,
+      14,
+      14
+    ]
+  },
+  {
+    "scenario": "native-campaign-plan",
+    "mapping": "0xd700",
+    "fight": 20,
+    "region": "Necromancer Ruins",
+    "gold": 667,
     "army": [
       2,
       2,
-      2,
-      2,
-      2
+      14,
+      14,
+      14
     ]
   },
   {
@@ -398,11 +594,11 @@
     "region": "Dark Forest",
     "gold": 85,
     "army": [
+      255,
       0,
-      0,
-      6,
-      6,
-      6
+      255,
+      255,
+      255
     ]
   },
   {
@@ -410,77 +606,7 @@
     "mapping": "0xd600",
     "fight": 4,
     "region": "Catacombs",
-    "gold": 100,
-    "army": [
-      0,
-      0,
-      6,
-      6,
-      6
-    ]
-  },
-  {
-    "scenario": "native-defeat-plan",
-    "mapping": "0xd600",
-    "fight": 5,
-    "region": "Catacombs",
-    "gold": 135,
-    "army": [
-      0,
-      0,
-      7,
-      7,
-      7
-    ]
-  },
-  {
-    "scenario": "native-defeat-plan",
-    "mapping": "0xd600",
-    "fight": 6,
-    "region": "Catacombs",
-    "gold": 175,
-    "army": [
-      1,
-      1,
-      7,
-      7,
-      7
-    ]
-  },
-  {
-    "scenario": "native-defeat-plan",
-    "mapping": "0xd600",
-    "fight": 7,
-    "region": "Monster Caves",
-    "gold": 145,
-    "army": [
-      255,
-      1,
-      255,
-      255,
-      255
-    ]
-  },
-  {
-    "scenario": "native-defeat-plan",
-    "mapping": "0xd600",
-    "fight": 8,
-    "region": "Monster Caves",
-    "gold": 50,
-    "army": [
-      255,
-      255,
-      255,
-      255,
-      255
-    ]
-  },
-  {
-    "scenario": "native-defeat-plan",
-    "mapping": "0xd600",
-    "fight": 9,
-    "region": "Catacombs",
-    "gold": 0,
+    "gold": 10,
     "army": [
       255,
       255,
@@ -524,11 +650,11 @@
     "region": "Dark Forest",
     "gold": 85,
     "army": [
+      255,
       0,
-      0,
-      6,
-      6,
-      6
+      255,
+      255,
+      255
     ]
   },
   {
@@ -536,77 +662,7 @@
     "mapping": "0xd700",
     "fight": 4,
     "region": "Catacombs",
-    "gold": 100,
-    "army": [
-      0,
-      0,
-      6,
-      6,
-      6
-    ]
-  },
-  {
-    "scenario": "native-defeat-plan",
-    "mapping": "0xd700",
-    "fight": 5,
-    "region": "Catacombs",
-    "gold": 135,
-    "army": [
-      0,
-      0,
-      7,
-      7,
-      7
-    ]
-  },
-  {
-    "scenario": "native-defeat-plan",
-    "mapping": "0xd700",
-    "fight": 6,
-    "region": "Catacombs",
-    "gold": 175,
-    "army": [
-      1,
-      1,
-      7,
-      7,
-      7
-    ]
-  },
-  {
-    "scenario": "native-defeat-plan",
-    "mapping": "0xd700",
-    "fight": 7,
-    "region": "Monster Caves",
-    "gold": 145,
-    "army": [
-      255,
-      1,
-      255,
-      255,
-      255
-    ]
-  },
-  {
-    "scenario": "native-defeat-plan",
-    "mapping": "0xd700",
-    "fight": 8,
-    "region": "Monster Caves",
-    "gold": 50,
-    "army": [
-      255,
-      255,
-      255,
-      255,
-      255
-    ]
-  },
-  {
-    "scenario": "native-defeat-plan",
-    "mapping": "0xd700",
-    "fight": 9,
-    "region": "Catacombs",
-    "gold": 0,
+    "gold": 10,
     "army": [
       255,
       255,

@@ -21,7 +21,7 @@ function* battleSteps(data,army,encounter,options={}){
  const trees=new Set(encounter.terrain||[10,31]);
  const normalTerrain=trees.size===2&&trees.has(10)&&trees.has(31);
  const visible=(a,b)=>normalTerrain?SHOT[a][b]:clear(a,b,trees);
- const emit=event=>{if(trace)trace.push({...event,round});};
+ const emit=event=>{if(trace)trace.push({...event,round,team:units[event.actor]?.team});};
  army.forEach((id,i)=>{if(!id)return;const u=data.players.find(x=>x.id===id);if(!u)throw Error('Unknown player '+id);units.push({...copy(u),team:0,armySlot:i,cell:(encounter.playerCells||[0,7,14,21,28])[i],slot:units.length});});
  for(const enemy of encounter.enemies)units.push({...copy(enemy),team:1,slot:units.length});
  if(units.length>12||army.length>5||new Set(units.map(u=>u.cell)).size!==units.length||units.some(u=>trees.has(u.cell)))throw Error('Illegal deployment');
@@ -34,11 +34,16 @@ function* battleSteps(data,army,encounter,options={}){
  function releaseCharms(owner){
   for(const t of units)if(t.charmedBy===owner){t.charmedBy=null;if(t.hp>0){t.team=0;t.spawned=round;emit({action:'release',actor:owner,target:t.slot,unit:t.name});}}
  }
+ // Automatic target selection and combat must agree on immunity.
+ function damageAgainst(u,t,bonus=0){
+  if(abilities&&u.id==='evil-nymph')return 0;
+  if(abilities&&u.family==='archery'&&(t.id==='skeleton'||t.id==='bone-archer'))return 0;
+  return u.damage+bonus;
+ }
  function hit(u,t,bonus=0){
   if(abilities&&u.id==='evil-nymph'&&t.team===0&&!units.some(v=>v.hp>0&&v.charmedBy===u.slot)){u.nymphApproached=false;t.team=1;t.charmedBy=u.slot;t.spawned=round;attacks++;emit({action:'charm',actor:u.slot,unit:u.name,target:t.slot,targetName:t.name,from:u.cell,to:t.cell});check();return;}
 
-  const before=t.hp;let damage=abilities&&u.id==='evil-nymph'?0:u.damage+bonus;
-  if(abilities&&u.family==='archery'&&(t.id==='skeleton'||t.id==='bone-archer'))damage=0;
+  const before=t.hp,damage=damageAgainst(u,t,bonus);
   t.hp=Math.max(0,t.hp-damage);attacks++;emit({action:'attack',actor:u.slot,unit:u.name,target:t.slot,targetName:t.name,damage:Math.min(before,damage),hpBefore:before,hpAfter:t.hp,from:u.cell,to:t.cell});
   if(t.hp===0&&t.id==='evil-nymph')releaseCharms(t.slot);
   if(t.hp===0&&t.id==='warlock')deadWarlock=true;
@@ -54,14 +59,23 @@ function* battleSteps(data,army,encounter,options={}){
  }
  function move(u,to){const from=u.cell;u.cell=to;moves++;emit({action:'move',actor:u.slot,unit:u.name,from,to});}
  function heroAct(u){
-  const foes=units.filter(v=>v.team===1&&v.hp>0),walls=blocked(u),reachable=flood(u.cell,walls);
+  // Kill the owner to release charmed troops. Do not spend a turn firing
+  // at an immune target or kill a soldier who could return to the army.
+  const foes=units.filter(v=>v.team===1&&v.hp>0&&v.charmedBy==null&&damageAgainst(u,v)>0);
+  if(!foes.length){emit({action:'skip',actor:u.slot,unit:u.name});return;}
+  const walls=blocked(u),reachable=flood(u.cell,walls);
   let best=null;
   for(let c=0;c<42;c++)if(reachable.dist[c]<u.move||c===u.cell)for(const t of foes)if(canHit(u,c,t)){
-   const killing=t.hp<=u.damage,threat=t.id==='warlock'?15:t.damage+(t.shootRange>0?1:0);
-   const score=(t.id==='warlock'?1000:0)+(killing?100:0)+Math.min(u.damage,t.hp)*10+threat-reachable.dist[c]*0.1;
+   const damage=damageAgainst(u,t),killing=t.hp<=damage,threat=t.id==='warlock'?15:t.damage+(t.shootRange>0?1:0);
+   const score=(t.id==='warlock'?1000:0)+(killing?100:0)+Math.min(damage,t.hp)*10+threat+(t.id==='evil-nymph'?40:0)-reachable.dist[c]*0.1;
    if(!best||score>best.score)best={score,c,t};
   }
   if(best){for(const c of pathTo(u.cell,best.c,reachable.prev))move(u,c);hit(u,best.t);return;}
+  // Let advancing melee units spend their actions closing the distance.
+  // Break the line against shooters, summoners or a marked ogre strike.
+  if(round<=2&&options.playerPolicy!=='reckless'&&!foes.some(t=>t.shootRange>1||t.id==='warlock'||t.charge===u.cell)){
+   emit({action:'skip',actor:u.slot,unit:u.name});return;
+  }
   // Search a route to a hex from which an enemy can be attacked. Living units block travel.
   const goals=[];for(let c=0;c<42;c++)if(!walls.has(c)&&foes.some(t=>canHit(u,c,t)))goals.push(c);
   const toGoal=Array(42).fill(999),q=goals.slice();for(const c of goals)toGoal[c]=0;
@@ -225,9 +239,26 @@ function canAffordRecruit(data,shop){
   return unit&&shop.gold>=Math.max(1,unit.recruit-((shop.levels.chapel||0)===3?data.chapel.recruitDiscount:0));
  });
 }
+// Use a reproducible stream of 5-bit samples in place of POKEY RANDOM.
+// Duels are independent of the encounter seed and award no lair progress.
+function duelGenerator(data,seed){
+ const config=typeof module!=='undefined'&&module.exports?require('../duel.json'):JSON.parse(document.getElementById('duel-data').textContent);
+ const picks=config.enemies.flatMap(e=>Array(e.weight).fill(e));
+ if(picks.length!==32)throw Error('Expected 32 duel slots');
+ return ()=>{
+  seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+  const roll=seed>>>27,pick=picks[roll],unit=data.enemies.find(u=>u.id===pick.enemy);
+  if(!unit)throw Error('Missing duel opponent: '+pick.enemy);
+  return {region:'Dark Forest duel',stage:0,variant:roll,roll,reward:pick.reward,
+   enemies:[{...unit,cell:config.cell}],terrain:[10,31],replay:false};
+ };
+}
 function simulateCampaign(data,options={}){
  options={...(data.simulationSettings||{}),...options};
  const strategy=options.strategy||'mixed',seed=options.seed===undefined?1:options.seed,maxFights=options.maxFights||45;
+ const openingDuels=options.openingDuels??0;
+ if(!Number.isInteger(openingDuels)||openingDuels<0||openingDuels>30)throw Error('Choose 0 to 30 opening duels');
+ const nextDuel=openingDuels?duelGenerator(data,seed):null;
  if(!STRATEGIES[strategy])throw Error('Unknown strategy');
  const errors=rules.validate(data);if(errors.length)throw Error(errors[0]);
  let state=rules.createCampaign(data,options.difficulty||0);state.seed=seed>>>0;
@@ -257,24 +288,29 @@ function simulateCampaign(data,options={}){
    else if(region===0){blockedReason='Opening region cannot be cleared with this purchase path; no cleared region is available to farm.';break;}
    else attemptedRegion=region-1;
   }
-  if(practice){const e=rules.generate(data,0,0,state.seed,false,state.difficulty);e.reward=options.practiceReward??20;e.replay=true;state.pending={regionIndex:0,encounter:e};}
+  const duel=fight<openingDuels;
+  if(duel)state.pending={regionIndex:0,encounter:{...nextDuel(),seed:state.seed}};
+  else if(practice){const e=rules.generate(data,0,0,state.seed,false,state.difficulty);e.reward=options.practiceReward??20;e.replay=true;state.pending={regionIndex:0,encounter:e};}
   else state=rules.beginEncounter(data,state,attemptedRegion);
   const encounter=copy(state.pending.encounter),before=copy(shop);
   const battle=simulateBattle(data,shop.army,encounter,{trace:options.trace,playerPolicy:options.playerPolicy,enemyPolicy:options.enemyPolicy,maxRounds:options.maxRounds});
-  const entry={fight:fight+1,region:attemptedRegion,regionName:encounter.region,stage:encounter.stage,variant:encounter.variant,seed:encounter.seed,enemies:encounter.enemies.map(u=>u.id),replay:encounter.replay||(data.endlessLairs&&state.wins[attemptedRegion]>=rules.progression(data).winsRequired[attemptedRegion]),army:before.army,goldBefore:before.gold,...battle};
+  const entry={fight:fight+1,duel,duelRoll:encounter.roll,region:attemptedRegion,regionName:encounter.region,stage:encounter.stage,variant:encounter.variant,seed:encounter.seed,enemies:encounter.enemies.map(u=>u.id),replay:encounter.replay||(data.endlessLairs&&state.wins[attemptedRegion]>=rules.progression(data).winsRequired[attemptedRegion]),army:before.army,goldBefore:before.gold,...battle};
   if(data.permanentCasualties){
    const living=new Set(battle.survivors.map(u=>u.slot));entry.casualties=[];
    for(let slot=0;slot<shop.army.length;slot++)if(shop.army[slot]&&!living.has(slot)){
     const id=shop.army[slot],unit=data.players.find(u=>u.id===id);entry.casualties.push({slot,id});replacements.push({slot,family:unit.family});shop.army[slot]=null;
    }
   }
-  if(battle.outcome==='victory'){
+  if(duel){
+   entry.reward=battle.outcome==='victory'?Math.min(65535-shop.gold,encounter.reward):0;
+   state.pending=null;shop.gold+=entry.reward;state.gold=shop.gold;
+  }else if(battle.outcome==='victory'){
    state=rules.recordResult(data,state,'victory');shop.gold=state.gold;entry.reward=encounter.reward;farming=false;
   }else{
    state=rules.recordResult(data,state,'defeat');state=rules.recordResult(data,state,'retreat');entry.reward=0;
-   if(farming){blockedReason='The fallback replay is also unwinnable with this army.';battles.push(entry);record({type:'battle',...entry,goldAfter:shop.gold});break;}
+   if(farming){blockedReason='The bot lost or drew its fallback battle.';battles.push(entry);record({type:'battle',...entry,goldAfter:shop.gold});break;}
    const failureKey=JSON.stringify([shop.army,encounter.enemies.map(u=>u.id)]);
-   if(planIndex>=plan.length&&failedArmies.has(failureKey)){blockedReason='This fully upgraded party repeatedly loses the same enemy group; further farming cannot upgrade it.';battles.push(entry);record({type:'battle',...entry,goldAfter:shop.gold});break;}
+   if(planIndex>=plan.length&&failedArmies.has(failureKey)){blockedReason='This fully upgraded party repeatedly loses the same enemy group; the fixed plan has no further upgrades.';battles.push(entry);record({type:'battle',...entry,goldAfter:shop.gold});break;}
    failedArmies.add(failureKey);farming=true;
   }
   entry.goldAfter=shop.gold;battles.push(entry);record({type:'battle',...entry});

@@ -27,13 +27,22 @@ for scenario in ('native-campaign-plan','native-defeat-plan'):
     else:
      slot=int(label.split()[2].rstrip(':'))-1;m.put('selected_plot',6+slot);m.call('purchase')
     assert m.get('gold',2)==e['goldAfter'],(mapping,fight['fight'],label,m.get('gold',2),e['goldAfter'])
-   m.put('selected_location',[0,1,2,4][fight['region']]);m.call('battle.start')
+   assert m.get('battle.encounter_seed')==fight['seed']
+   m.call('show_map')
+   m.put('selected_location',[0,1,2,4][fight['region']])
+   # Replay a recorded sample of POKEY RANDOM. Native code selects the enemy and purse.
+   if fight['duel']:m.mem.ram[0xd20a]=fight['duelRoll']
+   m.put('popup_open',1);m.put('popup_choice',2 if fight['duel'] else 0);m.call('map_confirm')
+   assert m.get('battle.duel')==int(fight['duel'])
+   assert m.get('battle.unit_count')==len(fight['initialUnits'])
+   for i,u in enumerate(fight['initialUnits']):
+    assert (arr('unit_cell',i),arr('unit_hp',i))==(u['cell'],u['hp']),(fight['fight'],i,u)
    assert m.get('screen_mode')==2
    heroes=m.get('battle.hero_count')
    for round_no in sorted(set(e['round'] for e in fight['trace'])):
     if m.get('battle.game_state'):break
     for actor in range(heroes):
-     actions=[e for e in fight['trace'] if e['round']==round_no and e.get('actor')==actor]
+     actions=[e for e in fight['trace'] if e['round']==round_no and e.get('actor')==actor and e['team']==0]
      if not actions or not arr('unit_hp',actor) or arr('unit_team',actor):continue
      assert m.get('battle.turn_number')==round_no,(fight['fight'],round_no,m.get('battle.turn_number'))
      m.put('battle.selected_unit',actor)
@@ -53,7 +62,7 @@ for scenario in ('native-campaign-plan','native-defeat-plan'):
    result.append(dict(scenario=scenario,mapping=hex(mapping),fight=fight['fight'],region=fight['regionName'],gold=m.get('gold',2),army=m.array('army_units')))
    if not (run['completed'] and fight['fight']==run['fights']):m.call('battle.confirm')
   assert m.mem.ram[r.LABELS['region_wins']:r.LABELS['region_wins']+4]==bytes(run['wins'])
-  assert m.get('gallery.wins')==run['victories'], 'Gallery discovery must count committed wins only'
+  assert m.get('gallery.wins')==sum(run['wins']), 'Gallery discovery must count committed wins only'
   if run['completed']:
    assert bin(m.get('gallery.collected')).count('1')==7, 'The standard route finds seven; a fourth Forest win gives the optional eighth'
    # Dispatch the real ending after the actual final kill, through the main loop.

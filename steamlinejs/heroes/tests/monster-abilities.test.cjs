@@ -4,11 +4,13 @@ const clone=x=>JSON.parse(JSON.stringify(x));
 function fight(id,hero='barracks-2',rounds=3,edit=()=>{}){const d=clone(base);for(const u of d.players){u.hp=99;u.damage=1;}for(const u of d.enemies)u.hp=99;edit(d);return sim.simulateBattle(d,[hero],{enemies:[{...d.enemies.find(u=>u.id===id),cell:1}],terrain:[10,31],playerCells:[0]},{trace:true,maxRounds:rounds});}
 let b=fight('dark');assert(b.healing>0);for(const e of b.trace.filter(e=>e.action==='heal'))assert(e.hpAfter<=99);
 b=fight('zombie','barracks-2',2,d=>d.players.find(u=>u.id==='barracks-2').hp=1);assert.equal(b.conversions,1);assert.equal(b.outcome,'defeat');const raised=b.trace.find(e=>e.action==='raise');assert(!b.trace.slice(b.trace.indexOf(raised)+1).some(e=>e.actor===raised.target&&e.action==='attack'&&e.round===raised.round));
-b=fight('skeleton','archery-2',1,d=>d.players.find(u=>u.id==='archery-2').damage=2);assert.equal(b.trace.find(e=>e.action==='attack').damage,0);
+b=fight('skeleton','archery-2',1,d=>d.players.find(u=>u.id==='archery-2').damage=2);assert(b.trace.some(e=>e.actor===0&&e.action==='skip'));
 b=fight('skeleton','tower-1',1,d=>d.players.find(u=>u.id==='tower-1').damage=2);assert.equal(b.trace.find(e=>e.action==='attack').damage,2);
 for(const hero of ['archery-1','archery-2','archery-3','tower-1','barracks-2']){
  b=fight('bone-archer',hero,1,d=>d.players.find(u=>u.id===hero).damage=2);
- assert.equal(b.trace.find(e=>e.action==='attack'&&e.actor===0).damage,hero.startsWith('archery-')?0:2);
+ const shot=b.trace.find(e=>e.action==='attack'&&e.actor===0);
+ if(hero.startsWith('archery-'))assert.equal(shot,undefined);
+ else assert.equal(shot.damage,2);
 }
 for(const region of base.encounterConfig.regions)for(const stage of region.stages)for(const variant of stage.variants)for(const key of ['enemies','mediumEnemies','hardEnemies']){
  if(region.id!=='ruins')assert(!(variant[key]||[]).includes('bone-archer'));

@@ -8,15 +8,15 @@ for(let i=0;i<3;i++)s=it.next({kind:'skip'}).value;
 assert(!s.trace.some(e=>e.action==='charm'));
 while(s.phase==='enemy')s=it.next().value;
 for(let i=0;i<3;i++)s=it.next({kind:'skip'}).value;
-assert.equal(s.phase,'enemy');assert.equal(s.units[0].team,1);assert.equal(s.units[0].hp,base.players.find(u=>u.id==='barracks-1').hp);assert.equal(s.units[0].charmedBy,3);
+assert.equal(s.phase,'enemy');assert.equal(s.units[0].team,1);assert.equal(s.units[0].hp,3);assert.equal(s.units[0].charmedBy,3);
 s=it.next().value;assert.equal(s.units[1].team,1);assert.equal(s.units[1].charmedBy,4);
 s=it.next().value;assert.equal(s.round,3);assert.equal(s.active,2);assert(!s.trace.some(e=>e.action==='attack'&&e.round===1));
 s=it.next({kind:'attack',cell:1}).value;
-assert.equal(s.units[0].team,0);assert.equal(s.units[0].hp,base.players.find(u=>u.id==='barracks-1').hp);assert.equal(s.units[0].charmedBy,null);assert.equal(s.units[1].team,1);assert.equal(s.units[1].charmedBy,4);assert(s.trace.some(e=>e.action==='release'&&e.target===0));
+assert.equal(s.units[0].team,0);assert.equal(s.units[0].hp,3);assert.equal(s.units[0].charmedBy,null);assert.equal(s.units[1].team,1);assert.equal(s.units[1].charmedBy,4);assert(s.trace.some(e=>e.action==='release'&&e.target===0));
 while(s.phase==='enemy')s=it.next().value;
 assert(s.trace.some(e=>e.action==='attack'&&e.actor===1&&e.round===3));
 // All fighters enchanted counts as defeat but surviving soldiers stay in campaign army.
-it=sim.createBattle(base,['barracks-1'],{enemies:[{...e('evil-nymph'),cell:1}],playerCells:[0],terrain:[10,31]});it.next();let step=it.next({kind:'skip'});while(!step.done)step=it.next(step.value.phase==='player'?{kind:'skip'}:undefined);assert.equal(step.value.outcome,'defeat');assert.equal(step.value.survivors.length,1);assert.equal(step.value.survivors[0].hp,base.players.find(u=>u.id==='barracks-1').hp);
+it=sim.createBattle(base,['barracks-1'],{enemies:[{...e('evil-nymph'),cell:1}],playerCells:[0],terrain:[10,31]});it.next();let step=it.next({kind:'skip'});while(!step.done)step=it.next(step.value.phase==='player'?{kind:'skip'}:undefined);assert.equal(step.value.outcome,'defeat');assert.equal(step.value.survivors.length,1);assert.equal(step.value.survivors[0].hp,3);
 // Ogre Mage uses normal ranged damage immediately, no heavy-strike preparation.
 it=sim.createBattle(base,['barracks-3'],{enemies:[{...e('ogre-mage'),cell:2}],playerCells:[0],terrain:[10,31]});it.next();s=it.next({kind:'skip'}).value;const shot=s.trace.find(e=>e.action==='attack');assert.equal(shot.damage,2);assert.equal(shot.from,2);assert(!s.trace.some(e=>e.action==='prepare'));
 console.log('PASS: no-damage charm, separate Nymph ownership, release, delayed enemy action, surviving charmed soldiers, and Ogre Mage ranged magic.');

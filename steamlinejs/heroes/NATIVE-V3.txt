@@ -125,17 +125,11 @@ The viewer streams one page at a time using the existing framebuffers; it
 needs the companion disk and reserves no per-picture VRAM caches.
 
 Integrated balance
-Starts with 100 gold and two Militia (5 HP, 2 damage). The editor's current recruitment,
+Starts with 100 gold and two Militia (3 HP, 2 damage). The editor's current recruitment,
 individual upgrade and building prices are imported. Chapel costs 40/50/70,
 unlocking the fourth/fifth slots and then a 10-gold recruitment discount.
-Barracks troops have 5/6/9 HP and deal 2/2/4 damage. Lodge troops have
-5/5/7 HP and deal 2/3/4 damage. Archery troops deal 1/2/3 damage.
-Skeletons and Bone Archers still ignore arrows. Bring melee troops to the
-Catacombs. Save some gold for replacing casualties before expanding the city.
-
-Movement lifts foot troops one pixel and mounted troops two pixels on passing
-poses. Ranged attacks leave a gold trail. Actual damage triggers three fading
-frames of impact sparks around the red damage marker. Timing is unchanged.
+Cavalry deals 4 damage. Demon has 5 HP. The animation update keeps these
+stats and adds a walking bounce, projectile trails and impact sparks.
 
 Unlimited encounters and unlocks
 34 weighted enemy groups across four regions and three initial difficulty stages.
@@ -143,18 +137,12 @@ Dark Forest -> Catacombs -> Monster Caves -> Necromancer Ruins. Three victories
 unlock the next lair; the current lair stays open for unlimited battles until
 the final necromancer victory finishes the campaign and plays the wedding.
 There is no WINS x/3 text or battle limit in the pre-battle popup.
-After reaching the unlock threshold, each further victory adds one enemy HP;
-every three such wins adds one base damage. Reward increases by 10 gold for each
-HP step. Native caps are 99 HP and 9 base damage; Ogre preparation can add 2.
-The internal victory counter saturates at 255 to avoid wrapping or reading past
-the stage tables. It does not restrict entry, even after reaching that value.
-Further battles remain at maximum strength once the safe stat caps are reached.
-Defeat/retreat preserves the encounter seed and difficulty. The old flat Practice
-option is removed. Early fights use the authored pools; harder repeat fights
-use the final pool with strengthened enemies. Summons scale with the lair too.
+Return visits use the final pool with the same stats and rewards. The
+victory counter stops at 255. The Dark Forest duel pays a separate purse
+and does not change the lair counter, paintings or encounter seed.
 
 Native randomness uses an 8-bit seed initialized from Atari RANDOM and clock.
-Every successful battle advances it, wrapping after 255. Defeat and retreat
+Every lair victory advances it, wrapping after 255. Defeat and retreat
 preserve it. All 256 native seeds use the exact editor's weighted 32-bit hash
 and groups, via compiled tables. Editor previews also accept larger seeds;
 use 0..255 for direct native comparisons. Simulation uses the native seed cycle.
@@ -183,8 +171,14 @@ This checks logic and pixels, not physical Atari raster/DMA timing or human
 play difficulty. No physical-hardware run has been performed.
 The editor simulator has the same special rules, with healing for survivors, purchases,
 upgrades and tactical logs. Its player uses fixed shopping plans and pathfinding;
-its default enemy follows the native greedy movement. Simulation is not native
+its default enemy searches for the nearest reachable attack position. Simulation is not native
 execution. Actual tactical choices can differ. Returning to earlier lairs is allowed; replays keep the same enemies and reward.
+
+The Opening duels setting runs 0–30 Dark Forest duels before the first
+lair. The simulator samples the 32 weighted slots in duel.json using a
+repeatable sequence instead of live POKEY noise. The release replay checks
+seven duels followed by 13 lair wins on Medium using the existing Tower
+troops. The bot uses fixed purchases and does not model human skill.
 
 Benchmark
 node simulation/abilities-benchmark.cjs PATH_TO_OUTPUT_DIRECTORY
