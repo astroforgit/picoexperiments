@@ -68,6 +68,7 @@ stride  jsr path
         rts
 .endp
 
+attack_pose dta 0
 .proc animate_attack
         ldx attacker_unit
         mva unit_cell,x animation_from
@@ -76,25 +77,95 @@ stride  jsr path
         ldx defender_unit
         mva unit_cell,x animation_to
         jsr path
-        mva #2 attack_frame
-        mva #0 phase
-?travel jsr draw
-        lda shot
-        beq ?impact
-        inc phase
-        lda phase
-        cmp #3
-        bcc ?travel
-?impact mva #1 attack_frame
+        jsr compute_damage
+        mva attack_damage impact
+        ldx attacker_unit
+        ldy unit_type,x
+        lda type_summon,y
+        cmp #255
+        beq ?start
+        mva #0 impact
+        mva #1 shot
+?start  mva #8 attack_frame
+?frame  ldx attack_frame
+        mva gestures-1,x attack_pose
+        mva advance_step-1,x phase
         jsr draw
+        lda attack_frame
+        cmp #4
+        bne ?next
+        ldx defender_unit
+        lda impact
+        cmp unit_hp,x
         lda #SFX_THUD
-        jsr sfx.play
-        ldx #4
-?hold   jsr wait_frame
-        dex
-        bne ?hold
-        mva #0 attack_frame
+        bcc ?sound
+        lda #SFX_FALL
+?sound  jsr sfx.play
+?next   dec attack_frame
+        bne ?frame
         rts
+; Countdown from eight: ready, approach, contact, recovery.
+gestures     dta 4,5,5,5,5,4,4,4
+advance_step dta 255,0,0,1,1,0,0,255
+.endp
+impact  dta 0
+
+; X = cell. Recoil lasts two frames and only applies to real damage.
+.proc locate_actor
+        lda attack_frame
+        cmp #3
+        bcc ?plain
+        cmp #5
+        bcs ?plain
+        lda impact
+        beq ?plain
+        cpx animation_to
+        bne ?plain
+        ldy animation_from
+        lda cx,x
+        cmp cx,y
+        bcc ?left
+        adc #0
+        bne ?shift
+?left   sbc #0
+?shift  ldy cy,x
+        jmp position
+?plain  jmp fight.locate
+.endp
+
+; A short white and gold burst spreads from the point of contact.
+.proc sparks
+        lda impact
+        beq ?done
+        lda attack_frame
+        cmp #2
+        bcc ?done
+        cmp #5
+        bcs ?done
+        ldx animation_to
+        jsr locate_actor
+        ldx attack_frame
+        mva radius-2,x spread
+        lda top-2,x
+        tax
+?up     jsr advance
+        dex
+        bne ?up
+        jsr pair
+?down   jsr advance
+        dec spread
+        bne ?down
+pair    ldx attack_frame
+        ldy #0
+        mva left-2,x (dst),y
+        ldy #3
+        mva right-2,x (dst),y
+?done   rts
+left    dta $40,$20,$0a
+right   dta $01,$08,$a0
+top     dta 1,2,3
+radius  dta 8,6,4
+spread  dta 0
 .endp
 .proc draw
         jmp render
@@ -102,34 +173,41 @@ stride  jsr path
 
 ; Called in place of the moving fighter's normal cell draw.
 .proc moving
-        ldx phase
-        lda step_x,x
+        lda animation_active
+        bne ?walk
+        lda phase
+        bpl ?walk
+        ldx animation_from
+        jsr fight.locate
+        jmp ?paint
+?walk   ldx phase
         ldy step_y,x
-        jsr position
-        lda #4
-        ldx #10
-        jsr sprite
-        lda phase
+        txa
         and #1
-        bne ?done
-        ; Lift the passing foot on alternate strides.
-        ldx phase
-        lda step_y,x
-        clc
-        adc #9
-        tay
-        lda step_x,x
+        beq ?place
+        dey
+        lda animation_active
+        beq ?place
+        lda costume.kind
+        cmp #6
+        bcc ?place
+        cmp #9
+        bcs ?place
+        dey
+?place  lda step_x,x
         jsr position
-        ldy #1
-        lda phase
-        beq ?lift
-        iny
-?lift   mva #0 (dst),y
-?done   rts
+?paint  lda #4
+        ldx #10
+        jmp sprite
 .endp
 
 .proc projectile
-        ldx phase
+        lda #7
+        sec
+        sbc attack_frame
+        cmp #3
+        bcs ?done
+        tax
         lda step_y,x
         clc
         adc #4
@@ -142,7 +220,7 @@ stride  jsr path
         mva #$a0 (dst),y
         jsr advance
         mva #$50 (dst),y
-        rts
+?done   rts
 .endp
 
 ; Shift the head and shoulders by a single line. Both poses keep the
@@ -166,8 +244,8 @@ stride  jsr path
         bne ?done
         stx slot
         ldy unit_type,x
-        mva fighter_lo,y src
-        mva fighter_hi,y src+1
+        lda #0
+        jsr costume
         lda unit_cell,x
         tax
         jsr fight.locate

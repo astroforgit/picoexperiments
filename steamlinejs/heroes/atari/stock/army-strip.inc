@@ -77,8 +77,8 @@ icons   dta 0
         cmp #255
         beq ?vacant
         tay
-        mva fighter_lo,y src
-        mva fighter_hi,y src+1
+        lda #0
+        jsr costume
         jmp ?icon
 ?vacant mwa #empty_icon src
         cpx army_capacity

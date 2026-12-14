@@ -259,30 +259,31 @@ mh      dta 27,23,22,27,33
         mva #0 slot
 ?unit   ldx slot
         lda battle.unit_hp,x
-        beq ?next
-        ldy battle.unit_type,x
-        mva fighter_lo,y src
-        mva fighter_hi,y src+1
+        jeq ?next
         lda battle.animation_active
         beq ?attack
         cpx battle.animation_unit
         beq ?moving
 ?attack lda battle.attack_frame
-        cmp #2
-        bne ?standing
-        lda battle.shot
-        bne ?standing
+        beq ?standing
         cpx battle.attacker_unit
         bne ?standing
+        lda battle.shot
+        beq ?moving
+?pose   lda battle.attack_pose
+        jmp ?load
 ?moving jmp ?next
-?standing lda battle.unit_cell,x
+?standing lda #0
+?load   ldy battle.unit_type,x
+        jsr costume
+        lda battle.unit_cell,x
         tax
-        jsr locate
+        jsr battle.locate_actor
         jsr paint
         ldx slot
         lda battle.unit_cell,x
         tax
-        jsr locate
+        jsr battle.locate_actor
         ldx slot
         ldy #1
         lda battle.unit_team,x
@@ -306,54 +307,33 @@ mh      dta 27,23,22,27,33
 ?next   inc slot
         lda slot
         cmp battle.unit_count
-        bcc ?unit
+        jcc ?unit
         lda battle.animation_active
         beq ?strike
         ldx battle.animation_unit
         jmp ?traveller
-?strike
-        lda battle.attack_frame
-        cmp #2
-        bne ?normal_cursor
+?strike lda battle.attack_frame
+        beq ?normal_cursor
         lda battle.shot
         bne ?arrow
         ldx battle.attacker_unit
 ?traveller ldy battle.unit_type,x
-        mva fighter_lo,y src
-        mva fighter_hi,y src+1
+        lda battle.animation_active
+        beq ?swing
+        lda battle.phase
+        jmp ?fetch
+?swing  lda battle.attack_pose
+?fetch  jsr costume
         jsr battle.moving
-        jmp ?header
+        jmp ?impact
 ?arrow  jsr battle.projectile
+?impact jsr battle.sparks
         jmp ?header
 ?normal_cursor ldx battle.cursor_cell
-        lda battle.attack_frame
-        beq ?cursor
-        ldx battle.defender_unit
-        lda battle.unit_cell,x
-        tax
-?cursor cpx #42
+        cpx #42
         bcs ?header
         jsr locate
-        lda battle.attack_frame
-        beq ?outline
-        ldx #10
-?scan   ldy #0
-?flash  lda (dst),y
-        eor #$aa
-        sta (dst),y
-        iny
-        cpy #4
-        bne ?flash
-        jsr advance
-        dex
-        bne ?scan
-        ldx battle.defender_unit
-        lda battle.unit_cell,x
-        tax
-        jsr locate
-?outline jsr corners
-        lda battle.attack_frame
-        bne ?header
+        jsr corners
         lda battle.cursor_cell
         jsr battle.unit_at
         bcs ?header

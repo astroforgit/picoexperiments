@@ -37,9 +37,10 @@ and game data. No VBXE, extended memory or story disk is needed.
 
 The build reuses the native campaign, unit prices, AI, abilities, POKEY cues
 and difficulty tables. All regions use the same tactical grid. Graphics use
-four colors with idle motion, animated steps, lunges, projectiles
-and hit flashes. The introduction and
-ending are short text scenes. The Chapel explains its bonuses in place of
+four colors. Each of the 15 allies and 15 enemies has four movement
+poses and two attack poses. The eight-frame attack sequence includes
+a windup, lunge or projectile, contact and recovery. Damage triggers
+recoil and sparks. The introduction and ending are short text scenes. The Chapel explains its bonuses in place of
 the picture gallery. Mouse input and persistent disk saves are absent.
 
 ## Development
@@ -50,14 +51,22 @@ From this directory run `python3 build.py` with MADS, ImageMagick
 `art/town-valley.png` and `art/town-buildings.png` supply the city scenery
 and all three building tiers. `town.py` converts them to four inks, adds
 roads and restores small features at native resolution. `details.py`
-draws the obstacles and fighters. The builder packs
-the title, world, courtyard, 15 building tiers and 25 fighter designs into
-two-bit ANTIC D data. Some allied tiers share a sprite. Inverse video
+defines the obstacles and base silhouettes. The ImageGen sheet
+`art/pose-study.png` is a visual reference for the native sprite work
+in `poses.py`. Each 16 by 10 pose occupies 40 bytes including the
+team stripe. The world, courtyard, buildings and fighters use two-bit
+ANTIC D graphics. Inverse video
 marks the current choice. The four regions use different grid colors.
 Run `python3 test.py` with py65 installed. An optional path to a 1024-byte
 Atari character ROM as the first argument enables diagnostic PNG output.
 
-Code and data occupy $2000 through $A1FF at most. Each display has a
+Load the complete XEX with INITAD support. Before the main segment loads,
+`pose-loader.inc` installs one 256-byte page per fighter in RAM under
+the OS ROM at $D800-$DFFF and $E400-$F9FF. The intervening $E000-$E3FF
+mirrors the OS character generator for ANTIC during transfers. `pose.inc`
+fetches each requested pose and restores PORTB before returning.
+
+Main code and data occupy $2000 through $A1FF at most. Each display has a
 2560-byte bitmap and two text rows above it. Below the bitmap are six
 text rows or two text rows plus a 640-byte army strip. The buffers occupy $A200-$AF1F and $B000-$BD1F.
 The checkpoint uses $AF20-$AF3E. The display lists start at $AF40 and
@@ -70,5 +79,6 @@ be off before loading the XEX so the top 8 KiB are writable.
 
 Tested in Atari800 XL emulation and with a py65 harness. The tests exercise
 one battle through victory, retreat, recruitment, movement, a duel,
-range outlines, idle animation and a RAM checkpoint. Later regions and the ending are checked with fixtures.
+range outlines, all 180 pose transfers, melee and ranged sequences,
+idle animation and a RAM checkpoint. Later regions and the ending are checked with fixtures.
 A physical-machine run and full campaign playthrough are still outstanding.

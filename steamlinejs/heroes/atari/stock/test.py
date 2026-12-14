@@ -16,6 +16,8 @@ class RAM(bytearray):
             assert not 0xd600<=k<0xd800,hex(k)
         super().__setitem__(k,v)
 ram=RAM(65536)
+ram[0xd301]=255
+ram[0xe000:0xe400]=bytes(range(256))*4
 data=(root/'prince-stock.xex').read_bytes()
 while data:
     if data[:2]==b'\xff\xff':data=data[2:]
@@ -24,6 +26,16 @@ while data:
     assert 0<=a<=b<0xbc00
     ram[a:b+1]=data[4:4+size]
     data=data[4+size:]
+    if a==0x2e2:
+        # Run INITAD before the next XEX block reuses the staging area.
+        init=MPU(memory=ram,pc=ram[a]+256*ram[a+1])
+        init.stPushWord(0x5ff)
+        for _ in range(50000):
+            init.step()
+            if init.pc==0x600:break
+        assert init.pc==0x600 and ram[0xd301]==255
+        assert ram[0xe000:0xe400]==bytes(range(256))*4
+        assert ram[0xd800:0xe000]+ram[0xe400:0xfa00]==(root/'build/poses.bin').read_bytes()
 def word(a):return ram[a]+256*ram[a+1]
 def get(k):return ram[labels[k]]
 def put(k,v):ram[labels[k]]=v
@@ -126,7 +138,7 @@ assert get('gold')==55
 step(fire=True);step(13);step(fire=True)
 assert get('army_count')==3
 snap('recruited')
-assert portrait(2)==ram[labels['fighter3']:labels['fighter3']+48]
+assert portrait(2)==ram[0xdb00:0xdb28]+bytes(8)
 step(13)
 step(13)
 assert 6<=get('selected_plot')<=10
@@ -347,3 +359,61 @@ for level in (1,2,3):
         houses.add(tile)
 assert len(houses)==15
 print('PASS: all 15 town sprites match their building and level')
+
+# Compare every pose fetched by the real 6502 against the assembled bank.
+# The transfer must preserve X, the OS setting and the destination pointer.
+bank=(root/'build/poses.bin').read_bytes()
+frames=set()
+for kind in range(30):
+    for phase in range(6):
+        dst=word(labels['dst'])
+        cpu.x,cpu.y,cpu.a=11,kind,phase
+        call('costume')
+        base=word(labels['src'])
+        start=256*kind+40*phase
+        pixels=bytes(ram[base:base+40])
+        assert pixels==bank[start:start+40],(kind,phase)
+        assert word(labels['dst'])==dst and cpu.x==11
+        assert ram[0xd301]==255 and ram[0xd40e]==64
+        frames.add(pixels)
+assert len(frames)==180
+print('PASS: all 180 poses, ROM switching and character generator mirror')
+
+# Trace calls into the pose renderer for actual moves and attacks. Use
+# fixtures so no combat stats, turn counters or AI choices are modified.
+call('new_city')
+call('show_map')
+call('map_confirm')
+call('map_confirm')
+enemy=get('battle.hero_count')
+def animation(name,kind,actor,target):
+    ram[labels['battle.unit_type']+actor]=kind
+    put('battle.attacker_unit',actor)
+    put('battle.defender_unit',target)
+    put('battle.animation_unit',actor)
+    put('battle.animation_from',unit('cell',actor))
+    put('battle.animation_to',1)
+    put('battle.action_move_cost',1)
+    before=battle_state()
+    stop=cpu.pc
+    cpu.stPushWord(stop-1)
+    cpu.pc=labels['battle.animate_'+name]
+    poses=[]
+    shots=0
+    for tick in range(1500000):
+        if tick%3000==0:ram[20]=(ram[20]+1)&255
+        if cpu.pc==labels['costume'] and cpu.y==kind:
+            poses.append(cpu.a)
+        if cpu.pc==labels['battle.projectile'] and 5<=get('battle.attack_frame')<=7:
+            shots+=1
+        cpu.step()
+        if cpu.pc==stop:break
+    assert cpu.pc==stop and before==battle_state()
+    return poses,shots
+
+assert animation('move',8,0,enemy)==([0,1,2,3],0)
+for kind,actor,target,ranged in [(2,0,enemy,False),(3,0,enemy,True),
+                                 (16,enemy,0,False),(29,enemy,0,True)]:
+    seq,shots=animation('attack',kind,actor,target)
+    assert seq==[4,4,4,5,5,5,5,4] and shots==3*ranged,(kind,seq,shots)
+print('PASS: mounted gait and eight attack frames for melee and ranged on both sides')

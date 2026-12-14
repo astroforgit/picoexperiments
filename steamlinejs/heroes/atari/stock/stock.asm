@@ -1,6 +1,8 @@
+        icl 'pose-loader.inc'
         org $2000
         icl 'build/rules.inc'
         icl 'ranges.inc'
+        icl 'pose.inc'
         icl 'build/images.inc'
         icl 'display.inc'
         icl 'ui.inc'

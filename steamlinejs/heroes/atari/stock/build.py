@@ -2,9 +2,9 @@
 import os, subprocess
 from pathlib import Path
 from PIL import Image
-import title
+import title, poses
 from town import building, courtyard
-from details import fighter, margins, pillar, pine, rock
+from details import margins, pillar, pine, rock
 
 os.chdir(Path(__file__).resolve().parent)
 city = Path('../city')
@@ -69,12 +69,7 @@ for col in range(5):
     for row in range(3):
         blobs[f'house{3*col+row}']=pack(building(col,row,town_field,plots[col]))
 
-# Three barracks, range, lodge, chapel and tower tiers, then the 15 enemy types.
-poses = [0,1,2,3,4,4,5,5,6,7,7,7,8,9,9] + list(range(10,25))
-for i in sorted(set(poses)):
-    pixels=fighter(i)
-    assert len(pixels)==16*12
-    blobs[f'fighter{i}']=pack(pixels)
+(out/'poses.bin').write_bytes(poses.bank(pack))
 
 # Ten lines per rank. Four more shared lines interlock the bevels.
 # Each opposing pair of slopes adds up to the eight-pixel row offset.
@@ -113,12 +108,8 @@ with (out/'images.inc').open('w') as f:
     for name,b in blobs.items():
         f.write(name+'\n')
         for i in range(0,len(b),32):f.write('        '+table('',b[i:i+32]))
-    for prefix in ['house','fighter']:
-        for sign,suffix in [('<','_lo'),('>','_hi')]:
-            names = [n for n in blobs if n.startswith(prefix)]
-            if prefix == 'fighter':
-                names = [names[i] for i in poses]
-            f.write(table(prefix+suffix,[sign+n for n in names]))
+    for sign,suffix in [('<','_lo'),('>','_hi')]:
+        f.write(table('house'+suffix,[sign+n for n in blobs if n.startswith('house')]))
     f.write(table('px',[x for x,y in plots]+[17]))
     f.write(table('py',[y for x,y in plots]+[0]))
     f.write(table('cx',[x for x,y in positions]))
