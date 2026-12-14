@@ -1,7 +1,7 @@
 """Build the 64K edition from the shared native rules and indexed artwork."""
-import base64, json, os, subprocess
+import os, subprocess
 from pathlib import Path
-from PIL import Image, ImageOps, ImageDraw
+from PIL import Image, ImageDraw
 
 os.chdir(Path(__file__).resolve().parent)
 city = Path('../city')
@@ -39,41 +39,110 @@ rules = [
 ]
 (out/'rules.inc').write_text(''.join(rules))
 
-art = json.loads(Path('../../simulation/combat-art.js').read_text().split('window.GreenhavenCombatArt=')[1].split(';')[0])
-assets = city/'assets/profiles/vbxe-v2'
-def indexed(data, size):
-    im=Image.frombytes('P',size,base64.b64decode(data))
-    im.putpalette(base64.b64decode(art['palette']))
-    im.info['transparency']=0
-    return im.convert('RGBA')
+# Convert the three source sheets to ANTIC D bytes using fixed palette indices.
+# The same indices feed the GTIA registers in ui.inc. No error diffusion.
+def raster(sheet, crop, size, sprite=False):
+    x, y, w, h = crop
+    args = ['convert', 'art/'+sheet+'.png', '-crop', f'{w}x{h}+{x}+{y}', '+repage']
+    if sprite:
+        args += ['-fuzz', '12%', '-trim', '+repage']
+    args += ['-filter', 'Lanczos', '-resize', f'{size[0]}x{size[1]}!',
+             '-depth', '8', 'rgb:-']
+    rgb = subprocess.check_output(args)
+    assert len(rgb) == 3*size[0]*size[1]
+    result = []
+    for r,g,b in zip(rgb[0::3],rgb[1::3],rgb[2::3]):
+        if sprite:
+            color = 2 if min(r,g,b)>137 else 1 if r>112 and r>b else 3 if b>102 else 0
+        else:
+            color = 2 if g>187 and b>132 else 1 if r>132 else 3 if b>72 else 0
+        result.append(color)
+    return result
 
-def pack(im):
-    pixels=list(im.getdata())
+def pack(pixels):
+    assert len(pixels)%4 == 0
     return bytes(sum(pixels[i+j]<<(6-2*j) for j in range(4)) for i in range(0,len(pixels),4))
 
-def reduce_art(im, size, team=None):
-    im=im.convert('RGBA').resize(size,Image.Resampling.LANCZOS)
-    lum=ImageOps.autocontrast(im.convert('L'),cutoff=2)
-    result=Image.new('L',size)
-    for y in range(size[1]):
-        for x in range(size[0]):
-            r,g,b,a=im.getpixel((x,y))
-            v=lum.getpixel((x,y))
-            if a<90: color=0
-            elif size==(28,26):
-                color=3 if v<72 else 1 if v<175 else 2
-            elif team is not None:
-                color=(3,team,2)[int(v>56)+int(v>163)]
-            else:
-                color=0 if v<36 else 2 if v>193 else 1 if r>b+32 and r>=g-15 and v>85 or v>146 else 3
-            result.putpixel((x,y),color)
-    return pack(result)
+def scene(top, bottom):
+    return raster('scenes',(0,top,1182,bottom-top),(160,64))
 
-blobs={}
-(out/'title.bin').write_bytes(reduce_art(Image.open('../../art/title-v1/title.png'),(160,64)))
-for name in ['city','encounters']:
-    im=Image.open(assets/(name+'-background.png'))
-    blobs[name+'_art']=reduce_art(im.crop((0,16,320,160)),(160,64))
+blobs = {}
+(out/'title.bin').write_bytes(pack(scene(0,443)))
+blobs['encounters_art'] = pack(scene(444,885))
+town = scene(888,1329)
+# Draw the road and construction markers into the native map. A completed
+# building replaces its entire lot, so the marker never shows through it.
+plots = [(7,15),(16,15),(25,15),(11,39),(21,39)]
+# Cobbles join the lots to the gate and the pier. Leave the two narrow
+# lanes between the sprite rectangles free so upgrades never cover them.
+for x in range(41,132,3):
+    town[38*160+x] = 1
+    town[38*160+x+1] = 0
+for x in (59,95):
+    for y in range(17,58,3):
+        town[y*160+x] = 1
+        town[y*160+x+1] = 0
+for x in range(129,139):
+    town[(38+x-129)*160+x] = 1
+for x,y in [(22,18),(33,44),(23,52),(127,56),(121,41),(130,21),
+            (30,55),(36,58),(75,49),(80,56),(112,58),(119,49)]:
+    for dx,dy in [(-1,-1),(0,0),(1,-1),(2,0)]:
+        town[(y+dy)*160+x+dx] = 0
+for col,row in plots:
+    for y in range(24):
+        for x in range(28):
+            i = (row+y)*160 + col*4+x
+            dx,dy = abs(x-13),abs(y-14)
+            if dx+2*dy<=12:
+                town[i] = 0 if dx+2*dy<11 else 1
+            if (dx==0 and dy<=2) or (dy==0 and dx<=2):
+                town[i] = 2
+blobs['city_art'] = pack(town)
+
+def tile(sheet, col, row, xs, ys, width, height, canvas, bottom=1):
+    x,y = xs[col],ys[row]
+    data = raster(sheet,(x,y,xs[col+1]-x,ys[row+1]-y),(width,height),True)
+    stride,rows = canvas
+    buf = [0]*(stride*rows)
+    for i in range(height):
+        offset = (rows-height-bottom+i)*stride+(stride-width)//2
+        buf[offset:offset+width] = data[i*width:(i+1)*width]
+    if sheet=='buildings':
+        # The zero ink is used both for black contours and for the source
+        # sheet's matte. Only the exterior touches the tile edges.
+        outside = {0}
+        queue = [0]
+        for i in queue:
+            for j in (i-stride,i+stride,i-1,i+1):
+                if 0<=j<len(buf) and j not in outside and not buf[j]:
+                    outside.add(j)
+                    queue.append(j)
+        for i in outside:
+            if all(j in outside for j in (i-stride,i+stride,i-1,i+1) if 0<=j<len(buf)):
+                buf[i] = 3
+        for x in range(3,stride-3):
+            buf[(rows-2)*stride+x] = 0
+    return pack(buf)
+
+for col in range(5):
+    for row in range(3):
+        w,h = [(19,17),(21,19),(24,20)][row]
+        blobs[f'house{3*col+row}'] = tile('buildings',col,row,
+            [0,340,646,982,1278,1619],[0,301,617,971],w,h,(28,24),2)
+
+# Three barracks, range, lodge, chapel and tower tiers, then the 15 enemy types.
+poses = [0,1,2,3,4,4,5,5,6,7,7,7,8,9,9] + list(range(10,25))
+for i,pose in enumerate(poses):
+    blobs[f'fighter{i}'] = tile('fighters',pose%5,pose//5,
+        [0,239,502,745,986,1254],[0,264,534,758,988,1254],12,10,(16,12))
+
+# A neutral stone outcrop that cannot be mistaken for an orange enemy.
+blobs['rock0'] = pack([int(c) for row in [
+    '0000000000000000','0000000000000000','0000000000000000',
+    '0000000223000000','0000002333300000','0000033333330000',
+    '0002233330322000','0023333302333300','0333333033333330',
+    '0333333033333330','0000000000000000','0000000000000000'] for c in row])
+
 # Staggered combat cells, drawn once at build time.
 board=Image.new('L',(160,64))
 pen=ImageDraw.Draw(board)
@@ -83,24 +152,20 @@ for i in range(42):
     y=2+10*(i//7)
     positions.append((x//4,y))
     pen.polygon([(x,y+3),(x+8,y),(x+16,y+3),(x+16,y+8),(x+8,y+11),(x,y+8)],outline=3)
-blobs['board_art']=pack(board)
-for i,f in enumerate(['barracks','archery','lodge','chapel','tower']):
-    for t in range(3):
-        blobs[f'house{i*3+t}']=reduce_art(Image.open(assets/f'{f}-{t+1}.png'),(28,26))
-for i,pose in enumerate(art['units'].values()):
-    blobs[f'fighter{i}']=reduce_art(indexed(art['frames'][pose],(32,28)),(16,12),2 if i<15 else 1)
-for i,v in enumerate(art['obstacles'][:1]):
-    blobs[f'rock{i}']=reduce_art(indexed(v,(32,28)),(16,12))
+blobs['board_art']=pack(list(board.getdata()))
+
 def table(name, values):
     return name+' dta '+','.join(map(str,values))+'\n'
 with (out/'images.inc').open('w') as f:
     for name,b in blobs.items():
         f.write(name+'\n')
         for i in range(0,len(b),32):f.write('        '+table('',b[i:i+32]))
-    for prefix in ['house','fighter','rock']:
+    for prefix in ['house','fighter']:
         for sign,suffix in [('<','_lo'),('>','_hi')]:
             f.write(table(prefix+suffix,[sign+n for n in blobs if n.startswith(prefix)]))
+    f.write(table('px',[x for x,y in plots]+[17]))
+    f.write(table('py',[y for x,y in plots]+[0]))
     f.write(table('cx',[x for x,y in positions]))
     f.write(table('cy',[y for x,y in positions]))
-    f.write(table('mask',[sum(3<<s for s in (0,2,4,6) if not i&(3<<s)) for i in range(256)]))
+
 subprocess.run(['mads','stock.asm','-x','-o:prince-stock.xex','-t:build/stock.lab','-l:build/stock.lst'],check=True)

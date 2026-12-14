@@ -16,6 +16,7 @@ and game data. No VBXE, extended memory or story disk is needed.
 - Start in the Dark Forest. Fight to unlock the next region or try a duel
   for gold. Return to town to recruit and upgrade between encounters.
 - In battle, the cursor outlines a hex. The active unit has a solid light bar.
+  White dots mark legal destinations. Gold and white corners mark targets.
   Fire selects a soldier, moves or attacks. Double Fire on the active soldier
   skips its turn. Select opens Skip, Retreat and Back. Retreat costs gold.
 - Win the final battle in the Necromancer Ruins to rescue the nymph.
@@ -30,10 +31,13 @@ the picture gallery. Mouse input and persistent disk saves are absent.
 
 ## Development
 
-From this directory run `python3 build.py` with MADS on PATH and Pillow
-installed. The builder extracts shared routines by named boundaries from
-../city and reads its checked-in generated tables. It converts the project
-artwork and the simulation's indexed sprite data for ANTIC mode D.
+From this directory run `python3 build.py` with MADS, ImageMagick
+(`convert`) and Pillow installed. The builder extracts shared routines by named boundaries from
+../city and reads its checked-in generated tables. The three original sheets in `art/`
+were generated with ImageGen for the stock edition. The builder packs
+the title, world, courtyard, 15 building tiers and 25 fighter designs into
+two-bit ANTIC D data. Some allied tiers share a sprite. Inverse video
+marks the current choice. The four regions use different grid colors.
 Run `python3 test.py` with py65 installed. An optional path to a 1024-byte
 Atari character ROM as the first argument enables diagnostic PNG output.
 

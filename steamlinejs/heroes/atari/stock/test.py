@@ -54,6 +54,7 @@ def snap(name):
     start=word(dl+4)
     assert start==get('page')*256
     hud=ram[start+2560:start+2880]
+    assert all(c & 128 for c in hud[:40]), 'header highlight missing'
     lines=[''.join(chr((c&127)+32) for c in hud[i:i+40]).strip() for i in range(0,320,40)]
     print(name,' / '.join(filter(None,lines)))
     if len(sys.argv)>1:
@@ -67,7 +68,7 @@ def snap(name):
         for i,v in enumerate(hud):
             for y in range(8):
                 for x in range(8):
-                    im.putpixel((i%40*8+x,128+i//40*8+y),2 if font[v*8+y]&(128>>x) else 3)
+                    im.putpixel((i%40*8+x,128+i//40*8+y),2 if bool(font[(v&127)*8+y]&(128>>x)) != bool(v&128) else 3)
         im.resize((640,384),0).save(root/'build'/(name+'.png'))
     return ' '.join(lines)
 run()
@@ -91,6 +92,9 @@ step(fire=True);snap('scout')
 step(fire=True)
 assert get('screen_mode')==2
 assert 'MOVE' in snap('battle')
+# A white pair of pixels marks the reachable first cell to the right.
+base=get('page')*256
+assert ram[base+7*40+7:base+7*40+9]==bytes([2,128])
 step(select=True);snap('menu')
 step(14);step(fire=True)
 assert get('battle.game_state')==3

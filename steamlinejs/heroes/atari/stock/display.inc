@@ -55,7 +55,7 @@ number  jsr format_number
         jmp sfx.tick
 .endp
 
-; Copy ten pages. Transparent sprites use a mask for each packed quartet.
+; Copy ten pages.
 .proc background
         sta src
         stx src+1
@@ -90,10 +90,6 @@ rowhi   :72 dta >[#*40]
         stx height
 ?row    ldy #0
 ?loop   lda (src),y
-        tax
-        lda mask,x
-        and (dst),y
-        ora (src),y
         sta (dst),y
         iny
         cpy width
@@ -144,6 +140,17 @@ line    ldy width
         rts
 .endp
 
+; High-bit characters select inverse video in the XL/XE ROM font.
+.proc highlight
+        ldy #39
+?ink    lda (dst),y
+        ora #$80
+        sta (dst),y
+        dey
+        bpl ?ink
+        rts
+.endp
+
 .proc render
         mva #0 dirty
         lda intro
@@ -176,7 +183,10 @@ line    ldy width
 ?map    jsr world
         jmp ?show
 ?fight  jsr fight
-?show   lda page
+?show   at 0 0
+        jsr highlight
+        mva ink COLOR2
+        lda page
         cmp #$a4
         beq ?a
         mwa #list_b SDLSTL

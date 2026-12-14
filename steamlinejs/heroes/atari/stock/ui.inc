@@ -2,9 +2,16 @@ start   cld
         mva #0 SDMCTL
         mva #$e0 CHBAS
         mva #0 $02c8
-        mva #$28 $02c4
+        ; GTIA PAL hue 1 is amber. NTSC needs hue 2 for similar contrast.
+        lda $d014
+        and #$0e
+        beq pal_ink
+        lda #$2c
+        bne set_ink
+pal_ink lda #$1a
+set_ink sta $02c4
         mva #$0e COLOR1
-        mva #$84 COLOR2
+        mva #$84 ink
         mva #0 $026f
         mva #$b0 page
         jsr new_city
@@ -81,16 +88,17 @@ held    dta 0
         clc
         adc #67
         tay
-        lda #1
+        lda #0
         jsr position
-        ldy #0
+        ldy #1
         mva #30 (dst),y
-        rts
+        jmp highlight
 .endp
 
 .proc town
         lda intro
         bne ?title
+        mva #$c4 ink
         lda #<city_art
         ldx #>city_art
         jsr background
@@ -107,14 +115,14 @@ held    dta 0
         ldy py,x
         jsr position
         lda #7
-        ldx #26
+        ldx #24
         jsr sprite
 ?next   inc slot
         lda slot
         cmp #5
         bne ?house
         jmp ?normal
-?title  say 0 8 title
+?title  say 0 10 title
         say 1 11 credit
         say 2 4 story
         say 3 4 quest
@@ -132,16 +140,22 @@ held    dta 0
         beq ?dock
         say 0 1 troops
         jmp ?info
-?dock   say 0 1 dock
+?dock   lda #34
+        ldy #45
+        jsr position
+        lda #5
+        ldx #10
+        jsr border
+        say 0 1 dock
         jmp ?info
 ?plot   lda px,x
         ldy py,x
         jsr position
-        ldx #24
+        ldx #22
         lda selected_plot
         cmp #5
         bne ?frame
-        ldx #10
+        ldx #13
 ?frame  lda #6
         jsr border
         at 0 1
@@ -198,8 +212,6 @@ held    dta 0
         say 5 20 dockhelp
         say 7 1 keys
         rts
-px      dta 8,16,24,10,22,17
-py      dta 8,8,8,30,30,5
 .endp
 
 .proc shopping
@@ -259,6 +271,7 @@ py      dta 8,8,8,30,30,5
 .endp
 
 .proc world
+        mva #$84 ink
         lda #<encounters_art
         ldx #>encounters_art
         jsr background
@@ -266,8 +279,10 @@ py      dta 8,8,8,30,30,5
         lda mx,x
         ldy my,x
         jsr position
-        lda #7
-        ldx #11
+        lda mw,x
+        ldy mh,x
+        sty height
+        ldx height
         jsr border
         jsr coins
         at 0 1
@@ -308,10 +323,14 @@ py      dta 8,8,8,30,30,5
         bcc ?done
         say 5 3 dueltext
 ?done   jmp mark
-mx      dta 3,17,28,6,24
-my      dta 18,18,17,50,48
+mx      dta 1,15,29,3,24
+my      dta 0,0,2,31,26
+mw      dta 11,9,9,11,10
+mh      dta 27,23,22,27,33
 .endp
 .proc fight
+        ldx battle.region
+        mva terrain_color,x ink
         lda #<board_art
         ldx #>board_art
         jsr background
@@ -351,6 +370,7 @@ my      dta 18,18,17,50,48
         lda slot
         cmp battle.unit_count
         bcc ?unit
+        jsr hints
         ldx battle.cursor_cell
         lda battle.attack_frame
         beq ?cursor
@@ -465,6 +485,44 @@ my      dta 18,18,17,50,48
         jsr print
         say 7 1 battlekeys
         rts
+; Reuse the native move rules only between turns. During animations
+; the same scratch variables are live in the enemy and movement code.
+terrain_color dta $b2,$72,$32,$82
+.proc hints
+        lda battle.enemy_busy
+        ora battle.animation_active
+        ora battle.attack_frame
+        ora battle.game_state
+        ora popup_open
+        bne ?done
+        mva #41 slot
+?cell   lda slot
+        jsr battle.action_at
+        beq ?next
+        cmp #2
+        beq ?attack
+        ldx slot
+        lda cy,x
+        clc
+        adc #5
+        tay
+        lda cx,x
+        jsr position
+        ldy #1
+        mva #$02 (dst),y
+        iny
+        mva #$80 (dst),y
+        jmp ?next
+?attack ldx slot
+        jsr locate
+        ldy #0
+        mva #$a5 (dst),y
+        ldy #3
+        mva #$5a (dst),y
+?next   dec slot
+        bpl ?cell
+?done   rts
+.endp
 obstacle
         jsr locate
         mwa #rock0 src
@@ -477,6 +535,7 @@ locate  lda cx,x
 .endp
 
 .proc ending
+        mva #$84 ink
         lda #<encounters_art
         ldx #>encounters_art
         jsr background
