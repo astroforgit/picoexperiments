@@ -48,14 +48,16 @@ def step(stick=15,fire=False,key=255,select=False):
 def snap(name):
     dl=word(0x230)
     assert dl in [labels['list_a'],labels['list_b']]
-    assert ram[dl:dl+4]==bytes([112]*3+[77])
+    start=get('page')*256
+    assert ram[dl:dl+4]==bytes([112]*3+[66])
+    assert word(dl+4)==start+2560 and ram[dl+6:dl+8]==bytes([2,77])
+    assert word(dl+8)==start and ram[dl+10:dl+73]==bytes([13]*63)
+    assert ram[dl+73]==66 and word(dl+74)==start+2640 and ram[dl+76]==2
     icons=get('icons')
-    modes=[13]*63+([2]*4+[13]*16 if icons else [2]*8)
-    end=dl+6+len(modes)
-    assert ram[dl+6:end]==bytes(modes)
+    modes=[13]*16 if icons else [2]*4
+    end=dl+77+len(modes)
+    assert ram[dl+77:end]==bytes(modes)
     assert ram[end]==65 and word(end+1)==dl
-    start=word(dl+4)
-    assert start==get('page')*256
     hud=ram[start+2560:start+(2720 if icons else 2880)]
     assert all(c & 128 for c in hud[:40]), 'header highlight missing'
     lines=[''.join(chr((c&127)+32) for c in hud[i:i+40]).strip() for i in range(0,320,40)]
@@ -67,7 +69,7 @@ def snap(name):
         for i,v in enumerate(ram[start:start+2560]):
             for x in range(4):
                 c=(v>>(6-2*x))&3
-                for d in range(4):im.putpixel((i%40*8+x*2+d%2,i//40*2+d//2),c)
+                for d in range(4):im.putpixel((i%40*8+x*2+d%2,16+i//40*2+d//2),c)
         if icons:
             for i,v in enumerate(ram[start+2720:start+3360]):
                 for x in range(4):
@@ -76,7 +78,7 @@ def snap(name):
         for i,v in enumerate(hud):
             for y in range(8):
                 for x in range(8):
-                    im.putpixel((i%40*8+x,128+i//40*8+y),2 if bool(font[(v&127)*8+y]&(128>>x)) != bool(v&128) else 3)
+                    im.putpixel((i%40*8+x,(0 if i<80 else 128)+i//40*8+y),2 if bool(font[(v&127)*8+y]&(128>>x)) != bool(v&128) else 3)
         im.resize((640,384),0).save(root/'build'/(name+'.png'))
     return ' '.join(lines)
 run()
@@ -113,7 +115,7 @@ assert get('screen_mode')==2
 assert 'MOVE' in snap('battle')
 # The first cell to the right has the white player range pattern.
 base=get('page')*256
-assert ram[base+7*40+6:base+7*40+10]==ram[labels['ally_hex']+20:labels['ally_hex']+24]
+assert ram[base+7*40+9:base+7*40+13]==ram[labels['ally_hex']+28:labels['ally_hex']+32]
 step(select=True);snap('menu')
 step(14);step(fire=True)
 assert get('battle.game_state')==3
@@ -222,8 +224,9 @@ actual={c for c in range(42) if ram[seen+c]}
 assert actual==expected,(actual,expected)
 def check_hex(c,name):
     start=get('page')*256+40*ram[labels['cy']+c]+ram[labels['cx']+c]
-    for y in range(2,10):
-        a,b=start+40*y,labels[name]+4*y
+    # Shared bevels take the neighboring range color at the seam.
+    for y in range(2,8):
+        a,b=start+40*y,labels[name]+4*(y+2)
         assert ram[a:a+4]==ram[b:b+4],(c,name,y)
 check_hex(2,'both_hex')
 check_hex(3,'enemy_hex')
@@ -232,3 +235,25 @@ call('render')
 assert not any(ram[seen:seen+42])
 check_hex(2,'ally_hex')
 print('PASS: enemy range, overlap, obstacles, preview dismissal and unchanged turn state')
+
+# The six sides meet at the same vertices for every movement highlight.
+for tile in ('ally_hex','enemy_hex','both_hex'):
+    ptr=labels[tile]
+    rows=[]
+    for y in range(14):
+        line=ram[ptr+4*y:ptr+4*y+4]
+        rows.append([x for x in range(16) if line[x//4] & (192>>(2*(x%4)))])
+    assert rows==rows[::-1]
+    assert rows[:3]==[[6,7,8,9],[4,5,10,11],[2,3,12,13]]
+    assert rows[4:10]==[[0,15]]*6
+# A full idle cycle must not change any neighboring row, stripe or feet.
+base=get('page')*256
+old=ram[base:base+2560]
+put('battle.breathe.pulse',31)
+call('battle.breathe')
+changed={i for i in range(2560) if old[i]!=ram[base+i]}
+assert changed and all(3<=i//40<=7 and 5<=i%40<9 for i in changed)
+put('battle.breathe.pulse',63)
+call('battle.breathe')
+assert ram[base:base+2560]==old
+print('PASS: hollow hex geometry and isolated idle animation')

@@ -14,17 +14,17 @@ icons   dta 0
         bne ?fill
 ?text   lda #2
         ldy #4
-?fill   sta list_a+73,x
+?fill   sta list_a+77,x
         inx
         dey
         bne ?fill
-        mva #65 list_a+73,x
-        mva #$40 list_a+74,x
+        mva #65 list_a+77,x
+        mva #$40 list_a+78,x
         lda page
         cmp #$a2
         beq ?ready
-        mva #$a0 list_a+74,x
-?ready  mva #$af list_a+75,x
+        mva #$a0 list_a+78,x
+?ready  mva #$af list_a+79,x
         rts
 .endp
 

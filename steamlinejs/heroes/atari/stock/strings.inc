@@ -16,7 +16,12 @@ slothelp dta c'DOWN TO ARMY',0
 dockhelp dta c'RIGHT TO DOCK',0
 keys    dta c'JOY/WASD  FIRE: OPEN  SELECT: BACK',0
 stats   dta c'HP      ATK     RNG',0
-hp      dta c'HP     MOVE',0
+headings dta c'HEALTH     ATTACK    MOVE      SHOOT',0
+enemy   dta c'ENEMY',0
+ready   dta c'READY',0
+acted   dta c'ACTED',0
+strike  dta c'FIRE TO ATTACK',0
+select_unit dta c'FIRE TO SELECT',0
 build   dta c'BUILD / UPGRADE',0
 chapel  dta c'CHAPEL BENEFITS',0
 extra   dta c'LEVELS 1 AND 2 ADD AN ARMY SLOT.',0
@@ -56,4 +61,4 @@ s_raised dta c'RAISED! ZOMBIE ACTS NEXT ROUND',0
 s_prepare dta c'OGRE PREPARES +2 STRIKE: MOVE AWAY',0
 s_hop dta c'IMP HOPS AWAY AFTER ATTACKING',0
 s_summoned dta c'WARLOCK SUMMONS A SKELETON',0
-reach_key dta c'WHITE: YOUR MOVE   GOLD: ENEMY RANGE',0
+reach_key dta c'WHITE: MOVE  GOLD: ENEMY  [ ]: CURSOR',0

@@ -20,8 +20,10 @@ and game data. No VBXE, extended memory or story disk is needed.
   for gold. Return to town to recruit and upgrade between encounters.
 - In battle, the cursor outlines a hex. The active unit has a solid light bar.
   White hexes show legal moves. Point at an enemy to see its potential
-  moves in gold. Striped hexes are reachable by both units. The enemy
-  may stop early. Gold and white corners mark attack targets.
+  moves in gold. Split white and gold outlines mean both sides can reach
+  the same hex. The enemy
+  may stop early. Brackets mark the cursor. The panel below the board
+  shows the inspected fighter and the action available on that hex.
   Fire selects a soldier, moves or attacks. Double Fire on the active soldier
   skips its turn. Select opens Skip, Retreat and Back. Retreat costs gold.
 - Win the final battle in the Necromancer Ruins to rescue the nymph.
@@ -39,8 +41,9 @@ the picture gallery. Mouse input and persistent disk saves are absent.
 
 From this directory run `python3 build.py` with MADS, ImageMagick
 (`convert`) and Pillow installed. The builder extracts shared routines by named boundaries from
-../city and reads its checked-in generated tables. The three original sheets in `art/`
-were generated with ImageGen for the stock edition. The builder packs
+../city and reads its checked-in generated tables. The original title and world map come from `art/scenes.png`. The city,
+buildings, obstacles and fighters are drawn at native resolution in
+`details.py`. The builder packs
 the title, world, courtyard, 15 building tiers and 25 fighter designs into
 two-bit ANTIC D data. Some allied tiers share a sprite. Inverse video
 marks the current choice. The four regions use different grid colors.
@@ -48,13 +51,13 @@ Run `python3 test.py` with py65 installed. An optional path to a 1024-byte
 Atari character ROM as the first argument enables diagnostic PNG output.
 
 Code and data occupy $2000 through $A1FF at most. Each display has a
-2560-byte bitmap and either eight text rows or four text rows plus a
-640-byte army strip. The buffers occupy $A200-$AF1F and $B000-$BD1F.
+2560-byte bitmap and two text rows above it. Below the bitmap are six
+text rows or two text rows plus a 640-byte army strip. The buffers occupy $A200-$AF1F and $B000-$BD1F.
 The checkpoint uses $AF20-$AF3E. The display lists start at $AF40 and
 $AFA0. The title reuses the first bitmap until play begins. BASIC must
 be off before loading the XEX so the top 8 KiB are writable.
 
 Tested in Atari800 XL emulation and with a py65 harness. The tests exercise
-one battle through victory, retreat, recruitment, movement, a duel and a
-RAM checkpoint. Later regions and the ending are checked with fixtures.
+one battle through victory, retreat, recruitment, movement, a duel,
+range outlines, idle animation and a RAM checkpoint. Later regions and the ending are checked with fixtures.
 A physical-machine run and full campaign playthrough are still outstanding.

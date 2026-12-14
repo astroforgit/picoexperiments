@@ -41,7 +41,22 @@ shot    dta 0
 .endp
 
 .proc animate_move
-        jsr path
+        ; A two-step player move must follow the open midpoint found by
+        ; move_cost. Interpolating directly can cut through a blocked cell.
+        lda enemy_busy
+        bne ?last
+        lda action_move_cost
+        cmp #2
+        bne ?last
+        lda animation_to
+        pha
+        mva test_cell animation_to
+        jsr stride
+        mva animation_to animation_from
+        pla
+        sta animation_to
+?last
+stride  jsr path
         mva #1 animation_active
         mva #0 phase
 ?next   jsr draw
@@ -92,7 +107,7 @@ shot    dta 0
         ldy step_y,x
         jsr position
         lda #4
-        ldx #12
+        ldx #10
         jsr sprite
         lda phase
         and #1
@@ -101,7 +116,7 @@ shot    dta 0
         ldx phase
         lda step_y,x
         clc
-        adc #10
+        adc #9
         tay
         lda step_x,x
         jsr position
@@ -130,8 +145,8 @@ shot    dta 0
         rts
 .endp
 
-; Update just one torso each frame while waiting for input. Only rows 1..8
-; change, so the feet, team stripe and adjacent cells remain stationary.
+; Shift the head and shoulders by a single line. Both poses keep the
+; original team stripe, torso base, feet and cursor corners intact.
 .proc breathe
         lda screen_mode
         cmp #2
@@ -167,7 +182,7 @@ shot    dta 0
         bcc ?low
         inc src+1
 ?low    lda #4
-        ldx #8
+        ldx #5
         jsr sprite
         ldx slot
         lda unit_cell,x
@@ -175,9 +190,7 @@ shot    dta 0
         bne ?done
         tax
         jsr fight.locate
-        lda #3
-        ldx #10
-        jsr border
+        jsr fight.corners
 ?done   rts
 pulse   dta 0
 rhythm  dta 0,32,0,32,32,0,32,0,0,32,0,32
