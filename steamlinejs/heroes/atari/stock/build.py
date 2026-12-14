@@ -2,6 +2,7 @@
 import os, subprocess
 from pathlib import Path
 from PIL import Image
+import title
 from details import building, courtyard, fighter, margins, pillar, pine, rock
 
 os.chdir(Path(__file__).resolve().parent)
@@ -40,7 +41,7 @@ rules = [
 ]
 (out/'rules.inc').write_text(''.join(rules))
 
-# Retain the original title and world map. City and battle art use
+# Retain the original world map. City and battle art use
 # native two-bit tiles rather than a reduction of the full-color assets.
 def scene(top,height):
     rgb = subprocess.check_output(['convert','art/scenes.png','-crop',f'1182x{height}+0+{top}',
@@ -54,7 +55,11 @@ def pack(pixels):
     return bytes(sum(pixels[i+j]<<(6-2*j) for j in range(4)) for i in range(0,len(pixels),4))
 
 blobs = {}
-(out/'title.bin').write_bytes(pack(scene(0,443)))
+cover=pack(title.cover())
+(out/'cover-top.bin').write_bytes(cover[:68*40])
+(out/'cover-bottom.bin').write_bytes(cover[68*40:])
+(out/'menu-font.bin').write_bytes(title.font())
+(out/'menu-rows.bin').write_bytes(title.menu_data())
 plots = [(7,15),(16,15),(25,15),(11,39),(21,39)]
 blobs['encounters_art']=pack(scene(444,441))
 blobs['city_art']=pack(courtyard(plots))

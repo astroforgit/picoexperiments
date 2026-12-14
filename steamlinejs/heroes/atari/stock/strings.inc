@@ -1,8 +1,3 @@
-credit  dta c'ASTROFOR  /  XL-XE',0
-title   dta c'PRINCE AND THE NYMPH',0
-story   dta c'THE NECROMANCER TOOK THE NYMPH.',0
-quest   dta c'BUILD AN ARMY. STORM HIS RUINS.',0
-begin   dta c'A/D OR LEFT/RIGHT: LEVEL  FIRE: PLAY',0
 money   dta c'GOLD',0
 gate    dta c'WORLD MAP',0
 level   dta c'LV',0

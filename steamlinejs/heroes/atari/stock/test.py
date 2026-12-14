@@ -82,10 +82,36 @@ def snap(name):
         im.resize((640,384),0).save(root/'build'/(name+'.png'))
     return ' '.join(lines)
 run()
-assert 'PRINCE' in snap('title')
+# Title uses bitmaps for every row, including the custom menu font.
+dl=word(0x230)
+assert dl==labels['opening_list'] and word(dl+4)==0xa200
+assert ram[dl+6:dl+73]==bytes([14]*47+[13]*20)
+assert ram[dl+73]==77 and word(dl+74)==0xb000
+assert ram[dl+76:dl+127]==bytes([13]*51)
+assert ram[dl+127]==65 and word(dl+128)==dl
+def check_menu(numbers):
+    for row,n in enumerate(numbers):
+        start=0xb000+52+row*320
+        for k in range(5):
+            pos=labels['opening.words']+15*n
+            line=bytes(ram[labels['opening.font']+i+k] for i in ram[pos:pos+15])
+            assert ram[start+40*k:start+40*k+15]==line,(row,k)
+check_menu([0,2,4,5,6])
 step(7);assert get('difficulty')==2
 step(11);assert get('difficulty')==1
+step(13);step(fire=True)
+check_menu([0,3,4,5,6])
+step(11);step(13);step(fire=True)
+check_menu([8,9,10,11,12])
+step(key=0x1c);step(13);step(fire=True)
+check_menu([13,14,15,16,12])
+step(fire=True);step(13);step(fire=True)
+check_menu([0,2,4,5,7])
+assert not get('sfx.enabled')
+step(fire=True);step(13)
+assert get('opening.choice')==0 and get('sfx.enabled')
 step(fire=True)
+print('PASS: custom opening display, both help pages, sound and difficulty')
 assert 'BARRACKS' in snap('town') and get('icons')
 def portrait(i):
     start=get('page')*256+70*40+8*i+2

@@ -163,9 +163,8 @@ line    ldy width
 .proc render
         mva #0 dirty
         lda intro
-        beq ?flip
-        mva #$b0 page
-?flip   lda page
+        jne opening.show
+        lda page
         eor #$12
         sta page
         mva #0 icons
@@ -193,7 +192,8 @@ line    ldy width
 ?map    jsr world
         jmp ?show
 ?fight  jsr fight
-?show   jsr layout
+?show   mva #34 SDMCTL
+        jsr layout
         at 0 0
         jsr highlight
         mva ink COLOR2

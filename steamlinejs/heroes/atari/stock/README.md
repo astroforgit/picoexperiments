@@ -6,7 +6,10 @@ and game data. No VBXE, extended memory or story disk is needed.
 
 ## Playing
 
-- Choose Easy, Medium or Hard with left/right and press Fire.
+- Move up or down on the title menu and press Fire to choose. Left or
+  right changes the difficulty directly. Fire on Level cycles through
+  Easy, Medium and Hard. Fire or Escape closes How to Play and Enemy Info.
+  Sound toggles the effects. Choose Start Game to enter the city.
 - Use joystick port 1 or WASD. Fire, Space or Return selects an action.
   Select or Escape backs out. Release between steps.
 - In town, go up to the gate for the world map, down to inspect your army,
@@ -41,7 +44,7 @@ the picture gallery. Mouse input and persistent disk saves are absent.
 
 From this directory run `python3 build.py` with MADS, ImageMagick
 (`convert`) and Pillow installed. The builder extracts shared routines by named boundaries from
-../city and reads its checked-in generated tables. The original title and world map come from `art/scenes.png`. The city,
+../city and reads its checked-in generated tables. The world map comes from `art/scenes.png`. The city,
 buildings, obstacles and fighters are drawn at native resolution in
 `details.py`. The builder packs
 the title, world, courtyard, 15 building tiers and 25 fighter designs into
@@ -54,7 +57,11 @@ Code and data occupy $2000 through $A1FF at most. Each display has a
 2560-byte bitmap and two text rows above it. Below the bitmap are six
 text rows or two text rows plus a 640-byte army strip. The buffers occupy $A200-$AF1F and $B000-$BD1F.
 The checkpoint uses $AF20-$AF3E. The display lists start at $AF40 and
-$AFA0. The title reuses the first bitmap until play begins. BASIC must
+$AFA0. The title uses both buffers until play begins. Its lettering and
+landscape are drawn in `title.py`. The top 48 scanlines use ANTIC E.
+The remaining 144 scanlines use ANTIC D. The menu draws its own 3 by 5
+pixel type directly into the bitmap. The game reuses that memory for
+the normal display buffers after Start Game. BASIC must
 be off before loading the XEX so the top 8 KiB are writable.
 
 Tested in Atari800 XL emulation and with a py65 harness. The tests exercise

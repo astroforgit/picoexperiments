@@ -23,7 +23,7 @@ main_loop
         mva #0 $4d
         lda intro
         beq play
-        jsr title_keys
+        jsr opening.input
         jmp repaint
 play    jsr poll_input
         jsr check_game_over
@@ -35,46 +35,6 @@ repaint lda dirty
         jsr render
         jmp main_loop
 intro   dta 0
-held    dta 0
-.proc title_keys
-        lda CH
-        ldx #255
-        stx CH
-        cmp #$0c
-        beq ?start
-        cmp #$21
-        beq ?start
-        cmp #$3a
-        beq ?change
-        cmp #$3f
-        beq ?prev
-        lda STRIG0
-        lsr
-        bcc ?start
-        lda PORTA
-        and #15
-        cmp held
-        beq ?done
-        sta held
-        cmp #7
-        beq ?change
-        cmp #11
-        bne ?done
-?prev   inc difficulty
-?change inc difficulty
-        lda difficulty
-        cmp #3
-        bcc ?ok
-        sbc #3
-        sta difficulty
-?ok     mva #1 dirty
-?done   rts
-?start  jsr new_city
-        mva #0 intro
-        mva #1 action_latched
-        rts
-.endp
-
 .proc coins
         say 0 27 money
         at 0 33
@@ -99,8 +59,6 @@ held    dta 0
 .endp
 
 .proc town
-        lda intro
-        bne ?title
         mva #$c4 ink
         lda #<city_art
         ldx #>city_art
@@ -124,17 +82,6 @@ held    dta 0
         lda slot
         cmp #5
         bne ?house
-        jmp ?normal
-?title  say 0 10 title
-        say 1 11 credit
-        say 2 4 story
-        say 3 4 quest
-        at 5 10
-        ldx difficulty
-        pointer battle.difficulty_label_lo battle.difficulty_label_hi
-        jsr print
-        say 7 2 begin
-        rts
 ?normal jsr coins
         ldx selected_plot
         cpx #6
