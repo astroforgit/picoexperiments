@@ -132,7 +132,7 @@ for col in range(5):
 
 # Three barracks, range, lodge, chapel and tower tiers, then the 15 enemy types.
 poses = [0,1,2,3,4,4,5,5,6,7,7,7,8,9,9] + list(range(10,25))
-for i,pose in enumerate(poses):
+for i,pose in enumerate(sorted(set(poses))):
     blobs[f'fighter{i}'] = tile('fighters',pose%5,pose//5,
         [0,239,502,745,986,1254],[0,264,534,758,988,1254],12,10,(16,12))
 
@@ -152,7 +152,20 @@ for i in range(42):
     y=2+10*(i//7)
     positions.append((x//4,y))
     pen.polygon([(x,y+3),(x+8,y),(x+16,y+3),(x+16,y+8),(x+8,y+11),(x,y+8)],outline=3)
-blobs['board_art']=pack(list(board.getdata()))
+# Two staggered rows repeat every 20 scanlines.
+blobs['board_art']=pack(list(board.getdata())[20*160:40*160])
+
+# Inset range markers leave the two shared scanlines of neighboring
+# cells untouched. A striped cell is reachable by either side.
+for kind in ['ally','enemy','both']:
+    pixels = []
+    for y,span in enumerate([0,0,2,4,6,7,7,6,4,2,0,0]):
+        for x in range(16):
+            d = abs(2*x-15)//2
+            ink = 2 if kind=='ally' or (kind=='both' and y%2) else 1
+            lit = d<span and (d>=span-2 or (x+y)%2==0)
+            pixels.append(ink if lit else 0)
+    blobs[kind+'_hex'] = pack(pixels)
 
 def table(name, values):
     return name+' dta '+','.join(map(str,values))+'\n'
@@ -162,7 +175,10 @@ with (out/'images.inc').open('w') as f:
         for i in range(0,len(b),32):f.write('        '+table('',b[i:i+32]))
     for prefix in ['house','fighter']:
         for sign,suffix in [('<','_lo'),('>','_hi')]:
-            f.write(table(prefix+suffix,[sign+n for n in blobs if n.startswith(prefix)]))
+            names = [n for n in blobs if n.startswith(prefix)]
+            if prefix == 'fighter':
+                names = [names[i] for i in poses]
+            f.write(table(prefix+suffix,[sign+n for n in names]))
     f.write(table('px',[x for x,y in plots]+[17]))
     f.write(table('py',[y for x,y in plots]+[0]))
     f.write(table('cx',[x for x,y in positions]))

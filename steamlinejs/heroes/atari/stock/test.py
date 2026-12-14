@@ -49,11 +49,14 @@ def snap(name):
     dl=word(0x230)
     assert dl in [labels['list_a'],labels['list_b']]
     assert ram[dl:dl+4]==bytes([112]*3+[77])
-    assert ram[dl+6:dl+78]==bytes([13]*63+[2]*8+[65])
-    assert word(dl+78)==dl
+    icons=get('icons')
+    modes=[13]*63+([2]*4+[13]*16 if icons else [2]*8)
+    end=dl+6+len(modes)
+    assert ram[dl+6:end]==bytes(modes)
+    assert ram[end]==65 and word(end+1)==dl
     start=word(dl+4)
     assert start==get('page')*256
-    hud=ram[start+2560:start+2880]
+    hud=ram[start+2560:start+(2720 if icons else 2880)]
     assert all(c & 128 for c in hud[:40]), 'header highlight missing'
     lines=[''.join(chr((c&127)+32) for c in hud[i:i+40]).strip() for i in range(0,320,40)]
     print(name,' / '.join(filter(None,lines)))
@@ -65,6 +68,11 @@ def snap(name):
             for x in range(4):
                 c=(v>>(6-2*x))&3
                 for d in range(4):im.putpixel((i%40*8+x*2+d%2,i//40*2+d//2),c)
+        if icons:
+            for i,v in enumerate(ram[start+2720:start+3360]):
+                for x in range(4):
+                    c=(v>>(6-2*x))&3
+                    for d in range(4):im.putpixel((i%40*8+x*2+d%2,160+i//40*2+d//2),c)
         for i,v in enumerate(hud):
             for y in range(8):
                 for x in range(8):
@@ -76,7 +84,12 @@ assert 'PRINCE' in snap('title')
 step(7);assert get('difficulty')==2
 step(11);assert get('difficulty')==1
 step(fire=True)
-assert 'BARRACKS' in snap('town')
+assert 'BARRACKS' in snap('town') and get('icons')
+def portrait(i):
+    start=get('page')*256+70*40+8*i+2
+    return b''.join(ram[a:a+4] for a in range(start,start+480,40))
+assert portrait(0)==portrait(1) and len({portrait(i) for i in range(5)})==3
+assert portrait(2)!=portrait(3)==portrait(4)
 step(7);step(fire=True)
 details=snap('build')
 assert 'ARCHERY' in details and 'ATK   1 RNG   4' in details
@@ -85,6 +98,12 @@ assert get('gold')==55
 step(fire=True);step(13);step(fire=True)
 assert get('army_count')==3
 snap('recruited')
+assert portrait(2)==ram[labels['fighter3']:labels['fighter3']+48]
+step(13)
+step(13)
+assert 6<=get('selected_plot')<=10
+assert 'MILITIA' in snap('army')
+step(14);step(14)
 step(14);step(fire=True)
 assert get('screen_mode')==1
 snap('map')
@@ -92,9 +111,9 @@ step(fire=True);snap('scout')
 step(fire=True)
 assert get('screen_mode')==2
 assert 'MOVE' in snap('battle')
-# A white pair of pixels marks the reachable first cell to the right.
+# The first cell to the right has the white player range pattern.
 base=get('page')*256
-assert ram[base+7*40+7:base+7*40+9]==bytes([2,128])
+assert ram[base+7*40+6:base+7*40+10]==ram[labels['ally_hex']+20:labels['ally_hex']+24]
 step(select=True);snap('menu')
 step(14);step(fire=True)
 assert get('battle.game_state')==3
@@ -174,3 +193,42 @@ put('battle.cursor_cell',1)
 call('battle.confirm')
 assert get('battle.unit_cell')==1
 print('PASS: ending fixture, duel and movement')
+
+# Place a speed-three enemy close enough to overlap our militia's moves.
+call('new_city')
+put('battle.encounter_seed',3)
+call('show_map')
+call('map_confirm')
+call('map_confirm')
+enemy=get('battle.hero_count')
+ram[labels['battle.unit_cell']+enemy]=4
+ram[labels['battle.unit_type']+enemy]=15
+put('battle.cursor_cell',4)
+def battle_state():
+    return ([get('battle.'+f) for f in ('selected_unit','turn_number','cursor_cell')],
+            [unit(f,i) for i in range(get('battle.unit_count'))
+             for f in ('cell','hp','team','type','move_left','acted','moved')])
+before=battle_state()
+call('render')
+assert before==battle_state()
+blocked={unit('cell',i) for i in range(get('battle.unit_count')) if unit('hp',i)} | {10,31}
+expected=set()
+front={4}
+for _ in range(3):
+    front={ram[labels['battle.neighbour_table']+6*c+d] for c in front for d in range(6)}-blocked-expected-{255}
+    expected.update(front)
+seen=labels['battle.path_seen']
+actual={c for c in range(42) if ram[seen+c]}
+assert actual==expected,(actual,expected)
+def check_hex(c,name):
+    start=get('page')*256+40*ram[labels['cy']+c]+ram[labels['cx']+c]
+    for y in range(2,10):
+        a,b=start+40*y,labels[name]+4*y
+        assert ram[a:a+4]==ram[b:b+4],(c,name,y)
+check_hex(2,'both_hex')
+check_hex(3,'enemy_hex')
+put('battle.cursor_cell',0)
+call('render')
+assert not any(ram[seen:seen+42])
+check_hex(2,'ally_hex')
+print('PASS: enemy range, overlap, obstacles, preview dismissal and unchanged turn state')

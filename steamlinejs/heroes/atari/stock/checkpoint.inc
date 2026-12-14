@@ -2,7 +2,7 @@
 .local savegame
 boot_disk dta 0
 valid   dta 0
-record  = $bb40
+record  = $af20
         ert selected_plot-gold<>14
         ert dismiss_cycle-army_paid_lo<>10
 .proc save

@@ -28,7 +28,10 @@ main_loop
 play    jsr poll_input
         jsr check_game_over
 repaint lda dirty
-        beq main_loop
+        bne ?paint
+        jsr battle.breathe
+        jmp main_loop
+?paint
         jsr render
         jmp main_loop
 intro   dta 0
@@ -172,45 +175,23 @@ held    dta 0
         numx 0 19 building_levels
 ?info   lda popup_open
         jne shopping
-        say 1 1 army
-        mva #0 slot
-?unit   ldx slot
-        txa
-        clc
-        adc #66
-        tay
-        lda #3
-        jsr position
-        lda army_units,x
-        cmp #255
-        beq ?empty
-        jsr unitname
-        jmp ?more
-?empty  mwa #empty text_src
-        cpx army_capacity
-        bcc ?print
-        mwa #locked text_src
-?print  jsr print
-?more   inc slot
+        jmp army_strip
+.endp
+
+        icl 'army-strip.inc'
+
+.proc troop_info
+        sta slot
+        at 1 2
         lda slot
-        cmp #5
-        bne ?unit
-        lda selected_plot
-        cmp #11
-        beq ?help
-        cmp #6
-        bcc ?help
-        clc
-        adc #60
-        tay
-        lda #1
-        jsr position
-        ldy #0
-        mva #30 (dst),y
-?help   say 3 20 gatehelp
-        say 4 20 slothelp
-        say 5 20 dockhelp
-        say 7 1 keys
+        jsr unitname
+        say 1 15 stats
+        ldx slot
+        numx 1 17 battle.type_hp
+        ldx slot
+        numx 1 25 battle.type_damage
+        ldx slot
+        numx 1 33 battle.type_range
         rts
 .endp
 
@@ -219,16 +200,7 @@ held    dta 0
         lda target_index
         cmp #255
         beq ?skip
-        at 1 2
-        lda target_index
-        jsr unitname
-        say 1 15 stats
-        ldx target_index
-        numx 1 17 battle.type_hp
-        ldx target_index
-        numx 1 25 battle.type_damage
-        ldx target_index
-        numx 1 33 battle.type_range
+        jsr troop_info
 ?skip   say 3 3 build
         lda upgrade_available
         beq ?no
@@ -331,9 +303,7 @@ mh      dta 27,23,22,27,33
 .proc fight
         ldx battle.region
         mva terrain_color,x ink
-        lda #<board_art
-        ldx #>board_art
-        jsr background
+        jsr board
         ldx #10
         jsr obstacle
         ldx #31
@@ -345,7 +315,20 @@ mh      dta 27,23,22,27,33
         ldy battle.unit_type,x
         mva fighter_lo,y src
         mva fighter_hi,y src+1
-        lda battle.unit_cell,x
+        lda battle.animation_active
+        beq ?attack
+        cpx battle.animation_unit
+        beq ?moving
+?attack lda battle.attack_frame
+        cmp #2
+        bne ?standing
+        lda battle.shot
+        bne ?standing
+        cpx battle.attacker_unit
+        bne ?standing
+?moving jsr battle.moving
+        jmp ?next
+?standing lda battle.unit_cell,x
         tax
         jsr locate
         jsr paint
@@ -371,7 +354,16 @@ mh      dta 27,23,22,27,33
         cmp battle.unit_count
         bcc ?unit
         jsr hints
-        ldx battle.cursor_cell
+        lda battle.animation_active
+        bne ?header
+        lda battle.attack_frame
+        cmp #2
+        bne ?normal_cursor
+        lda battle.shot
+        beq ?header
+        jsr battle.projectile
+        jmp ?header
+?normal_cursor ldx battle.cursor_cell
         lda battle.attack_frame
         beq ?cursor
         ldx battle.defender_unit
@@ -455,6 +447,10 @@ mh      dta 27,23,22,27,33
 ?cell   jsr battle.unit_at
         bcc ?action
         stx slot
+        lda battle.unit_team,x
+        beq ?friendly
+        say 5 1 reach_key
+?friendly
         at 4 1
         lda battle.unit_type,x
         jsr unitname
@@ -487,6 +483,34 @@ mh      dta 27,23,22,27,33
         rts
 ; Reuse the native move rules only between turns. During animations
 ; the same scratch variables are live in the enemy and movement code.
+; Draw three strips and four more rows from the same repeating tile.
+.proc board
+        lda #0
+        tay
+        jsr position
+        ldx #64
+?repeat mwa #board_art src
+        mva #20 rows
+?row    ldy #39
+?copy   lda (src),y
+        sta (dst),y
+        dey
+        bpl ?copy
+        jsr advance
+        clc
+        lda src
+        adc #40
+        sta src
+        bcc ?same
+        inc src+1
+?same   dex
+        beq ?done
+        dec rows
+        bne ?row
+        jmp ?repeat
+?done   rts
+rows    dta 0
+.endp
 terrain_color dta $b2,$72,$32,$82
 .proc hints
         lda battle.enemy_busy
@@ -495,23 +519,32 @@ terrain_color dta $b2,$72,$32,$82
         ora battle.game_state
         ora popup_open
         bne ?done
+        jsr battle.preview
         mva #41 slot
 ?cell   lda slot
         jsr battle.action_at
-        beq ?next
         cmp #2
         beq ?attack
         ldx slot
-        lda cy,x
-        clc
-        adc #5
+        asl
+        ora battle.path_seen,x
+        beq ?next
         tay
-        lda cx,x
-        jsr position
-        ldy #1
-        mva #$02 (dst),y
-        iny
-        mva #$80 (dst),y
+        mva tiles_lo-1,y src
+        mva tiles_hi-1,y src+1
+        ; Preserve shared rows and team marks on adjacent occupied cells.
+        clc
+        lda src
+        adc #8
+        sta src
+        bcc ?same
+        inc src+1
+?same   jsr locate
+        jsr advance
+        jsr advance
+        lda #4
+        ldx #8
+        jsr sprite
         jmp ?next
 ?attack ldx slot
         jsr locate
@@ -522,6 +555,8 @@ terrain_color dta $b2,$72,$32,$82
 ?next   dec slot
         bpl ?cell
 ?done   rts
+tiles_lo dta <enemy_hex,<ally_hex,<both_hex
+tiles_hi dta >enemy_hex,>ally_hex,>both_hex
 .endp
 obstacle
         jsr locate
@@ -547,6 +582,8 @@ locate  lda cx,x
 
 ; Modal text pages use the visible HUD until Fire is released and pressed again.
 .proc clear_panel
+        mva #0 icons
+        jsr layout
         at 0 0
         ldy #0
         lda #0

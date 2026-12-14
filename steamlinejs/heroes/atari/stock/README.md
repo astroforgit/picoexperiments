@@ -10,13 +10,18 @@ and game data. No VBXE, extended memory or story disk is needed.
 - Use joystick port 1 or WASD. Fire, Space or Return selects an action.
   Select or Escape backs out. Release between steps.
 - In town, go up to the gate for the world map, down to inspect your army,
-  or right to the dock. The Barracks tavern tells one rumor per visit.
+  or right to the dock. The five boxes show your troops. A plus marks an
+  empty slot and a padlock marks a locked slot. Move left or right along
+  the row to inspect health, attack and range.
+  The Barracks tavern tells one rumor per visit.
 - The dock holds one temporary checkpoint. Choose left (A) to save or
   right (D) to load. Fire returns to town. Reset or power off loses the save.
 - Start in the Dark Forest. Fight to unlock the next region or try a duel
   for gold. Return to town to recruit and upgrade between encounters.
 - In battle, the cursor outlines a hex. The active unit has a solid light bar.
-  White dots mark legal destinations. Gold and white corners mark targets.
+  White hexes show legal moves. Point at an enemy to see its potential
+  moves in gold. Striped hexes are reachable by both units. The enemy
+  may stop early. Gold and white corners mark attack targets.
   Fire selects a soldier, moves or attacks. Double Fire on the active soldier
   skips its turn. Select opens Skip, Retreat and Back. Retreat costs gold.
 - Win the final battle in the Necromancer Ruins to rescue the nymph.
@@ -25,7 +30,8 @@ and game data. No VBXE, extended memory or story disk is needed.
 
 The build reuses the native campaign, unit prices, AI, abilities, POKEY cues
 and difficulty tables. All regions use the same tactical grid. Graphics use
-four colors and simplified movement and impact frames. The introduction and
+four colors with idle motion, animated steps, lunges, projectiles
+and hit flashes. The introduction and
 ending are short text scenes. The Chapel explains its bonuses in place of
 the picture gallery. Mouse input and persistent disk saves are absent.
 
@@ -41,11 +47,12 @@ marks the current choice. The four regions use different grid colors.
 Run `python3 test.py` with py65 installed. An optional path to a 1024-byte
 Atari character ROM as the first argument enables diagnostic PNG output.
 
-Code and data occupy $2000 through $A3FF at most. Each display uses 2560
-bitmap bytes and 320 mode 2 text bytes. Buffers begin at $A400 and $B000.
-Both display lists sit at $AF50-$AFEF. The title reuses the first bitmap
-until play begins. The checkpoint uses $BB40-$BB5E. BASIC must be off
-before loading the XEX so the top 8 KiB are writable.
+Code and data occupy $2000 through $A1FF at most. Each display has a
+2560-byte bitmap and either eight text rows or four text rows plus a
+640-byte army strip. The buffers occupy $A200-$AF1F and $B000-$BD1F.
+The checkpoint uses $AF20-$AF3E. The display lists start at $AF40 and
+$AFA0. The title reuses the first bitmap until play begins. BASIC must
+be off before loading the XEX so the top 8 KiB are writable.
 
 Tested in Atari800 XL emulation and with a py65 harness. The tests exercise
 one battle through victory, retreat, recruitment, movement, a duel and a

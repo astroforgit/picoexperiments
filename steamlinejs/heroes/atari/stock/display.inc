@@ -82,8 +82,8 @@ number  jsr format_number
         sta dst+1
         rts
 .endp
-rowlo   :72 dta <[#*40]
-rowhi   :72 dta >[#*40]
+rowlo   :84 dta <[#*40]
+rowhi   :84 dta >[#*40]
 
 .proc sprite
         sta width
@@ -114,26 +114,35 @@ advance clc
 advanced rts
 
 ; Frame around a plot or tactical hex.
+left_edge dta 0
+right_edge dta 0
+shade   dta $aa
 .proc border
         sta width
         stx height
+        lda shade
+        and #$c0
+        sta left_edge
+        lda shade
+        and #3
+        sta right_edge
         jsr line
 ?side   jsr advance
         ldy #0
         lda (dst),y
         and #$3f
-        ora #$80
+        ora left_edge
         sta (dst),y
         ldy width
         lda (dst),y
         and #$fc
-        ora #2
+        ora right_edge
         sta (dst),y
         dec height
         bne ?side
         jsr advance
 line    ldy width
-        lda #$aa
+        lda shade
 ?next   sta (dst),y
         dey
         bpl ?next
@@ -157,8 +166,9 @@ line    ldy width
         beq ?flip
         mva #$b0 page
 ?flip   lda page
-        eor #$14
+        eor #$12
         sta page
+        mva #0 icons
         at 0 0
         ldy #0
         lda #0
@@ -183,11 +193,12 @@ line    ldy width
 ?map    jsr world
         jmp ?show
 ?fight  jsr fight
-?show   at 0 0
+?show   jsr layout
+        at 0 0
         jsr highlight
         mva ink COLOR2
         lda page
-        cmp #$a4
+        cmp #$a2
         beq ?a
         mwa #list_b SDLSTL
         jmp wait_frame
