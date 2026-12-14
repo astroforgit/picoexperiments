@@ -1,5 +1,7 @@
 # Prince and the Nymph — Atari VBXE
 
+For a 64 KiB XL/XE without VBXE see the [stock Atari preview](stock/README.md).
+
 Author: **astrofor**.
 
 The complete game starts with `./run-prince-and-the-nymph.sh` or the Windows
