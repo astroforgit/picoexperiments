@@ -50,11 +50,13 @@ for mapping in (0xd600,0xd700):
  event(m,33);assert m.get('sfx.enabled')==1 and m.get('release_ui.page')==0
  event(m,0x3e);assert m.get('release_ui.choice')==5
  m.mem.ram[0x270]=228
- for mode in (1,2,3,4,0):
+ assert m.get('mouse.mode')==0
+ for mode, name in [(1,b'ATARI ST MOUSE'),(2,b'AMIGA MOUSE'),(0,b'JOYSTICK')]:
   event(m,12)
   assert m.get('mouse.mode')==mode
-  assert m.get('mouse.speed')==(4 if mode>=3 else 8)
-  if mapping==0xd600 and mode==2:screen(m,'mouse-st.png')
+  addr=m.mem.ram[r.LABELS['mouse.names_lo']+mode]+256*m.mem.ram[r.LABELS['mouse.names_hi']+mode]
+  assert m.mem.ram[addr:addr+len(name)+1]==name+b'\0'
+  if mapping==0xd600:screen(m,['joystick.png','mouse-st.png','mouse-amiga.png'][mode])
  event(m,0x3e);assert m.get('release_ui.choice')==0
  # Hold the Start press during handoff; no city popup/purchase may occur.
  m.mem.ram[0xd010]=0;m.run_until(r.LABELS['main_loop'])

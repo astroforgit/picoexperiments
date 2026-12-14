@@ -1,8 +1,8 @@
 ; Port 1 quadrature mouse. The existing selection is the cursor.
 ; Decode both axes independently, including simultaneous transitions.
 .local mouse
-mode    dta 0                   ; joystick, Amiga, ST, Amiga fast, ST fast
-speed   dta 8
+mode    dta 0                   ; joystick, Atari ST, Amiga
+STEP_SIZE = 8
 delay   dta 0
 last    dta 0
 dx      dta 0
@@ -38,18 +38,14 @@ ignore  lda #0
 .proc cycle
         inc mode
         lda mode
-        cmp #5
+        cmp #3
         bcc valid
         mva #0 mode
-valid   ldx #8
-        cmp #3
-        bcc normal
-        ldx #4
-normal  stx speed
-        and #1
-        beq st
+valid   cmp #2
+        lda #0
+        bcc set_map
         lda #16
-st      sta sample.map+1
+set_map sta sample.map+1
         lda PORTA
         and #15
         sta last
@@ -157,7 +153,7 @@ ready   lda dx
         sty abs_x+1
 abs_x   cmp #0
         bcc horizontal
-        cmp speed
+        cmp #STEP_SIZE
         bcc idle
         ldx #13
         lda dy
@@ -165,7 +161,7 @@ abs_x   cmp #0
         inx
         bne send
 horizontal
-        cpy speed
+        cpy #STEP_SIZE
         bcc idle
         ldx #7
         lda dx
@@ -219,11 +215,9 @@ done    rts
         mva names_hi,y text_src+1
         rts
 .endp
-names_lo dta <joy,<amiga,<st,<amiga_fast,<st_fast
-names_hi dta >joy,>amiga,>st,>amiga_fast,>st_fast
-joy     dta c'M: JOYSTICK',0
-amiga   dta c'M: AMIGA',0
-st      dta c'M: ATARI ST',0
-amiga_fast dta c'M: AMIGA FAST',0
-st_fast dta c'M: ATARI ST FAST',0
+names_lo dta <joy,<st,<amiga
+names_hi dta >joy,>st,>amiga
+joy     dta c'JOYSTICK',0
+st      dta c'ATARI ST MOUSE',0
+amiga   dta c'AMIGA MOUSE',0
 .endl

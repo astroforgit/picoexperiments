@@ -504,7 +504,7 @@ s_load_game dta c'LOAD GAME',0
 s_no_save dta c'NO SAVED GAME',0
 s_sound_on dta c'SOUND: ON',0
 s_sound_off dta c'SOUND: OFF',0
-s_controls dta c'M:MOUSE FIRE:OK',0
+s_controls dta c'M:INPUT FIRE:OK',0
 s_back dta c'FIRE/ESC: BACK',0
 help_lo dta <h0,<h1,<h2,<h3,<h4,<h5,<h6,<h7,<h8,<h9,<h10,<h11
 help_hi dta >h0,>h1,>h2,>h3,>h4,>h5,>h6,>h7,>h8,>h9,>h10,>h11

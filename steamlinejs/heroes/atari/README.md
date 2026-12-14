@@ -13,15 +13,15 @@ Connect an Amiga or Atari ST quadrature mouse to joystick port 1. In an
 emulator, assign the corresponding mouse type to that port. The game starts
 in joystick mode. On the title screen, press **M** or select the control
 row below Sound and press Fire. Each press advances through Joystick,
-Amiga, Atari ST, Amiga Fast and Atari ST Fast. Stop on the matching type.
+Atari ST Mouse and Amiga Mouse. Stop on the matching type.
 The keyboard remains active. A restart restores joystick mode.
 
 Move the mouse to step the highlight through city buildings, army slots,
 map locations and battle hexes. In menus either axis moves between choices.
 Left-click confirms, just like Fire. Right-click acts like Select, including
 opening the battle menu or backing out of a popup. If your adapter lacks
-the second button, use Escape or Select. The normal setting takes eight
-quadrature transitions per step, Fast takes four.
+the second button, use Escape or Select. Both mice use eight quadrature
+transitions per step.
 
 The driver in `city/mouse.inc` polls during frame waits and uses the existing
 selection as the cursor. Run `python3 tools/test-mouse.py` from `atari/city`

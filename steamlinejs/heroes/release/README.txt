@@ -31,9 +31,9 @@ MENU AND CONTROLS
 After the picture introduction, choose Start Game, How to Play, or Enemy Info
 (special enemies and their abilities).
 Use a joystick or an Amiga or Atari ST mouse on port 1. At the title,
-press M or select the row under Sound and press Fire to cycle JOYSTICK,
-AMIGA, ATARI ST, AMIGA FAST and ATARI ST FAST. Match the mouse type in
-your emulator. Fast halves the travel needed for a step. Moving the mouse
+press M or select the row under Sound and press Fire to cycle through
+JOYSTICK (default), ATARI ST MOUSE and AMIGA MOUSE. Match the mouse type
+in your emulator. Moving the mouse
 steps the current highlight or battle cursor. Left-click chooses and
 right-click acts like SELECT. The setting lasts until you restart.
 Joystick, WASD or arrow keys navigate. Fire, Enter or Space chooses an action.

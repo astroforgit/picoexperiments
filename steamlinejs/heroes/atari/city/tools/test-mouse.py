@@ -33,6 +33,7 @@ def motion(m, axis, distance, wiring):
 
 for page in (0xd600,0xd700):
     m = r.Machine(page,menu=True)
+    assert m.get('mouse.mode')==0
     m.mem.ram[0x270] = 228
     m.mem.ram[0xd300] = 0xfe  # Non-neutral mouse phase on joystick boot
     m.mem.ram[0x2fc] = 0x25
@@ -41,10 +42,10 @@ for page in (0xd600,0xd700):
     m.run_until(r.LABELS['release_ui.show.loop'])
     m.mem.ram[0xd300] = 0
     m.call('new_city')
-    for mode, wiring in enumerate((AMIGA,ST,AMIGA,ST),1):
+    for mode, wiring in enumerate((ST,AMIGA),1):
         m.put('mouse.mode',mode-1)
         m.call('mouse.cycle')
-        threshold=8 if mode<=2 else 4
+        threshold=8
         # Check all simultaneous X/Y phases, including reversals and
         # stationary signals. The decoder must never use the other port.
         for x in range(4):
@@ -119,4 +120,4 @@ for page in (0xd600,0xd700):
     m.mem.ram[0x270]=1
     m.stick(7)
     assert m.get('selected_plot')==1 and not m.get('popup_open')
-    print(f'PASS ${page:04X}: M shortcut, Amiga/ST, two speeds, both axes, buttons, city, gate, map, battle menu, joystick.')
+    print(f'PASS ${page:04X}: M shortcut, Atari ST/Amiga, both axes, buttons, city, gate, map, battle menu, joystick.')
