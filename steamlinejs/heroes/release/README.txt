@@ -1,4 +1,4 @@
-PRINCE AND THE NYMPH - version 1.3
+PRINCE AND THE NYMPH - version 1.5
 Author: astrofor
 
 A humorous fantasy strategy game for Atari XL/XE with VBXE FX 1.2x.
