@@ -3,7 +3,8 @@ import os, subprocess
 from pathlib import Path
 from PIL import Image
 import title
-from details import building, courtyard, fighter, margins, pillar, pine, rock
+from town import building, courtyard
+from details import fighter, margins, pillar, pine, rock
 
 os.chdir(Path(__file__).resolve().parent)
 city = Path('../city')
@@ -62,10 +63,11 @@ cover=pack(title.cover())
 (out/'menu-rows.bin').write_bytes(title.menu_data())
 plots = [(7,15),(16,15),(25,15),(11,39),(21,39)]
 blobs['encounters_art']=pack(scene(444,441))
-blobs['city_art']=pack(courtyard(plots))
+town_field=courtyard(plots)
+blobs['city_art']=pack(town_field)
 for col in range(5):
     for row in range(3):
-        blobs[f'house{3*col+row}']=pack(building(col,row))
+        blobs[f'house{3*col+row}']=pack(building(col,row,town_field,plots[col]))
 
 # Three barracks, range, lodge, chapel and tower tiers, then the 15 enemy types.
 poses = [0,1,2,3,4,4,5,5,6,7,7,7,8,9,9] + list(range(10,25))

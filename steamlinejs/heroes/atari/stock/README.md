@@ -44,9 +44,11 @@ the picture gallery. Mouse input and persistent disk saves are absent.
 
 From this directory run `python3 build.py` with MADS, ImageMagick
 (`convert`) and Pillow installed. The builder extracts shared routines by named boundaries from
-../city and reads its checked-in generated tables. The world map comes from `art/scenes.png`. The city,
-buildings, obstacles and fighters are drawn at native resolution in
-`details.py`. The builder packs
+../city and reads its checked-in generated tables. The world map comes from `art/scenes.png`. The two ImageGen sheets
+`art/town-valley.png` and `art/town-buildings.png` supply the city scenery
+and all three building tiers. `town.py` converts them to four inks, adds
+roads and restores small features at native resolution. `details.py`
+draws the obstacles and fighters. The builder packs
 the title, world, courtyard, 15 building tiers and 25 fighter designs into
 two-bit ANTIC D data. Some allied tiers share a sprite. Inverse video
 marks the current choice. The four regions use different grid colors.

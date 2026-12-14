@@ -283,3 +283,20 @@ put('battle.breathe.pulse',63)
 call('battle.breathe')
 assert ram[base:base+2560]==old
 print('PASS: hollow hex geometry and isolated idle animation')
+
+# Inspect every built lot with the selection frame on the gate.
+call('new_city')
+put('selected_plot',5)
+houses=set()
+for level in (1,2,3):
+    for k in range(5):ram[labels['building_levels']+k]=level
+    call('render')
+    for k in range(5):
+        x,y=ram[labels['px']+k],ram[labels['py']+k]
+        start=get('page')*256+40*y+x
+        tile=b''.join(ram[a:a+7] for a in range(start,start+40*24,40))
+        ref=labels['house'+str(k*3+level-1)]
+        assert tile==ram[ref:ref+168],(k,level)
+        houses.add(tile)
+assert len(houses)==15
+print('PASS: all 15 town sprites match their building and level')
