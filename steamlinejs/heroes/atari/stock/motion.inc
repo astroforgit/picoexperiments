@@ -69,10 +69,12 @@ stride  jsr path
 .endp
 
 attack_pose dta 0
+actor_kind dta 0
 .proc animate_attack
         ldx attacker_unit
         mva unit_cell,x animation_from
         ldy unit_type,x
+        sty actor_kind
         mva type_shoot_range,y shot
         ldx defender_unit
         mva unit_cell,x animation_to
@@ -96,10 +98,13 @@ attack_pose dta 0
         bne ?next
         ldx defender_unit
         lda impact
+        beq ?magic
         cmp unit_hp,x
         lda #SFX_THUD
         bcc ?sound
         lda #SFX_FALL
+        bne ?sound
+?magic  lda #SFX_SPARKLE
 ?sound  jsr sfx.play
 ?next   dec attack_frame
         bne ?frame
@@ -135,13 +140,42 @@ impact  dta 0
 
 ; A short white and gold burst spreads from the point of contact.
 .proc sparks
-        lda impact
+        lda attack_frame
+        jeq ?done
+        cmp #5
+        jcs ?done
+        lda actor_kind
+        cmp #28
+        beq ?charm
+        cmp #25
+        bne ?normal
+        ; Return a drop of light from the victim to a wounded vampire.
+        ldx attacker_unit
+        lda unit_hp,x
+        cmp type_hp+25
+        bcs ?normal
+        ldx attack_frame
+        dex
+        jsr effect_at
+        mva #$28 (dst),y
+        jsr advance
+        mva #$14 (dst),y
+        jmp ?normal
+?charm  ldx animation_to
+        jsr fight.locate
+        ldx attack_frame
+?rise   jsr advance
+        dex
+        bne ?rise
+        mwa #heart src
+        lda #4
+        ldx #5
+        jmp sprite
+?normal lda impact
         beq ?done
         lda attack_frame
         cmp #2
         bcc ?done
-        cmp #5
-        bcs ?done
         ldx animation_to
         jsr locate_actor
         ldx attack_frame
@@ -166,6 +200,16 @@ right   dta $01,$08,$a0
 top     dta 1,2,3
 radius  dta 8,6,4
 spread  dta 0
+heart   dta 0,$28,$28,0, 0,$95,$56,0, 0,$25,$58,0, 0,$09,$60,0, 0,$02,$80,0
+effect_at
+        lda step_y,x
+        clc
+        adc #4
+        tay
+        lda step_x,x
+        jsr position
+        ldy #1
+        rts
 .endp
 .proc draw
         jmp render
@@ -201,6 +245,37 @@ spread  dta 0
         jmp sprite
 .endp
 
+; A summoned skeleton already exists in the rules. Uncover it from the
+; ground up as the spell lands without changing its real HP or position.
+.proc reveal
+        lda attack_frame
+        beq ?done
+        lda actor_kind
+        cmp #22
+        bne ?done
+        ldx slot
+        cpx defender_unit
+        bne ?done
+        lda attack_frame
+        cmp #2
+        bcc ?done
+        cmp #5
+        bcc ?partial
+        lda #5
+?partial sec
+        sbc #1
+        asl
+        asl
+        asl
+        tay
+        dey
+        lda #0
+?clear  sta costume.buffer,y
+        dey
+        bpl ?clear
+?done   rts
+.endp
+
 .proc projectile
         lda #7
         sec
@@ -214,6 +289,13 @@ spread  dta 0
         tay
         lda step_x,x
         jsr position
+        lda actor_kind
+        cmp #22
+        beq ?star
+        cmp #29
+        beq ?star
+        cmp #18
+        beq ?bone
         ldy #1
         mva #$56 (dst),y
         iny
@@ -221,6 +303,20 @@ spread  dta 0
         jsr advance
         mva #$50 (dst),y
 ?done   rts
+?bone   ldy #1
+        mva #$82 (dst),y
+        jsr advance
+        mva #$aa (dst),y
+        jsr advance
+        mva #$82 (dst),y
+        rts
+?star   ldy #1
+        mva #$08 (dst),y
+        jsr advance
+        mva #$69 (dst),y
+        jsr advance
+        mva #$08 (dst),y
+        rts
 .endp
 
 ; Shift the head and shoulders by a single line. Both poses keep the
@@ -241,6 +337,7 @@ spread  dta 0
         lda unit_hp,x
         beq ?done
         lda fight.targets,x
+        ora unit_charge,x
         bne ?done
         stx slot
         ldy unit_type,x

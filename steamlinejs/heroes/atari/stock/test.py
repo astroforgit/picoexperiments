@@ -386,13 +386,13 @@ call('show_map')
 call('map_confirm')
 call('map_confirm')
 enemy=get('battle.hero_count')
-def animation(name,kind,actor,target):
+def animation(name,kind,actor,target,capture=None,destination=1):
     ram[labels['battle.unit_type']+actor]=kind
     put('battle.attacker_unit',actor)
     put('battle.defender_unit',target)
     put('battle.animation_unit',actor)
     put('battle.animation_from',unit('cell',actor))
-    put('battle.animation_to',1)
+    put('battle.animation_to',destination)
     put('battle.action_move_cost',1)
     before=battle_state()
     stop=cpu.pc
@@ -402,6 +402,9 @@ def animation(name,kind,actor,target):
     shots=0
     for tick in range(1500000):
         if tick%3000==0:ram[20]=(ram[20]+1)&255
+        if capture is not None and cpu.pc==labels['wait_frame']:
+            start=get('page')*256
+            capture.append(bytes(ram[start:start+2560]))
         if cpu.pc==labels['costume'] and cpu.y==kind:
             poses.append(cpu.a)
         if cpu.pc==labels['battle.projectile'] and 5<=get('battle.attack_frame')<=7:
@@ -412,8 +415,35 @@ def animation(name,kind,actor,target):
     return poses,shots
 
 assert animation('move',8,0,enemy)==([0,1,2,3],0)
-for kind,actor,target,ranged in [(2,0,enemy,False),(3,0,enemy,True),
-                                 (16,enemy,0,False),(29,enemy,0,True)]:
-    seq,shots=animation('attack',kind,actor,target)
+for kind in (2,3):
+    seq,shots=animation('attack',kind,0,enemy)
+    assert seq==[4,4,4,5,5,5,5,4] and shots==3*(kind==3)
+
+# Exercise all enemy actors on the same board. The warlock's target
+# is the raised skeleton, while other enemies aim at the first ally.
+put('battle.unit_count',enemy+1)
+put('battle.enemy_busy',1)
+ram[labels['battle.unit_type']]=0
+ram[labels['battle.unit_hp']+1]=0
+pictures=[]
+for kind in range(15,30):
+    captured=[]
+    ranged=kind==22 or ram[labels['battle.type_shoot_range']+kind]>0
+    destination=2 if ranged else 1
+    ram[labels['battle.unit_cell']+enemy]=destination+1
+    ram[labels['battle.unit_hp']]=0 if kind==22 else 3
+    ram[labels['battle.unit_hp']+enemy]=ram[labels['battle.type_hp']+kind]-(kind==25)
+    assert animation('move',kind,enemy,0,captured,destination)==([0,1,2,3],0)
+    ram[labels['battle.unit_cell']+enemy]=destination
+    ram[labels['battle.unit_hp']]=3
+    if kind==22:
+        ram[labels['battle.unit_type']]=18
+        ram[labels['battle.unit_team']]=1
+    seq,shots=animation('attack',kind,enemy,0,captured)
     assert seq==[4,4,4,5,5,5,5,4] and shots==3*ranged,(kind,seq,shots)
-print('PASS: mounted gait and eight attack frames for melee and ranged on both sides')
+    assert len(captured)==12 and len(set(captured[:4]))==4,(kind,len(captured))
+    pictures.extend(captured)
+    ram[labels['battle.unit_type']]=0
+    ram[labels['battle.unit_team']]=0
+(root/'build/enemy-frames.bin').write_bytes(b''.join(pictures))
+print('PASS: movement and eight attack frames for all 15 enemies')

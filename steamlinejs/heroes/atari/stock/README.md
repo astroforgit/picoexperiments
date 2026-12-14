@@ -40,7 +40,9 @@ and difficulty tables. All regions use the same tactical grid. Graphics use
 four colors. Each of the 15 allies and 15 enemies has four movement
 poses and two attack poses. The eight-frame attack sequence includes
 a windup, lunge or projectile, contact and recovery. Damage triggers
-recoil and sparks. The introduction and ending are short text scenes. The Chapel explains its bonuses in place of
+recoil and sparks. A charging ogre holds its raised club. The warlock
+reveals a summoned skeleton, the nymph casts a heart and an injured
+vampire draws light from its target. The introduction and ending are short text scenes. The Chapel explains its bonuses in place of
 the picture gallery. Mouse input and persistent disk saves are absent.
 
 ## Development
@@ -80,5 +82,7 @@ be off before loading the XEX so the top 8 KiB are writable.
 Tested in Atari800 XL emulation and with a py65 harness. The tests exercise
 one battle through victory, retreat, recruitment, movement, a duel,
 range outlines, all 180 pose transfers, melee and ranged sequences,
-idle animation and a RAM checkpoint. Later regions and the ending are checked with fixtures.
+idle animation and a RAM checkpoint. The enemy animation fixtures save
+four movement and eight attack frames per enemy to `build/enemy-frames.bin`
+as 160 by 64 packed two-bit bitmaps. Later regions and the ending are checked with fixtures.
 A physical-machine run and full campaign playthrough are still outstanding.

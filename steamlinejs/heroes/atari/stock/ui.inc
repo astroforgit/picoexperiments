@@ -273,12 +273,17 @@ mh      dta 27,23,22,27,33
 ?pose   lda battle.attack_pose
         jmp ?load
 ?moving jmp ?next
-?standing lda #0
+?standing lda battle.unit_charge,x
+        beq ?idle_sprite
+        lda #4
+        bne ?load
+?idle_sprite lda #0
 ?load   ldy battle.unit_type,x
         jsr costume
         lda battle.unit_cell,x
         tax
         jsr battle.locate_actor
+        jsr battle.reveal
         jsr paint
         ldx slot
         lda battle.unit_cell,x

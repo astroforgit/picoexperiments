@@ -139,6 +139,10 @@ def pose(unit,phase):
             for y,s in enumerate(bow,1):
                 put(y,0 if enemy else 11,s[::-1] if enemy else s)
             put(5,5,'wwggww' if release else 'wggggw')
+            if unit==27:
+                put(2,6,'ggggggggg')
+                put(3,6,'g++++++gg')
+                put(5,0,'wwwwggggg' if release else '..ggggggg')
         elif mounted:
             if release:
                 put(3,7,'gggggggww')
@@ -154,21 +158,41 @@ def pose(unit,phase):
             head=['.w.g.','..w..','gwgwg','..w..','.g.g.'] if release else ['..w..','.wgw.','..w..','..g..','..g..']
             for y,s in enumerate(head,1):put(y,0 if enemy else 11,s)
             put(5,4 if enemy else 9,'ggww' if release else 'wgg.')
+            if unit==22:
+                put(1,0,'w.g.w' if release else '.ggg.')
+                put(2,0,'.wgw.' if release else '.w.w.')
+                put(3,0,'gwwwg' if release else '..g..')
+            if unit==28:
+                put(1,0,'.w.w.' if release else '.....')
+                put(2,0,'wwwww' if release else '...gg')
+                put(3,0,'.www.' if release else '...wg')
+                put(4,0,'..w..' if release else '....w')
+            if unit==29:
+                put(2,0,'gwwwg' if release else '.gwg.')
+                put(3,0,'wwwww' if release else '.ggg.')
+                put(4,0,'gwwwg' if release else '..g..')
             if unit in (9,10,11):
                 put(1,13,'w')
                 put(2,12,'www')
                 put(3,13,'w')
             if release:put(6,3 if enemy else 10,'www')
         elif beast or flying:
-            if release:
-                put(4,1,'wggg')
-                put(5,0,'gggggg')
-                put(6,0,'.w..w.')
-                put(7,0,'ggggg.')
-            else:
-                put(4,3,'gww')
-                put(5,2,'gggg')
-                put(6,3,'www')
+            # Small jaws, long snout, diving wings, hooked tail, heavy
+            # claws and a horned dive each break the silhouette differently.
+            attacks={
+                15: (('..gww','..ggg','...ww'), ('ggggg','w..w.','gggg.')),
+                16: (('..gwgg','..gggg','..www.'),('wgggggg','ggggg..','.w..w..')),
+                17: (('..wggw','...ggg','...ww.'),('ggwggg','ggggg.','.w.w..')),
+                23: (('..g.wg','..gggg','....wg'),('w....g','wggggg','w....g')),
+                24: (('..gggg','..wwww','...ggg'),('ggggggg','w..w..w','gggggg.')),
+                26: (('w...gw','.ggggg','..gggw'),('wgggggg','.wggggg','wgggg..')),
+            }
+            for j,row in enumerate(attacks[unit][release]):put(4+j,0,row)
+            if unit==16:put(7,9,'gg...gg')
+            if unit==17:put(7,3,'wwg' if release else 'ggw')
+            if unit==23:put(8,10,'gg..gg' if release else '.gggg.')
+            if unit==24:put(8,0,'wwwgg' if release else '..www')
+            if unit==26:put(2,2,'wg...gw' if release else '.w...w.')
         elif unit==1:
             if release:
                 put(4,9,'......w')
@@ -179,19 +203,24 @@ def pose(unit,phase):
                 put(1,10,'ww.')
                 for y in range(2,9):
                     put(y,10+y//3,'g')
-        elif unit==25:
+        elif unit==18:  # Bone shard
+            for y,row in enumerate(('..w..','..ww.','.w.gw','wwggg','..gg.') if release
+                                   else ('...w.','..ww.','...w.','...gg','....g'),1):
+                put(y,0,row)
+        elif unit==19:  # Zombie reaches with both hands
+            put(4,0,'wwggggg' if release else '..wggg.')
+            put(6,0,'.wwgggg' if release else '...wggg')
+            put(7,9,'ggg..' if release else '.gggg')
+        elif unit==21:  # Ogre holds this raised club while charging
+            club=('......','......','..gggg','wwgggg','wggggg','wwwgg.','ggg...') if release else (
+                '.wwwgg','gggggg','.gggg.','...g..','...gg.','...ggg','....gg')
+            for j,row in enumerate(club):put(1+j,0,row)
+        elif unit==25:  # Vampire spreads its cloak
             put(6,1,'g++++g')
             if release:
                 put(4,0,'gggww')
                 put(5,1,'w.wgg')
             else:put(4,1,'+g++')
-        elif enemy:
-            if release:
-                put(4,0,'wwwwgggg')
-                put(5,1,'ww..ggg')
-                put(8,3,'gg..')
-            else:
-                for y,s in enumerate(('..ww','..wg','...g','...gg','....gg'),1):put(y,0,s)
         else:
             if release:
                 put(4,9,'.g.....')
