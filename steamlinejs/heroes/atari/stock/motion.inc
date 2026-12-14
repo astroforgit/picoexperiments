@@ -162,6 +162,8 @@ stride  jsr path
         tax
         lda unit_hp,x
         beq ?done
+        lda fight.targets,x
+        bne ?done
         stx slot
         ldy unit_type,x
         mva fighter_lo,y src

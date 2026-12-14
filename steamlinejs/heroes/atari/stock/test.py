@@ -142,6 +142,33 @@ assert 'MOVE' in snap('battle')
 # The first cell to the right has the white player range pattern.
 base=get('page')*256
 assert ram[base+7*40+9:base+7*40+13]==ram[labels['ally_hex']+28:labels['ally_hex']+32]
+# Inspect and switch through three allies via the actual joystick handler.
+# Compare the two vertical edges, away from shared bevels and the cursor.
+def check_moves(active,inspecting=False):
+    assert get('battle.selected_unit')==active
+    busy={ram[labels['battle.unit_cell']+i] for i in range(get('battle.unit_count'))}
+    for c in set(range(42))-busy-{10,31}:
+        cpu.a=c
+        call('battle.action_at')
+        lit=cpu.a==1 and not inspecting
+        start=get('page')*256+40*(ram[labels['cy']+c]+5)+ram[labels['cx']+c]
+        assert ram[start:start+4]==bytes([128,0,0,2] if lit else [192,0,0,3]),(active,c,lit)
+def call(name):
+    old=cpu.pc
+    cpu.stPushWord(old-1)
+    cpu.pc=labels[name]
+    run()
+check_moves(0)
+step(13);check_moves(0,True)
+step(13);check_moves(0,True)
+step(fire=True);check_moves(2)
+step(14);check_moves(2,True)
+step(fire=True);check_moves(1)
+step(14);step(fire=True);check_moves(0)
+step(7);step(7)
+assert 'COST 2' in snap('move_cost') and get('battle.test_cost')==2
+step(11);step(11)
+print('PASS: joystick ally switching, old ranges cleared, move cost')
 step(select=True);snap('menu')
 step(14);step(fire=True)
 assert get('battle.game_state')==3
@@ -150,11 +177,6 @@ step(fire=True);step(select=True)
 assert get('screen_mode')==0
 print('PASS: stock Atari gameplay smoke test')
 
-def call(name):
-    old=cpu.pc
-    cpu.stPushWord(old-1)
-    cpu.pc=labels[name]
-    run()
 call('savegame.save')
 g=get('gold')
 put('gold',0)
@@ -283,6 +305,31 @@ put('battle.breathe.pulse',63)
 call('battle.breathe')
 assert ram[base:base+2560]==old
 print('PASS: hollow hex geometry and isolated idle animation')
+
+# An attack marker must survive idle frames and cursor overlap. The other
+# ally will be positioned too far away to attack the same enemy.
+ram[labels['battle.unit_cell']+enemy]=1
+put('battle.cursor_cell',1)
+call('render')
+assert get('fight.targets')==0 and ram[labels['fight.targets']+enemy]==1
+assert 'FIRE TO ATTACK' in snap('target')
+addr=get('page')*256+40*2+9
+assert ram[addr:addr+4]==bytes([170,85,85,170])
+target_pixels=lambda: b''.join(ram[p:p+4] for p in range(addr,addr+400,40))
+marker=target_pixels()
+put('battle.breathe.pulse',enemy-1)
+call('battle.breathe')
+assert marker==target_pixels()
+put('battle.cursor_cell',7)
+call('render')
+assert not any(ram[labels['fight.targets']:labels['fight.targets']+12])
+# A one-step move from cell 7 would still reach 1, so use a distant cell.
+ram[labels['battle.unit_cell']+1]=14
+put('battle.cursor_cell',14)
+call('battle.confirm')
+call('render')
+assert get('battle.selected_unit')==1 and not ram[labels['fight.targets']+enemy]
+print('PASS: attack marker, idle stability and target removal')
 
 # Inspect every built lot with the selection frame on the gate.
 call('new_city')

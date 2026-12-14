@@ -289,7 +289,11 @@ mh      dta 27,23,22,27,33
         beq ?ally
         lda #$55
         bne ?bar
-?ally   lda #$aa
+?ally   lda battle.unit_acted,x
+        beq ?ready_bar
+        lda #0
+        beq ?bar
+?ready_bar lda #$aa
         cpx battle.selected_unit
         beq ?bar
         lda #$88
@@ -298,10 +302,7 @@ mh      dta 27,23,22,27,33
         sta (dst),y
         lda targets,x
         beq ?next
-        ldy #0
-        mva #$a5 (dst),y
-        ldy #3
-        mva #$5a (dst),y
+        jsr target
 ?next   inc slot
         lda slot
         cmp battle.unit_count
@@ -351,12 +352,28 @@ mh      dta 27,23,22,27,33
         tax
         jsr locate
 ?outline jsr corners
+        lda battle.attack_frame
+        bne ?header
+        lda battle.cursor_cell
+        jsr battle.unit_at
+        bcs ?header
+        ldx battle.cursor_cell
+        lda battle.terrain,x
+        bne ?header
+        jsr locate
+        jsr crosshair
 ?header say 1 1 reach_key
         at 0 1
         jsr battle.title_pointer
         jsr print
-        say 0 26 round
-        at 0 32
+        say 0 20 current
+        at 0 25
+        lda battle.selected_unit
+        clc
+        adc #1
+        jsr digit
+        say 0 28 round
+        at 0 34
         lda battle.turn_number
         jsr small
         lda battle.game_state
@@ -413,20 +430,33 @@ mh      dta 27,23,22,27,33
         lda battle.unit_team,x
         bne ?action
         cpx battle.selected_unit
-        beq ?info
+        jeq ?info
         lda battle.unit_acted,x
-        bne ?info
-        say 5 1 select_unit
+        beq ?available
+        say 5 1 spent
+        jmp ?info
+?available say 5 1 select_unit
         jmp ?info
 ?action lda battle.cursor_cell
         jsr battle.action_at
         cmp #2
         bne ?dest
         say 5 1 strike
+        at 5 0
+        jsr highlight
         jmp ?info
 ?dest   cmp #1
         bne ?far
         say 5 1 move
+        at 5 22
+        lda battle.test_cost
+        jsr digit
+        at 5 34
+        ldx battle.selected_unit
+        lda battle.unit_move_left,x
+        sec
+        sbc battle.test_cost
+        jsr digit
         jmp ?info
 ?far    say 5 1 far
 ?info   at 2 1
@@ -438,7 +468,12 @@ mh      dta 27,23,22,27,33
         beq ?ally_info
         say 2 31 enemy
         jmp ?numbers
-?ally_info lda battle.unit_acted,x
+?ally_info at 2 38
+        txa
+        clc
+        adc #1
+        jsr digit
+        lda battle.unit_acted,x
         beq ?ready
         say 2 31 acted
         jmp ?numbers
@@ -528,26 +563,45 @@ digit   clc
 rows    dta 0
 .endp
 
-; Corner brackets leave the team stripe and both colors of a range visible.
+; Exchange black and gold on attackable sprites. The light cursor sits
+; outside the silhouette, so the target remains visible under the cursor.
+.proc target
+        ldy #3
+        lda #$55
+?top    sta (dst),y
+        dey
+        bpl ?top
+        jsr advance
+        ldx #9
+?row    ldy #3
+?byte   lda (dst),y
+        ; Keep black silhouettes on gold and lift highlights to white.
+        sta original
+        lsr
+        ora original
+        eor #$55
+        and #$55
+        sta paper
+        lda original
+        and #$aa
+        ora paper
+        sta (dst),y
+        dey
+        bpl ?byte
+        jsr advance
+        dex
+        bne ?row
+        rts
+original dta 0
+paper dta 0
+.endp
+
+; Extend the brackets down both sides, leaving the team stripe visible.
 .proc corners
         jsr edge
         jsr advance
-        jsr sides
-        clc
-        lda dst
-        adc #<280
-        sta dst
-        lda dst+1
-        adc #>280
-        sta dst+1
-        jsr sides
-        jsr advance
-edge    ldy #0
-        mva #$aa (dst),y
-        ldy #3
-        mva #$aa (dst),y
-        rts
-sides   ldy #0
+        ldx #8
+?side   ldy #0
         lda (dst),y
         and #$3f
         ora #$80
@@ -557,7 +611,29 @@ sides   ldy #0
         and #$fc
         ora #2
         sta (dst),y
+        jsr advance
+        dex
+        bne ?side
+edge    ldy #0
+        mva #$aa (dst),y
+        ldy #3
+        mva #$aa (dst),y
         rts
+.endp
+.proc crosshair
+        jsr advance
+        jsr advance
+        ldx #5
+?line   jsr advance
+        ldy #1
+        mva left-1,x (dst),y
+        iny
+        mva right-1,x (dst),y
+        dex
+        bne ?line
+        rts
+left    dta $02,$02,$2a,$02,$02
+right   dta $80,$80,$a8,$80,$80
 .endp
 terrain_color dta $b2,$72,$32,$82
 targets :12 dta 0
@@ -574,7 +650,18 @@ targets :12 dta 0
         ora popup_open
         bne ?done
         jsr battle.preview
-        mva #41 slot
+        ; An inspected ally is not the active unit until Fire confirms.
+        ; Suppress the old unit's moves and targets during that interval.
+        lda battle.cursor_cell
+        cmp #42
+        bcs ?done
+        jsr battle.unit_at
+        bcc ?range
+        lda battle.unit_team,x
+        bne ?range
+        cpx battle.selected_unit
+        bne ?done
+?range  mva #41 slot
 ?cell   lda slot
         jsr battle.action_at
         cmp #2

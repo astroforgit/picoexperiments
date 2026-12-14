@@ -40,7 +40,7 @@ resume  dta c'FIRE: RETURN TO MAP',0
 active  dta c'ACTIVE',0
 skip    dta c'SKIP TURN',0
 retreat dta c'RETREAT',0
-move    dta c'FIRE TO MOVE',0
+move    dta c'FIRE TO MOVE    COST      LEFT',0
 far     dta c'OUT OF REACH',0
 battlekeys dta c'SELECT: MENU   DOUBLE FIRE: SKIP ALLY',0
 defeat  dta c'GAME OVER',0
@@ -56,4 +56,6 @@ s_raised dta c'RAISED! ZOMBIE ACTS NEXT ROUND',0
 s_prepare dta c'OGRE PREPARES +2 STRIKE: MOVE AWAY',0
 s_hop dta c'IMP HOPS AWAY AFTER ATTACKING',0
 s_summoned dta c'WARLOCK SUMMONS A SKELETON',0
-reach_key dta c'WHITE: MOVE  GOLD: ENEMY  [ ]: CURSOR',0
+reach_key dta c'WHITE: MOVE  GOLD: FOE  SOLID: ATTACK',0
+spent   dta c'ALREADY ACTED THIS ROUND',0
+current dta c'UNIT',0

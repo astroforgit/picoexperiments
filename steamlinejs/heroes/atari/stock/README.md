@@ -24,9 +24,11 @@ and game data. No VBXE, extended memory or story disk is needed.
 - In battle, the cursor outlines a hex. The active unit has a solid light bar.
   White hexes show legal moves. Point at an enemy to see its potential
   moves in gold. Split white and gold outlines mean both sides can reach
-  the same hex. The enemy
-  may stop early. Brackets mark the cursor. The panel below the board
-  shows the inspected fighter and the action available on that hex.
+  the same hex. A solid gold background marks an enemy you can attack.
+  The cursor has a white frame and a crosshair on empty cells.
+  The header identifies the active unit. Inspecting another ally hides
+  the old range until you press Fire to select or move the cursor away.
+  The move prompt shows the cost and remaining movement points.
   Fire selects a soldier, moves or attacks. Double Fire on the active soldier
   skips its turn. Select opens Skip, Retreat and Back. Retreat costs gold.
 - Win the final battle in the Necromancer Ruins to rescue the nymph.
