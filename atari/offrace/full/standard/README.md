@@ -1,0 +1,58 @@
+# 4x4 Off-Road Racing for Atari XL/XE
+
+Use a stock PAL XL/XE with 64K RAM, BASIC off, joystick in port 1.
+Choose your course, difficulty and truck with left/right. Move with up/down and confirm with fire. In the race hold fire to accelerate, steer left/right, push up to brake or down for service.
+
+Build from full/standard with bash build.sh using Python 3, Pillow, NumPy and MADS on PATH. The result is offrace-xl.xex.
+The PNG sheets in art are build inputs. scenery.py packs four 160 x 36 ANTIC E horizons and twelve 160 x 25 ANTIC D cards.
+Course previews share their scenery with the race. The map page keeps the checkpoint and progress display.
+
+For tests with py65, run python3 check.py xl and python3 edge.py xl in full.
+Run python3 standard/preview-xl.py xl there for a simulated preview with approximate PAL colors and font.
+
+## Damage and fuel update
+
+The previous Amateur Stormtrooper could take 9 damage from a single hit because subtraction wrapped around. The stock edition now clamps the severity before adding it. Clean road travel no longer wears parts by distance alone. A slow contact below 24 mph costs speed without part damage. An overtaking rival can hit once per pass. Use straight Down for service. Diagonal steering no longer requests a stop.
+
+FUEL shows the tank level. CANS shows the spare cans bought at the Auto Mart. The second tank adds 25 at the start. At the 25%, 50% and 75% checkpoints, select REFUEL before leaving for a free fill. A can can also be used manually in field service. If you run dry between checkpoints the game uses one automatically and adds two seconds. With no can available, select REFUEL for an emergency tow. Beginner disables fuel use and wear.
+
+The original manual describes automatic checkpoints, separate reserve supplies, damage and roadside work. The rates, pooled second tank and automatic can use are adaptations for this version.
+https://www.freegameempire.com/games/4x4-Off-Road-Racing/manual
+
+Run python3 standard/balance.py xl from full for the fuel and wear regression tests. Run python3 drive.py xl for a complete joystick race and restart.
+
+## Checkpoint and repair guidance
+
+The race header shows the next checkpoint, approach and finish. A damaging hit shows the affected part and its current damage out of 9. At a checkpoint release the joystick and trigger, press Fire to refuel, release and press Fire again to resume. If a repair is required, the cursor moves to that part instead. Move with Up or Down to override the suggestion. A critical roadside failure highlights the broken part and suggests Quick Fix if no suitable spare is available.
+
+The preview GIF follows a short drive and a manual stop. The separate pit.png and ready.png previews use a simulated checkpoint crossing in the test harness.
+
+## Driving and workshop update
+
+This is a PAL 64 KB XL/XE XEX. High scores are held in memory only. There is no disk I/O for scores.
+
+- The road uses eight scrolling phases and a continuous turn table. Objects follow the same projected curve as the road. Rocks and striped barriers are the two hazards.
+- Cars choose an open lane before overtaking. Every fourth ranked opponent tries to block your line before committing. You can steer around them. Impacts briefly throw sparks and reduce speed.
+- Daylight changes through sunset, night and dawn with race progress. Georgia has rain and Michigan has snow. Weather is visual. The controls and tyre rules are unchanged.
+- The engine uses two POKEY voices. A third voice plays rough-ground and impact noises. The service menu silences them.
+- Service shows six symbols in the same order as the dashboard. Orange shows accumulated damage, cyan shows the remaining margin. Move the stick to highlight the relevant part. The numbers below show exact damage and spares.
+
+From full run python3 standard/effects_test.py xl to generate a montage of seeded race conditions, stages.png, conditions.gif and garage.png. The test checks the register changes and the service display. Use the actual XEX for sound. The preview approximates the Atari character set and PAL palette.
+
+## Automatic gearbox and puddles
+
+The stock version now uses a four-speed automatic. Hold Fire to accelerate and watch G1 through G4 beside your position. It changes up at 18, 34 and 54 mph. It changes down below 14, 28 and 46 mph. A short power cut lets revs fall on a shift. Pitch and the tachometer use the same rev index, and the engine channels quieten at cruise. Top speeds before cargo and damage are 72, 68, 76 and 74 mph for the Highlander, Stormtrooper, Tarantula and Katana respectively. These are tuning choices for the port.
+
+Each race has 32 clear sections, 12 rocks, 8 barricades and 12 pools. Hitting water slows the truck by one eighth, rounded down, without damaging any part. Watch for reflected white ripples, spray and the SPLASH! message.
+
+Run python3 standard/automatic_test.py xl from full to check acceleration, braking, sound registers, all 308 gear/speed combinations, all four layouts and a drive through water. The generated gears.gif is silent.
+
+## Opening screen
+
+The PAL XL/XE build shows the supplied TITLE.PCK for about four seconds.
+Press FIRE to skip, then release before selecting a menu item. The first
+87 lines use ANTIC E. The lettering and credits use ANTIC F. The display
+list switches to a fresh 4 KB bank on line 100. An XEX INIT segment uses
+$5000 through $7150 before the game loads its own graphics there.
+Run python3 standard/opening_test.py from full after building to exercise
+both exits. The PNG is a palette approximation of the 200 artwork lines.

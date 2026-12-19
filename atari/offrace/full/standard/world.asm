@@ -1,0 +1,78 @@
+        lda state
+        cmp #1
+        jne player
+        lda dist+1
+        and #7
+        asl
+        asl
+        asl
+        sta fine
+        lda dist
+        lsr
+        lsr
+        lsr
+        lsr
+        lsr
+        ora fine
+        sta fine
+        lda dist+1
+        and #8
+        asl
+        clc
+        adc #80
+        sta lane
+        ldx course
+        lda decor,x
+        sta kind
+        jsr object
+        lda dist+1
+        lsr
+        lsr
+        lsr
+        ldx course
+        clc
+        adc offsets,x
+        tax
+        lda lanes,x
+        sta lane
+        txa
+        and #15
+        tax
+        lda events,x
+        beq clearway
+        sta kind
+        lda lane
+        sta hazardlane
+        jsr object
+        jmp cars
+clearway lda #32
+        sta hazardlane
+cars        lda place
+        cmp #1
+        beq player
+        lda lead+1
+        asl
+        asl
+        sta fine
+        lda lead
+        lsr
+        lsr
+        lsr
+        lsr
+        lsr
+        lsr
+        ora fine
+        sta fine
+        lda place
+        and #1
+        asl
+        asl
+        asl
+        asl
+        asl
+        adc #16
+        sta lane
+        jsr choosepath
+        lda #18
+        sta kind
+        jsr object
