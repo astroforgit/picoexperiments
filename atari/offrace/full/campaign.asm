@@ -368,6 +368,7 @@ tireok  sta dirtmax
         lda #1
         sta pitlock
         .if stock
+        .ifndef xe
         txa
         asl
         clc
@@ -377,6 +378,7 @@ tireok  sta dirtmax
         sta outptr+1
         ldx #2
         jsr bankcopy
+        .endif
         .else
         lda cabids,x
         sta cab
@@ -833,6 +835,9 @@ front   jsr vwait
         sta $d203
         .if stock
         sta $d205
+        .ifdef xe
+        sta $d207
+        .endif
         lda #$40
         sta $d40e
         .else

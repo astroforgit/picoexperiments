@@ -3,6 +3,11 @@ object  lda fine
         lsr
         sta depth
         ; Reverse the exact source shift used by the road row.
+        .ifdef xe
+        ldx fine
+        ldy bottoms,x
+        lda curve,y
+        .else
         ldx bend
         lda curvelo,x
         clc
@@ -14,6 +19,7 @@ object  lda fine
         ldx fine
         ldy bottoms,x
         lda (p0),y
+        .endif
         tax
         asl
         asl

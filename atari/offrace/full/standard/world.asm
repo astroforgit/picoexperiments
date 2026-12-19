@@ -1,6 +1,9 @@
         lda state
         cmp #1
         jne player
+        .ifdef xe
+        jsr gantry
+        .endif
         lda dist+1
         and #7
         asl
@@ -69,6 +72,9 @@ cars        lda place
         lsr
         ora fine
         sta fine
+        .ifdef xe
+        jsr packcars
+        .endif
         lda place
         and #1
         asl

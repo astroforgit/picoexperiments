@@ -114,10 +114,17 @@ mute    lda #0
         sta AUDC1
         sta $d203
         sta $d205
+        .ifdef xe
+        sta $d207
+        .endif
         rts
 engine  lda state
         cmp #1
         bne mute
+        .ifdef xe
+        ldy #6
+        jsr xecall
+        .else
         jsr automatic
         ldx rpm
         lda pitch,x
@@ -136,6 +143,7 @@ engine  lda state
         ldx #$c2
 motor   sta AUDC1
         stx $d203
+        .endif
         lda hurt
         beq rolling
         asl

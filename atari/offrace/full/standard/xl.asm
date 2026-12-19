@@ -20,6 +20,7 @@ mask = $8c
 phase = $8d
         .ifdef xe
         icl 'bank.asm'
+        icl 'poses.asm'
         .endif
         icl 'opening.asm'
 
@@ -177,6 +178,9 @@ namepos dta 0,13,26,39
 msgpos  dta 0,27,54,81,108,135,162,189
 
 ; 42 rows of ANTIC D. Pre-shifted sources share a page for each row.
+        .ifdef xe
+road
+        .else
 road    ldx bend
         lda curvelo,x
         clc
@@ -185,6 +189,7 @@ road    ldx bend
         lda curvehi,x
         adc #>curve
         sta p0+1
+        .endif
         lda dist+1
         and #1
         tax
@@ -209,15 +214,24 @@ road    ldx bend
         sta dst+1
         lda #$96
         sta src+1
+        .ifdef xe
+line    ldy row
+        lda hillrows,y
+        sta src+1
+        lda curve,y
+        .else
 line    ldy row
         lda (p0),y
+        .endif
         ldx phase
 pattern ora stripes,x
         sta src
         ldy #0
         icl 'build/copy.asm'
         inc phase
+        .ifndef xe
         inc src+1
+        .endif
         clc
         lda dst
         adc #40
@@ -238,6 +252,7 @@ world
         icl 'world.asm'
         .ifdef xe
 player  jsr xeground
+        jsr preparepose
         .else
 player  jsr spray
         .endif
@@ -257,7 +272,8 @@ player  jsr spray
         sta pos
         .ifdef xe
         ldy carrow
-        jmp paint
+        jsr paint
+        jmp taildetail
         .else
         ldy #25
         jmp paint
@@ -353,7 +369,12 @@ paint   lda pos
         ldx doom
         beq modeok
         lda #2
-modeok  sta dark+1
+modeok
+        .ifdef xe
+        cmp #$ff
+        jeq fastpaint
+        .endif
+        sta dark+1
 paintrow ldy wid
         dey
 pixel   lda (dst),y
@@ -543,6 +564,11 @@ fuelshow pha
         jsr fueldigit
         ldx #5
 lamps   lda damage,x
+        .ifdef xe
+        cmp oldlamp,x
+        beq lampnext
+        sta oldlamp,x
+        .endif
         tay
         lda spotlo,x
         sta dst
@@ -583,7 +609,7 @@ lowok   ldy #0
         ldy #120
         sta (dst),y
         ldx savey
-        dex
+lampnext dex
         bpl lamps
         rts
 topstat = $5b80+12*40+24
@@ -632,7 +658,20 @@ partsheet ins 'build/partsheet'
         org $6b80
         ins 'build/dash',1040,1040
         org $7000
+        .ifdef xe
+        ins 'build/flags'
+        org $7190
+        ins 'build/sprites',400,1904
+        org $7900
+        icl 'trails.asm'
+        .if *>$7a90
+        .error "tyre FX overflow"
+        .endif
+        org $7a90
+        ins 'build/sprites',2704
+        .else
         ins 'build/sprites'
+        .endif
         .if *>$8200
         .error "sprite overflow"
         .endif

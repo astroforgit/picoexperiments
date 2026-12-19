@@ -57,7 +57,7 @@ $5000 through $7150 before the game loads its own graphics there.
 Run python3 standard/opening_test.py from full after building to exercise
 both exits. The PNG is a palette approximation of the 200 artwork lines.
 
-## 130XE terrain edition
+## 130XE Enhanced Edition
 
 Run ./build-xe.sh in this directory. The output is offrace-xe.xex.
 Use a PAL 130XE-compatible 128 KB memory configuration with BASIC off,
@@ -69,7 +69,7 @@ The loader parks terrain code, course layouts and 48 scaled and aligned
 sprite variants in the first 16 KB XE bank. PORTB $E3 selects the bank for
 CPU access while ANTIC keeps reading main RAM. XECALL restores PORTB.
 The masked blitter caches one sprite in $1F50 and $9550. The boot title
-and race overwrite the staging areas. Other extended banks remain free.
+and race overwrite the staging areas. Two more banks hold the four trucks. The fourth remains free.
 
 Each course has four distinct 16-section legs. Logs launch the truck at
 24 mph or above, with longer jumps from 48 mph. Mud halves entry speed
@@ -88,10 +88,45 @@ levels, costs one engine point. Roadside driving at 16 mph or faster
 for 75 continuous grounded updates costs one point, alternating oil and
 engine. Short excursions reset when back on the road. Run
 python3 standard/wear_test.py xe from full to verify damage and digits.
-These are tuning
-choices for this port. Jump height is visual and doesn't grant immunity.
+These are tuning choices for this port. Jump height is visual and doesn't grant immunity.
 
 From full run python3 standard/xe_test.py xe, python3 drive.py xe and
 python3 standard/xe_preview.py xe. The preview seeds the distance, truck
 speed, position and rank before approaching the first Baja log. The
 headless machine models CPU bank switching but not precise ANTIC timing.
+
+### Enhanced XE race
+
+Use ./start-128.sh in the original checkout, or load offrace-xe.xex with
+BASIC disabled on a PAL 130XE. The animated start is a rolling start.
+Hold FIRE to accelerate. The chequered finish gate appears during the
+last section. The further truck previews the next overtake and the
+nearer driver handles contact. The two share a distance model.
+
+Thirteen profiles remap the 42 road rows and the 64 object depths.
+The skyline stays fixed. Uphill acceleration is slower, and descents
+help acceleration below 53 mph. Each truck has five steering poses,
+two tyre and suspension phases and four horizontal alignments. The
+front end uses the original DOS title image. The default 64 KB build
+retains its own handling and graphics.
+
+A part reading 5/9 or above now affects its own system. Engine damage
+slows acceleration and produces exhaust smoke. Tyres reduce steering
+response. A damaged radiator builds heat under sustained throttle above
+45 mph. Lift off to cool it. Faulty electrics dim the road highlights
+intermittently from dusk. Oil trouble causes drag near maximum speed.
+Gearbox damage lengthens shifts and at 7/9 limits the truck to third gear.
+Repair at a checkpoint by pressing Space or straight Down while the free
+service notice is visible. Refuelling remains automatic.
+
+POKEY channels 1 and 2 provide the engine and exhaust. Channel 3 carries
+surface and impact noise. Channel 4 adds shift, braking, mud and landing
+sounds. The four engines have different secondary pitches.
+
+From full run python3 standard/enhanced_test.py xe for the sprite, road,
+damage and sound checks. The cycle sample sums the race subroutines plus
+a fixed allowance for dispatch. It forces cold pose and terrain caches.
+It excludes display DMA, interrupts and waiting for refresh and cannot
+establish frame rate on hardware. Run python3 standard/enhanced_preview.py
+xe to record a silent GIF of six seeded driving scenes. Course, position,
+model, time, speed and opponent spacing are set between scenes.

@@ -55,8 +55,13 @@ controls
         lda speed
         cmp vmax
         bcs steer
+        .ifdef xe
+        jsr pushgas
+        jmp steer
+        .else
         inc speed
         bne steer
+        .endif
 coast   lda tick
         and #2
         bne steer
@@ -91,11 +96,19 @@ nodrift ldx PORTA
         jmp split
 left    lda prev
         sec
+        .ifdef xe
+        sbc steerpower
+        .else
         sbc #5
+        .endif
         jmp split
 right   lda prev
         clc
+        .ifdef xe
+        adc steerpower
+        .else
         adc #5
+        .endif
 ; Signed half-pixel steering, retaining the low bit across frames.
 split   clc
         adc steerfrac

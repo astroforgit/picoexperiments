@@ -1,6 +1,8 @@
 ; One 130XE extended bank, CPU only. ANTIC always reads main RAM.
         org $5000
 xedispatch
+        cpy #6
+        jeq xeengine
         cpy #5
         jeq xeimpact
         cpy #1
@@ -85,7 +87,8 @@ solid   jsr impact
         lsr speed
         rts
 ; One step per display update.
-xemotion jsr terrainwear
+xemotion jsr enhancedtick
+        jsr terrainwear
         lda mire
         beq dryxe
         dec mire
@@ -109,7 +112,7 @@ dryxe   lda slide
         sta truckx
 steady  rts
 ; Set up a short ground shadow for the unbanked drawing pass.
-xeshadow
+xeshadow jsr finalpose
         lda #25
         ldy flight
         sec
@@ -165,6 +168,12 @@ haveart lda #$50
         rts
         icl 'wear-xe.asm'
 routes  ins 'build/routes'
+        icl 'summit.asm'
+        .if *>$5a00
+        .error "enhanced bank full"
+        .endif
+        org $5a00
+profiles ins 'build/grades'
         .if *>$6000
         .error "XE code overflow"
         .endif
@@ -172,6 +181,14 @@ routes  ins 'build/routes'
         ins 'build/terrain'
         .if *>$7800
         .error "XE graphics overflow"
+        .endif
+        org $7800
+bendsxe ins 'build/curve'
+bendlo  ins 'build/curvelo'
+bendhi  ins 'build/curvehi'
+waves   ins 'build/terrainwave'
+        .if *>$8000
+        .error "profile overflow"
         .endif
 ; Use a temporary copy outside the window before the normal XEX loads.
         org $2000
@@ -190,7 +207,7 @@ xeinit  lda #$50
         rts
 xecopy  sta xefrom+2
         stx xeto+2
-        ldx #40
+        ldx #48
         ldy #0
 xefrom  lda $5000,y
 xeto    sta $8000,y

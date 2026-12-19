@@ -26,7 +26,11 @@ checkdown cmp downshift,x
 engaged cpx gear
         beq revcount
         stx gear
+        .ifdef xe
+        ldy shiftlen
+        .else
         ldy #3
+        .endif
         sty shifttime
 revcount clc
         adc revbase,x

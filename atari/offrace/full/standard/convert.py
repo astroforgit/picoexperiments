@@ -77,9 +77,11 @@ for y in range(42):
 (out/'road').write_bytes(road)
 # Rows are page-aligned. Two offsets at 2-pixel spacing and two tread phases.
 asm.write('        .if *>$4000\n        .error "overlap"\n        .endif\n        org $8200\n')
+print("        .ifdef xe\n        icl 'enhanced.asm'\n        .else",file=asm)
 table('curve',[12+round(-shift(y*2,b)/4)//2+64*(round(-shift(y*2,b)/4)&1) for b in range(33) for y in range(42)])
 table('curvelo',[b*42 for b in range(33)])
 table('curvehi',[b*42>>8 for b in range(33)])
+print('        .endif',file=asm)
 table('rowlo',[y*40 for y in range(42)])
 table('rowhi',[y*40>>8 for y in range(42)])
 # Pre-shifted masked sprites, stored in separate mask and pixel planes.

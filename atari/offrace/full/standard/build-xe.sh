@@ -8,5 +8,6 @@ python3 opening.py
 python3 convert.py
 python3 scenery.py
 python3 terrain.py
+python3 enhanced.py
 cp ../campaign.asm build/campaign.asm
 mads xe.asm -o:offrace-xe.xex -t:build/xe.lab -l:build/xe.lst

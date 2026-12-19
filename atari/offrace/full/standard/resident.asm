@@ -1,3 +1,4 @@
+oldlamp :6 dta $ff
 surface dta 0
 flight  dta 0
 mire    dta 0
@@ -20,6 +21,7 @@ xecall  lda $d301
         sta $d301
         rts
 xeart   lda kind
+        jeq carart
         cmp #2
         bne normalart
         lda surface
@@ -28,7 +30,8 @@ xeart   lda kind
         ldy #2
         jmp xecall
 normalart rts
-xereset lda #0
+xereset jsr resetenhanced
+        lda #0
         sta flight
         sta mire
         sta slide
@@ -64,4 +67,9 @@ xeground ldy #4
         iny
         .endr
         rts
-xetires   jmp spray
+xetires jsr trailfx
+        jmp spray
+gapdepth
+        .rept 64
+        dta [#*38]/64
+        .endr
