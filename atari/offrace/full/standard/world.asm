@@ -25,6 +25,11 @@
         lda decor,x
         sta kind
         jsr object
+        .ifdef xe
+        ldy #0
+        jsr xecall
+        lda kind
+        .else
         lda dist+1
         lsr
         lsr
@@ -39,6 +44,7 @@
         and #15
         tax
         lda events,x
+        .endif
         beq clearway
         sta kind
         lda lane

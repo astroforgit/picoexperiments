@@ -3,12 +3,16 @@ import sys
 sys.path.insert(0,'../../slick/tools')
 sys.path.append('tools')
 from atari_emu import Atari, load_labels
-xl='xl' in sys.argv
+xe='xe' in sys.argv
+xl=xe or 'xl' in sys.argv
+if xe:
+    sys.path.insert(0,'standard')
+    from xe_machine import XE
 base=Path('standard' if xl else '.')
-a=Atari(base/('offrace-xl.xex' if xl else 'offrace.xex'))
+a=XE(base/'offrace-xe.xex') if xe else Atari(base/('offrace-xl.xex' if xl else 'offrace.xex'))
 a.boot()
 r=a.mem.ram
-L=load_labels(base/'build/game.lab')
+L=load_labels(base/('build/xe.lab' if xe else 'build/game.lab'))
 def v(x):return r[L[x.upper()]]
 def show():
     print('Page',v('page'),'choice',v('choice'),'state',v('state'),'frame',a.frame,'pc',hex(a.cpu.pc),flush=True)

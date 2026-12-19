@@ -18,7 +18,11 @@ stage = $8a
 pos = $8b
 mask = $8c
 phase = $8d
+        .ifdef xe
+        icl 'bank.asm'
+        .endif
         icl 'opening.asm'
+
         org $2000
         jmp start
         icl 'physics.asm'
@@ -62,7 +66,12 @@ clear   sta state,x
         lda #1
         sta state
         jsr setuptruck
+        .ifdef xe
         jsr newfield
+        jsr xereset
+        .else
+        jsr newfield
+        .endif
 loop    lda state
         cmp #2
         jeq results
@@ -74,7 +83,13 @@ running jsr drive
         cmp #1
         bne display
         jsr drive
+        .ifdef xe
+display ldy #3
+        jsr xecall
+        jsr engine
+        .else
 display jsr engine
+        .endif
         jsr road
         jsr weather
         jsr world
@@ -221,7 +236,11 @@ stripes ins 'build/phase'
 
 world
         icl 'world.asm'
+        .ifdef xe
+player  jsr xeground
+        .else
 player  jsr spray
+        .endif
         lda #0
         sta kind
         lda truckx
@@ -236,8 +255,13 @@ player  jsr spray
         lsr
         lsr
         sta pos
+        .ifdef xe
+        ldy carrow
+        jmp paint
+        .else
         ldy #25
         jmp paint
+        .endif
         icl 'objects.asm'
 drawobj ldy depth
         lda kind
@@ -315,8 +339,14 @@ paint   lda pos
         lda src+1
         clc
         adc #9
+        .ifdef xe
+        sta alpha+1
+        jsr xeart
+        lda #$ff
+        .else
         sta alpha+1
         lda #$ff
+        .endif
         ldx kind
         cpx #18
         bne modeok
@@ -581,6 +611,11 @@ fd4 dta $fc,$fc,$fc,$fc,$0c,$fc,$fc,$30,$fc,$fc
         icl 'transmission.asm'
 partsheet ins 'build/partsheet'
         icl 'build/tables.asm'
+        .ifdef xe
+        .if *>$9550
+        .error "XE mask scratch overlap"
+        .endif
+        .endif
         .if *>$9600
         .error "code overflow"
         .endif
@@ -688,6 +723,11 @@ bannerdli
         sta $d018
         pla
         rti
+        .ifdef xe
+        .if *>$9550
+        .error "XE mask scratch overlap"
+        .endif
+        .endif
         .if *>$9600
         .error "banner code overflow"
         .endif
@@ -697,4 +737,15 @@ bannerdli
         .if *>$5000
         .error "workshop code overflow"
         .endif
+        .ifdef xe
+        .if mainend>$1f50
+        .error "XE image scratch overlap"
+        .endif
+        org $1f50
+        :64 dta 0
+        org $9550
+        :64 dta 0
         run start
+        .else
+        run start
+        .endif

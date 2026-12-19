@@ -29,7 +29,9 @@ for j,lane in enumerate([-66,-32,0,32,66,-138,138]):
     table('lane'+str(j),[round(lane*(.12+.88*(i/63)**1.6)) for i in range(64)])
 table('lane_lo',[(i//16)*64 for i in range(97)])
 table('lane_hi',[(i//16)*64>>8 for i in range(97)])
+print("        .ifdef xe\n        icl 'resident.asm'\n        .else",file=asm)
 table('lanes',[random.Random(i+501).randrange(5)*16 for i in range(256)])
+print("        .endif",file=asm)
 table('progress',[int(i*100/128) for i in range(128)])
 panel=pixels('ROAD')
 # Retain a single-pixel line when it borders black. Keep the two CGA fields in order.

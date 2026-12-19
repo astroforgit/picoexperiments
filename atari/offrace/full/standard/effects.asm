@@ -317,7 +317,11 @@ dustcolor dta $08,$28,$80,$8a,$02,$a0,$88,$82
          dta $0f,$cc,$f0,$33,$0c,$ff,$cf,$fc
 ; Each 16-section leg has eight clear sections, five solid hazards
 ; and three shallow pools. Course offsets vary the starting position.
+        .ifdef xe
+; XE reads all 64 events from its own course table.
+        .else
 events dta 0,88,0,2,0,76,0,88,2,0,0,76,0,2,88,0
+        .endif
 
 ; Mirrored droplets rise from the front wheels and fall away.
 waterfan lda #0

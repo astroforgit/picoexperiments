@@ -16,6 +16,9 @@ impact  lda #$ff
         lda #2
         sta wreck
 ; Use the obstacle lane and distance, independent of the player's rank.
+        .ifdef xe
+soft    jsr xepart
+        .else
 soft    lda lane
         lsr
         lsr
@@ -29,6 +32,7 @@ which   cmp #6
         sbc #6
         bcs which
 breakit tax
+        .endif
         stx lastpart
 wear    lda level
         beq nohit

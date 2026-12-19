@@ -66,8 +66,16 @@ notcar  lda lane
         inc passed
         lda kind
         cmp #88
+        .ifdef xe
+        beq shallow
+        ldy #1
+        jsr xecall
+        jmp drawobj
+shallow jsr wetroad
+        .else
         bne hit
         jsr wetroad
+        .endif
         jmp drawobj
 rivalhit lda place
         cmp lastcar

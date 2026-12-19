@@ -56,3 +56,30 @@ list switches to a fresh 4 KB bank on line 100. An XEX INIT segment uses
 $5000 through $7150 before the game loads its own graphics there.
 Run python3 standard/opening_test.py from full after building to exercise
 both exits. The PNG is a palette approximation of the 200 artwork lines.
+
+## 130XE terrain edition
+
+Run ./build-xe.sh in this directory. The output is offrace-xe.xex.
+Use a PAL 130XE-compatible 128 KB memory configuration with BASIC off,
+standard GTIA and a direct XEX loader that supports INIT segments.
+In the original repository ./run.sh -Xe chooses the 128 KB Altirra profile.
+Use offrace-xl.xex on a 64 KB machine. The XE release assumes extended RAM.
+
+The loader parks terrain code, course layouts and 48 scaled and aligned
+sprite variants in the first 16 KB XE bank. PORTB $E3 selects the bank for
+CPU access while ANTIC keeps reading main RAM. XECALL restores PORTB.
+The masked blitter caches one sprite in $1F50 and $9550. The boot title
+and race overwrite the staging areas. Other extended banks remain free.
+
+Each course has four distinct 16-section legs. Logs launch the truck at
+24 mph or above, with longer jumps from 48 mph. Mud halves entry speed
+and limits acceleration, with a shorter penalty with mud tyres.
+Ice produces a short lateral slide. Potholes slow the truck without
+damage below 32 mph. Faster hits and rocks target tyres. Barriers target
+the radiator. Beginner retains its damage exemption. These are tuning
+choices for this port. Jump height is visual and doesn't grant immunity.
+
+From full run python3 standard/xe_test.py xe, python3 drive.py xe and
+python3 standard/xe_preview.py xe. The preview seeds the distance, truck
+speed, position and rank before approaching the first Baja log. The
+headless machine models CPU bank switching but not precise ANTIC timing.

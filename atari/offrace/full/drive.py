@@ -44,7 +44,7 @@ for t in range(3900):
         run(6)
         continue
     pos=int.from_bytes(r[L['DIST']:L['DIST']+3],'little')
-    lane=r[L['LANES']+((pos>>11)&31)]//16
+    lane=v('hazardlane')//16 if xe else r[L['LANES']+((pos>>11)&31)]//16
     target=50 if lane>=2 else 206
     if v('place')>1 and r[L['LEAD']+1]>=11:
         rival=160 if v('place')%2 else 96
