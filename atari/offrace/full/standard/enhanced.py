@@ -67,35 +67,3 @@ for bank in range(2):
     (out/f'poses{bank}').write_bytes(data)
 (out/'poseslo').write_bytes(bytes(p&255 for p in pointers))
 (out/'poseshi').write_bytes(bytes(p>>8 for p in pointers))
-
-# Starter gantry and waved cloth use the resident bytes vacated by the
-# original fixed player sprite. Lettering is drawn at ANTIC D resolution.
-from PIL import ImageFont
-def pack(im):
-    a=list(im.getdata())
-    return bytes(64*p+16*q+4*r+s for p,q,r,s in zip(a[::4],a[1::4],a[2::4],a[3::4]))
-flags=bytearray()
-name='START'
-im=Image.new('L',(56,9))
-d=ImageDraw.Draw(im)
-d.line((0,0,55,0),2)
-d.line((0,8,55,8),2)
-font=ImageFont.truetype('DejaVuSansMono-Bold.ttf',9)
-l,t,r,b=d.textbbox((0,0),name,font=font)
-d.fontmode='1'
-d.text(((56-r+l)//2,(9-b+t)//2-t),name,fill=3,font=font)
-for x in range(6):
-    for y in range(1,8):
-        if (x//2+y//2)&1:
-            im.putpixel((x,y),3)
-            im.putpixel((55-x,y),3)
-flags+=pack(im)
-for phase in range(4):
-    im=Image.new('L',(16,8),2)
-    for x in range(16):
-        dy=round(sin(x*.35+phase*tau/4))
-        for y in range(6):
-            im.putpixel((x,1+y+dy),3 if (x//3+y//2)&1 else 0)
-    flags+=pack(im)
-assert len(flags)==254
-(out/'flags').write_bytes(flags)

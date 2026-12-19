@@ -75,7 +75,7 @@ gapdepth
         .endr
 
 ; Each row has its own perspective, bend and two-pixel scroll adjustment.
-finishrow ldy stripey
+checkrow ldy stripey
         lda rowlo,y
         sta dst
         lda rowhi,y
@@ -92,7 +92,7 @@ wholebyte sta lineshift
         sec
         sbc #$96
         tax
-        lda finishright,x
+        lda roadright,x
         sec
         sbc lineshift
         cmp #160
@@ -102,7 +102,7 @@ rightok sta lineend
         lsr
         lsr
         sta lastbyte
-        lda finishleft,x
+        lda roadleft,x
         sec
         sbc lineshift
         bcs leftok

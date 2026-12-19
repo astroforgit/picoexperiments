@@ -659,11 +659,8 @@ partsheet ins 'build/partsheet'
         ins 'build/dash',1040,1040
         org $7000
         .ifdef xe
-        ins 'build/flags',0,126
-finishleft ins 'build/edges',0,42
-finishright ins 'build/edges',42,42
-        org $70fc
-        ins 'build/flags',126,128
+roadleft ins 'build/edges',0,42
+roadright ins 'build/edges',42,42
         org $7190
         ins 'build/sprites',400,1904
         org $7900

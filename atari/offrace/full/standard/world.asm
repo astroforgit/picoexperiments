@@ -2,7 +2,7 @@
         cmp #1
         jne player
         .ifdef xe
-        jsr gantry
+        jsr racelines
         .endif
         lda dist+1
         and #7

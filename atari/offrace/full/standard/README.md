@@ -98,9 +98,9 @@ headless machine models CPU bank switching but not precise ANTIC timing.
 ### Enhanced XE race
 
 Use ./start-128.sh in the original checkout, or load offrace-xe.xex with
-BASIC disabled on a PAL 130XE. The animated start is a rolling start.
-Hold FIRE to accelerate. In the last section a chequered finish line spans
-the road from edge to edge. The further truck previews the next overtake and the
+BASIC disabled on a PAL 130XE. Hold FIRE to accelerate.
+The chequered start and finish lines span the road from edge to edge.
+The further truck previews the next overtake and the
 nearer driver handles contact. The two share a distance model.
 
 Thirteen profiles remap the 42 road rows and the 64 object depths.
