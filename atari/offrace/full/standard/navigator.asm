@@ -1,27 +1,3 @@
-; Called from stock manager and menu paths. Do not select RETIRE automatically.
-pitfocus
-        lda page
-        cmp #4
-        bne focusdone
-        lda free
-        bne focusfuel
-        lda fuel
-        beq focusfuel
-        lda critical
-        beq focusdone
-        jmp focusdamage
-focusfuel ldx #6
-        bne focusrow
-focusdamage
-        ldx #5
-findbroken lda damage,x
-        cmp #9
-        bcs focusrow
-        dex
-        bpl findbroken
-        ldx #9
-focusrow stx choice
-focusdone rts
 
 ; The normal 27-character message slot shows the next checkpoint.
 ; Event messages are transient. The status line always retains fuel and speed.
@@ -46,7 +22,11 @@ navigator
         sta title+34
         sec
         rts
-route   lda splash
+route   lda pitwindow
+        beq watercheck
+        ldx #189
+        jmp copynote
+watercheck lda splash
         beq normalroute
         ldx #162
         jmp copynote
@@ -61,7 +41,7 @@ normalroute lda canflash
         bcc nearstop
         lda fuel
         cmp #13
-        bcc ordinary
+        jcc ordinary
         lda rough
         bne ordinary
         lda checkpoint
@@ -84,7 +64,7 @@ novice  lda dist+2
         beq ordinary
         lda dist+1
         cmp #240
-        bcc ordinary
+        jcc ordinary
 finishsoon ldx #135
         bne copynote
 lastleg ldx #108
@@ -114,6 +94,7 @@ signs     dta d'    NEXT CHECKPOINT 25%    '
           dta d'       FINAL STRETCH       '
           dta d'        FINISH AHEAD       '
           dta d'          SPLASH!          '
+          dta d'FUEL FULL  DOWN/SPACE: PIT '
 hitsigns  dta d'  HIT - ENGINE       0/9   '
           dta d'  HIT - TIRES        0/9   '
           dta d'  HIT - RADIATOR     0/9   '

@@ -9,7 +9,7 @@ Use the standard XEX on a PAL Atari XL/XE with 64K of RAM and BASIC disabled. It
 3. At the Custom Shop, buy a second tank so you can reach checkpoints at full throttle. Use Fire to buy and Left to return an item. Selecting different tires exchanges the old set. A camper adds cargo space. The Stormtrooper includes a camper.
 4. The Auto Mart sells parts and supplies. Consider a spare tire, a gas can and a map. Your cash, used space, capacity and load weight appear above the list. A heavier load reduces top speed and can increase fuel use. Choose Back to Town, then Start Race. Changing trucks resets purchases.
 5. Hold Fire to accelerate, release it to coast, steer left and right and push Up to brake. Pull Down to open Field Service. Watch out for the black rival that moves into your lane. On the softer courses mud tires reduce the risk of getting stuck. If stuck, tap Fire to rock free or press Fire with a winch installed.
-6. Stop for fuel at the three automatic checkpoints. Select Refuel and press Fire. Repairs and fuel at checkpoints use time without consuming inventory. Choose Resume Race to leave. A service delay can cost places.
+6. On 64K and 128K Atari, drive through the three checkpoints for automatic fuel. Press Down or Space during the three-second refill notice for optional free repairs. On VBXE, select Refuel at each automatic stop and press Fire. Repairs and fuel at checkpoints use time without consuming inventory. Choose Resume Race to leave. A service delay can cost places.
 
 ## Service and scoring
 
@@ -17,7 +17,7 @@ The fuel readout is on the left. On standard Atari the six large symbols show en
 
 Select a component and press Fire to repair it with a matching spare. Water can substitute for coolant. A mechanic, tools and flashlight shorten repair time. Quick Fix repairs the worst component without a spare but reduces endurance. Field refueling uses a gas can. If the tank is empty without a can, select Refuel for a time-penalty tow. View Map requires a purchased map outside checkpoints.
 
-You start with three trucks. Repeated severe impacts can total one. A replacement costs time. At the end, choose Race Again to restore your original loadout or New Game to return to setup. For a new best time, change each initial with the stick and press Fire to accept it. Hall of Fame holds the best time and initials for each course and difficulty while the program runs. Beginner is unranked. Recording all four courses at one ranked level earns King of the Road.
+You start with three trucks. On the standard builds there is no fixed collision limit. Critical part failures require service. A replacement costs time. At the end, choose Race Again to restore your original loadout or New Game to return to setup. For a new best time, change each initial with the stick and press Fire to accept it. Hall of Fame holds the best time and initials for each course and difficulty while the program runs. Beginner is unranked. Recording all four courses at one ranked level earns King of the Road.
 
 ## Scope
 

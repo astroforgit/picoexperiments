@@ -4,6 +4,9 @@ from zipfile import ZipFile
 from PIL import Image,ImageDraw
 import random,math
 out=Path('build')
+# Menu text is generated from a shared stock/VBXE vocabulary.
+words=out/'words.asm'
+words.write_text(words.read_text().replace('PUSH DOWN DURING RACE FOR SERVICE','DOWN OR SPACE FOR SERVICE').replace('REFUEL AT EACH CHECKPOINT','AUTO FUEL AT CHECKPOINTS'))
 zipfile=ZipFile('../../4X4OffRoad.zip')
 def pixels(name):
     d=zipfile.read('4X4OffRoad/'+name+'.PCK')

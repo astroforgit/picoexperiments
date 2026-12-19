@@ -73,6 +73,11 @@ poke('speed',44)
 r[L['DIST']:L['DIST']+3]=(32760).to_bytes(3,'little')
 run(12,fire=1)
 run(6)
+if xl:
+    assert v('pitwindow') and v('speed')>0 and v('fuel')==85
+    press('d')
+    check(4,9)
+    press('uuu')
 check(4,6 if xl else 0)
 assert v('free')==1
 poke('fuel',7)

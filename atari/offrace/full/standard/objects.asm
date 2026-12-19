@@ -81,7 +81,8 @@ rivalhit lda place
         cmp lastcar
         beq drawobj
         sta lastcar
-        jsr bump
+        jsr scrape
+        jmp drawobj
 hit     jsr impact
         lda #32
         sta hurt

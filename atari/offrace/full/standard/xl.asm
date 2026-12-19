@@ -734,6 +734,7 @@ bannerdli
         ; The upper road buffer ends at $4e8f and is never menu memory.
         org $4e90
         icl 'workshop.asm'
+        icl 'service.asm'
         .if *>$5000
         .error "workshop code overflow"
         .endif

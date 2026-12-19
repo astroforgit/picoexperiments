@@ -7,8 +7,10 @@ skyphase   dta 0
 drops      dta 0
 sprayx     dta 0
 spark      dta 0
+pitwindow dta 0
 newfield
         lda #0
+        sta pitwindow
         sta rivalid
         sta gear
         sta splash

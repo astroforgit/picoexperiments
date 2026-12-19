@@ -18,9 +18,9 @@ assert v('fuel')==85 and r[L['ITEMS']+12]==0 and v('canflash')
 assert r[0x230:0x232]==L['DL'].to_bytes(2,'little')
 segment(16)
 run(10)
-check(4,6)
-assert v('free') and v('checkpoint')==32
-press('f')
+assert v('checkpoint')==32 and v('pitwindow')
+press('d')
+assert v('free')
 assert v('fuel')==85
 check(4,9)
 press('f')

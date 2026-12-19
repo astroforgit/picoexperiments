@@ -27,7 +27,9 @@ assert v('cash')==135
 press('uufddf')
 assert v('state')==1
 stops=0
+fills=set()
 for t in range(3900):
+    if xl and v('pitwindow'):fills.add(v('checkpoint'))
     if v('state')==2:break
     if r[0x22f] and r[0x230:0x232]==L['MENUDL'].to_bytes(2,'little'):
         run(10)
@@ -54,7 +56,9 @@ for t in range(3900):
     if t%500==0:print(t,pos,v('place'),v('fuel'),flush=True)
 run(12)
 show()
-assert v('state')==2 and v('page')==6 and stops>=3
+assert v('state')==2 and v('page')==6
+if xl:assert fills=={32,48,64},fills
+else:assert stops>=3
 press('fff')
 press('f')
 assert v('state')==1 and v('fuel')==75

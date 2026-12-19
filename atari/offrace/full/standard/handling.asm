@@ -7,14 +7,13 @@ impact  lda #$ff
         lda speed
         cmp #24
         bcc nohit
-        cmp #44
-        bcc soft
-        inc crashes
-        lda crashes
-        cmp #6
-        bcc soft
-        lda #2
-        sta wreck
+; Only actual component failures can wreck a truck. Amateur forgives
+; moderate contact even when the obstacle halves the vehicle speed.
+        ldx level
+        cpx #1
+        bne soft
+        cmp #36
+        bcc nohit
 ; Use the obstacle lane and distance, independent of the player's rank.
         .ifdef xe
 soft    jsr xepart

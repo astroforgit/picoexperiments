@@ -1,7 +1,7 @@
 # 4x4 Off-Road Racing for Atari XL/XE
 
 Use a stock PAL XL/XE with 64K RAM, BASIC off, joystick in port 1.
-Choose your course, difficulty and truck with left/right. Move with up/down and confirm with fire. In the race hold fire to accelerate, steer left/right, push up to brake or down for service.
+Choose your course, difficulty and truck with left/right. Move with up/down and confirm with fire. In the race hold fire to accelerate, steer left/right, push up to brake or straight down for service. Space also opens service.
 
 Build from full/standard with bash build.sh using Python 3, Pillow, NumPy and MADS on PATH. The result is offrace-xl.xex.
 The PNG sheets in art are build inputs. scenery.py packs four 160 x 36 ANTIC E horizons and twelve 160 x 25 ANTIC D cards.
@@ -12,18 +12,18 @@ Run python3 standard/preview-xl.py xl there for a simulated preview with approxi
 
 ## Damage and fuel update
 
-The previous Amateur Stormtrooper could take 9 damage from a single hit because subtraction wrapped around. The stock edition now clamps the severity before adding it. Clean road travel no longer wears parts by distance alone. A slow contact below 24 mph costs speed without part damage. An overtaking rival can hit once per pass. Use straight Down for service. Diagonal steering no longer requests a stop.
+The previous Amateur Stormtrooper could take 9 damage from a single hit because subtraction wrapped around. The stock edition now clamps the severity before adding it. Clean road travel no longer wears parts by distance alone. A slow contact below 24 mph costs speed without part damage. An overtaking rival can hit once per pass. On Amateur, rival contact only reduces speed and obstacle hits below 36 mph cause no part damage. There is no six-hit wreck rule. Diagonal steering no longer requests a stop.
 
-FUEL shows the tank level. CANS shows the spare cans bought at the Auto Mart. The second tank adds 25 at the start. At the 25%, 50% and 75% checkpoints, select REFUEL before leaving for a free fill. A can can also be used manually in field service. If you run dry between checkpoints the game uses one automatically and adds two seconds. With no can available, select REFUEL for an emergency tow. Beginner disables fuel use and wear.
+FUEL shows the tank level. CANS shows the spare cans bought at the Auto Mart. The second tank adds 25 at the start. At the 25%, 50% and 75% checkpoints, the tank refills automatically at speed. A can can also be used manually in field service. If you run dry between checkpoints the game uses one automatically and adds two seconds. With no can available, select REFUEL for an emergency tow. Beginner disables fuel use and wear.
 
 The original manual describes automatic checkpoints, separate reserve supplies, damage and roadside work. The rates, pooled second tank and automatic can use are adaptations for this version.
 https://www.freegameempire.com/games/4x4-Off-Road-Racing/manual
 
-Run python3 standard/balance.py xl from full for the fuel and wear regression tests. Run python3 drive.py xl for a complete joystick race and restart.
+Run python3 standard/service_test.py xl or python3 standard/service_test.py xe to check pit access and impact handling. Run python3 standard/balance.py xl from full for the fuel and wear regression tests. Run python3 drive.py xl for a complete joystick race and restart.
 
 ## Checkpoint and repair guidance
 
-The race header shows the next checkpoint, approach and finish. A damaging hit shows the affected part and its current damage out of 9. At a checkpoint release the joystick and trigger, press Fire to refuel, release and press Fire again to resume. If a repair is required, the cursor moves to that part instead. Move with Up or Down to override the suggestion. A critical roadside failure highlights the broken part and suggests Quick Fix if no suitable spare is available.
+The race header shows the next checkpoint, approach and finish. A damaging hit shows the affected part and its current damage out of 9. During the three-second refill notice press Space or straight Down for free repairs, or keep racing. Release the stick and Fire before selecting an item. Move with Up or Down to override the suggestion. A critical roadside failure highlights the broken part and suggests Quick Fix if no suitable spare is available.
 
 The preview GIF follows a short drive and a manual stop. The separate pit.png and ready.png previews use a simulated checkpoint crossing in the test harness.
 

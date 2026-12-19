@@ -458,12 +458,12 @@ savewear sta damage,x
         jsr tune
 nohit   rts
         .endif
-manager lda PORTA
+manager
         .if stock
-        and #15
-        cmp #13
-        beq pitdown
+        jsr requestpit
+        bne pitdown
         .else
+        lda PORTA
         and #2
         beq pitdown
         .endif
@@ -471,7 +471,11 @@ manager lda PORTA
         sta pitlock
         beq runcheck
 pitdown lda pitlock
+        .if stock
+        jeq optionalpit
+        .else
         jeq fieldstop
+        .endif
 runcheck lda wreck
         cmp #2
         jcs totalled
@@ -554,11 +558,18 @@ freepit lda checkpoint
         clc
         adc #16
         sta checkpoint
+        .if stock
+        jmp flyingfill
+        .else
         lda #1
         bne parkpit
+        .endif
 fieldstop lda #0
 parkpit sta free
         lda #0
+        .if stock
+        sta pitwindow
+        .endif
         sta spent
         sta overtaken
         lda #4
