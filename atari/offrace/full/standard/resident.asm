@@ -3,6 +3,12 @@ flight  dta 0
 mire    dta 0
 slide   dta 0
 driftxe dta 0
+sidehits dta 0
+hardjumps dta 0
+takeoff dta 0
+dirtframes dta 0
+dirtpart dta 0
+wearflash dta 0
 cached  dta $ff
 carrow  dta 25
 xecall  lda $d301
@@ -26,6 +32,12 @@ xereset lda #0
         sta flight
         sta mire
         sta slide
+        sta sidehits
+        sta hardjumps
+        sta takeoff
+        sta dirtframes
+        sta dirtpart
+        sta wearflash
         lda #$ff
         sta cached
         rts
@@ -53,28 +65,3 @@ xeground ldy #4
         .endr
         rts
 xetires   jmp spray
-
-; Select damage by contact. Rival collisions keep the general wear model.
-xepart  lda kind
-        cmp #18
-        beq general
-        ldx #2          ; barricade through the radiator
-        lda surface
-        cmp #2
-        beq decided
-        ldx #1          ; rocks and potholes strike the tyres
-decided rts
-general lda lane
-        lsr
-        lsr
-        lsr
-        lsr
-        clc
-        adc segment
-        adc course
-which   cmp #6
-        bcc breakit
-        sbc #6
-        bcs which
-breakit tax
-        rts

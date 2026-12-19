@@ -32,16 +32,18 @@ optionalpit
         lda #1
         jmp parkpit
 roadsidepit jmp fieldstop
-; On Amateur, contact with another truck costs speed but no parts.
+; The XE bank tracks repeated fast rival contacts.
 scrape  jsr bump
         lda #$ff
         sta lastpart
+        .ifndef xe
         lda level
         cmp #2
         bcc rub
         lda speed
         cmp #44
         bcc rub
+        .endif
         jsr impact
 rub     lda #12
         sta hurt

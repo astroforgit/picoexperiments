@@ -1,8 +1,10 @@
 ; One 130XE extended bank, CPU only. ANTIC always reads main RAM.
         org $5000
 xedispatch
+        cpy #5
+        jeq xeimpact
         cpy #1
-        beq xecontact
+        jeq xecontact
         cpy #2
         jeq xesprite
         cpy #3
@@ -45,6 +47,7 @@ xecontact
         beq bog
         lda #12
 bog     sta mire
+        jsr deepmud
         lsr speed
         rts
 frozen  lda speed
@@ -72,6 +75,7 @@ xelaunch  lda speed
         bcc lift
         ldx #12
 lift    stx flight
+        sta takeoff
         rts
 crawl   lsr speed
         rts
@@ -81,10 +85,8 @@ solid   jsr impact
         lsr speed
         rts
 ; One step per display update.
-xemotion lda flight
-        beq grounded
-        dec flight
-grounded lda mire
+xemotion jsr terrainwear
+        lda mire
         beq dryxe
         dec mire
         lda speed
@@ -161,6 +163,7 @@ haveart lda #$50
         lda #$95
         sta alpha+1
         rts
+        icl 'wear-xe.asm'
 routes  ins 'build/routes'
         .if *>$6000
         .error "XE code overflow"

@@ -536,6 +536,9 @@ gotfuel sta fuel
         lda #7
         jmp pitentry
 regular
+        .ifdef xe
+        rts                     ; XE measures continuous off-road time
+        .else
         .if stock
         lda rough
         jeq nohit
@@ -554,6 +557,7 @@ regular
         lda #2
 chosenpart tax
         jmp wear
+        .endif
 freepit lda checkpoint
         clc
         adc #16

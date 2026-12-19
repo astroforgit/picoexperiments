@@ -8,6 +8,9 @@ navigator
         cmp #1
         bne ordinary
         lda hurt
+        .ifdef xe
+        ora wearflash
+        .endif
         beq route
         ldy lastpart
         cpy #6
@@ -61,7 +64,11 @@ nearstop lda checkpoint
         ldx #81
         bne copynote
 novice  lda dist+2
+        .ifdef xe
+        jeq ordinary
+        .else
         beq ordinary
+        .endif
         lda dist+1
         cmp #240
         jcc ordinary

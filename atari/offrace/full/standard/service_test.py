@@ -62,8 +62,10 @@ check(4,5)
 poke('critical',0)
 poke('level',1)
 poke('kind',2)
-if xe:poke('surface',1)
-poke('speed',55)
+if xe:
+    a.call(L['XERESET'])
+    poke('surface',1)
+poke('speed',40 if xe else 55)
 r[L['DAMAGE']:L['DAMAGE']+6]=bytes(6)
 for i in range(6):a.call(L['IMPACT'])
 assert not v('wreck') and not v('critical') and sum(r[L['DAMAGE']:L['DAMAGE']+6])==6

@@ -58,7 +58,7 @@ for k in (4,5,6,7):
     a.call(L['WORLD'])
     assert old==v('speed')
 print('PASS: projected contact and single-hit lock')
-assert v('lastpart')==1
+assert v('lastpart')==5
 for surface,kind,part in [(1,2,1),(2,76,2),(7,2,1)]:
     poke('surface',surface)
     poke('kind',kind)

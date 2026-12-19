@@ -16,7 +16,8 @@ impact  lda #$ff
         bcc nohit
 ; Use the obstacle lane and distance, independent of the player's rank.
         .ifdef xe
-soft    jsr xepart
+soft    ldy #5
+        jmp xecall
         .else
 soft    lda lane
         lsr
