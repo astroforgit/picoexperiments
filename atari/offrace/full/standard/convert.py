@@ -56,11 +56,13 @@ panel=paint_dashboard(dash)
 (out/'partsheet').write_bytes(pack(service_tiles(panel)))
 (out/'meters').write_bytes(pack([v for n in range(10) for v in [3]*(n*2)+[1]*(18-n*2)+[0,0]]))
 road=bytearray()
+radii=[]
 for y in range(42):
+    half=5+round(y*1.52)
+    radii.append(half+1)
     for phase in range(2):
         for sub in range(2):
             vals=[]
-            half=5+round(y*1.52)
             for x in range(-128,128):
                 sx=x+sub*2
                 d=abs(sx)
@@ -75,6 +77,8 @@ for y in range(42):
                 vals.append(c)
             road+=pack(vals)
 (out/'road').write_bytes(road)
+# Inclusive edges in the unshifted 256-pixel source row.
+(out/'edges').write_bytes(bytes(128-r for r in radii)+bytes(128+r for r in radii))
 # Rows are page-aligned. Two offsets at 2-pixel spacing and two tread phases.
 asm.write('        .if *>$4000\n        .error "overlap"\n        .endif\n        org $8200\n')
 print("        .ifdef xe\n        icl 'enhanced.asm'\n        .else",file=asm)

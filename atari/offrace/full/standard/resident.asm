@@ -73,3 +73,72 @@ gapdepth
         .rept 64
         dta [#*38]/64
         .endr
+
+; Each row has its own perspective, bend and two-pixel scroll adjustment.
+finishrow ldy stripey
+        lda rowlo,y
+        sta dst
+        lda rowhi,y
+        clc
+        adc back
+        sta dst+1
+        lda curve,y
+        asl
+        asl
+        bcc wholebyte
+        ora #2
+wholebyte sta lineshift
+        lda hillrows,y
+        sec
+        sbc #$96
+        tax
+        lda finishright,x
+        sec
+        sbc lineshift
+        cmp #160
+        bcc rightok
+        lda #159
+rightok sta lineend
+        lsr
+        lsr
+        sta lastbyte
+        lda finishleft,x
+        sec
+        sbc lineshift
+        bcs leftok
+        lda #0
+leftok  tax
+        lsr
+        lsr
+        tay
+        txa
+        and #3
+        tax
+        ; Preserve the shoulder pixels in both partially covered bytes.
+        lda (dst),y
+        eor lineink
+        and keepleft,x
+        eor lineink
+        sta (dst),y
+        lda lineink
+        iny
+fillchecks cpy lastbyte
+        beq lastcheck
+        sta (dst),y
+        iny
+        bne fillchecks
+lastcheck lda lineend
+        and #3
+        tax
+        lda (dst),y
+        eor lineink
+        and keepright,x
+        eor lineink
+        sta (dst),y
+        rts
+keepleft dta 0,$c0,$f0,$fc
+keepright dta $3f,$0f,$03,0
+lineink dta 0
+lineshift dta 0
+lineend dta 0
+lastbyte dta 0

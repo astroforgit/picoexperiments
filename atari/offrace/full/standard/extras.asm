@@ -52,17 +52,27 @@ gantry  lda dist+2
         lda dist+1
         cmp #248
         jcc nogate
+        ; Project the last 2,048 units through the same depth map as traffic.
         and #7
-        asl
-        asl
-        clc
-        adc #11
+        :3 asl
         sta stripey
-        lsr
-        sec
-        sbc #5
-        ldx #126
-        jmp signboard
+        lda dist
+        :5 lsr
+        ora stripey
+        tax
+        ldy bottoms,x
+        sty stripey
+        lda #$cc
+        cpy #16
+        bcc smallchecks
+        lda #$f0
+smallchecks sta lineink
+        jsr finishrow
+        inc stripey
+        lda lineink
+        eor #$ff
+        sta lineink
+        jmp finishrow
 starting lda dist+1
         cmp #4
         jcs nogate
