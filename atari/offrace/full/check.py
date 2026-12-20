@@ -10,7 +10,23 @@ if xe:
     from xe_machine import XE
 base=Path('standard' if xl else '.')
 a=XE(base/'offrace-xe.xex') if xe else Atari(base/('offrace-xl.xex' if xl else 'offrace.xex'))
-a.boot()
+def boot_game(machine):
+    if not xl:
+        machine.boot()
+        return
+    # Drive the actual title input during the synchronous XEX INIT call.
+    intro=load_labels(base/('build/xe.lab' if xe else 'build/game.lab'))['INTRO']
+    call=machine.call
+    def load_segment(addr):
+        machine.set_input(trig=addr==intro)
+        call(addr)
+    machine.call=load_segment
+    try:
+        machine.boot()
+    finally:
+        machine.call=call
+        machine.set_input()
+boot_game(a)
 r=a.mem.ram
 L=load_labels(base/('build/xe.lab' if xe else 'build/game.lab'))
 def v(x):return r[L[x.upper()]]

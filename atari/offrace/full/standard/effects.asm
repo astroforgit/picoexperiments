@@ -94,20 +94,35 @@ movex   clc
 arrive  lda objx
         sta rivalx
         rts
-bump    lda doom
-        beq bumpdone
+; Reopen the gap without rolling back course distance. The second XE
+; rival starts closer, so back off further in the compressed depth range.
+bump    lda #10
+        .ifdef xe
+        ldx place
+        cpx #17
+        beq gapreset
+        lda #5
+        .endif
+gapreset sta lead+1
+        lda #0
+        sta lead
         lda truckx
+        cmp #44
+        bcc pushrightside
+        cmp #213
+        bcs nudgeleft
         cmp objx
         bcc nudgeleft
-        cmp #220
-        bcs bumpdone
-        adc #24
+        bne pushrightside
+        cmp #128
+        bcs nudgeleft
+pushrightside clc
+        adc #32
         bne nudged
-nudgeleft cmp #37
-        bcc bumpdone
-        sbc #24
+nudgeleft sec
+        sbc #32
 nudged  sta truckx
-bumpdone rts
+        rts
 
 ; A soft fundamental and quiet exhaust. Road noise has its own channel.
 mute    lda #0

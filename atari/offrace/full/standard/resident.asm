@@ -71,7 +71,7 @@ xetires jsr trailfx
         jmp spray
 gapdepth
         .rept 64
-        dta [#*38]/64
+        dta [#*38+63]/64   ; round up so near depth never exceeds 63
         .endr
 
 ; Each row has its own perspective, bend and two-pixel scroll adjustment.

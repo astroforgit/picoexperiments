@@ -12,7 +12,7 @@ Run python3 standard/preview-xl.py xl there for a simulated preview with approxi
 
 ## Damage and fuel update
 
-The previous Amateur Stormtrooper could take 9 damage from a single hit because subtraction wrapped around. The stock edition now clamps the severity before adding it. Clean road travel no longer wears parts by distance alone. A slow contact below 24 mph costs speed without part damage. An overtaking rival can hit once per pass. On 64 KB Amateur, rival contact only reduces speed and obstacle hits below 36 mph cause no part damage. There is no six-hit wreck rule. Diagonal steering no longer requests a stop.
+The previous Amateur Stormtrooper could take 9 damage from a single hit because subtraction wrapped around. The stock edition now clamps the severity before adding it. Clean road travel no longer wears parts by distance alone. A slow contact below 24 mph costs speed without part damage. A rear-end hit knocks you sideways and puts the rival back ahead. Steer around it to pass. Repeated contact with the same rival cannot stack damage. On 64 KB Amateur, rival contact only reduces speed and obstacle hits below 36 mph cause no part damage. There is no six-hit wreck rule. Diagonal steering no longer requests a stop.
 
 FUEL shows the tank level. CANS shows the spare cans bought at the Auto Mart. The second tank adds 25 at the start. At the 25%, 50% and 75% checkpoints, the tank refills automatically at speed. A can can also be used manually in field service. If you run dry between checkpoints the game uses one automatically and adds two seconds. With no can available, select REFUEL for an emergency tow. Beginner disables fuel use and wear.
 
@@ -49,13 +49,13 @@ Run python3 standard/automatic_test.py xl from full to check acceleration, braki
 
 ## Opening screen
 
-The PAL XL/XE build shows the supplied TITLE.PCK for about four seconds.
-Press FIRE to skip, then release before selecting a menu item. The first
+The PAL XL/XE builds show TITLE.PCK until you press FIRE.
+Release FIRE before selecting a menu item. The first
 87 lines use ANTIC E. The lettering and credits use ANTIC F. The display
 list switches to a fresh 4 KB bank on line 100. An XEX INIT segment uses
 $5000 through $7150 before the game loads its own graphics there.
 Run python3 standard/opening_test.py from full after building to exercise
-both exits. The PNG is a palette approximation of the 200 artwork lines.
+early and delayed FIRE in both editions. The PNG is a palette approximation of the 200 artwork lines.
 
 ## 130XE Enhanced Edition
 
@@ -100,6 +100,7 @@ headless machine models CPU bank switching but not precise ANTIC timing.
 Use ./start-128.sh in the original checkout, or load offrace-xe.xex with
 BASIC disabled on a PAL 130XE. Hold FIRE to accelerate.
 The chequered start and finish lines span the road from edge to edge.
+Run python3 standard/rival_test.py xe or xl from full to check rival colours, projection and contact.
 The further truck previews the next overtake and the
 nearer driver handles contact. The two share a distance model.
 

@@ -355,33 +355,17 @@ paint   lda pos
         lda src+1
         clc
         adc #9
-        .ifdef xe
         sta alpha+1
+        .ifdef xe
         jsr xeart
-        lda #$ff
+        jmp fastpaint
         .else
-        sta alpha+1
-        lda #$ff
-        .endif
-        ldx kind
-        cpx #18
-        bne modeok
-        ldx doom
-        beq modeok
-        lda #2
-modeok
-        .ifdef xe
-        cmp #$ff
-        jeq fastpaint
-        .endif
-        sta dark+1
 paintrow ldy wid
         dey
 pixel   lda (dst),y
         and (alpha),y
         sta color
         lda (src),y
-dark    and #$ff
         ora color
         sta (dst),y
         dey
@@ -402,6 +386,7 @@ nd      lda dst
         inc dst+1
 nh      dec sprheight
         bne paintrow
+        .endif
 skip    rts
 alpha = $90
 color = $8e

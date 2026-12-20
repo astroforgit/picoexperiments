@@ -1,5 +1,5 @@
 ; Masked pixels are zero in all transparent positions. Fall through
-; exactly wid columns on each row. The dark rival keeps its ink filter.
+; exactly wid columns on each row.
 fastpaint ldx wid
         lda coljump-1,x
         sta dispatch+1

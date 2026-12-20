@@ -37,7 +37,7 @@ print('PASS: 256 sections, 48 sprites, bank restoration, jumps, mud, ice and pit
 # Drive the actual road projection and collision routine at contact depth.
 # Call from a fresh machine so no interrupted game stack is reused.
 a=XE(base/'offrace-xe.xex')
-a.boot()
+boot_game(a)
 r=a.mem.ram
 run(15)
 press('ddrrdfddf')

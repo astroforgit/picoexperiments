@@ -32,16 +32,9 @@ intropal lda introcolors,x
         lda #$22
         sta $22f
         sta $d400
-; Count scanlines independently of OS clock updates during disk loading.
-; FIRE skips immediately. The garage already waits for trigger release.
-        ldy #$ff
-        ldx #0
+; Wait for port 1 FIRE. The garage waits for release.
 introhold sta $d40a
         lda TRIG0
-        beq introend
-        dex
-        bne introhold
-        dey
         bne introhold
 introend lda #0
         sta $22f

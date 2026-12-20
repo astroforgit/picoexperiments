@@ -52,11 +52,9 @@ alignedrow sec
 notcar  lda lane
         cmp #80
         bcs drawobj
-        lda depth
-        cmp #14
+        lda fine
+        cmp #52             ; bumpers meet before the sprites overlap deeply
         bcc drawobj
-        lda hurt
-        bne drawobj
         lda objx
         sec
         sbc truckx
@@ -67,6 +65,11 @@ notcar  lda lane
         lda kind
         cmp #18
         beq rivalhit
+        lda fine
+        cmp #56
+        bcc drawobj
+        lda hurt
+        bne drawobj
         lda passed
         bne drawobj
         inc passed
@@ -85,9 +88,13 @@ shallow jsr wetroad
         jmp drawobj
 rivalhit lda place
         cmp lastcar
-        beq drawobj
+        beq rebound
         sta lastcar
+        lda hurt
+        bne rebound
         jsr scrape
+        jmp drawobj
+rebound jsr bump            ; still solid during cooldown, no repeated wear
         jmp drawobj
 hit     jsr impact
         lda #32

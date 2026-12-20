@@ -106,7 +106,15 @@ def scale(im,w,h):return im.resize((w,h),Image.NEAREST)
 sprite(rear_view(0),4)
 assert len(blob)==400
 for i in range(6):
-    sprite(scale(rear_view(4),5+i*3,3+i*2))
+    rival=scale(rear_view(4),5+i*3,3+i*2)
+    # Nearest-neighbour scaling can drop the whole roof rail. Restore it
+    # and two tail lamps after resizing so dark courses retain contrast.
+    if i>=2:
+        for x in range(rival.width//3,rival.width-rival.width//3):
+            rival.putpixel((x,1),3)
+        for x in (rival.width//6,rival.width-1-rival.width//6):
+            rival.putpixel((x,rival.height*2//3),3)
+    sprite(rival)
 # bankcopy transfers two whole pages, including the first 112 rival bytes.
 skins=bytearray()
 for n in range(4):

@@ -82,7 +82,7 @@ cars        lda place
         asl
         asl
         asl
-        adc #16
+        ora #16             ; independent of carry returned by far sprite
         sta lane
         jsr choosepath
         lda #18
