@@ -39,6 +39,7 @@ goal_side .ds 1
 goal_banner .ds 1
 league_title_large .ds 1
 ribbon_pending .ds 1
+stats_shown .ds 1       ; stable interval panel, keyed by $974d
         org $dd80
 irqvec    .ds 2
 nmivec    .ds 2

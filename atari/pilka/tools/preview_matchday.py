@@ -49,6 +49,44 @@ for f in range(500):
     a.run_frames(1)
     if f>105 and m[0x974d]==0 and f>=190: break
 shot('kickoff')
+# Directly exercise the original match text entry points. Run on a
+# consistent scene, with no physics advances between the two releases.
+if 'notices' in sys.argv:
+    for _ in range(60):
+        a.run_frames(1)
+        if a.mems==0xfc and not m[r['PENDING']] and not a.memb: break
+    a.io_write((a.vbxe_page<<8)|0x5f,0xfc)
+    a.io_write((a.vbxe_page<<8)|0x5d,0)
+    a.cpu.p=0x24
+    a.call(r['BLIT_WAIT'])
+    m[r['PENDING']]=0
+    m[0xe7f6]=37;m[0xe7f5]=15
+    m[0x10e:0x110]=bytes([2,1])
+    m[0x19b:0x19f]=bytes([4,2,7,5])
+    m[0x1a1:0x1a9]=bytes([1,2,0,1,11,8,6,3])
+    m[0xba2c:0xba30]=bytes([56,44,0,0])
+    def publish(name):
+        a.call(r['RENDER_TRAMP'])
+        a.call(r['BLIT_WAIT'])
+        a.vblank()
+        for _ in range(50000):
+            if a.cpu.pc==0xffff:break
+            a.cpu.step()
+        assert a.cpu.pc==0xffff and not m[r['PENDING']]
+        shot(name)
+    for name,state,card,timer in [('foul',8,0,0),('yellow',8,1,15),('second',8,3,14),
+                                  ('red',8,2,20),('dismissal',8,3,23),('free',8,0,0),
+                                  ('penalty',14,0,0),('extra',27,0,0),('half-facts',25,0,0),
+                                  ('full-facts',26,0,0)]:
+        m[0x974c]=101;m[0x974d]=state;m[0x9754]=card;m[0x10a]=timer
+        m[0x110]=5 if name=='foul' else 55
+        m[0xe7f6]=45 if state==25 else 90 if state==26 else 37
+        m[0xe7f5]=0 if state in (25,26) else 15
+        a.call(0xe75d)
+        a.call(0xe650 if state in (25,26) else 0xe6ee)
+        publish(name)
+    print('captured notices',out)
+    sys.exit(0)
 for n,minute,state in [('play',37,100),('goal',38,0),('half',45,29),('full',90,30)]:
     m[0x10e:0x110]=bytes([2,1])
     m[0xe7f6]=minute;m[0xe7f5]=24 if state==100 else 0

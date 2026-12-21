@@ -64,7 +64,7 @@ def ref(s):
   e=(ram[0x9f+i]|((ram[0xb6+i]&0x80)<<1),ram[0xe4+i],ram[0xcd+i],ram[0xb6+i]&15,z)
   # behind foreground: flagged, and the game patched multiplexer slot i mod 7
   (beh if ram[0xb6+i]&0x40 and ram[0x8e8d]>>(i%7)&1 and len(beh)<4 else frn).append(e)
- if ram[0xde15]&0x80:
+ if ram[0xde15]&0x80 and not (ram[0x56ef] and ram[r['BALLFRAME']]==0x7c):
   e=(ram[0x24d8]|((ram[0xde10]&0x80)<<1),ram[0x24e0],ram[r['BALLFRAME']],ram[0xde2e]&15,1)
   (beh if ram[0x24e2]&0x80 and len(beh)<4 else frn).append(e)
  mc0,mc1=ram[0xde25]&15,ram[0xde26]&15
@@ -118,15 +118,18 @@ def published():
  # Verify their bounds and dedicated palette before comparing the pitch.
  def panel(y,h,x,w):
   pixels=idx[y:y+h,x:x+w]
-  assert ((pixels>=0xc0)&(pixels<=0xc4)).all(), (pics,x,y)
+  assert ((pixels>=0xc0)&(pixels<=0xc5)).all(), (pics,x,y)
   oban[y:y+h,x:x+w]=True
  panel(4,16,7,304)
  assert (idx[19,7:311]==0xc4).all()
  event=ram[0x974d]
- if event in (29,30) or (event==0 and ram[0x11d] and ram[r['GOAL_BANNER']]):
+ if event in (23,24,29,30) or (event==0 and ram[0x11d] and ram[r['GOAL_BANNER']]):
   panel(68,62,44,232)
   panel(70,62,46,232)
- elif event in (0,1,2,4,5,15,16,17,18,19,20,21,22):
+ elif event in (25,26) and ram[0xe565]==2:
+  panel(33,128,44,232)
+  panel(35,128,46,232)
+ elif event in (0,1,2,27,28,31) or 4<=event<=22:
   panel(20,15,103,114)
  got=to_c64(idx,ram)
  d=(got!=e)&~oban

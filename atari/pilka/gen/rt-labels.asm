@@ -4,5 +4,5 @@ BLIT_WAIT = $f013
 LEAGUE_DRAW = $f200
 LEAGUE_LAUNCH = $f1a9
 LEAGUE_GAME_BANK = $f1fa
-HUD_MID = $cf1e
-HUD_BITS = $cf6e
+HUD_MID = $cf2a
+HUD_BITS = $cf7a

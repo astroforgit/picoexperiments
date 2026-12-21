@@ -72,6 +72,7 @@ original_step = atari.cpu.step
 periods = []
 accelerated = set()
 kickoff_states = set()
+facts_seen = set()
 
 
 def checked_step():
@@ -124,6 +125,15 @@ assert (ram[0xe282], ram[0xe283]) == (1, 255), "Home club is not on joystick 1"
 for frame in range(4200):
     atari.set_input(stick=(15, 7, 14, 11)[(frame // 60) % 4], trig=(frame % 12) < 4)
     atari.run_frames(1)
+    facts = ram[runtime["STATS_SHOWN"]]
+    if facts and not ram[runtime["PENDING"]] and not ram[runtime["LEAGUE_SCREEN"]]:
+        base = ram[runtime["FRONT"]] * 65536
+        if all(int(v)==0xc4 for v in atari.vram[base+33*320+44:base+33*320+276]):
+            assert facts in (25,26)
+            if args.preview and facts not in facts_seen:
+                args.preview.mkdir(parents=True,exist_ok=True)
+                atari.screenshot(args.preview / f"facts-{facts}.png")
+            facts_seen.add(facts)
     if state("SEASON_ROUND") == 1:
         break
 else:
@@ -133,6 +143,7 @@ atari.cpu.step = original_step
 atari.set_input()
 atari.run_frames(14)
 assert periods == [0x8c8b, 0x8c94]
+assert facts_seen=={25,26}, facts_seen
 check_page(5)
 first = state("NEXT_FIXTURE")
 assert int(atari.vram[0x74000 + league["RESULT_HOME"] + first]) == 2

@@ -46,3 +46,23 @@ def build(gen, bcb):
     # Copy the card in a separate blit after the scoreboard.
     assert len(ribbon)+21<=1024
     return ribbon+bcb(0xfc00,256,1,0x7b800,256,1,256,4),card
+
+
+def facts_page(code, bcb):
+    """Use only the 1536-byte tail of the second display buffer."""
+    page = bytearray(4096)
+    assert len(code) <= 0x300
+    page[0xa00:0xa00+len(code)] = code
+    rectangles = [
+        (46,35,232,128,0xc3), (44,33,232,128,0xc4),
+        (45,34,230,126,0xc0), (45,34,230,16,0xc2),
+        (45,144,230,16,0xc2), (45,49,230,1,0xc4),
+        (45,144,230,1,0xc4), (91,51,1,92,0xc3), (229,51,1,92,0xc3),
+    ]
+    for i,(x,y,w,h,colour) in enumerate(rectangles):
+        pos = 0xd00+21*i
+        page[pos:pos+21] = bcb(0,0,0,y*320+x,320,1,w,h,0,colour,ctrl=8 if i<8 else 0)
+    for i in range(22):
+        pos = 0xe00+21*i
+        page[pos:pos+21] = bcb(0,8,1,0,320,1,8,8,ctrl=8 if i<21 else 0)
+    return page

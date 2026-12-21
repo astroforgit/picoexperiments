@@ -1751,3 +1751,4 @@ length_hi dta >length0,>length1,>length2,>length3
 
         icl 'matchday.asm'
         icl 'standings.asm'
+        icl 'notices.asm'

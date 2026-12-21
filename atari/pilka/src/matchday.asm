@@ -67,11 +67,13 @@ seconds_ok
         lda #0
         sta hud_last
         sta $27
+        sta stats_shown
         ldx $974d
-        cpx #31
+        cpx #32
         bcs hud_start
-        lda event_index,x
-        bmi hud_start
+        jsr select_notice
+        cmp #255
+        beq hud_start
         cpx #0
         bne event_ready
         ldx $011d
@@ -83,7 +85,9 @@ event_ready
         cmp #12
         beq show_card
         cmp #60
-        bcc small_event
+        beq show_card
+        cmp #72
+        bne small_event
 show_card
         sta $27
         jmp hud_start
@@ -95,6 +99,7 @@ small_event
         cmp prev_event
         beq hud_start
         sta prev_event
+        jsr card_marker
         lda dst
         clc
         adc #42
@@ -103,7 +108,13 @@ small_event
         inc dst+1
 event_draw
         ldx $24
+        cpx #108
+        bcc basic_notice
+        lda more_events-108,x
+        jmp notice_char
+basic_notice
         lda events,x
+notice_char
         jsr hud_char
         txa
         clc
@@ -116,17 +127,34 @@ event_draw
         jmp hud_start
 prev_event dta $ff
 hud_start
+        lda $974d
+        cmp #25
+        beq stats_check
+        cmp #26
+        bne normal_hud
+stats_check
+        ldx $e565
+        cpx #2
+        beq draw_facts
+normal_hud
         lda $27
         bne with_card
         inc ribbon_pending
         rts
+draw_facts
+        sta stats_shown
+        jsr draw_strip
+        ; The trampoline is resident, as swapping MEMAC-B unmaps us.
+        jmp facts_bridge
 with_card
+        jsr draw_strip
+        jmp match_card
+draw_strip
         jsr BLIT_WAIT
         ldx #0
         ldy #$b2
         lda #7
-        jsr BLIT_AT
-        jmp match_card
+        jmp BLIT_AT
 hud_club
         lda club_offsets,x
         sta $24
@@ -149,6 +177,11 @@ hud_char
         ldx #37
         rts
 hud_letter
+        cmp #'2'
+        bne alpha_glyph
+        ldx #29
+        rts
+alpha_glyph
         sec
         sbc #64
         tax
@@ -205,11 +238,6 @@ club_offsets dta 0,9,18,27,36,45,54,63,72,81
 clubs   dta c'ATARI FC ',c'SID UTD  ',c'AMIGA    ',c'SPECTRUM '
         dta c'CPC CITY ',c'BBC OWLS ',c'APPLE II ',c'IBM UTD  '
         dta c'HOME     ',c'AWAY     '
-event_index
-        dta 0,24,24,255,36,36,255,255,255,255,255,255,255,255,255
-        dta 48,48,48,48,48,48,0,0,255,255,255,255,255,255,60,72
-events  dta c'  KICK OFF  ',c'    GOAL    ',c' GOAL KICK  ',c'   CORNER   '
-        dta c'  THROW IN  ',c' HALF TIME  ',c' FULL TIME  '
         icl '../gen/hud-target.asm'
 
 ; The text menu is off screen. Stage a fresh 47-block list there.

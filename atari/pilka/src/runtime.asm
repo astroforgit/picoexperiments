@@ -265,6 +265,15 @@ game_style_ready
         sta menu_mode
         lda pending
         bne gh_skip
+        ; Keep the completed statistics frame while the engine waits for
+        ; Fire. The normal clock, camera and restart logic continue below.
+        lda stats_shown
+        beq gh_active
+        cmp $974d
+        bne gh_active
+        lda first
+        beq gh_skip
+gh_active
         lda debt
         beq gh_draw
         inc skipn

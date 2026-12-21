@@ -61,7 +61,7 @@ def main():
  pal=bytearray()
  for c,rgb in enumerate(SHOWN):
   pal+=bytes([FGI[c],*rgb]);pal+=bytes([0x60+c,*rgb])
- (GEN/'palette.bin').write_bytes(bytes(pal)+art_palette+menu_palette+b'\0')
+ (GEN/'palette.bin').write_bytes(bytes(pal)+art_palette+menu_palette+bytes([0xc5,255,66,50,0]))
  def dta(name,values):
   values=list(values)
   return ''.join((name if i==0 else '')+' dta '+','.join(str(v) for v in values[i:i+16])+'\n' for i in range(0,len(values),16))
@@ -96,12 +96,21 @@ def main():
  with (GEN/'rt-labels.asm').open('a') as f:
   for key in ('MID','BITS'):
    f.write(f"HUD_{key} = ${render_labels['MENU_'+key]:04x}\n")
+ from matchday import facts_page
+ assemble('facts.asm')
+ [(facts_addr,facts_code)]=[(addr,data) for addr,data in segments((GEN/'facts.asm.obx').read_bytes()) if data]
+ assert facts_addr==0x7a00
+ facts=facts_page(facts_code,bcb)
  season_state=bytearray(4096)
  season_state[0x200:0x200+len(overlay)]=overlay
  league_labels=assemble('league.asm')
  league_code=bytearray(4096)
+ notices={}
  league_roster=bytearray((GEN/'league-rosters.bin').read_bytes())
  for addr,data in segments((GEN/'league.asm.obx').read_bytes()):
+  if addr in (0xbb0e,0xe6ee,0xe75d):
+   notices[addr]=data
+   continue
   if 0x7620<=addr<0x8000:
    assert addr+len(data)<=(0x7800 if addr<0x7800 else 0x8000) and not 0x7800<=addr<0x7c00
    season_state[addr-0x7000:addr-0x7000+len(data)]=data
@@ -168,6 +177,13 @@ def main():
  def jsr(pc,label):ram[pc:pc+3]=b'\x20'+struct.pack('<H',labels[label])
  # The frame wait, and the game-loop point where sprites have just been
  # sorted (JSR $85E4): the renderer draws there, then the logic runs.
+ # Keep possession measurement and the Fire interlock. Retire both old
+ # pitch text writers and their character-restoration routine.
+ assert ram[0xe650:0xe656]==bytes.fromhex('20 0e bb 20 a6 e6')
+ assert set(notices)=={0xbb0e,0xe6ee,0xe75d}
+ ram[0xe650:0xe656]=bytes.fromhex('20 20 bc ea ea ea')
+ for addr,data in notices.items():
+  ram[addr:addr+len(data)]=data
  ram[0x97b7:0x97ba]=b'\x4c'+struct.pack('<H',labels['FRAME_WAIT'])
  jsr(0x973c,'GAME_HOOK')
  jsr(0x93b3,'MENU_FRAME')
@@ -255,7 +271,7 @@ def main():
  # Stage CPU RAM in framebuffer 0; boot clears it after restoring the image.
  # The league's reserved VRAM then survives startup without extra copies.
  payloads=[
-  (0x00000,ram),(0x30000,(GEN/'tiles.bin').read_bytes()),
+  (0x00000,ram),(0x1f000,facts),(0x30000,(GEN/'tiles.bin').read_bytes()),
   (0x60000,bytes(sprites[:0xc000])),(0x6e000,bytes(sprites[0xe000:])),(0x6c000,(GEN/'tile-map.bin').read_bytes()),
   (0x7c000,ram[0xc000:0xd000]),(0x7d000,render),
   (0x5f000,game_top+(GEN/'menu-font.bin').read_bytes()),(0x10000,(GEN/'banners.bin').read_bytes()+lists),

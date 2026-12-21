@@ -16,6 +16,31 @@ the minute and the credited league scorer when known. Otherwise it shows
 the two sides and score. Half-time and full-time cards display the score
 and corner counts from the game. The clock stops with the game clock.
 
+### Referee and match facts
+
+The referee strip reads the engine decision at `$9754`. Yellow, straight
+red and a second yellow use separate captions. A second yellow switches
+to red at step 22 of the original referee timer (`$010A`). Only the old
+card image in sprite slot 7 is suppressed during the referee animation.
+An uncarded foul displays FOUL, then FREE KICK or PENALTY after 45 engine
+ticks. Shootouts use PENALTY and extra-time transitions use EXTRA TIME.
+
+The old MINS line and white statistics window no longer write into either
+character screen. The game still computes possession at `$BC20` and runs
+its usual Fire interlock. States 25 and 26 display goals, possession as
+a percentage, shots, shots on target, corners, fouls, bookings and players
+sent off. Counts come from the original engine. The VBXE list runs after
+sprites and reuses the visible panel until the engine leaves the interval.
+
+`src/notices.asm` occupies retired text routines in CPU RAM. The match
+facts code and lists occupy the unused tail of framebuffer 1, VRAM
+`$1FA00-$1FFFF`. No visible pixel overlaps this area. Run
+`python3 tools/preview_matchday.py pilka.xex /tmp/pilka-notices d7 notices`
+to inject example calls for each caption and both statistics screens.
+`tools/test_matchday.py` also invokes the original booking and dismissal
+routines, while `tools/test_league.py` checks publication of both screens
+through the accelerated game flow.
+
 The strip uses the menu font and the list at VRAM `$7B200`. Its cached
 team and event glyphs only change on entry, score changes or a new message.
 The VBI runs the short strip after the pitch blit and before publication.

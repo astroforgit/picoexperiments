@@ -339,6 +339,14 @@ spr_draw
         cpx #23
         bne sprites
 sprites_done
+        ; The referee borrows slot 7 for his old card. The banner now
+        ; supplies that graphic. Never hide an ordinary ball frame.
+        lda $56ef
+        beq ball_normal
+        lda ballframe
+        cmp #$7c
+        beq ball_done
+ball_normal
         ; VIC sprite 7 is the ball.
         lda $de15
         bpl ball_done
