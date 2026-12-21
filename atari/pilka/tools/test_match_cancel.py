@@ -58,25 +58,27 @@ press(fire=True)
 check_page(8)
 press(fire=True)
 
-def popup():
+def popup(held_fire=False):
     for _ in range(80):
         atari.run_frames(2)
         if ram[runtime["MENU_MODE"]] == 0:
             break
-    atari.set_input(key=28)
+    atari.set_input(key=28, trig=held_fire)
     atari.run_frames(40)
     assert ram[runtime["LEAGUE_SCREEN"]]
-    atari.set_input()
+    atari.set_input(trig=held_fire)
     atari.run_frames(4)
 
-popup()
+# Holding Fire must neither confirm abandonment nor block Escape.
+popup(held_fire=True)
 clock = bytes(ram[0xe7f4:0xe7f9])
 atari.run_frames(30)
 assert bytes(ram[0xe7f4:0xe7f9]) == clock
 if args.preview:
     args.preview.mkdir(parents=True, exist_ok=True)
     atari.screenshot(args.preview / "abort-match.png")
-atari.set_input(key=28)
+assert ram[runtime["LEAGUE_SCREEN"]]
+atari.set_input(key=28, trig=True)
 atari.run_frames(24)
 assert not ram[runtime["LEAGUE_SCREEN"]]
 atari.set_input()

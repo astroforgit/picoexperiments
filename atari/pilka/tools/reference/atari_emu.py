@@ -99,6 +99,8 @@ class Atari:
         self.kbcode = 0xFF
         self.in_stick = 15
         self.in_stick1 = 15
+        self.gractl = 0
+        self.trigger_latch = [1, 1]
         self.in_trig0 = 1
         self.in_trig1 = 1
         self.in_pot = [228, 228]
@@ -157,10 +159,13 @@ class Atari:
             return self.kbcode
         if addr in (0xD200, 0xD201):
             return self.in_pot[addr & 1]
-        if addr == 0xD010:
-            return self.in_trig0
-        if addr == 0xD011:
-            return self.in_trig1
+        if addr in (0xD010, 0xD011):
+            port = addr - 0xD010
+            live = self.in_trig1 if port else self.in_trig0
+            if self.gractl & 4:
+                self.trigger_latch[port] &= live
+                return self.trigger_latch[port]
+            return live
         if addr == 0xD300:
             if not self.pactl & 4:
                 return self.porta_ddr
@@ -201,6 +206,11 @@ class Atari:
             if addr == 0xD20E:
                 self.irqen = value
                 self.irqst |= ~value & 0xFF   # disabled sources read as idle
+            return
+        if addr == 0xD01D:
+            self.gractl = value
+            if not value & 4:
+                self.trigger_latch[:] = [1, 1]
             return
         if addr == 0xD302:
             self.pactl = value & 0x3f
@@ -435,6 +445,9 @@ class Atari:
         self.in_stick1 = stick1
         self.in_trig0 = 0 if trig else 1
         self.in_trig1 = 0 if trig1 else 1
+        if self.gractl & 4:
+            self.trigger_latch[0] &= self.in_trig0
+            self.trigger_latch[1] &= self.in_trig1
         self.consol = consol
         self.in_pot = [1 if pot & 1 else 228, 1 if pot & 2 else 228]
         sk = 0xFF

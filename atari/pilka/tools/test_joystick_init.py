@@ -11,11 +11,17 @@ for page,control,ddr,latch in ((0xd6,0x3c,0x44,0), (0xd7,0x38,0xff,0), (0xd6,0x3
     a.pactl=control;a.porta_ddr=ddr;a.porta_output=latch
     if control==0x3c:
         assert a.mem[0xd300]==0xbb, 'Released sticks should expose inherited stuck-left outputs'
+    if latch == 0:
+        a.mem[0xd01d]=7
+        a.set_input(trig=True,trig1=True)
+        a.set_input()
+        assert a.mem[0xd010]==a.mem[0xd011]==0
     a.boot()
     for _ in range(2_000_000):
         if a.cpu.pc==0x975b:break
         a.cpu.step()
     else:raise AssertionError('Startup did not finish')
+    assert a.mem[0xd010]==a.mem[0xd011]==1, 'Loader left Fire latched after release'
     assert a.porta_ddr==0 and a.pactl==(control|4)
     assert a.mem[0xd300]==0xff, 'Released sticks must be neutral'
     a.next_frame=a.cpu.processorCycles+a.frame_cycles

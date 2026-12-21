@@ -84,13 +84,13 @@ pixel_next
         inc read_bits+2
         dec count
         bne bitmap_page
-; Require release before accepting either confirmation or cancellation.
+; Escape must work even with Fire held. Arm forfeit only after a
+; released Fire sample with the opening key up.
+        lda #0
+        sta fire_armed
 release_wait
         lda $d20f
         and #4
-        beq release_wait
-        lda joy1
-        and #16
         beq release_wait
 answer_wait
         lda $d20f
@@ -103,7 +103,12 @@ answer_wait
 check_fire
         lda joy1
         and #16
+        beq fire_down
+        sta fire_armed
         bne answer_wait
+fire_down
+        lda fire_armed
+        beq answer_wait
         lda #1
         sta match_abort
         lda league_match
@@ -207,6 +212,7 @@ write_page
         dec count
         bne copy_page
         rts
+fire_armed dta 0
 restore dta 0
 answer dta 0
 count dta 0

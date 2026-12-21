@@ -234,14 +234,16 @@ the current league menu, just like Continue League. Continue retains the current
 This is session storage, not a disk save, and does not survive rebooting.
 
 During a match, Escape pauses play and opens a confirmation over the pitch.
-Escape resumes; Fire stops the match and returns to the main menu. In a
+Press Escape again to resume, even while holding Fire. To stop the match
+and return to the main menu, release Escape and press Fire. If you were
+holding Fire when you paused, release it before pressing it again. In a
 league match this records a 0–3 loss for your club, completes the round,
 and retains the season for Continue League. Friendly and Classic matches
 are abandoned without changing the league. The confirmation warns of a
 league forfeit and the match clock is frozen while it is open.
 
 `python3 tools/test_match_cancel.py` checks pause/resume, home and away
-forfeits, friendly isolation and Classic cancellation (`--page d7` supported).
+forfeits and Friendly cancellation with season data preserved (`--page d7` supported).
 
 The pause overlay uses one additional 4 KiB VRAM page at `$73000` for code
 and monochrome artwork. It backs up the covered pixels in the idle
@@ -338,6 +340,10 @@ timing still need a user test; this does not establish compatibility with
 every SD cartridge loader or firmware.
 
 ## Joystick state inherited from loaders
+
+Startup clears GTIA GRACTL ($D01D) so a loader cannot leave either Fire
+button latched. The joystick test simulates pressing and releasing both
+buttons with latching enabled before boot and checks both after startup.
 
 Startup explicitly sets all PORTA direction bits to input and selects the
 PORTA data register, preserving unrelated PACTL control bits. Previously the

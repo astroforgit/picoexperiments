@@ -574,6 +574,7 @@ clear_vars
         sta $d400
         sta $d01a
         sta $d01b
+        sta $d01d               ; GRACTL: clear loader trigger latches for both sticks
         sta $d20e
         ldx #8
 silence_pokey
