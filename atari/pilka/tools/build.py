@@ -90,11 +90,22 @@ def main():
  (GEN/'relocs.asm').write_text(f'RELOC_COUNT = {count}\nreloc_lo dta '+','.join(f'<(vbrel_{i}+2)' for i in range(count))+'\nreloc_hi dta '+','.join(f'>(vbrel_{i}+2)' for i in range(count))+'\n')
  labels=assemble('runtime.asm')
  (GEN/'rt-labels.asm').write_text(''.join(f"{n} = ${labels[n]:04x}\n" for n in ('MEMB','BLIT_AT','BLIT_WAIT','LEAGUE_DRAW','LEAGUE_LAUNCH','LEAGUE_GAME_BANK')))
- assemble('render.asm')
+ render_labels=assemble('render.asm')
+ from matchday import build as matchday
+ overlay,card=matchday(GEN,bcb)
+ with (GEN/'rt-labels.asm').open('a') as f:
+  for key in ('MID','BITS'):
+   f.write(f"HUD_{key} = ${render_labels['MENU_'+key]:04x}\n")
+ season_state=bytearray(4096)
+ season_state[0x200:0x200+len(overlay)]=overlay
  league_labels=assemble('league.asm')
  league_code=bytearray(4096)
  league_roster=bytearray((GEN/'league-rosters.bin').read_bytes())
  for addr,data in segments((GEN/'league.asm.obx').read_bytes()):
+  if 0x7620<=addr<0x8000:
+   assert addr+len(data)<=(0x7800 if addr<0x7800 else 0x8000) and not 0x7800<=addr<0x7c00
+   season_state[addr-0x7000:addr-0x7000+len(data)]=data
+   continue
   if 0x5000<=addr<0x6000:
    assert addr==0x5000+len(league_roster) and addr+len(data)<=0x6000
    league_roster.extend(data)
@@ -121,7 +132,6 @@ def main():
  for addr,data in segments((GEN/'pause.asm.obx').read_bytes()):
   assert 0xc000<=addr and addr+len(data)<=0xd000
   pause[addr-0xc000:addr-0xc000+len(data)]=data
- season_state=bytearray(4096)
  season_state[league_labels['DIFFICULTY']-0x7000]=4
  original=(ROOT/'analysis/unpacked-64k.bin').read_bytes()
  ram=bytearray(original);ram[0]=0x2f
@@ -195,7 +205,11 @@ def main():
  # after the boot-only part of the runtime (loaded there) has run.
  game_top=bytes(ram[0xf800:0x10000])
  for addr,data in segments((GEN/'runtime.asm.obx').read_bytes()):
-  if data:ram[addr:addr+len(data)]=data
+  if data:
+   assert addr+len(data)<=0xfc00
+   ram[addr:addr+len(data)]=data
+ # Boot restores the original $F800-$FFFF from game_top before play.
+ ram[0xfc00:0xfc00+len(card)]=card
  ram[labels['REC0']:labels['REC0']+1155]=original[0xda7d:0xda7d+1155]
  for k in range(8):
   at=0xc980+0x100*k;ram[labels['REC1']+35*k:labels['REC1']+35*k+35]=original[at:at+35]

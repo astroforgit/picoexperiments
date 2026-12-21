@@ -54,7 +54,7 @@ difficulty .ds 1
 team_strength .ds 8
 sim_defence .ds 1
 sim_total .ds 1
-        ert * > LEAGUE_MATCH_SCORERS
+        ert * > $7200              ; score strip list starts here
 
 dst = $20
 source = $22
@@ -614,40 +614,47 @@ move_down
 
 table_page
         jsr sort_table
-        lda #3
+        lda #4
         sta row
-        ldx #3
+        ldx #2
         lda #<table_header
         ldy #>table_header
         jsr print_at
-        lda #3
-        jsr colour_row
+        jsr highlight
         lda #0
         sta list_index
-        lda #5
+        lda #6
         sta row
 table_line
         ldx list_index
         lda ranking,x
         sta team_index
-        tay
-        ldx #3
-        jsr print_club
+        txa
+        clc
+        adc #1
+        ldx #1
+        jsr number_at
+        ldx #4
+        jsr short_name
+        lda season_round
+        ldx #12
+        jsr number_at
         ldx team_index
         lda wins,x
-        ldx #25
+        ldx #15
         jsr number_at
         ldx team_index
         lda draws,x
-        ldx #28
+        ldx #18
         jsr number_at
         ldx team_index
         lda losses,x
-        ldx #31
+        ldx #21
         jsr number_at
+        jsr totals
         ldx team_index
         lda points,x
-        ldx #35
+        ldx #36
         jsr number_at
         lda team_index
         cmp season_team
@@ -685,22 +692,32 @@ joint_title
 next_match_line
         jsr find_fixture
         ldx #3
+        lda #<next_header
+        ldy #>next_header
+        jsr print_at
+        ldx #28
         lda #<round_label
         ldy #>round_label
         jsr print_at
         lda season_round
         clc
         adc #1
-        ldx #9
+        ldx #34
         jsr number_at
         inc row
-        ldy home_team
-        ldx #3
-        jsr print_club
         inc row
-        ldy away_team
+        lda home_team
+        sta team_index
         ldx #3
-        jsr print_club
+        jsr short_name
+        lda away_team
+        sta team_index
+        ldx #26
+        jsr short_name
+        ldx #18
+        lda #<versus
+        ldy #>versus
+        jsr print_at
 table_footer
         jsr top_scorer
         lda #21
@@ -808,15 +825,28 @@ results_page
 fixtures_page
         lda #4
         sta row
+        lda fixture_round
+        cmp season_round
+        bcs schedule_heading
+        lda #<final_scores
+        ldy #>final_scores
+        jmp draw_heading
+schedule_heading
+        lda #<upcoming
+        ldy #>upcoming
+draw_heading
+        ldx #4
+        jsr print_at
         lda #<round_label
         ldy #>round_label
-        ldx #3
+        ldx #27
         jsr print_at
         lda fixture_round
         clc
         adc #1
-        ldx #9
+        ldx #33
         jsr number_at
+        jsr highlight
         lda fixture_round
         asl
         asl
@@ -825,36 +855,54 @@ fixtures_page
         sta row
 fixture_line
         ldx fixture_index
-        ldy fixture_home,x
-        ldx #3
-        jsr print_club
+        lda fixture_home,x
+        sta team_index
+        ldx #4
+        jsr short_name
+        ldx fixture_index
+        lda fixture_away,x
+        sta team_index
+        ldx #26
+        jsr short_name
         lda fixture_round
         cmp season_round
-        bcs fixture_away_line
+        bcs no_score
         ldx fixture_index
         lda result_home,x
-        ldx #29
+        ldx #16
         jsr number_at
-fixture_away_line
-        inc row
-        ldx fixture_index
-        ldy fixture_away,x
-        ldx #3
-        jsr print_club
-        lda fixture_round
-        cmp season_round
-        bcs fixture_no_score
+        ldx #19
+        jsr position
+        ldy #0
+        lda #$ff
+        sta (dst),y
         ldx fixture_index
         lda result_away,x
-        ldx #29
+        ldx #20
         jsr number_at
-fixture_no_score
+        jsr my_result
+        jmp fixture_next
+no_score
+        ldx #18
+        lda #<versus
+        ldy #>versus
+        jsr print_at
+fixture_next
+        inc row
         inc row
         inc row
         inc fixture_index
         lda fixture_index
         and #3
         bne fixture_line
+        lda fixture_round
+        cmp season_round
+        bcs fixture_help
+        ldx #11
+        lda summary_lo
+        ldy summary_hi
+        jsr print_at
+fixture_help
         lda #21
         sta row
         ldx #3
@@ -1064,6 +1112,7 @@ fixture_found
 start_match
         sta league_match
         lda #0
+        sta goal_credit
         ldx #21
 reset_scorers
         sta LEAGUE_MATCH_SCORERS,x
@@ -1664,13 +1713,14 @@ home_hi dta >new_label,>friendly_label,>continue_label,>credits_label
 pick_help dta c'UP DOWN CHOOSE   FIRE OPEN',0
 escape_help dta c'ESC BACK TO PARENT MENU',0
 choose_club dta c'CHOOSE YOUR CLUB',0
-table_header dta c'CLUB                   W  D  L  PTS',0
+table_header dta c'  CLUB     P  W  D  L  GF  GA  GD PT',0
 champion_label dta c'CHAMPION',0
 joint_label dta c'JOINT CHAMPIONS',0
 scorer_label dta c'TOP',0
+versus dta c'VS',0
 round_label dta c'ROUND',0
-table_help dta c'W WINS  D DRAWS  L LOSSES  PTS POINTS',0
-table_help2 dta c'FIRE OR ESC BACK TO LEAGUE MENU',0
+table_help dta c'GF FOR   GA AGAINST   GD DIFFERENCE',0
+table_help2 dta c'FIRE BACK TO LEAGUE',0
 starting_label dta c'SHIRT NUMBER   STARTING TEAM',0
 reserve_label dta c'RESERVES   VIEW ONLY',0
 squad_help dta c'LEFT RIGHT CLUB    FIRE BACK',0
@@ -1698,3 +1748,6 @@ length_lo dta <length0,<length1,<length2,<length3
 length_hi dta >length0,>length1,>length2,>length3
         ert * > $6000
         icl '../gen/league-tables.asm'
+
+        icl 'matchday.asm'
+        icl 'standings.asm'

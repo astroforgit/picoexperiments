@@ -71,6 +71,17 @@ nmi
 vbrel_8
         lda $d653
         bne no_publish
+        ; The pitch list is finished. Run the short score strip in blanking
+        ; before publishing. Long stoppage cards finish in the main loop.
+        lda ribbon_pending
+        beq ribbon_done
+        ldx #0
+        ldy #$b2
+        lda #7
+        jsr blit_at
+        jsr blit_wait
+        sta ribbon_pending      ; BLIT_WAIT returns A=0
+ribbon_done
         ldx pending
         dex
         stx front
@@ -131,6 +142,10 @@ input2  sta joy2
         jsr sound_bridge
         lda league_screen
         bne skip_tick
+        lda goal_banner
+        beq banner_done
+        dec goal_banner
+banner_done
         ; The C64 raster interrupt: only when the game has enabled it and
         ; is outside its SEI critical sections.
         tsx
@@ -417,6 +432,12 @@ league_goal
         cmp #99
         bcs goal_done
         inc sound_goal_pending
+        lda #90
+        sta goal_banner
+        lda $10
+        sta goal_side
+        lda #0
+        sta goal_credit
         lda league_match
         cmp #1
         bne goal_done
@@ -429,6 +450,9 @@ league_goal
         txa
         pha
         ldx $0122
+        inx
+        stx goal_credit
+        dex
         lda #LEAGUE_DATA
         jsr memb
         inc LEAGUE_MATCH_SCORERS,x

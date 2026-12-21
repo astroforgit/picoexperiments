@@ -709,6 +709,12 @@ start_tiles
         tay
         lda #6
 start   jsr BLIT_AT
+        lda menu_mode
+        bne publish_ready
+        lda #$9e
+        jsr MEMB
+        jsr $7c00
+publish_ready
         ldx back
         inx
         stx pending

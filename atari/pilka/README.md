@@ -6,6 +6,30 @@ and match rules come from the C64 game. Grass pixels come from the supplied
 Amiga SWOS 25/26 archive. Pitch advertising is replaced by pixel-art flowers and Atari Fuji symbols.
 POKEY football effects are enabled; music remains disabled.
 
+## Matchday display
+
+The green score strip shows both sides, the score and the engine clock.
+Named league fixtures use short club names, while the original menu uses
+HOME and AWAY. Kick-offs, corners, throw-ins and goal kicks have their own
+restart captions. A goal card lasts at most 90 vertical blanks and shows
+the minute and the credited league scorer when known. Otherwise it shows
+the two sides and score. Half-time and full-time cards display the score
+and corner counts from the game. The clock stops with the game clock.
+
+The strip uses the menu font and the list at VRAM `$7B200`. Its cached
+team and event glyphs only change on entry, score changes or a new message.
+The VBI runs the short strip after the pitch blit and before publication.
+Larger cards run in the main loop, using a template at `$0FC00` outside
+the first visible framebuffer. A card temporarily reuses the idle menu
+cells at `$7B800`. The match renderer calls code at `$7BC00` through
+MEMAC-B. League helpers use `$7B620` after the scorer counters.
+
+Run `python3 tools/test_matchday.py` for overlay text and signed totals.
+Run `python3 tools/preview_matchday.py pilka.xex /tmp/pilka-preview d6`
+to create emulator captures. This presentation fixture injects test results,
+the score, credited player, corners and match states. Use `tools/test_league.py`
+for actual engine transitions and all 56 fixtures.
+
 ## Build and launch
 
 ```sh
@@ -37,8 +61,10 @@ Match Options, Difficulty or Main Menu. At season end Play Next Match becomes Fi
 one level from every menu, including Friendly settings. Holding Escape only
 moves back once.
 
-The table labels wins, draws, losses and points. Scores appear beside their
-teams. Squad numbers are shirt numbers and the squad is a read-only list of
+The table shows rank, played, wins, draws, losses, goals for and against,
+goal difference and points. Each match occupies one line on the fixtures
+and results screens. The highlighted row is your club. Results show the
+points earned from your perspective, including away games. Squad numbers are shirt numbers and the squad is a read-only list of
 the starting eleven and five reserves. During a match,
 joystick 1 controls the chosen club at home or away.
 
@@ -214,7 +240,12 @@ Use `--page d7` to repeat against VBXE at `$D700`.
 
 `tools/test_renderer.py` plays a match and compares every picture shown with
 an independent C64 rendering of the state the renderer sampled (advertising
-cells excluded). Latest runs: four input scripts, 3,000-4,000 PAL frames
+cells and named UI rectangles excluded). It checks the new overlay palette
+and bounds separately. With the new presentation, a 1,050-frame PAL run
+at `$D700` showed 826 pictures with zero comparison or palette errors.
+From frame 650 the game loop ran once per frame and published 0.703
+pictures per frame in this model. Earlier runs before the score strip
+used four input scripts, 3,000-4,000 PAL frames
 each, at `$D600` and `$D700`: about 13,000 pictures, no differing pixel, one
 game-loop iteration per frame, 0.91-1.0 pictures per frame. `tools/test_port.py`
 checks boot, menu navigation, match start, that the formation records the

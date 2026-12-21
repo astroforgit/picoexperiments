@@ -114,6 +114,20 @@ def published():
  if ram[r['MENU_MODE']]:return
  matchpics+=1
  e,oban,fr,olight=ref(s);allframes.update(fr)
+ # Only the new score ribbon and active match message replace VIC pixels.
+ # Verify their bounds and dedicated palette before comparing the pitch.
+ def panel(y,h,x,w):
+  pixels=idx[y:y+h,x:x+w]
+  assert ((pixels>=0xc0)&(pixels<=0xc4)).all(), (pics,x,y)
+  oban[y:y+h,x:x+w]=True
+ panel(4,16,7,304)
+ assert (idx[19,7:311]==0xc4).all()
+ event=ram[0x974d]
+ if event in (29,30) or (event==0 and ram[0x11d] and ram[r['GOAL_BANNER']]):
+  panel(68,62,44,232)
+  panel(70,62,46,232)
+ elif event in (0,1,2,4,5,15,16,17,18,19,20,21,22):
+  panel(20,15,103,114)
  got=to_c64(idx,ram)
  d=(got!=e)&~oban
  # background pixels: light shades (5-7) exactly on the stripes
@@ -167,4 +181,4 @@ assert matchpics>0,'no match pictures checked'
 assert bad==0 and palerr==0,'pictures differ from the C64 reference'
 assert allframes and min(allframes-{0})>=32 and max(allframes)<128,'sprite frame without an image'
 assert (loops-l0)/n>0.97,'game loop slower than one iteration per frame'
-print('PASS: every match picture matches the C64 reference; game loop at frame rate.')
+print('PASS: pitch and sprites outside the UI match the reference, overlay bounds and palette verified.')
