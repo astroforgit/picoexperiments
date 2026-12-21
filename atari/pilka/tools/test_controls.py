@@ -123,3 +123,74 @@ for mode in (0, 1):
         assert trajectory(mode, side, passing=True) == (368 * sign, 0)
         assert trajectory(mode, side, delay=5) == (224 * sign, 0)
 print('PASS: early and late curl, height, diagonal aftertouch and pass bend in both modes')
+
+# Check the actual release timer, including the CPU bypass, before contact.
+def run_to(start, stop, team=0):
+    cpu.x, cpu.y, cpu.pc, cpu.sp = 4, team, start, 255
+    until(stop)
+
+
+for mode in (0, 1):
+    m[classic] = mode
+    for team in (0, 1):
+        for controller in (0, 1, 255):
+            m[0xe282 + team] = controller
+            for release in range(1, 5):
+                m[0x772], m[0x446] = 0, 255
+                for tick in range(1, 5):
+                    m[0x153 + team] = int(tick < release)
+                    run_to(0x6ec5, 0x6efe, team)
+                light = release <= 2 - mode
+                expected = 4 if controller == 255 else (255 if light else 256-release)
+                assert m[0x772] == expected, (mode, team, controller, release)
+                if controller != 255:
+                    m[0x572], m[0x588] = 4, 0
+                    run_to(0x70b9, 0x7131, team)
+                    speed = int.from_bytes(m[0x24cf:0x24d1], 'big')
+                    assert speed == (769 if light else 1280), speed
+        for facing in range(8):
+            for direction in (*range(8), 255):
+                m[0x55c], m[0x131 + team] = facing, direction
+                run_to(0x7082, 0x70b6, team)
+                delta = (direction - facing) % 8
+                turn = 0 if direction == 255 or delta in (0, 4) else (1 if delta < 4 else -1)
+                assert m[0x13f + team] == (facing + turn) % 8
+print('PASS: slide strength and contact speed, CPU bypass, all 288 steering combinations')
+
+# Route the first joystick to either side. Use the actual slide and aerial
+# eligibility branches and the end-of-team action cancellation routine.
+m[classic] = 0
+for team in (0, 1):
+    m[0x20], m[0xe282+team] = team, 1
+    m[0x145+team], m[0x159+team], m[0x15d+team] = 1, 1, 1
+    m[0x12f+team], m[0x404] = 255, 1
+    for start, stop in ((0x75ce, 0x7604), (0x7614, 0x7628)):
+        blank()
+        blank(True, 6)
+        blank()
+        assert read(1, team) == press
+        run_to(start, stop, team)
+        assert m[0x151+team] == 1
+        run_to(0x8619, 0x8626, team)
+        assert m[0x151+team] == m[0xe7fc+team] == 0
+        blank()
+        assert read(1, team) == idle
+print('PASS: recovered taps reach slide and aerial actions without an extra pass on release')
+
+# Boundary cases for a one-blank press. A read after one or two blanks
+# must recover it in play, including restarts and penalty shootouts.
+for mode in (0, 1):
+    m[classic] = mode
+    for event in (*range(32), 100):
+        m[0x974d] = event
+        for delay in (1, 2, 3):
+            blank(True, 9)
+            for _ in range(delay):
+                blank()
+            buffered = mode == 0 and not 21 <= event <= 30 and delay <= 2
+            assert read() == (press if buffered else idle), (mode, event, delay)
+            blank()
+            assert read() == (quick if buffered else idle)
+            blank()
+            assert read() == idle
+print('PASS: 198 input buffer boundary cases across play, restarts and intervals')

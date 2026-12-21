@@ -244,6 +244,7 @@ python3 tools/test_league.py     # league, half-time, result, standings
 python3 tools/test_league_navigation.py # parent menus, held Escape and explicit league choices
 python3 tools/test_league_art.py # illustrated menus, options and Classic Game return
 python3 tools/test_controls.py   # Fire, slides, aftertouch and both ports
+python3 tools/test_controls_live.py # timed joystick pulses during a running league match
 python3 tools/test_port.py       # original menu, match start, formation data
 python3 tools/test_renderer.py   # every picture against a C64 rendering
 python3 tools/speed.py           # cycles per frame by routine
