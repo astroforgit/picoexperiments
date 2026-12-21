@@ -46,7 +46,7 @@ solo    lda nearz
 ; Start at depth 40. The finish traverses all 64 depths.
 racelines lda dist+2
         beq starting
-        cmp #1
+        cmp #3
         bne noline
         lda dist+1
         cmp #248

@@ -83,7 +83,7 @@ pics[0].save(base/'build/preview.gif',save_all=True,append_images=pics[1:],durat
 # Separate visual test of the two checkpoint actions. Seed only distance.
 press('uuf')
 run(6)
-r[L['DIST']:L['DIST']+3]=(32760).to_bytes(3,'little')
+r[L['DIST']:L['DIST']+3]=(65528).to_bytes(3,'little')
 poke('speed',44)
 run(12,fire=1)
 run(8)

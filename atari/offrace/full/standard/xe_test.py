@@ -16,7 +16,7 @@ def action(y,x=0):
     assert r[0xd301]==255
 for i,b in enumerate(routes):
     poke('course',i>>6)
-    r[L['DIST']:L['DIST']+3]=((i%64)*2048).to_bytes(3,'little')
+    r[L['DIST']:L['DIST']+3]=((i%64)*4096).to_bytes(3,'little')
     action(0)
     assert v('surface')==b&7 and v('lane')==b&112,(i,b,v('surface'),v('lane'))
 for i in range(48):
@@ -47,7 +47,7 @@ poke('bend',16)
 for k in (4,5,6,7):
     section=next(i for i,b in enumerate(routes) if b&7==k and b>>4==2)
     poke('course',section>>6)
-    r[L['DIST']:L['DIST']+3]=((section%64)*2048+1800).to_bytes(3,'little')
+    r[L['DIST']:L['DIST']+3]=((section%64)*4096+1800).to_bytes(3,'little')
     a.call(L['XERESET'])
     poke('speed',60)
     poke('hurt',0)

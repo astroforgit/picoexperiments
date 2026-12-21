@@ -10,9 +10,21 @@ Course previews share their scenery with the race. The map page keeps the checkp
 For tests with py65, run python3 check.py xl and python3 edge.py xl in full.
 Run python3 standard/preview-xl.py xl there for a simulated preview with approximate PAL colors and font.
 
+## Longer races and overtaking
+
+All four courses now cover 262,144 distance units, twice the previous length.
+Each of the 64 route sections has 4,096 units. Hazards approach at the original
+rate during the first half of a section. The second half is clear for passing.
+Fuel is charged once per section. The three automatic stops for fuel stay at
+25%, 50% and 75%. The gaps between rivals also double.
+
+Keep FIRE held to follow a truck in your lane. Your speed eases down by up to
+4 mph and the gap holds. Pull out on either side until the trucks are clear
+and the throttle opens again. Braking lets the truck ahead get away.
+
 ## Damage and fuel update
 
-The previous Amateur Stormtrooper could take 9 damage from a single hit because subtraction wrapped around. The stock edition now clamps the severity before adding it. Clean road travel no longer wears parts by distance alone. A slow contact below 24 mph costs speed without part damage. A rear-end hit knocks you sideways and puts the rival back ahead. Steer around it to pass. Repeated contact with the same rival cannot stack damage. On 64 KB Amateur, rival contact only reduces speed and obstacle hits below 36 mph cause no part damage. There is no six-hit wreck rule. Diagonal steering no longer requests a stop.
+The previous Amateur Stormtrooper could take 9 damage from a single hit because subtraction wrapped around. The stock edition now clamps the severity before adding it. Clean road travel no longer wears parts by distance alone. A slow contact below 24 mph costs speed without part damage. Following a rival costs no damage. Side scrapes can cause wear only once per rival. On 64 KB Amateur, rival contact only reduces speed and obstacle hits below 36 mph cause no part damage. There is no six-hit wreck rule. Diagonal steering no longer requests a stop.
 
 FUEL shows the tank level. CANS shows the spare cans bought at the Auto Mart. The second tank adds 25 at the start. At the 25%, 50% and 75% checkpoints, the tank refills automatically at speed. A can can also be used manually in field service. If you run dry between checkpoints the game uses one automatically and adds two seconds. With no can available, select REFUEL for an emergency tow. Beginner disables fuel use and wear.
 
@@ -83,7 +95,7 @@ On Amateur the Highlander takes 1 point from 36 mph, 2 from 50 and
 
 Fast deep mud (50 mph) costs one electrical point. Every second jump
 launched at 56 mph or faster costs one tyre point on landing. Every
-third rival contact from 55 mph on Amateur, or second from 44 on higher
+third side scrape from 55 mph on Amateur, or second from 44 on higher
 levels, costs one engine point. Roadside driving at 16 mph or faster
 for 75 continuous grounded updates costs one point, alternating oil and
 engine. Short excursions reset when back on the road. Run

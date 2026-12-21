@@ -25,7 +25,7 @@ for n in [16,32,48]:
     poke('speed',55)
     poke('fuel',1)
     poke('segment',n-1)
-    r[L['DIST']:L['DIST']+3]=(n*2048-10).to_bytes(3,'little')
+    r[L['DIST']:L['DIST']+3]=(n*4096-10).to_bytes(3,'little')
     run(12,fire=1)
     racing()
     assert v('pitwindow') and v('speed')>=55 and v('fuel')==v('fullfuel')

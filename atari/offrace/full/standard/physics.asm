@@ -50,7 +50,9 @@ controls
         bne brake
         lda TRIG0
         bne coast
-        lda shifttime
+        lda following
+        jne followgas
+throttle lda shifttime
         bne steer
         lda speed
         cmp vmax
@@ -162,7 +164,7 @@ move    lda speed
         bne section
         inc dist+2
         lda dist+2
-        cmp #2
+        cmp #4
         bcc section
         inc state
         inc locked
@@ -184,15 +186,13 @@ same    lda dist+1
         tax
         lda turns,x
         sta bend
-; Signed gain over the field. Each 4096 units passes one rival.
+; Signed gain over the field. Each 8192 units passes one rival.
         lda place
         cmp #1
         beq sound
-        lda stepdist
-        sec
-        sbc pace
-        bcs gain
-        clc
+        jmp relative
+relgain bcs gain
+losing  clc
         adc lead
         sta lead
         bcs sound
@@ -208,7 +208,7 @@ gain    clc
         bcc sound
         inc lead+1
         lda lead+1
-        cmp #16
+        cmp #32
         bcc sound
         lda #0
         sta lead+1

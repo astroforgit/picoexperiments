@@ -6,10 +6,10 @@ run(6)
 guard=bytes(r[L['WORKSHOP']:0x5000])
 def setup(course,phase):
     poke('course',course)
-    pos=phase*16384+240
+    pos=phase*32768+240
     r[L['DIST']:L['DIST']+3]=pos.to_bytes(3,'little')
-    poke('segment',pos//2048)
-    poke('checkpoint',16*(1+pos//32768))
+    poke('segment',pos//4096)
+    poke('checkpoint',16*(1+pos//65536))
     poke('truckx',128)
     poke('speed',44)
     poke('fuel',45)

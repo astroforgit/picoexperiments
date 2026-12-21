@@ -32,9 +32,9 @@ a.set_input(stick=7,trig=1)
 cycles=[]
 pics=[]
 def frame(section,fraction,lead,place,course):
-    distance=section*2048+fraction
+    distance=section*4096+fraction
     r[L['DIST']:L['DIST']+3]=distance.to_bytes(3,'little')
-    r[L['LEAD']:L['LEAD']+2]=(lead*64).to_bytes(2,'little')
+    r[L['LEAD']:L['LEAD']+2]=(lead*128).to_bytes(2,'little')
     for name,value in [('place',place),('speed',55),('course',course),('segment',section),('truckx',128),('tick',fraction//8%256),('hurt',0),('passed',0),('oldframe',255),('oldcurve',255),('grade',255)]:
         poke(name,value)
     poke('checkpoint',(section//16+1)*16)
@@ -139,7 +139,7 @@ runsub('MUTE')
 assert not any(a.pokey[1:8:2])
 print('PASS: grade, all six damage paths, truck voices, braking and mute')
 
-# A skid moves the truck during the tick. A rival can nudge it still
+# A skid moves the truck during the tick. Traffic is evaluated
 # later in WORLD. Cache selection must use the final byte alignment.
 a.set_input(stick=15,trig=1)
 poke('truck',1)
@@ -154,10 +154,14 @@ for direction in (-2,2):
         poke('truckx',x)
         tickxe()
         assert v('truckx')==x+direction
-        for nudge in [False,True]:
-            if nudge:
+        for behind in [False,True]:
+            poke('following',0)
+            if behind:
                 poke('objx',v('truckx')+2)
-                runsub('BUMP')
+                poke('fine',45)
+                poke('alongside',0)
+                runsub('TRAFFIC')
+                assert v('truckx')==x+direction
             runsub('XEGROUND')
             runsub('PREPAREPOSE')
             f=v('oldframe')
@@ -165,4 +169,4 @@ for direction in (-2,2):
             length=112 if f%4==3 else 96
             start=(f//4)*800+(f%4)*192
             assert r[0x8600:0x8600+length]+r[0x8700:0x8700+length]==a.mem.banks[1][start:start+2*length]
-print('PASS: 64 skid and rival-nudge alignments')
+print('PASS: 64 skid and following alignments')

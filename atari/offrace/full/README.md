@@ -6,9 +6,9 @@ Use the standard XEX on a PAL Atari XL/XE with 64K of RAM and BASIC disabled. It
 
 1. Use Up and Down to highlight Course, Difficulty and Truck. Left and Right cycle the options. Fire advances to the next row. Return the stick to center and release Fire between choices.
 2. Select Beginner and Fire to Race for a quick drive without shops or fuel consumption. For the extended game, pick Amateur, Semi-Pro or Professional and choose Enter Town. Try the Highlander on Baja.
-3. At the Custom Shop, buy a second tank so you can reach checkpoints at full throttle. Use Fire to buy and Left to return an item. Selecting different tires exchanges the old set. A camper adds cargo space. The Stormtrooper includes a camper.
+3. At the Custom Shop, buy a second tank if you want extra range. Use Fire to buy and Left to return an item. Selecting different tires exchanges the old set. A camper adds cargo space. The Stormtrooper includes a camper.
 4. The Auto Mart sells parts and supplies. Consider a spare tire, a gas can and a map. Your cash, used space, capacity and load weight appear above the list. A heavier load reduces top speed and can increase fuel use. Choose Back to Town, then Start Race. Changing trucks resets purchases.
-5. Hold Fire to accelerate, release it to coast, steer left and right and push Up to brake. Pull Down to open Field Service. Watch out for the black rival that moves into your lane. On the softer courses mud tires reduce the risk of getting stuck. If stuck, tap Fire to rock free or press Fire with a winch installed.
+5. Hold Fire to accelerate, release it to coast, steer left and right and push Up to brake. Pull Down to open Field Service. On 64K and 128K, holding Fire behind a rival keeps a gap. Steer clear to pass on either side. On the softer courses mud tires reduce the risk of getting stuck. If stuck, tap Fire to rock free or press Fire with a winch installed.
 6. On 64K and 128K Atari, drive through the three checkpoints for automatic fuel. Press Down or Space during the three-second refill notice for optional free repairs. On VBXE, select Refuel at each automatic stop and press Fire. Repairs and fuel at checkpoints use time without consuming inventory. Choose Resume Race to leave. A service delay can cost places.
 
 ## Service and scoring

@@ -28,7 +28,7 @@ press('uufddf')
 assert v('state')==1
 stops=0
 fills=set()
-for t in range(3900):
+for t in range(7600 if xl else 3900):
     if xl and v('pitwindow'):fills.add(v('checkpoint'))
     if v('state')==2:break
     if r[0x22f] and r[0x230:0x232]==L['MENUDL'].to_bytes(2,'little'):
@@ -46,9 +46,11 @@ for t in range(3900):
         run(6)
         continue
     pos=int.from_bytes(r[L['DIST']:L['DIST']+3],'little')
-    lane=v('hazardlane')//16 if xe else r[L['LANES']+((pos>>11)&31)]//16
+    lane=v('hazardlane')//16 if xl else r[L['LANES']+((pos>>11)&31)]//16
     target=50 if lane>=2 else 206
-    if v('place')>1 and r[L['LEAD']+1]>=11:
+    if xl and v('place')>1 and (v('following') or v('alongside')):
+        target=54 if v('rivalx')>=128 else 202
+    elif not xl and v('place')>1 and r[L['LEAD']+1]>=11:
         rival=160 if v('place')%2 else 96
         if abs(target-rival)<40:target=128
     x=v('truckx')

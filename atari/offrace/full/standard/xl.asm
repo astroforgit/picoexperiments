@@ -161,9 +161,17 @@ roadadr dta a($4000)
         dta $4e,a($6b80)
         :24 dta $0e
         dta $8e,$42,a(status),$41,a(dl)
+        icl 'traffic.asm'
+        .if *>$2400
+        .error "traffic overlap"
+        .endif
         .align $100
 title   :40 dta 0
 status  dta d'P17 G1 00:00 00 MPH  000% FUEL 00 CANS 0'
+        icl 'distance.asm'
+        .if *>$2500
+        .error "distance overlap"
+        .endif
         .align $100
 names   dta d' BAJA        ',d' DEATH VALLEY',d' GEORGIA     ',d' MICHIGAN    '
 msgs    dta d'  SELECT COURSE   FIRE RACE'
@@ -325,7 +333,20 @@ center  lda widths,x
         inx
 side    ldy fine
         lda bottoms,y
-        sec
+        .ifdef xe
+        ; A downhill projection can put the rival under the bonnet before
+        ; we reach it. Apply the same limit on approach and when pulling out.
+        cmp #25
+        bcc heightok
+        ldy kind
+        cpy #18
+        bne heightok
+        ldy fine
+        cmp rivalfloor,y
+        bcc heightok
+        lda rivalfloor,y
+        .endif
+heightok sec
         sbc heights,x
         bcs onscreen
         lda #0
@@ -449,11 +470,7 @@ navdone jsr gasreadout
         lda speed
         ldx #13
         jsr number
-        lda dist+2
-        lsr
-        lda dist+1
-        ror
-        lsr
+        jsr routepos
         tax
         lda progress,x
         ldx #0
@@ -646,6 +663,12 @@ partsheet ins 'build/partsheet'
         .ifdef xe
 roadleft ins 'build/edges',0,42
 roadright ins 'build/edges',42,42
+; Rear wheels stay ahead of the bonnet through depth 45. Allow one
+; extra row per step as the trucks draw alongside.
+rivalfloor :46 dta 24
+        .rept 18
+        dta 25+#
+        .endr
         org $7190
         ins 'build/sprites',400,1904
         org $7900

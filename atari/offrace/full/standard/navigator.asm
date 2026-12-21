@@ -63,14 +63,8 @@ nearstop lda checkpoint
         beq finishsoon
         ldx #81
         bne copynote
-novice  lda dist+2
-        .ifdef xe
-        jeq ordinary
-        .else
-        beq ordinary
-        .endif
-        lda dist+1
-        cmp #240
+novice  jsr routeindex
+        cmp #62
         jcc ordinary
 finishsoon ldx #135
         bne copynote

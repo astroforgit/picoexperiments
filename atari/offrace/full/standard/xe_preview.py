@@ -6,7 +6,7 @@ press('ddrrdfddf')
 poke('speed',55)
 poke('truckx',155)
 poke('place',1)
-r[L['DIST']:L['DIST']+3]=(3*2048+1800).to_bytes(3,'little')
+r[L['DIST']:L['DIST']+3]=(3*4096+1800).to_bytes(3,'little')
 images=[]
 peak=0
 for n in range(57):

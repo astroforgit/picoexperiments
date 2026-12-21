@@ -33,8 +33,7 @@ optionalpit
         jmp parkpit
 roadsidepit jmp fieldstop
 ; The XE bank tracks repeated fast rival contacts.
-scrape  jsr bump
-        lda #$ff
+scrape  lda #$ff
         sta lastpart
         .ifndef xe
         lda level

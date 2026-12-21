@@ -86,7 +86,7 @@ run(6)
 assert v('speed')==0
 # Cross a checkpoint via the actual 6502 movement routine.
 poke('speed',44)
-r[L['DIST']:L['DIST']+3]=(32760).to_bytes(3,'little')
+r[L['DIST']:L['DIST']+3]=(65528 if xl else 32760).to_bytes(3,'little')
 run(12,fire=1)
 run(6)
 if xl:
@@ -104,7 +104,7 @@ press('f' if xl else 'dddf')
 run(6)
 poke('speed',49)
 poke('mins',1)
-r[L['DIST']:L['DIST']+3]=(131065).to_bytes(3,'little')
+r[L['DIST']:L['DIST']+3]=(262137 if xl else 131065).to_bytes(3,'little')
 run(12,fire=1)
 run(6)
 check(6)

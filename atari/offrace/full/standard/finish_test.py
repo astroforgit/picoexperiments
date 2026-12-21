@@ -14,7 +14,7 @@ for grade in range(13):
     for bend in (0,16,32):
         offsets=bytes(curves[bend*42+n] for n in profile[:42])
         put('CURVE',offsets)
-        cases=[(129024+32*i,i) for i in range(-1,64)]
+        cases=[(260096+32*i,i) for i in range(-1,64)]
         cases.extend((32*i,40+i if i<24 else -1) for i in range(25))
         for distance,step in cases:
             start=0x4800 if step&1 else 0x4000

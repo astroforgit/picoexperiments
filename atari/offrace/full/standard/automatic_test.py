@@ -8,7 +8,7 @@ lastspeed=0
 lastrpm=0
 splashed=False
 peak=0
-for frame in range(125):
+for frame in range(160):
     x=v('truckx')
     run(2,7 if x<191 else 11 if x>199 else 15,1)
     speed,gear,rpm=v('speed'),v('gear'),v('rpm')

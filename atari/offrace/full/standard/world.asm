@@ -28,15 +28,15 @@
         lda decor,x
         sta kind
         jsr object
+        lda dist+1
+        and #8
+        bne clearway
         .ifdef xe
         ldy #0
         jsr xecall
         lda kind
         .else
-        lda dist+1
-        lsr
-        lsr
-        lsr
+        jsr routeindex
         ldx course
         clc
         adc offsets,x
@@ -59,18 +59,10 @@ clearway lda #32
 cars        lda place
         cmp #1
         beq player
-        lda lead+1
-        asl
-        asl
-        sta fine
         lda lead
-        lsr
-        lsr
-        lsr
-        lsr
-        lsr
-        lsr
-        ora fine
+        asl
+        lda lead+1
+        rol
         sta fine
         .ifdef xe
         jsr packcars

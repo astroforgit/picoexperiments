@@ -12,6 +12,8 @@ newfield
         lda #0
         sta pitwindow
         sta rivalid
+        sta following
+        sta alongside
         sta gear
         sta splash
         sta shifttime
@@ -30,6 +32,8 @@ choosepath
         sta rivalid
         lda #0
         sta lastcar
+        sta alongside
+        sta following
         sta doom
         lda #128
         sta rivalx
@@ -94,35 +98,28 @@ movex   clc
 arrive  lda objx
         sta rivalx
         rts
-; Reopen the gap without rolling back course distance. The second XE
-; rival starts closer, so back off further in the compressed depth range.
-bump    lda #10
-        .ifdef xe
-        ldx place
-        cpx #17
-        beq gapreset
-        lda #5
-        .endif
-gapreset sta lead+1
-        lda #0
-        sta lead
-        lda truckx
-        cmp #44
-        bcc pushrightside
-        cmp #213
-        bcs nudgeleft
+following dta 0
+alongside dta 0
+; Once alongside, stop inward steering at the adjacent body edge.
+; Only a side scrape can cost wear, once per rival.
+sidecontact lda truckx
         cmp objx
-        bcc nudgeleft
-        bne pushrightside
-        cmp #128
-        bcs nudgeleft
-pushrightside clc
-        adc #32
-        bne nudged
-nudgeleft sec
-        sbc #32
-nudged  sta truckx
-        rts
+        lda objx
+        bcc onleft
+        clc
+        adc #40
+        bne limitsteer
+onleft  sec
+        sbc #40
+limitsteer sta truckx
+        lda place
+        cmp lastcar
+        beq touched
+        sta lastcar
+        lda hurt
+        bne touched
+        jsr scrape
+touched rts
 
 ; A soft fundamental and quiet exhaust. Road noise has its own channel.
 mute    lda #0
@@ -197,15 +194,8 @@ noise   sta $d205
 ; Eight stages per course. A dusk, night and dawn sequence preserves
 ; light markings and truck outlines. Courses 2 and 3 get rain and snow.
 lighting
-        lda dist+2
-        lsr
-        lda dist+1
-        ror
-        lsr
-        lsr
-        lsr
-        lsr
-        lsr
+        jsr routepos
+        :4 lsr
         tay
         sty skyphase
         lda skyink,y

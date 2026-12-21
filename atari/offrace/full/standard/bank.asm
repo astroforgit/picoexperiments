@@ -13,13 +13,8 @@ xedispatch
         jeq xemotion
         cpy #4
         jeq xeshadow
-; 17-bit distance / 2048, including the second half of the race.
-        lda dist+2
-        lsr
-        lda dist+1
-        ror
-        lsr
-        lsr
+; Corresponding route section in the selected course.
+        jsr routeindex
         sta lane
         lda course
         :6 asl

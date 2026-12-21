@@ -31,29 +31,75 @@ def draw(blocker):
     return bytes(r[16384:18064])
 normal=draw(0)
 assert normal==draw(1) and len(set(normal))>5
-# Run the world path at collision depth for the first, blocking and regular cars.
-for place in (17,16,15,2):
-    for name,value in [('place',place),('rivalid',place),('lastcar',0),('stalk',32),('rivalx',128),('truckx',128),('speed',64),('hurt',0),('doom',int(place==16))]:
-        poke(name,value)
-    contact=(35 if xe and place!=17 else 52)*64
-    gap(contact)
-    call('WORLD')
-    assert v('speed')==56 and v('lastcar')==place and v('hurt')==12
-    assert abs(v('truckx')-128)==32 and position()<contact and v('place')==place
-    wear=bytes(r[L['DAMAGE']:L['DAMAGE']+6]),v('sidehits') if xe else 0
-    poke('truckx',128)
-    poke('hurt',0)
-    gap(contact)
-    call('WORLD')
-    assert position()<contact and v('speed')==56 and v('truckx')!=128
-    assert wear==(bytes(r[L['DAMAGE']:L['DAMAGE']+6]),v('sidehits') if xe else 0)
-    poke('truckx',50)
-    gap(4095)
-    call('WORLD')
-    assert position()==4095
+# Hold throttle in the same lane for 3 seconds, then pull out on either side.
+def step(stick=15,fire=1):
+    a.set_input(stick=stick,trig=fire)
+    poke('bend',16)
     call('DRIVE')
-    assert v('place')==place-1
-print('PASS: full colour, projection bounds, rebound, wear lock and clean passes')
+    poke('bend',16)
+    call('DRIVE')
+    poke('bend',16)
+    if xe:
+        poke('grade',6)
+        poke('steerpower',5)
+    call('WORLD')
+for place in (17,16,15,2):
+    for direction in (7,11):
+        for name,value in [('place',place),('rivalid',place),('lastcar',0),('stalk',32),('rivalx',128),('truckx',128),('speed',64),('hurt',0),('following',0),('alongside',0),('doom',int(place==16))]:
+            poke(name,value)
+        contact=(18 if xe and place!=17 else 45)*128
+        gap(contact-20)
+        r[L['DIST']:L['DIST']+3]=(2048).to_bytes(3,'little')
+        a.set_input(trig=1)
+        call('WORLD')
+        step()
+        assert v('following') and v('truckx')==128 and position()>=contact
+        locked=position()
+        initial=v('speed')
+        wear=bytes(r[L['DAMAGE']:L['DAMAGE']+6])
+        for frame in range(75):
+            # Leave scenery and road events out of the traffic test.
+            r[L['DIST']:L['DIST']+3]=(2048).to_bytes(3,'little')
+            previous=v('speed')
+            step()
+            assert v('truckx')==128 and v('place')==place and position()==locked
+            assert previous-1<=v('speed')<=previous
+            assert not v('hurt') and bytes(r[L['DAMAGE']:L['DAMAGE']+6])==wear
+        assert v('speed')==initial-4
+        for frame in range(14):
+            previous=v('truckx')
+            step(direction)
+            assert abs(v('truckx')-previous)<=6
+        assert not v('following') and v('alongside') and position()>locked
+        for frame in range(210):
+            r[L['DIST']:L['DIST']+3]=(2048).to_bytes(3,'little')
+            step()
+            if v('place')!=place:break
+        assert v('place')==place-1 and v('speed')>initial-4
+# Let the truck ahead pull away when braking. No kick or forced throttle.
+poke('place',17)
+poke('rivalid',17)
+poke('alongside',0)
+poke('following',0)
+poke('stalk',32)
+poke('rivalx',128)
+poke('truckx',128)
+poke('speed',64)
+gap(45*128)
+r[L['DIST']:L['DIST']+3]=(2048).to_bytes(3,'little')
+call('WORLD')
+assert v('following')==60
+for _ in range(10):step(14,1)
+assert position()<45*128 and not v('following') and v('speed')==24 and v('truckx')==128
+print('PASS: smooth following, no rear wear, left/right passes and rank changes')
+for sector in range(128):
+    for offset in (0,2047):
+        r[L['DIST']:L['DIST']+3]=(sector*2048+offset).to_bytes(3,'little')
+        call('ROUTEPOS')
+        assert a.cpu.a==sector
+        call('ROUTEINDEX')
+        assert a.cpu.a==sector//2
+print('PASS: all 128 distance steps and 64 fuel sections')
 
 # Compare actual back-buffer rows to the generated art, including both
 # shoulders, across the 256-entry bend cycle and all scroll phases.

@@ -20,7 +20,7 @@ assert v('state')==1
 poke('rough',1)
 poke('truckx',18)
 poke('speed',36)
-r[L['DIST']:L['DIST']+3]=(2040).to_bytes(3,'little')
+r[L['DIST']:L['DIST']+3]=(4088 if xl else 2040).to_bytes(3,'little')
 run(12)
 check(7)
 press('fffff')

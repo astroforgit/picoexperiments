@@ -485,12 +485,16 @@ runcheck lda wreck
         jne fieldstop
         lda level
         jeq nohit
+        .if stock
+        jsr routeindex
+        .else
         lda dist+2
         lsr
         lda dist+1
         ror
         lsr
         lsr
+        .endif
         cmp segment
         jeq nohit
         sta segment
@@ -1188,11 +1192,15 @@ racing  lda page
         ldx #1
         ldy #24
         jsr num
+        .if stock
+        jsr routepos
+        .else
         lda dist+2
         lsr
         lda dist+1
         ror
         lsr
+        .endif
         tax
         lda progress,x
         ldx state

@@ -12,12 +12,12 @@ for course,model,section,x,mph,rank,lead,count in [
     (2,3,12,128,56,1,0,47),
     (3,1,20,128,52,1,0,48),
     (0,0,63,128,52,1,0,39)]:
-    distance=section*2048
+    distance=section*4096+(2048 if section==63 else 0)
     for name,val in [('course',course),('truck',model),('oldframe',255),('oldcurve',255),('grade',255),('speed',mph),('truckx',x),('place',rank),('segment',section),('checkpoint',16*(section//16+1)),('passed',0),('hurt',0),('pitwindow',0),('splash',0),('mire',0),('flight',0),('slide',0),('fuel',47),('mins',0),('secs',round(section*1.25)%60)]:
         poke(name,val)
     r[L['DAMAGE']:L['DAMAGE']+6]=bytes(6)
     r[L['DIST']:L['DIST']+3]=distance.to_bytes(3,'little')
-    r[L['LEAD']:L['LEAD']+2]=lead.to_bytes(2,'little')
+    r[L['LEAD']:L['LEAD']+2]=(lead*2).to_bytes(2,'little')
     for i in range(count):
         tx=v('truckx')
         target=x if section!=18 else 166+min(i,44-i)

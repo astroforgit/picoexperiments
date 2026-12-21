@@ -10,7 +10,7 @@ assert v('state')==1 and v('fuel')==85
 run(12,5,1) # diagonal down-right is not a request for field service
 assert r[0x230:0x232]==L['DL'].to_bytes(2,'little')
 def segment(n):
-    r[L['DIST']:L['DIST']+3]=(n*2048).to_bytes(3,'little')
+    r[L['DIST']:L['DIST']+3]=(n*4096).to_bytes(3,'little')
     run(8)
 poke('fuel',1)
 segment(1)
