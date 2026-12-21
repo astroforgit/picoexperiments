@@ -974,8 +974,11 @@ option_length
         ldx #5
         jsr print_at
         lda option_row
-        beq options_footer
+        cmp #1
+        bne show_controls
         jsr highlight
+show_controls
+        jsr controls_row
 options_footer
         lda #20
         sta row
@@ -998,8 +1001,19 @@ options_action
 option_move
         bit vertical_mask
         beq option_change
+        and #1
+        bne option_up
+        inc option_row
         lda option_row
-        eor #1
+        cmp #3
+        bcc option_done
+        lda #0
+        beq store_option
+option_up
+        dec option_row
+        bpl option_done
+        lda #2
+store_option
         sta option_row
         rts
 option_change
@@ -1020,6 +1034,13 @@ option_apply
         sta pitch_choice
         rts
 change_length
+        cpx #2
+        bne adjust_length
+        lda controls_classic
+        eor #1
+        sta controls_classic
+        rts
+adjust_length
         clc
         adc length_choice
         and #3
@@ -1746,6 +1767,32 @@ length2 dta c'7 MINUTES',0
 length3 dta c'10 MINUTES',0
 length_lo dta <length0,<length1,<length2,<length3
 length_hi dta >length0,>length1,>length2,>length3
+controls_row
+        lda #14
+        sta row
+        ldx #5
+        lda #<controls_title
+        ldy #>controls_title
+        jsr print_at
+        inc row
+        ldx #5
+        lda controls_classic
+        bne show_classic
+        lda #<enhanced_text
+        ldy #>enhanced_text
+        jmp controls_print
+show_classic
+        lda #<classic_text
+        ldy #>classic_text
+controls_print
+        jsr print_at
+        lda option_row
+        cmp #2
+        jeq highlight
+        rts
+controls_title dta c'CONTROLS',0
+enhanced_text dta c'ENHANCED',0
+classic_text dta c'CLASSIC',0
         ert * > $6000
         icl '../gen/league-tables.asm'
 

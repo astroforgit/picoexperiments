@@ -185,6 +185,11 @@ def main():
  for addr,data in notices.items():
   ram[addr:addr+len(data)]=data
  ram[0x97b7:0x97ba]=b'\x4c'+struct.pack('<H',labels['FRAME_WAIT'])
+ assert ram[0xe18c:0xe18f]==bytes.fromhex('20 56 86')
+ assert ram[0x6ee7:0x6eec]==bytes.fromhex('bd 6e 07 c9 02')
+ jsr(0xe18c,'READ_CONTROLS')
+ jsr(0x6ee7,'SLIDE_RELEASE')
+ ram[0x6eea:0x6eec]=b'\xea\xea'
  jsr(0x973c,'GAME_HOOK')
  jsr(0x93b3,'MENU_FRAME')
  jsr(0x93be,'CLASSIC_FIRE')

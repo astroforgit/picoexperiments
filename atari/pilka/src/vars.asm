@@ -40,6 +40,11 @@ goal_banner .ds 1
 league_title_large .ds 1
 ribbon_pending .ds 1
 stats_shown .ds 1       ; stable interval panel, keyed by $974d
+controls_classic .ds 1  ; zero selects Enhanced for this session
+pad_now   .ds 2         ; indexed like $082a: 1 = first joystick
+pad_edge  .ds 2         ; signed bit marks an unconsumed press
+pad_age   .ds 2
+        ert * > $dd80
         org $dd80
 irqvec    .ds 2
 nmivec    .ds 2

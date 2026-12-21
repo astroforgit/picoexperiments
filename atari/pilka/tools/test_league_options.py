@@ -63,6 +63,19 @@ for _ in range(5): press(stick=13)
 press(fire=True)
 check_page(7)
 assert state("PITCH_CHOICE")==0 and state("LENGTH_CHOICE")==0
+assert ram[runtime["CONTROLS_CLASSIC"]] == 0
+press(stick=14)
+assert state("OPTION_ROW") == 2
+if args.preview:
+    args.preview.mkdir(parents=True,exist_ok=True)
+    atari.screenshot(args.preview / "controls.png")
+press(stick=7)
+assert ram[runtime["CONTROLS_CLASSIC"]] == 1
+press(stick=11)
+assert ram[runtime["CONTROLS_CLASSIC"]] == 0
+press(stick=13)
+assert state("OPTION_ROW") == 0
+assert state("PITCH_CHOICE")==0 and state("LENGTH_CHOICE")==0
 press(fire=True)
 check_page(8)
 press(stick=13)

@@ -139,7 +139,7 @@ input1  sta joy1
         bne input2
         and #$ef
 input2  sta joy2
-        jsr sound_bridge
+        jsr sample_pads
         lda league_screen
         bne skip_tick
         lda goal_banner
@@ -514,7 +514,7 @@ vbrel_19
         lda #$40
         sta $d40e
         jmp $975b
-        ert * > $d000
+        icl 'controls.asm'
 
 ; ------------------------------------------------------------------
 ; Boot-only code and data. finish_boot overwrites it with game code.

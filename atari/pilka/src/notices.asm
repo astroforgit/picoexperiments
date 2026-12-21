@@ -71,7 +71,7 @@ marker_width
 event_index
         dta 0,24,24,255,36,36,96,96,96,96,96,96,96,96,144
         dta 48,48,48,48,48,48,0,0,60,72,255,255,156,156,60,72,144
-        ert * > $bc20
+        ert * > $bb95               ; sample_pads follows in runtime
 ; The old minute counter and score no longer touch the character screens.
         org $e6ee
         rts

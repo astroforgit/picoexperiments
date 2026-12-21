@@ -93,6 +93,23 @@ points earned from your perspective, including away games. Squad numbers are shi
 the starting eleven and five reserves. During a match,
 joystick 1 controls the chosen club at home or away.
 
+**Controls** are under League → Match Options. Move left or right to
+switch modes. The choice applies to both ports in league and friendly
+matches until reboot. Enhanced is the default.
+
+- Tap Fire to pass. Release after one to four team updates for a short
+  pass. Hold through update five to shoot once.
+- For aftertouch, move the stick immediately after contact. Side bends
+  the ball, forward keeps it low and back adds height. A backward diagonal
+  combines height and curl. Fire can be released. Earlier inputs bend more.
+- When defending, release Fire in either of the first two slide updates
+  for a light tackle. Hold longer for a strong tackle. The existing
+  45-degree steering limit applies.
+- Enhanced samples both sticks every vertical blank and keeps a missed
+  press and its direction for up to two more blanks. This also covers
+  first-touch actions such as headers. Classic reads the original game
+  samples and uses only the first slide update for a light tackle.
+
 **Match Options**, inside the league menu, sets pitch and duration for league
 matches. Defaults are Random pitch and 3 minutes. **Difficulty** is a ten-step
 Easy–Hard slider controlled by left/right. Easy gives your club strength 10;
@@ -226,6 +243,7 @@ python3 tools/coverage.py
 python3 tools/test_league.py     # league, half-time, result, standings
 python3 tools/test_league_navigation.py # parent menus, held Escape and explicit league choices
 python3 tools/test_league_art.py # illustrated menus, options and Classic Game return
+python3 tools/test_controls.py   # Fire, slides, aftertouch and both ports
 python3 tools/test_port.py       # original menu, match start, formation data
 python3 tools/test_renderer.py   # every picture against a C64 rendering
 python3 tools/speed.py           # cycles per frame by routine
