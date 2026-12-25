@@ -18,74 +18,54 @@ NB=64
 NS=12
 PADDL0=$0270       ; OS paddle shadows for joystick port 1
 
+ org $1100
+ icl 'briefing.asm'
+ icl 'trajectory.asm'
+ ert *>$1a00
  org $1a00
  icl 'barrage.asm'
+ icl 'gen/player-switch.asm'
+title_choice dta 0
+title_vertical dta 3
+title_highlight
+ ldy #$44
+ lda #128
+ sta (vb),y
+ ldx #0
+title_swatch
+ txa
+ pha
+ cpx title_choice
+ beq title_swatch_selected
+ ldx #1
+ bne title_swatch_write
+title_swatch_selected
+ ldx #0
+title_swatch_write
+ jsr title_ink
+ pla
+ tax
+ inx
+ cpx #3
+ bcc title_swatch
+ rts
+title_ink
+ ldy #$46
+ lda title_red,x
+ sta (vb),y
+ iny
+ lda title_green,x
+ sta (vb),y
+ iny
+ lda title_blue,x
+ sta (vb),y
+ rts
+title_red dta 118,171
+title_green dta 255,126
+title_blue dta 39,220
  ert *>$2000
  org $2000
-detect
- lda #0
- sta vb
- lda #$d6
- sta vb+1
- ldy #$40
- lda (vb),y
- cmp #$10
- beq detected
- inc vb+1
- lda (vb),y
- cmp #$10
-detected
- rts
-disable_basic
- lda $d301
- ora #2
- sta $d301
- .ifndef CARTRIDGE_HULLS
- lda $d01f
- and #2               ; Sample SELECT once for the entire XEX load.
- sta fleet_select
- .endif
- rts
- .ifndef CARTRIDGE_HULLS
-fleet_select dta 2
-upload_primary
- lda fleet_select
- bne upload
- rts
-upload_alternate
- lda fleet_select
- bne upload_done
- .endif
-upload
- jsr detect
- bne upload_done
- ldy #$5e
- lda #$98
- sta (vb),y
- iny
- lda banknum
- ora #$80
- sta (vb),y
- mwa #$a000 ptr
- mwa #$9000 list
- ldx #16
- ldy #0
-upload_byte
- lda (ptr),y
- sta (list),y
- iny
- bne upload_byte
- inc ptr+1
- inc list+1
- dex
- bne upload_byte
- ldy #$5f
- lda #0
- sta (vb),y
-upload_done
- rts
-banknum dta 0
-
+ icl 'vbxe-loader.asm'
 main
  jsr detect
  bne upload_done
@@ -156,6 +136,44 @@ init_second_field
  sta mode
  jsr reset
  jmp render
+pilot_keyboard
+ lda $d20f             ; SKSTAT bit 2 is low while a key is down.
+ and #4
+ bne pilot_done
+ lda $d209             ; POKEY keyboard matrix codes for the top number row.
+ ldx #brief_pilot_count-1
+pilot_find_key
+ cmp pilot_keys,x
+ beq pilot_select
+ dex
+ bpl pilot_find_key
+ rts
+pilot_select
+ cpx active_pilot
+ beq pilot_done
+ stx active_pilot
+ lda pilot_page_mid,x
+ sta pilot_mid_base
+ lda pilot_page_hi,x
+ sta pilot_hi_base
+ ldx #pilot_pose_count-1
+pilot_repoint
+ ldy pilot_pose,x
+ lda pilot_low,x
+ sta srclo,y
+ lda pilot_mid,x
+ ora pilot_mid_base
+ sta srcmid,y
+ lda pilot_hi_base
+ sta srchi,y
+ dex
+ bpl pilot_repoint
+pilot_done rts
+pilot_keys dta $1f,$1e,$1a,$18,$1d,$1b,$33
+starting_pilot dta 2
+active_pilot dta 255
+pilot_mid_base dta 0
+pilot_hi_base dta 0
 fire2_ready dta 0
 frame
  lda lastframe
@@ -198,17 +216,31 @@ page_select
 sampled_pad
  lda mode
  cmp #1
- beq playing
+ jeq playing
  cmp #4
  bne normal_menu
  jsr continue_input
  jmp render
 normal_menu
+ lda mode
+ bne menu_fire_check
+ jsr pilot_keyboard
+ jsr title_input
+menu_fire_check
  lda $d010
  bne released
  lda latch
  jne render
+ lda mode
+ bne menu_restart_game
+ lda title_choice
+ beq launch_selected
+ cmp #2
+ jeq credits_open
+ jmp brief_start
+menu_restart_game
  jsr reset
+launch_selected
  lda #1
  sta mode
  sta latch
@@ -218,6 +250,7 @@ released
  sta latch
  jmp render
 playing
+ jsr pilot_keyboard
  lda ticks
  and #7
  bne skip_ripple
@@ -275,6 +308,8 @@ render
  lda #0
  sta listoffset
  mwa #$9000 list
+ lda mode
+ beq draw_title
  jsr background
  jsr ground_draw
  lda mode
@@ -294,9 +329,26 @@ draw_title
  sta ey
  ldx #title
  jsr draw
- ldx #startmsg
- lda #114
- jsr banner_y
+ lda #73
+ sta ex
+ lda #89
+ sta ey
+ lda active_pilot
+ clc
+ adc #digit0+1
+ tax
+ jsr draw
+ lda #97
+ sta ex
+ lda #91
+ sta ey
+ ldx jet_phase0+15
+ lda ticks
+ and #4
+ beq title_ship
+ ldx jet_phase1+15
+title_ship
+ jsr centered
  jmp flush
 draw_over
  ldx #overmsg
@@ -657,29 +709,27 @@ hud
  sta ey
  ldx #panel_left
  jsr draw
+ lda #2
+ sta ex
+ lda #17
+ sta ey
  lda lives
  sta count
- lda #1
- sta ex
 life_draw
  lda count
  beq hud_done
- asl
- asl
- asl
- sta tmp
- lda #126
- sec
- sbc tmp
- sta ey
  ldx #life_icon
  jsr draw
+ lda ex
+ clc
+ adc #6
+ sta ex
  dec count
  jmp life_draw
 hud_done
  lda #2
  sta ex
- lda #38
+ lda #7
  sta ey
  ldy #2
 draw_score
@@ -689,10 +739,10 @@ draw_score
  adc #digit0
  tax
  jsr draw
- lda ey
+ lda ex
  clc
  adc #6
- sta ey
+ sta ex
  ldy slot
  dey
  bpl draw_score

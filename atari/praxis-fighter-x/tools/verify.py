@@ -1,4 +1,5 @@
 """Exercise the assembled XEX in the repository's py65/VBXE model."""
+import base64
 import json
 import math
 import sys
@@ -24,6 +25,10 @@ def verify(page, hz, capture=None):
         put(name,value>>8,1)
     def call(name):
         m.call(labels[name.upper()],limit=60000)
+    def velocity(i):
+        # Signed 8.8 pixels per update for everything except guided missiles.
+        return tuple(((get(hi,i)<<8|get(lo,i))+32768)%65536/256-128
+                     for hi,lo in (('bdx','missile_vx_rem'),('bdy','missile_vy_rem')))
     count=labels['EVENTCOUNT']
     slots=labels['NEN']
     def frames(n,pot=0,**keys):
@@ -67,11 +72,32 @@ def verify(page, hz, capture=None):
     frames(3)
     assert get('mode')==0
     frames(3,trig=1)
+    frames(65,stick=13)  # Skip the council briefing to the pilot dossiers.
+    frames(35)
+    frames(4,trig=1)
     assert get('mode')==1
     put('barrage_pending',0)
     if get('barrage_slot')<slots:
         put('ehp',0,get('barrage_slot'))
     word('event',count)  # Isolate weapon input from enemy collisions.
+    for i in range(labels['NB']):put('by',0,i)
+    # Poll the actual POKEY keyboard path during flight and check every sprite
+    # address, including the directional plumes and the death flash.
+    skins=json.loads((ROOT/'gen/player-frames.json').read_text())
+    for index,(name,key) in enumerate(zip(skins,(0x1f,0x1e,0x1a,0x18,0x1d,0x1b,0x33))):
+        m.kbcode=key
+        m.skstat=0xfb
+        m.run_frames(3)
+        assert get('active_pilot')==index and get('mode')==1
+        for j in range(labels['PILOT_POSE_COUNT']):
+            pose=get('pilot_pose',j)
+            addr=get('srclo',pose)+256*get('srcmid',pose)+65536*get('srchi',pose)
+            pixels=base64.b64decode(skins[name][str(pose)])
+            assert bytes(m.vram[addr:addr+len(pixels)])==pixels,(name,pose)
+    m.set_input()
+    m.kbcode=0x1f
+    m.run_frames(3)
+    assert get('active_pilot')==6  # KBCODE retains the last key after release.
     # A mirrored second port trigger and the third-button paddle can both
     # accompany primary fire in an emulator profile.
     initial_volley=get('volley')
@@ -209,9 +235,11 @@ def verify(page, hz, capture=None):
             bullets=[i for i in range(labels['NB']) if get('by',i)]
             assert len(bullets)==(3 if shot==7 else 1)
             if shot==7:
-                dx=[get('bdx',i) for i in bullets]
-                assert 0 in dx and any(0<v<128 for v in dx) and any(v>=128 for v in dx)
-                assert all(0<get('bdy',i)<128 for i in bullets)
+                # The enemy sits straight above the ship: one level spoke, two mirrored.
+                dx,dy=zip(*(velocity(i) for i in bullets))
+                left,middle,right=sorted(dx)
+                assert abs(middle)<=1/256 and right>.2 and abs(left+right)<=2/256,dx
+                assert all(v>0 for v in dy)
             for i in bullets:put('by',0,i)
 
     # Test input, launch, flight and both delayed splash regions in the live update.
@@ -345,6 +373,7 @@ def verify(page, hz, capture=None):
         put('lives',remaining)
         put('px',12);put('py',5)
         put('bx',13);put('by',5);put('bdx',0);put('bdy',0);put('round_type',0)
+        put('missile_vx_rem',0);put('missile_vy_rem',0)
         put('iframes',0)
         call('update')
         assert get('death_age')==2 and get('fx_primary')==0
@@ -469,6 +498,8 @@ def verify(page, hz, capture=None):
 
 
 if __name__=='__main__':
-    verify(0xd6,50,sys.argv[1] if len(sys.argv)>1 else None)
-    verify(0xd7,60)
-
+    # Optional arguments: a rate (50 or 60) to run alone, and a screenshot path.
+    args=sys.argv[1:]
+    rate=int(args.pop(0)) if args and args[0] in ('50','60') else None
+    if rate!=60:verify(0xd6,50,args[0] if args else None)
+    if rate!=50:verify(0xd7,60)

@@ -1,4 +1,4 @@
-# Praxis Fighter X wave editor
+# Infected Saturn wave editor
 
 Open the bundled praxis-wave-editor.html in a desktop browser. All assets and the game template are embedded. Save project writes editable JSON. Export Atari XEX writes a playable custom copy.
 

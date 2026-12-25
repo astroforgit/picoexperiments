@@ -865,6 +865,7 @@ lookup_angle
  ora angle_x
  tay
  lda angles_quadrant,y
+angle_signs
  ldy travel_x
  bpl angle_right
  eor #255
@@ -902,7 +903,7 @@ aim_mount
  sec
  sbc muzzle_dy
  sta travel_y
- jsr direction
+ jsr aim_direction
  clc
  adc var_an,x
  clc
@@ -1010,83 +1011,60 @@ round_not_zero
  sta by,y
  lda round_x
  sta bx,y
- lda #0
+ lda #128             ; Start mid-pixel so mirrored shots stay mirrored.
  sta round_fx,y
  sta round_fy,y
- sta missile_vx_rem,y
- sta missile_vy_rem,y
  lda #3
  sta missile_hp,y
  lda shot_kind
  sta round_type,y
+ lda shot_speed
+ bpl round_forward
  lda round_angle
- ; cosine
- tay
- lda unit_vector,y
- sta signed_input
+ eor #128
+ sta round_angle
  lda shot_speed
  jsr abs_a
- asl
- jsr signed_scale
- ldy shot_speed
- bpl *+7
- eor #255
- clc
- adc #1
- ldy round_index
- cmp #0
- pha
+round_forward
+ sta round_speed
+ jsr round_velocity
  lda shot_kind
  cmp #1
- beq round_inherit_x
- cmp #2
- beq round_inherit_x
- pla
- jmp round_set_x
-round_inherit_x
- pla
+ bne round_ready
+ ; Missiles steer in sixteenths of a pixel and inherit their launcher's motion.
+ stx emitter_slot
+ ldx round_index
+ ldy #4
+round_missile
+ asl missile_vx_rem,x
+ rol bdx,x
+ asl missile_vy_rem,x
+ rol bdy,x
+ dey
+ bne round_missile
+ lda #8
+ sta round_fx,x
+ sta round_fy,x
+ lda #0
+ sta barrage_angle,x
+ sta barrage_age,x
+ ldy emitter_slot
+ lda bdx,x
  clc
- adc actor_vx,x
-round_set_x
- sta bdx,y
- lda round_angle
+ adc actor_vx,y
+ sta bdx,x
+ lda bdy,x
  clc
- adc #64
- tay
- lda unit_vector,y
- sta signed_input
- lda shot_speed
- jsr abs_a
- asl
- jsr signed_scale
- ldy shot_speed
- bpl *+7
- eor #255
- clc
- adc #1
- ldy round_index
- cmp #0
- pha
- lda shot_kind
- cmp #1
- beq round_inherit_y
- cmp #2
- beq round_inherit_y
- pla
- jmp round_set_y
-round_inherit_y
- pla
- clc
- adc actor_vy,x
-round_set_y
- sta bdy,y
- rts
+ adc actor_vy,y
+ sta bdy,x
+ ldx emitter_slot
+round_ready rts
 
 move_pellet
  lda round_type,x
  jmi barrage_move
  cmp #1
- bne pellet_move
+ jne pellet_move
  ; Movement visits slots high to low, the original missile hit priority.
  ldy missile_count
  txa
@@ -1126,10 +1104,12 @@ move_pellet
  bvc missile_velocity
  lda #127
 missile_velocity sta bdy,x
-pellet_move
+ lda barrage_angle,x
+ clc
+ adc missile_vx_rem,x
+ sta barrage_angle,x
  ldy bdx,x
  lda round_fx,x
- clc
  adc step_frac,y
  cmp #16
  and #15
@@ -1138,15 +1118,35 @@ pellet_move
  adc step_int,y
  sta bx,x
  bmi pellet_drop
+ lda barrage_age,x
+ clc
+ adc missile_vy_rem,x
+ sta barrage_age,x
  ldy bdy,x
  lda round_fy,x
- clc
  adc step_frac,y
  cmp #16
  and #15
  sta round_fy,x
  lda by,x
  adc step_int,y
+ jmp pellet_height
+pellet_move
+ lda round_fx,x
+ clc
+ adc missile_vx_rem,x
+ sta round_fx,x
+ lda bx,x
+ adc bdx,x
+ sta bx,x
+ bmi pellet_drop
+ lda round_fy,x
+ clc
+ adc missile_vy_rem,x
+ sta round_fy,x
+ lda by,x
+ adc bdy,x
+pellet_height
  sta by,x
  bmi pellet_drop
  beq pellet_drop
@@ -1358,6 +1358,8 @@ child1 :NEN dta 0
 child2 :NEN dta 0
 child3 :NEN dta 0
 child4 :NEN dta 0
+; Shot velocity is signed 8.8 pixels, with the low bytes in missile_v*_rem.
+; Missiles instead use sixteenths of a pixel plus the same remainder.
 bdy :NB dta 0
 round_fx :NB dta 0
 round_fy :NB dta 0
@@ -1975,4 +1977,8 @@ push_target dta 0
 push_amount dta 0
 push_victim dta 0
 damage_slot dta 0
+turn_sign dta 0
+turn_saved dta 0
+; Speeds of the delayed burst, one every eight updates.
+barrage_burst dta 14,10,6,3,2,6,12,17,21,24,27,29
 hp_at_zero :NEN dta 0

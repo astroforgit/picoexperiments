@@ -4,7 +4,7 @@ import json
 import re
 from pathlib import Path
 from organic import organic_surface
-from art import water_rgb, palette, terrain_tile, label_image, glyph, GLYPHS
+from art import water_rgb, palette, terrain_tile, glyph, GLYPHS
 from PIL import Image, ImageDraw
 root = Path(__file__).resolve().parents[1]
 out = root/'gen'
@@ -149,14 +149,16 @@ interceptor_hulls=[bank_hull,shallow_hull,level_hull,level_hull,
 plumes={direction:[composite(f) for f in items(frames)]
         for direction,frames in defs['tY'].items()}
 player_hulls={'interceptor':interceptor_hulls}
-for name in ('kestrel','luna-ray'):
+ship_order=('kestrel','luna-ray','interceptor','sunhammer','needlefin','blue-wasp','lamplighter')
+for name in ship_order:
+    if name=='interceptor':continue
     sheet_path=root/'editor/player-art'/(name+'.png')
     with Image.open(sheet_path) as strip:
         left,neutral,right=[Image.frombytes('L',box.size,box.tobytes()) for box in
                           (strip.crop((0,0,10,10)),strip.crop((10,0,22,9)),strip.crop((22,0,32,10)))]
     player_hulls[name]=[left,left.resize((11,9),Image.NEAREST),neutral,neutral,
                         right.resize((11,9),Image.NEAREST),right]
-player_frames={name:{} for name in player_hulls}
+player_frames={name:{} for name in ship_order}
 
 def player_sprite(bank,plume=None):
     frames={}
@@ -215,9 +217,16 @@ for i in range(3):
     table('turretpose'+str(i),[0]+[turret_sets.get(t,[enemy_sprites[t-1]]*3)[i] for t in range(1,13)])
 table('enemytype',[0]+enemy_sprites)
 table('health',[0]+hp)
-for name, label in [('shot',''),('pellet',''),('title','PRAXIS FIGHTER X'),('startmsg','FIRE TO LAUNCH'),('overmsg','GAME OVER'),('winmsg','STAGE CLEAR')]:
+for name, label in [('shot',''),('pellet',''),('title','INFECTED SATURN'),('startmsg','FIRE TO LAUNCH'),('overmsg','GAME OVER'),('winmsg','STAGE CLEAR')]:
     if name=='title':
-        im=label_image(root.parent.parent/'new/praxis_fighter_x-2.p8.png')
+        with Image.open(root/'art/infected-saturn-title.png') as title_art:
+            im=Image.frombytes('L',title_art.size,title_art.tobytes())
+            pen=ImageDraw.Draw(im)
+            pen.fontmode='1'
+            pen.rounded_rectangle((38,101,89,113),radius=3,fill=32,outline=130)
+            pen.text((43,101),'CREDITS',fill=130)
+            inactive=bytes((171,126,220))
+            (out/'title-palette.bin').write_bytes(bytes(title_art.getpalette()[64*3:130*3])+inactive)
     elif label:
         if name=='startmsg': label='PRESS FIRE'
         im=Image.new('L',(len(label)*6+8,13),1)
@@ -238,23 +247,39 @@ for charge in range(5):
     ImageDraw.Draw(im).rectangle((0,15-charge*3,2,15),fill=5 if charge<4 else 12)
     sprite(im)
 tables['digit0']=len(sprites)
-for digit in range(10):
-    sprite(glyph(GLYPHS[digit],5))
-left=Image.new('L',(8,128),1)
-right=Image.new('L',(8,128),1)
-ImageDraw.Draw(left).line((7,0,7,127),fill=5)
-ImageDraw.Draw(right).line((0,0,0,127),fill=5)
-for i in range(6):
-    digit=glyph(GLYPHS[0],4)
-    left.paste(digit,(2,2+i*6),digit.point(lambda c:255 if c else 0))
-for i,letter in enumerate(['74447','75557','57755','65656','75557']):
-    mark=glyph(letter,5)
-    right.paste(mark,(3,2+i*6),mark.point(lambda c:255 if c else 0))
-ImageDraw.Draw(right).rectangle((3,36,5,50),fill=4)
-tables['panel_left']=sprite(left)
-tables['panel_right']=sprite(right)
-life=Image.new('L',(5,6))
-life.putdata([5 if c=='1' else 0 for c in '001000111011111111111010100100'])
+# Compact upper-left instrument panel. Draw the live digits and illuminated
+# life markers over a cached plate with three recessed ship silhouettes.
+digits=[
+    (14,17,19,21,25,17,14),(4,12,4,4,4,4,14),
+    (14,17,1,2,4,8,31),(30,1,1,14,1,1,30),
+    (2,6,10,18,31,2,2),(31,16,16,30,1,1,30),
+    (6,8,16,30,17,17,14),(31,1,2,4,8,8,8),
+    (14,17,17,14,17,17,14),(14,17,17,15,1,2,12)]
+for rows_ in digits:
+    im=Image.new('L',(5,7))
+    for y,bits in enumerate(rows_):
+        for x in range(5):
+            if bits & (16>>x):im.putpixel((x,y),55 if y==0 else 58)
+    sprite(im)
+plate=Image.new('L',(24,23))
+pen=ImageDraw.Draw(plate)
+pen.polygon([(0,0),(23,0),(23,12),(20,15),(20,20),(18,22),(0,22)],fill=49)
+pen.line([(23,0),(23,12),(20,15),(20,20),(18,22),(0,22)],fill=45)
+pen.line((0,0,13,0),fill=46)
+# SCORE at three by five pixels per letter.
+for col,letter in enumerate(('74717','74447','75557','65655','74647')):
+    for y,row_ in enumerate(letter):
+        for x in range(3):
+            if int(row_) & (4>>x):plate.putpixel((2+col*4+x,1+y),39)
+pen.line((2,15,18,15),fill=45)
+life=Image.new('L',(5,5))
+inks={'.':0,'w':39,'c':44,'s':45,'g':42}
+life.putdata([inks[c] for row_ in ('..w..','.wcw.','wcccw','ssgss','.g.g.') for c in row_])
+mask=life.point(lambda c:255 if c else 0)
+for x in (2,8,14):plate.paste(33,(x,17,x+5,22),mask)
+tables['panel_left']=sprite(plate)
+# Retain the reserved sprite ID used by existing assets.
+tables['panel_right']=sprite(Image.new('L',(1,1)))
 tables['life_icon']=sprite(life)
 # The reticle follows the two smoothing filters in the cartridge update loop.
 from math import sin, cos, floor, pi
@@ -492,6 +517,30 @@ for i in range(2):
         xdl+=bytes([0x62,0x20,1] if r%4!=3 else [0x42,0xa0 if r==127 else 0x20])
         xdl+=bytes([a&255,a>>8,0,0,0])
     put(0xc000+i*1024,xdl)
+# Each switchable atlas fits in one 4 KiB VBXE page. Only pointers to
+# player sprites change during a switch, so active blits keep their sizes.
+flight_ids=sorted(set(jet_poses[d,p,b] for d in (1,2,3) for p in range(2) for b in (0,3,5))
+                  | {tables['loss_hull'+str(i)] for i in range(3)})
+ship_pages=(0x67,0x7b,0x7c,0x7d,0x7e,0x7f,0x0f)
+frame_offsets=[]
+for i,(name,page) in enumerate(zip(ship_order,ship_pages)):
+    start=page*4096
+    assert not any(vram[start:start+4096])
+    assert all(addr+w*h<=start or addr>=start+4096 for addr,w,h in sprites)
+    size=0
+    for j,pose in enumerate(flight_ids):
+        frame=base64.b64decode(player_frames[name][pose])
+        if i==0:frame_offsets.append(size)
+        assert size==frame_offsets[j] and size+len(frame)<=4096
+        put(start+size,frame)
+        size+=len(frame)
+with (out/'player-switch.asm').open('w') as f:
+    print('pilot_pose_count =',len(flight_ids),file=f)
+    for label,values in [('pilot_pose',flight_ids),('pilot_low',[v&255 for v in frame_offsets]),
+                         ('pilot_mid',[v>>8 for v in frame_offsets]),
+                         ('pilot_page_mid',[(p<<4)&255 for p in ship_pages]),
+                         ('pilot_page_hi',[p>>4 for p in ship_pages])]:
+        print(label,'dta',','.join(map(str,values)),file=f)
 with (out/'tables.asm').open('w') as f:
     for name,v in tables.items():
         if isinstance(v,int):print(name,'=',v,file=f)
@@ -522,6 +571,9 @@ def fleet_banks(alternate):
             if flash!=addr:
                 native[flash:flash+w*h]=bytes(39 if c else 0 for c in pixels)
     return native
+from briefing import build_briefing, build_intro
+build_briefing(root,out,vram,sprites,player_hulls)
+build_intro(root,out)
 primary=fleet_banks(False)
 secondary=fleet_banks(True)
 (out/'alternate').mkdir(exist_ok=True)
@@ -543,3 +595,34 @@ with (out/'load.asm').open('w') as f:
             print(' org $a000\n ins "gen/alternate/'+p+'"\n ini upload_alternate\n .endif',file=f)
         else:
             print(' ins "gen/'+p+'"\n ini upload',file=f)
+
+    # Initialize title-only colors from the transient XEX loading window.
+    print(''' org $a000
+title_palette_init
+ jsr detect
+ bne title_palette_done
+ ldy #$45
+ lda #1
+ sta (vb),y
+ dey
+ lda #64
+ sta (vb),y
+ ldx #0
+title_palette_loop
+ ldy #$46
+ lda title_colors,x
+ sta (vb),y
+ inx
+ iny
+ lda title_colors,x
+ sta (vb),y
+ inx
+ iny
+ lda title_colors,x
+ sta (vb),y
+ inx
+ cpx #201
+ bne title_palette_loop
+title_palette_done rts
+title_colors ins "gen/title-palette.bin"
+ ini title_palette_init''',file=f)

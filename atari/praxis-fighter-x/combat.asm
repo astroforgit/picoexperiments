@@ -12,6 +12,8 @@ silence
 
 reset
  .ifndef STOCK_ATARI
+ ldx starting_pilot
+ jsr pilot_select
  lda #initial_credits
  sta credits_left
  mwa #5988 wave_scroll

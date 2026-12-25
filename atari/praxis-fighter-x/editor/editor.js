@@ -93,22 +93,28 @@ function renderHangar(){
   }));
   $('defaults').disabled=assigned===M.defaults[t];
 }
-const pilotNames={kestrel:'Kestrel','luna-ray':'Luna Ray',interceptor:'Interceptor'};
+const pilotNames={kestrel:'Kestrel','luna-ray':'Luna Ray',interceptor:'Interceptor',sunhammer:'Sunhammer',needlefin:'Needlefin','blue-wasp':'Blue Wasp'};
 function pilotIcon(){
-  return M.playerShips[project.playerShip || 'kestrel'].previews[M.playerFlight.cruise[1][0]];
+  return M.playerShips[project.playerShip || M.defaultPilot].previews[M.playerFlight.cruise[1][0]];
 }
 function renderPilots(){
   const poses=M.playerFlight[$('pilotMotion').value][Number($('pilotBank').value)];
-  $('pilotShips').replaceChildren(...Object.entries(pilotNames).map(([id,name])=>{
+  $('pilotShips').replaceChildren(...Object.keys(M.playerShips).map((id,index)=>{
+    const name=pilotNames[id];
     const button=document.createElement('button'), preview=document.createElement('span');
-    button.setAttribute('aria-pressed',String((project.playerShip || 'kestrel')===id));
+    button.setAttribute('aria-pressed',String((project.playerShip || M.defaultPilot)===id));
     preview.className='pilot-anim';
     for(const pose of poses){
       const im=new Image(), [,w,h]=M.playerPoses[pose];
       im.src=M.playerShips[id].previews[pose];im.width=w*4;im.height=h*4;im.alt='';
       preview.append(im);
     }
-    button.append(preview,name);
+    const portrait=new Image();
+    portrait.src=M.crew[name].portrait;
+    portrait.alt='';portrait.width=72;portrait.style.imageRendering='pixelated';
+    const pilot=document.createElement('small');
+    pilot.style.display='block';pilot.textContent=M.crew[name].name;
+    button.append(portrait,preview,(index+1)+' · '+name,pilot);
     button.onclick=()=>edit(()=>{project.playerShip=id;},name+' selected.');
     return button;
   }));
@@ -184,9 +190,9 @@ canvas.onpointerdown=ev=>{let p=point(ev),hit=[...markers].reverse().find(m=>Mat
 canvas.onpointerup=ev=>{if(!drag)return;let p=point(ev),d=drag;drag=null;let x=Math.round(p.x-d.p.x),y=Math.round(p.y-d.p.y);if(x||y)edit(()=>{current().x=clamp(d.x+x,0,120);current().scroll=clamp(d.y+y,65,5988);},'Spawn moved.');};
 canvas.onpointercancel=()=>{drag=null;};
 function download(name,data,type){const url=URL.createObjectURL(new Blob([data],{type})),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);}
-$('save').onclick=()=>{download('praxis-waves.json',JSON.stringify(project,null,2),'application/json');note('Project saved.');};
+$('save').onclick=()=>{download('infected-saturn-waves.json',JSON.stringify(project,null,2),'application/json');note('Project saved.');};
 $('open').onclick=()=>$('file').click();
-$('file').onchange=async ev=>{try{const p=JSON.parse(await ev.target.files[0].text());check(p);remember();project=p;choose(ordered()[0]);note('Project opened.');}catch(err){note(err.message);}finally{ev.target.value='';}};
+$('file').onchange=async ev=>{try{const p=JSON.parse(await ev.target.files[0].text());if(p?.playerShip==='lamplighter')p.playerShip=M.defaultPilot;check(p);remember();project=p;choose(ordered()[0]);note('Project opened.');}catch(err){note(err.message);}finally{ev.target.value='';}};
 function executable(){
   check(project);
   const bytes=Uint8Array.from(atob(M.xex),c=>c.charCodeAt(0)),list=ordered();
@@ -216,13 +222,8 @@ function executable(){
       }
     }
   }
-  for(const [pose,ink] of Object.entries(M.playerShips[project.playerShip || 'kestrel'].frames)){
-    const [start]=M.playerPoses[pose], pixels=atob(ink);
-    for(let i=0;i<pixels.length;i++){
-      const a=start+i;bytes[M.banks[a>>12]+(a&4095)]=pixels.charCodeAt(i);
-    }
-  }
+  put('starting_pilot',0,Object.keys(M.playerShips).indexOf(project.playerShip || M.defaultPilot));
   return bytes;
 }
-$('build').onclick=()=>{try{download('praxis-custom.xex',executable(),'application/octet-stream');note('Atari XEX exported.');}catch(err){note(err.message);}};
+$('build').onclick=()=>{try{download('infected-saturn-custom.xex',executable(),'application/octet-stream');note('Atari XEX exported.');}catch(err){note(err.message);}};
 render();

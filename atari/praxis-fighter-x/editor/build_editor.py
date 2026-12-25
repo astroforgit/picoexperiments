@@ -142,7 +142,7 @@ def bundle(directory):
     for name in ART:
         im = Image.open(HERE/'art'/(name+'.png'))
         art[name] = dict(icon=png(im),pixels=[0 if c==0 else c+31 for c in im.getdata()],width=im.width,height=im.height)
-    keys = 'fighter_skin worldlo worldhi spawnx spawntype event_cfg entry_dx entry_dx_hi entry_dy entry_dy_hi cfg_hp cfg_hp_hi'.split()
+    keys = 'starting_pilot fighter_skin worldlo worldhi spawnx spawntype event_cfg entry_dx entry_dx_hi entry_dy entry_dy_hi cfg_hp cfg_hp_hi'.split()
     defaults=json.loads((HERE/'default-hulls.json').read_text())
     flight={axis:[[read('jet_phase'+str(phase),stick) for phase in range(2)] for stick in sticks]
             for axis,sticks in [('cruise',(11,15,7)),('up',(10,14,6)),('down',(9,13,5))]}
@@ -156,9 +156,15 @@ def bundle(directory):
             im.putpalette(pal+[0]*(768-len(pal)))
             im.info['transparency']=0
             previews[key]=png(im)
-        player_ships[name]=dict(previews=previews,frames=frames)
+        player_ships[name]=dict(previews=previews)
     player_poses={key:pose(int(key)) for key in frames}
-    return dict(playerShips=player_ships,playerPoses=player_poses,playerFlight=flight,player=sprite_icon(read("jet_phase0",15)),xex=encoded(data),cpu={k:offset(k) for k in keys},banks=video,types=types,art=art,configs=configs,events=events,capacity=count+SLOTS,
+    import sys
+    sys.path.insert(0,str(GAME/'tools'))
+    from briefing import CREW
+    crew={ship:dict(name=name,role=role,portrait=png(Image.open(GAME/'art/briefing'/(pic+'.png'))))
+          for pic,name,role,ship,_ in CREW}
+    player_ships={ship.lower().replace(' ','-'):player_ships[ship.lower().replace(' ','-')] for ship in crew}
+    return dict(crew=crew,defaultPilot=list(player_ships)[read("starting_pilot")],playerShips=player_ships,playerPoses=player_poses,playerFlight=flight,player=sprite_icon(read("jet_phase0",15)),xex=encoded(data),cpu={k:offset(k) for k in keys},banks=video,types=types,art=art,configs=configs,events=events,capacity=count+SLOTS,
                 defaults=defaults,map='data:image/png;base64,'+encoded((GAME/'pico/stage_map.png').read_bytes()))
 
 

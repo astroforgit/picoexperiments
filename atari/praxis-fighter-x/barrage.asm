@@ -196,6 +196,10 @@ barrage_volley
  sta barrage_left
  lda barrage_stride,y
  sta barrage_stride_value
+ lda barrage_stride_frac,y
+ sta barrage_stride_low
+ lda #128
+ sta barrage_heading_low
  lda barrage_phase
  cpy #2
  bne barrage_origin
@@ -207,7 +211,7 @@ barrage_volley
  sec
  sbc eny,x
  sta travel_y
- jsr direction
+ jsr aim_direction
  clc
  adc #18
 barrage_origin
@@ -239,13 +243,19 @@ barrage_emit
  sta bx,y
  lda round_y
  sta by,y
- lda #0
+ lda #128
  sta round_fx,y
  sta round_fy,y
+ lda #0
  sta barrage_age,y
  lda barrage_heading
  sta barrage_angle,y
+ ; The fractional stride closes rings whose shot count does not divide 256.
+ lda barrage_heading_low
  sec
+ sbc barrage_stride_low
+ sta barrage_heading_low
+ lda barrage_heading
  sbc barrage_stride_value
  sta barrage_heading
  lda barrage_pattern
@@ -255,96 +265,68 @@ barrage_emit
  bne barrage_next_slot
 barrage_step_done rts
 
-; Refresh velocity every eight updates and integrate with the existing 4-bit fractions.
-; Each shot keeps its own preset and launch angle across wave transitions.
+; A launch angle and speed give the first velocity. Curved shots then rotate that
+; vector a sixteenth of a radian every four updates, which needs no multiply.
+; Only the delayed burst works its speed out again, once every eight updates.
 barrage_move
  and #7
  tay
  lda barrage_age,x
  cmp #248
- jcs barrage_expire
+ bcs barrage_expire
  inc barrage_age,x
- and #7
- jne barrage_integrate
- lda barrage_speeds,y
- sta barrage_speed
- lda barrage_angle,x
- cpy #1
- bne barrage_ring
- sec
- sbc #5
- ldy barrage_age,x
- cpy #64
- bcc barrage_store_angle
- dec barrage_speed
- jmp barrage_store_angle
-barrage_ring
- cpy #3
- bne barrage_delay
- ldy barrage_age,x
- cpy #72
- bcc barrage_wobble
- inc barrage_speed
-barrage_wobble
- pha
- tya
- lsr
- lsr
- lsr
- and #7
- tay
- pla
- clc
- adc barrage_sine,y
- jmp barrage_velocity
-barrage_delay
+ cmp #0
+ beq barrage_launch
  cpy #4
- bne barrage_vortex
- ldy barrage_age,x
- cpy #40
- bcs barrage_rush
- ldy #0
- sty barrage_speed
- beq barrage_velocity
-barrage_rush
- cpy #80
- bcc barrage_velocity
- inc barrage_speed
- bne barrage_velocity
-barrage_vortex
- cpy #5
- bne barrage_velocity
+ beq barrage_delay
+ and #3
+ bne barrage_integrate
+ lda barrage_curve,y
+ beq barrage_integrate
+ bpl barrage_curl_up     ; 1 turns up through the angles, 254 down, 128 sways.
+ cmp #128
+ bne barrage_curl_down
+ lda barrage_age,x
  clc
- adc #6
- ldy barrage_age,x
- cpy #64
- bcc barrage_store_angle
- inc barrage_speed
-barrage_store_angle
- sta barrage_angle,x
-barrage_velocity
- pha
- lda barrage_speed
- :5 asl
- sta barrage_speed_offset
- pla
- lsr
- lsr
- lsr
- ora barrage_speed_offset
- tay
- lda barrage_cos,y
- sta bdx,x
- tya
- and #31
- clc
- adc #8
- and #31
- ora barrage_speed_offset
- tay
- lda barrage_cos,y
- sta bdy,x
+ adc #31
+ and #64
+ beq barrage_curl_up
+barrage_curl_down
+ lda #255
+ dta $2c              ; Skip the next load.
+barrage_curl_up
+ lda #0
+ jsr turn_shot
+ ; Then ease towards the final speed, a sixteenth at a time.
+ lda barrage_age,x
+ cmp barrage_ease_from,y
+ bcc barrage_integrate
+ cmp barrage_ease_to,y
+ bcs barrage_integrate
+ lda barrage_ease,y
+ jsr scale_shot
 barrage_integrate
+ jmp pellet_move
+barrage_delay
+ cmp #89
+ bcs barrage_integrate
+ and #7
+ bne barrage_integrate
+ lda barrage_age,x
+ lsr
+ lsr
+ lsr
+ tay
+ lda barrage_burst,y
+ bne barrage_set_speed
+barrage_launch
+ lda barrage_speeds,y
+barrage_set_speed
+ sta round_speed
+ lda barrage_angle,x
+ sta round_angle
+ stx round_index
+ jsr round_velocity
  jmp pellet_move
 barrage_expire sec
  rts
@@ -352,10 +334,15 @@ barrage_profiles dta 10,13,5,12,10,6
 barrage_limits dta 14,5,8,5,4,10
 barrage_counts dta 4,12,7,12,10,6
 barrage_interval dta 9,22,17,22,33,13
-barrage_stride dta 64,21,6,21,26,43
+barrage_stride dta 64,21,6,21,25,42
+barrage_stride_frac dta 0,85,0,85,154,171
 barrage_spin dta 5,10,0,2,3,254
-barrage_speeds dta 2,2,3,2,3,1
-barrage_sine dta 0,2,2,1,0,254,254,255
+; Sixteenths of a pixel per update at launch.
+barrage_speeds dta 14,14,21,14,14,10
+barrage_curve dta 0,254,0,128,0,1
+barrage_ease dta 0,255,0,0,0,0
+barrage_ease_from dta 0,64,0,72,0,64
+barrage_ease_to dta 0,84,0,100,0,88
 barrage_slot dta 255
 barrage_next dta 0
 barrage_pattern dta 0
@@ -372,16 +359,11 @@ wagon_shots dta 0
 barrage_left dta 0
 barrage_stride_value dta 0
 barrage_heading dta 0
-barrage_speed dta 0
-barrage_speed_offset dta 0
+barrage_heading_low dta 0
+barrage_stride_low dta 0
+; Guided missiles have no preset and keep their position remainders here.
 barrage_angle :NB dta 0
 barrage_age :NB dta 0
-barrage_cos
- dta 2,2,2,2,1,1,1,0,0,0,255,255,255,254,254,254,254,254,254,254,255,255,255,0,0,0,1,1,1,2,2,2
- dta 10,10,9,8,7,6,4,2,0,254,252,250,249,248,247,246,246,246,247,248,249,250,252,254,0,2,4,6,7,8,9,10
- dta 14,14,13,12,10,8,5,3,0,253,251,248,246,244,243,242,242,242,243,244,246,248,251,253,0,3,5,8,10,12,13,14
- dta 21,21,19,17,15,12,8,4,0,252,248,244,241,239,237,235,235,235,237,239,241,244,248,252,0,4,8,12,15,17,19,21
- dta 29,28,27,24,21,16,11,6,0,250,245,240,235,232,229,228,227,228,229,232,235,240,245,250,0,6,11,16,21,24,27,28
 round_ox :NB dta 0
 round_oy :NB dta 0
 round_rightmost :NB dta 0
@@ -410,7 +392,7 @@ wagon_check
  sec
  sbc round_y
  sta travel_y
- jsr direction
+ jsr aim_direction
  sta round_angle
  lda shot_speed
  pha
@@ -432,3 +414,99 @@ wagon_check
  rts
 wagon_normal
  jmp ordinary_round
+
+; Finer bearing for guns: divide the short side by the long one to six bits.
+; Steering keeps the coarse table above so that flight paths are unchanged.
+aim_direction
+ lda travel_x
+ jsr abs_a
+ sta angle_x
+ lda travel_y
+ jsr abs_a
+ sta angle_y
+ cmp angle_x
+ bcc aim_shallow
+ ldy angle_x
+ sta angle_x
+ tya
+aim_shallow
+ php
+ ldy #0
+ sty aim_ratio
+ ldy #6
+aim_divide
+ asl
+ cmp angle_x
+ bcc aim_bit
+ sbc angle_x
+aim_bit
+ rol aim_ratio
+ dey
+ bne aim_divide
+ lda aim_ratio
+ clc
+ adc #1
+ lsr
+ tay
+ lda aim_octant,y
+ plp
+ jcc angle_signs
+ eor #255
+ adc #64              ; Carry is set: 64 minus the octant angle.
+ jmp angle_signs
+aim_ratio dta 0
+
+; Store round_angle at round_speed (sixteenths) as a signed 8.8 pixel velocity.
+round_velocity
+ ldy round_angle
+ lda unit_vector,y
+ jsr round_component
+ sta bdx,y
+ lda product
+ sta missile_vx_rem,y
+ lda round_angle
+ clc
+ adc #64
+ tay
+ lda unit_vector,y
+ jsr round_component
+ sta bdy,y
+ lda product
+ sta missile_vy_rem,y
+ rts
+round_component
+ sta signed_input
+ lda round_speed
+ jsr product_signed
+ jsr drag_shift
+ ldy round_index
+ lda product+1
+ rts
+round_speed dta 0
+
+; Rotate shot X by a sixteenth of a radian. A is 0 to add to the angle, 255 to subtract.
+; The second step uses the updated first component, so the speed holds steady.
+turn_shot
+ sty turn_saved
+ sta turn_sign
+ lda bdy,x
+ ldy missile_vy_rem,x
+ jsr signed_sixteenth
+ adc missile_vx_rem,x
+ sta missile_vx_rem,x
+ lda step_sign,y
+ adc bdx,x
+ sta bdx,x
+ lda turn_sign
+ eor #255
+ sta turn_sign
+ lda bdx,x
+ ldy missile_vx_rem,x
+ jsr signed_sixteenth
+ adc missile_vy_rem,x
+ sta missile_vy_rem,x
+ lda step_sign,y
+ adc bdy,x
+ sta bdy,x
+ ldy turn_saved
+ rts
