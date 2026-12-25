@@ -33,7 +33,7 @@ start   sei
         and #$0E
         sta ntsc                ; 0 = PAL
         beq ?pal
-        lda #$34
+        lda #HAIR_NTSC
         sta red
         ldx #DEPTHS-1
 ?hues   lda depth_ntsc,x
@@ -89,7 +89,7 @@ nothing rti
 ; Test switches, patched or poked by tools/altirra.py
 dbg_start dta 0                 ; flag number + 1, $FF = entrance, 0 = title
 dbg_god dta 0                   ; nothing kills the hero
-red     dta $26               ; hair and thwomp eyes, $34 on NTSC
+red     dta HAIR_PAL          ; hair and thwomp eyes
 dbg_joy dta 0                   ; $80 + direction bits replaces the stick
 
 ; Wait for the next 1/50 s step and read the controls once.

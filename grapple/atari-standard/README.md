@@ -9,7 +9,11 @@ The picture is ANTIC mode F in two buffers. Players colour the hair, the water, 
 and the thwomps' eyes; missiles draw vertical ropes. Game steps run at 50 Hz on both
 systems. A late picture is dropped, but the game never slows down.
 
-The title shows one pose of the dance animation from `../design/volleyball-dance` beside
+The dance animation of `../design/volleyball-dance` opens the program. Any key ends it and
+the game loads over it, because both do not fit in 64K. `HAIR_PAL` and `HAIR_NTSC` in
+`src/hardware.asm` colour the heroine's hair everywhere.
+
+The title shows one pose of the animation beside
 the menu: start, story and credits. `POSE` in `tools/build.py` picks the pose (0-5), and
 all texts are in `src/texts.txt`. The story is still to be written: `s1`, then `s2` and so
 on, one box each. The game starts one room below the web game's start, whose shaft is open
@@ -28,7 +32,7 @@ at the top; that shaft is sealed. After the ending the title comes back.
 
     python3 tools/build.py     # needs MADS, numpy and Pillow; writes grapple.xex
     ./run.sh                   # build and play in Altirra from WSL
-    python3 tools/check.py     # 23 short scenes in muted Altirra
+    python3 tools/check.py     # 24 short scenes in muted Altirra
     python3 tools/altirra.py   # its docstring explains scripted runs and screenshots
 
 `src/grapple.asm` starts with the memory map.

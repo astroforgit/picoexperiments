@@ -21,7 +21,7 @@ def at(x, y):
 
 def cell(x, y):
     """Address of the 8x8 cell at map pixel x, y, through the row table at $B000."""
-    xex = (A.ROOT / 'grapple.xex').read_bytes()
+    xex = (A.ROOT / 'gen/game.xex').read_bytes()
     i = xex.index(b'\x00\xb0\xff\xbf') + 4 + (y + 128) // 8 * 2
     return f'{int.from_bytes(xex[i:i + 2], "little") + x // 8:X}'
 
@@ -34,6 +34,9 @@ JOBS = {f'flag{f}': (f'start={f}{" god" * (f == 6)} wait=230 {STATE}', lambda v,
 JOBS.update({
     'entrance': (f'start=e wait=230 {STATE}', lambda v: v[1] == 0 and v[3] == 255),
     'ntsc': (f'ntsc start=2 wait=230 {STATE}', lambda v: v[1] == 0 and v[3] == 2),
+    # The intro waits for a key, then the game loads over it and shows its title.
+    'intro': ('intro wait=300 log=b000:4 log=600:1 poke=b003:1 wait=300 log=title_on:1',
+              lambda v: v == [0x4C, 4, 0xB0, 0, 0, 1]),
     # Title: Start begins a game; up from there must not leave the world.
     'title': ('wait=150 log=title_on:1 joy=S wait=4 joy=- wait=60 joy=U wait=60 joy=- wait=20 '
               'log=title_on:1 log=adead:1 log=ax:5', lambda v: v[:3] == [1, 0, 0] and v[4] == 72 and v[6:] == [112, 1]),

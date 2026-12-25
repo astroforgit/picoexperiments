@@ -1,5 +1,14 @@
 RTCLOK  = $14
+; The heroine's hair in the game, the title and the intro
+HAIR_PAL  = $26
+HAIR_NTSC = $36
+HAIR_DARK = 4                   ; how much darker the shaded parts are
+
 SDMCTL  = $022F
+SDLSTL  = $0230
+SDLSTH  = $0231
+COLOR0  = $02C4
+COLOR4  = $02C8
 HPOSP0  = $D000
 HPOSM0  = $D004
 SIZEP0  = $D008
@@ -35,6 +44,7 @@ DLISTL  = $D402
 DLISTH  = $D403
 PMBASE  = $D407
 WSYNC   = $D40A
+VCOUNT  = $D40B
 NMIEN   = $D40E
 NMIST   = $D40F
 

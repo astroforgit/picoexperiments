@@ -38,12 +38,13 @@
         sta DLISTL
         lda #>T_LIST
         sta DLISTH
-        lda #$90                ; the colours of dance.asm
+        lda #$90                ; as in dance.asm, but the hero's hair
         sta COLBK
-        lda #$42
-        sta COLPF0
-        lda #$38
+        lda red
         sta COLPF1
+        sec
+        sbc #HAIR_DARK
+        sta COLPF0
         lda #$1E
         sta COLPF2
         lda #%00100010
