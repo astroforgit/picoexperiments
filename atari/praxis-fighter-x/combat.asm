@@ -846,6 +846,14 @@ chain_full
  bcc score_done
  lda #0
  sta score+2
+ .ifndef STOCK_ATARI
+ inc score+3
+ lda score+3
+ cmp #10
+ bcc score_done
+ lda #0
+ sta score+3
+ .endif
 score_done rts
 
 hit

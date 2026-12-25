@@ -18,6 +18,9 @@ cooldown dta 0
 volley dta 0
 charge dta 0
 score dta 0,0,0
+ .ifndef STOCK_ATARI
+ dta 0
+ .endif
 chain dta 0
 chain_timer dta 0
 enx :NEN dta 0

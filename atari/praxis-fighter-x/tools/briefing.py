@@ -83,7 +83,7 @@ def build_briefing(root,out,vram,sprites,player_hulls):
     banks=[8,9,10,11,13,0x66,0x0c,0x1f,0x64]
     # Display lists occupy the first half of 0x0c. Sprite data uses the
     # beginning of 0x1f and 0x64, so reserve their populated prefixes.
-    used=[0]*6+[0x800,0x500,0x900]
+    used=[0]*6+[0x800,0x900,0x900]
     for bank, offset in zip(banks, used):
         start, end = bank*4096 + offset, (bank+1)*4096
         assert not any(vram[start:end]), hex(bank)

@@ -538,18 +538,7 @@ no_steering
  lda var_n9,x
 scale_x
  jsr product_signed
- ldy #5
-acc_shift_x
- lda product+1
- cmp #128
- ror product+1
- ror product
- dey
- bne acc_shift_x
- lda product
- sta accel16
- lda product+1
- sta accel16+1
+ jsr thirty_second
 drag_x
  ldy cfg,x
  lda actor_vx,x
@@ -605,18 +594,7 @@ drag_x
  lda var_n9,x
 scale_y
  jsr product_signed
- ldy #5
-acc_shift_y
- lda product+1
- cmp #128
- ror product+1
- ror product
- dey
- bne acc_shift_y
- lda product
- sta accel16
- lda product+1
- sta accel16+1
+ jsr thirty_second
 drag_y
  ldy cfg,x
  lda actor_vy,x
@@ -1365,10 +1343,9 @@ child4 :NEN dta 0
 ; Shot velocity is signed 8.8 pixels, with the low bytes in missile_v*_rem.
 ; Missiles instead use sixteenths of a pixel plus the same remainder.
 bdy :NB dta 0
-round_fx :NB dta 0
-round_fy :NB dta 0
+round_fx = $0500        ; Free RAM below page six, like the missile arrays there.
+round_fy = round_fx+NB
 round_type :NB dta 0
-coord dta a(0)
 scroll_frac dta 0
 scrolled dta 0
 midboss_down dta 0
@@ -1380,16 +1357,10 @@ new_cy dta 0
 brake_scale dta 0
 brake_limit dta 0
 brake_value dta 0
-travel_x dta 0
-travel_y dta 0
-motion_angle dta 0
 acceleration dta 0
-signed_input dta 0
 drag_factor dta 0
 leg_mid_x dta 0
 leg_mid_y dta 0
-angle_x dta 0
-angle_y dta 0
 muzzle_dx dta 0
 muzzle_dy dta 0
 aim_rate dta 0
@@ -1417,9 +1388,15 @@ saved_shot dta 0
 
 ; Signed Q7 component times an unsigned coefficient, full 16-bit product.
 product_signed
+ beq product_zero     ; Callers load the factor last, so Z reflects it.
  sta full_factor
  lda signed_input
- jsr abs_a
+ beq product_zero
+ bpl factor_positive
+ eor #255
+ clc
+ adc #1
+factor_positive
  sta absolute_factor
  clc
  adc full_factor
@@ -1461,10 +1438,10 @@ positive_difference
  sbc product+1
  sta product+1
 full_done rts
-product dta a(0)
-accel16 dta a(0)
-absolute_factor dta 0
-full_factor dta 0
+product_zero
+ sta product
+ sta product+1
+ rts
 
 
 round_art
@@ -1714,6 +1691,18 @@ link_scan
  jcc link_next
  lda visible,y
  jeq link_next
+ lda link_draw
+ bne link_near
+ ; A tether that hangs wholly above the ship cannot touch it.
+ lda py
+ sec
+ sbc #3
+ bcc link_near
+ cmp eny,x
+ bcc link_near
+ cmp eny,y
+ jcs link_next
+link_near
  lda enx,x
  sta link_x
  sec
@@ -1826,16 +1815,6 @@ despawn_slot dta 0
 unlink_slot dta 0
 link_draw dta 0
 link_slot dta 0
-link_x dta 0
-link_y dta 0
-line_width dta 0
-line_height dta 0
-link_sx dta 0
-link_sy dta 0
-link_steps dta 0
-link_length_max dta 0
-link_fx dta 0
-link_fy dta 0
 dead_child dta 0
 dead_parent dta 0
 rank_value dta 10
@@ -1876,23 +1855,38 @@ rank_idle
 rank_ready rts
 
 drag_shift
- .rept 3
  lda product+1
+ .rept 3
  cmp #128
- ror product+1
+ ror
  ror product
  .endr
+ sta product+1
+ rts
+; accel16 = product / 32, rounded down: shift left three and keep the upper bytes.
+thirty_second
+ lda product+1
+ asl
+ lda #0
+ adc #255
+ eor #255
+ .rept 3
+ asl product
+ rol product+1
+ rol
+ .endr
+ sta accel16+1
+ lda product+1
+ sta accel16
  rts
 pos_xfine :NEN dta 0
 pos_yfine :NEN dta 0
 
 missile_shift
- .rept 4
- lda product+1
+ jsr drag_shift
  cmp #128
  ror product+1
  ror product
- .endr
  rts
 shoot_missile
  lda missile_count

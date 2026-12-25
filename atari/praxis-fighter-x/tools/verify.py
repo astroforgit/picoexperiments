@@ -360,6 +360,34 @@ def verify(page, hz, capture=None):
         assert len(seen)==19
         print('Exercised all 19 enemy type and script combinations.',flush=True)
 
+    # The score carries through all four live digits.
+    restart()
+    for i in range(4):put('score',9 if i<3 else 4,i)
+    put('chain',0);call('add_score')
+    assert [get('score',i) for i in range(4)]==[0,0,0,5]
+
+    # A boss bar is an eighth of its energy, and a third of that sets the hull alight.
+    for kind,energy,full,commands in ((11,680,85,2),(11,200,85,3),(9,390,48,2),(9,8,48,3)):
+        restart()
+        word('world',2600)
+        put('ehp',energy&255 or 1);put('hp_at_zero',int(not energy&255));put('hp_high',energy>>8)
+        put('etype',kind);put('visible',1);put('enx',64);put('eny',40)
+        word('list',0x9000)
+        m.vregs[0x5f]=0x8e
+        call('boss_show')
+        assert (get('boss_fill'),get('boss_full'))==(energy>>3,full)
+        end=get('list')+256*get('list',1)
+        assert end==0x9000+21*commands,(kind,energy,hex(end))
+        widths=[int(m.vram[0xe000+21*(commands-2+i)+12])+1 for i in (0,1)]
+        assert widths==[full+2,energy>>3],widths
+    # The alarm sounds only while a boss is about to arrive.
+    for scroll,down,sounds in ((1835,0,1),(1835,1,0),(1900,0,0),(300,1,1),(260,1,0)):
+        restart()
+        word('world',scroll);put('midboss_down',down);put('ticks',16);put('fx_secondary',0)
+        word('list',0x9000)
+        call('boss_show')
+        assert (get('fx_secondary')>0)==bool(sounds),(scroll,down)
+
     # A fighter kill raises the difficulty by two and a battery by five. The range
     # that contains it climbs as the stage scrolls by.
     for kind,gain in ((1,2),(2,5)):

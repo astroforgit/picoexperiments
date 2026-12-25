@@ -7,6 +7,10 @@ bomb_launch dta 7,$83,11,$85,19,$87,27,$85,44,$83,60,$81,0,0
 blast dta 7,$8d,11,$8b,227,$ac,255,$ab,255,$a9,255,$a6,255,$a4
  dta 23,$87,40,$85,64,$82,3,$a0,19,$84,52,$83,105,$81,0,0
 impact dta 11,$46,11,$43,0,0
+; Two-tone alarm for an approaching boss.
+siren :8 dta 45,$a7
+ :8 dta 60,$a7
+ dta 0,0
 menu_tick dta 60,$a4,60,$a2,0,0
  ert *-fx_table>256
 

@@ -13,6 +13,28 @@ row=$90
 wy=$91
 count=$93
 block=$94
+; Scratch values of the steering, aiming and tether arithmetic.
+product=$a8
+accel16=$aa
+coord=$ac
+signed_input=$ae
+absolute_factor=$af
+full_factor=$b0
+travel_x=$b1
+travel_y=$b2
+motion_angle=$b3
+angle_x=$b4
+angle_y=$b5
+link_x=$b6
+link_y=$b7
+link_fx=$b8
+link_fy=$b9
+link_steps=$ba
+link_length_max=$bb
+link_sx=$bc
+link_sy=$bd
+line_width=$be
+line_height=$bf
 NEN=20
 NB=64
 NS=12
@@ -120,7 +142,7 @@ init_field
  dex
  bne init_bcb
  mwa #$9800 list
- ldx #NS+NB+14
+ ldx #NS+NB+20
 init_second
  ldy #20
 init_second_field
@@ -363,6 +385,7 @@ endtext
  jmp flush
 drawgame
  jsr actors
+ jsr boss_show
 flush
  jsr wait_blt
  jsr submit
@@ -403,6 +426,7 @@ busy
  icl 'cart-combat.asm'
  icl 'enemies.asm'
  icl 'terrain-damage.asm'
+ icl 'boss-show.asm'
  icl 'gen/behaviour.asm'
 background
  mwa world wy
@@ -737,7 +761,7 @@ hud_done
  sta ex
  lda #7
  sta ey
- ldy #2
+ ldy #3
 draw_score
  sty slot
  lda score,y

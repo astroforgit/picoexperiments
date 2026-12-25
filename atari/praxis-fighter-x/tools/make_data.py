@@ -228,7 +228,7 @@ for i in range(3):
     table('turretpose'+str(i),[0]+[turret_sets.get(t,[enemy_sprites[t-1]]*3)[i] for t in range(1,13)])
 table('enemytype',[0]+enemy_sprites)
 table('health',[0]+hp)
-for name, label in [('shot',''),('pellet',''),('title','INFECTED SATURN'),('startmsg','FIRE TO LAUNCH'),('overmsg','GAME OVER'),('winmsg','STAGE CLEAR')]:
+for name, label in [('shot',''),('pellet',''),('title','INFECTED SATURN'),('startmsg','FIRE TO LAUNCH'),('overmsg','GAME OVER'),('winmsg','STAGE CLEAR'),('warnmsg','WARNING')]:
     if name=='title':
         with Image.open(root/'art/infected-saturn-title.png') as title_art:
             im=Image.frombytes('L',title_art.size,title_art.tobytes())
@@ -240,8 +240,9 @@ for name, label in [('shot',''),('pellet',''),('title','INFECTED SATURN'),('star
             (out/'title-palette.bin').write_bytes(bytes(title_art.getpalette()[64*3:130*3])+inactive)
     elif label:
         if name=='startmsg': label='PRESS FIRE'
-        im=Image.new('L',(len(label)*6+8,13),1)
+        im=Image.new('L',(len(label)*(7 if name=='warnmsg' else 6)+8,13),1)
         draw=ImageDraw.Draw(im)
+        draw.fontmode='1'    # Blended edges would pick unrelated palette entries.
         draw.line((0,0,im.width-1,0),fill=5)
         draw.line((0,12,im.width-1,12),fill=2)
         draw.text((4,0),label,fill=7)
@@ -272,11 +273,14 @@ for rows_ in digits:
         for x in range(5):
             if bits & (16>>x):im.putpixel((x,y),55 if y==0 else 58)
     sprite(im)
-plate=Image.new('L',(24,23))
+plate=Image.new('L',(36,23))
 pen=ImageDraw.Draw(plate)
-pen.polygon([(0,0),(23,0),(23,12),(20,15),(20,20),(18,22),(0,22)],fill=49)
-pen.line([(23,0),(23,12),(20,15),(20,20),(18,22),(0,22)],fill=45)
+pen.polygon([(0,0),(35,0),(35,12),(32,15),(20,15),(20,20),(18,22),(0,22)],fill=49)
+pen.line([(35,0),(35,12),(32,15),(20,15),(20,20),(18,22),(0,22)],fill=45)
 pen.line((0,0,13,0),fill=46)
+# The last of the five digits is always zero, so it is part of the plate.
+zero=sprites[tables['digit0']][0]
+plate.paste(Image.frombytes('L',(5,7),bytes(ink or 49 for ink in vram[zero:zero+35])),(26,7))
 # SCORE at three by five pixels per letter.
 for col,letter in enumerate(('74717','74447','75557','65655','74647')):
     for y,row_ in enumerate(letter):
@@ -292,6 +296,12 @@ tables['panel_left']=sprite(plate)
 # Retain the reserved sprite ID used by existing assets.
 tables['panel_right']=sprite(Image.new('L',(1,1)))
 tables['life_icon']=sprite(life)
+# Boss energy: a dark trough and a two-tone fill, drawn to the wanted length.
+back=Image.new('L',(87,4),33)
+tables['bar_back']=sprite(back)
+fill=Image.new('L',(85,2),40)
+fill.paste(41,(0,0,85,1))
+tables['bar_fill']=sprite(fill)
 # The reticle follows the two smoothing filters in the cartridge update loop.
 from math import sin, cos, floor, pi
 focus, reach = 0., .05

@@ -11,7 +11,7 @@ Load `praxis.xex` on an Atari XL/XE with a VBXE FX core. In the original project
 - Play Game starts gameplay with the active ship. Select a Ship opens the crew carousel. Browse with Left/Right or keys 1–7 to see each pilot portrait, biography, and assigned ship icon. Press Fire to confirm and return to the title. Move with the stick and hold Fire for the three-way spread shot.
 - Credits opens an author and inspiration popup. Press Fire again to close it.
 - Hold Shift or button 2 on a Joy2B+ joystick in port 1 to move precisely and charge the secondary weapon. The blue ground reticle moves farther ahead as you hold the button, up to 80 pixels. Release at any time to send a bomb there. It can strike an airborne target on the way and damage enemies and destructible terrain in the blast. You can hold primary fire throughout.
-- The upper-left panel shows the three-digit score and one illuminated ship icon per remaining life. Consecutive kills increase the score multiplier. The ground reticle shows bomb charge.
+- The upper-left panel shows the five-digit score and one illuminated ship icon per remaining life. Consecutive kills increase the score multiplier. The ground reticle shows bomb charge.
 - Each new game gives you three continues. After the last ship, move up or down to choose Continue or Game Over and press Fire 1 within ten seconds. Continue spends one credit and replays the most recently entered wave with three ships and a fresh score.
 - Defeat the final walker to clear the stage. Release and press fire to restart after victory or loss.
 
@@ -34,6 +34,10 @@ The `pico/` directory holds the UTF-8 text cartridge and Lua, the raw cartridge 
 `tools/waves.py` retunes the cartridge's encounter list. It spreads repeated two-column streams into chevrons, sweeps, a pincer and a snake, separates the two spiral skimmers, and adds 25 spawns to the long empty stretches. Edit its tables and rebuild to change them.
 
 The hidden difficulty value shortens the pauses between enemy volleys. Small fighters raise it by two per kill and everything else by five. It drifts down while no kill chain is running. A floor and a ceiling rise along the stage, from 10 and 58 at launch to 33 and 81 at the walker.
+
+## Bosses
+
+A two-tone alarm and a flashing WARNING sign announce the midboss and the walker for the last 60 rows of scroll. An energy bar at the upper right follows either boss or a barrage heavy. The hull burns once a third of its energy is left. The code is in `boss-show.asm`.
 
 ## Adaptation and verification
 
