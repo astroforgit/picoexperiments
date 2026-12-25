@@ -4,10 +4,9 @@
     python3 tools/altirra.py OUTDIR name='steps' [name='steps' ...]
 
 Each name is one emulator; they run side by side. Steps, separated by spaces:
-    start=N   begin at flag N (0..10), start=e at the entrance (skips menus)
+    start=N   begin at flag N (0..10), start=e at the entrance (without it: the title)
     god       nothing kills the hero
     wait=N    run N PAL frames        shot=NAME   save OUTDIR/NAME.png
-    title     begin with the title animation (without it only the game is loaded)
     ntsc      run an NTSC machine
     joy=KEYS  hold L R U D F S keys, joy=- lets go (S is pause)
     cmd=X     any debugger command, _ for a space (-v prints the raw log)
@@ -60,8 +59,7 @@ def run(temp, out, name, steps):
     here.mkdir(parents=True, exist_ok=True)
     for f in [*here.glob('*.png'), *here.glob('debug.log')]:
         f.unlink()
-    whole = 'title' in steps.split()
-    xex = bytearray((ROOT / ('grapple.xex' if whole else 'gen/game.xex')).read_bytes())
+    xex = bytearray((ROOT / 'grapple.xex').read_bytes())
     cmds, frames = [f'.logopen "{win}\\debug.log"'], 0
     tv = '/pal'
     for step in steps.split():
@@ -70,8 +68,6 @@ def run(temp, out, name, steps):
             patch(xex, lab['dbg_start'], 255 if arg == 'e' else int(arg) + 1)
         elif op == 'god':
             patch(xex, lab['dbg_god'], 1)
-        elif op == 'title':
-            pass
         elif op == 'ntsc':
             tv = '/ntsc'
         elif op == 'wait':

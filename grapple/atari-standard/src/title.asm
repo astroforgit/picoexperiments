@@ -1,162 +1,214 @@
 ;==============================================================================
-; Title: the dance animation of ../design/volleyball-dance
-;
-; Loaded and shown before the game, which later takes the same memory. Fire,
-; START or any key ends it. One pose stays on screen while the game loads.
-; Six 128x192 ANTIC E pictures of 6144 bytes from $2000 on.
+; Title screen: one pose of the dance animation beside the menu, 160x192 in
+; four colours (ANTIC E). It is drawn into the screen rings, which the game
+; needs later, so the packed pose waits in the columns of the clean ring that
+; nothing is ever drawn into: bytes 28-31 and 0-3 of every line.
 ;==============================================================================
-        icl 'hardware.asm'
-FRAMES = $2000
-HOLD   = $0600                  ; display list that survives the loading
+PICTURE = $4010                 ; 102 lines end exactly at $5000
+COLUMNS  = $6000
+T_LIST  = $5F00
 
-        org $2000               ; before the pictures arrive: dark, no BASIC
+.proc title                     ; returns the chosen line in menu_i
+        jsr wait_shown
+        jsr blank
         lda #0
-        sta SDMCTL
-        sta DMACTL
-        lda PORTB
-        ora #2
-        sta PORTB
-        lda RTCLOK
-?w      cmp RTCLOK
-        beq ?w
-        rts
-        ini $2000
+        sta m_song
+        sta fade
+        jsr clear_rings.screens
+        jsr unpack
+        jsr turn_columns
 
-        org FRAMES
-        ins 'title-frames.bin'
-        ert * <> $B000
-
-        org $B000
-        jmp title
-title_go dta 0                  ; set by tools/check.py instead of a key
-
-title   sei
-        lda #0
-        sta NMIEN
-        sta DMACTL
-        sta GRACTL
-        sta PRIOR
-        ldx #3
-?col    lda colours,x
-        sta COLOR0,x
-        sta COLPF0,x
+        lda #$70                ; the display list
+        sta T_LIST
+        sta T_LIST+1
+        sta T_LIST+2
+        ldx #196
+        lda #$0E
+?lines  sta T_LIST+2,x
         dex
-        bpl ?col
-        lda #$90
-        sta COLOR4
-        sta COLBK
-        ldx #0                  ; key code still held from starting the file?
-        stx armed
-?next   jsr vblank
-        ldy order,x
-        lda dl_lo,y
-        sta DLISTL
-        lda dl_hi,y
-        sta DLISTH
-        lda #%00100001
-        sta DMACTL
-        lda times,y             ; ticks of this pose, one more on NTSC
-        tay
-        lda PAL
-        and #$0E
+        bne ?lines
+        lda #$4E
+        sta T_LIST+3
+        sta T_LIST+3+104
+        lda #<PICTURE
+        sta T_LIST+4
+        lda #>PICTURE
+        sta T_LIST+5
+        lda #0
+        sta T_LIST+4+104
+        lda #$50
+        sta T_LIST+5+104
+        lda #$41
+        sta T_LIST+199
+        lda #<T_LIST
+        sta T_LIST+200
+        lda #>T_LIST
+        sta T_LIST+201
+
+        ldx #2
+?name   lda #$FF
+        jsr title_line
+        dex
+        bpl ?name
+        jsr ?items
+        lda #1
+        sta title_on
+        lda #0
+        sta ticks
+?wait   jsr one_tick
+        lda joynew
+        and #$C0
+        bne ?pick
+        lda joynew
+        and #12
         beq ?wait
-        iny
-?wait   jsr pressed
-        bcs ?done
-        dey
-        beq ?step
-        jsr vblank
-        jmp ?wait
-?step   inx
-        cpx #10
-        bne ?next
-        ldx #0
-        beq ?next
-
-?done   ldx #0                  ; pose 4 is not overwritten by the game's file
-?copy   lda dl4,x
-        sta HOLD,x
-        inx
-        cpx #DL_SIZE
-        bne ?copy
-        lda #>HOLD
-        sta HOLD+DL_SIZE-1
-        sta SDLSTH
-        lda #<HOLD
-        sta HOLD+DL_SIZE-2
-        sta SDLSTL
-        jsr vblank
-        sta WSYNC
-        lda SDLSTL
-        sta DLISTL
-        lda SDLSTH
-        sta DLISTH
-        lda #%00100001
-        sta SDMCTL
-        lda #$40
-        sta NMIEN
-        cli
-        rts
-
-.proc vblank
-?low    lda VCOUNT
-        cmp #120
-        bcs ?low
-?high   lda VCOUNT
-        cmp #120
-        bcc ?high
-        rts
-.endp
-
-.proc pressed                   ; carry set on a new press
-        lda title_go
-        bne ?yes
-        lda TRIG0
-        beq ?down
-        lda CONSOL
-        and #1
-        beq ?down
-        lda SKCTL
+        ldx menu_i
         and #4
-        beq ?down
-        lda #1                  ; everything released: the next one counts
-        sta armed
-?no     clc
+        bne ?up
+        inx
+        cpx #3
+        bcc ?set
+        ldx #0
+        beq ?set
+?up     dex
+        bpl ?set
+        ldx #2
+?set    stx menu_i
+        lda #SFX_click
+        sta fx_id
+        jsr ?items
+        jmp ?wait
+?pick   lda #SFX_click
+        sta fx_id
+        lda #0
+        sta title_on
+        jsr blank
+        jmp clear_rings.screens ; the game never clears the borders
+
+?items  ldx #5                  ; the chosen line bright with an arrow
+?item   txa
+        sec
+        sbc #3
+        cmp menu_i
+        beq ?bright
+        lda #<txt_m_none
+        ldy #>txt_m_none
+        jsr ?arrow
+        lda #$AA
+        bne ?draw
+?bright lda #<txt_m_arrow
+        ldy #>txt_m_arrow
+        jsr ?arrow
+        lda #$FF
+?draw   jsr title_line
+        dex
+        cpx #3
+        bcs ?item
         rts
-?down   lda armed
-        beq ?no
-?yes    sec
-        rts
+?arrow  sta p1
+        sty p1+1
+        lda #$FF
+        sta t5
+        lda #24
+        jmp title_text
 .endp
 
-armed   dta 0
-colours dta $42,$38,$1E,0
-order   dta 0,1,2,3,4,5,4,3,2,1
-times   dta 7,5,5,5,5,7         ; as in dance.asm
-dl_lo   dta <dl0,<dl1,<dl2,<dl3,<dl4,<dl5
-dl_hi   dta >dl0,>dl1,>dl2,>dl3,>dl4,>dl5
+title_lo dta <txt_t1,<txt_t2,<txt_t3,<txt_m1,<txt_m2,<txt_m3
+title_hi dta >txt_t1,>txt_t2,>txt_t3,>txt_m1,>txt_m2,>txt_m3
+title_y  dta 20,38,56,112,132,152
 
-        ; A picture crosses one 4K line, after 128 or after 64 lines.
-        .macro picture
-        dta $70,$70,$70,$4E,a(FRAMES+:1*6144)
-        :[:2-1] dta $0E
-        dta $4E,a(FRAMES+:1*6144+:2*32)
-        :[191-:2] dta $0E
-        .endm
-        .align $400
-dl0     picture 0,128
-        dta $41,a(dl0)
-dl1     picture 1,64
-        dta $41,a(dl1)
-dl2     picture 2,128
-        dta $41,a(dl2)
-        .align $400
-dl3     picture 3,64
-        dta $41,a(dl3)
-dl4     picture 4,128
-        dta $41,a(dl4)
-DL_SIZE = *-dl4
-dl5     picture 5,64
-        dta $41,a(dl5)
-        ert DL_SIZE > 255
-        ini title
+; Line X of the title in colour mask A ($AA pink, $FF bright).
+.proc title_line
+        sta t5
+        lda title_lo,x
+        sta p1
+        lda title_hi,x
+        sta p1+1
+        lda #26
+.endp                           ; falls into title_text
+; String (p1) at byte column A, line title_y,x: 8 wide pixels a character.
+.proc title_text
+        clc
+        adc #<PICTURE
+        sta p2
+        lda #>PICTURE
+        sta p2+1
+        ldy title_y,x
+?down   clc
+        lda p2
+        adc #40
+        sta p2
+        bcc ?same
+        inc p2+1
+?same   dey
+        bne ?down
+        stx t6
+?char   ldy #0
+        lda (p1),y
+        cmp #255
+        beq ?done
+        tax
+        lda #<font
+        sta p0
+        lda #>font
+        sta p0+1
+?glyph  dex
+        bmi ?found
+        clc
+        lda p0
+        adc #15
+        sta p0
+        bcc ?glyph
+        inc p0+1
+        bne ?glyph
+?found  lda p2+1
+        pha
+        lda p2
+        pha
+        ldx #0
+?row    stx t0
+        txa
+        tay
+        lda (p0),y
+        pha
+        lsr
+        lsr
+        lsr
+        lsr
+        tax
+        lda twice,x
+        and t5
+        ldy #0
+        sta (p2),y
+        pla
+        and #15
+        tax
+        lda twice,x
+        and t5
+        iny
+        sta (p2),y
+        clc
+        lda p2
+        adc #40
+        sta p2
+        bcc ?low
+        inc p2+1
+?low    ldx t0
+        inx
+        cpx #15
+        bcc ?row
+        pla
+        clc
+        adc #2
+        sta p2
+        pla
+        adc #0
+        sta p2+1
+        inc p1
+        bne ?char
+        inc p1+1
+        bne ?char
+?done   ldx t6
+        rts
+.endp
+twice   dta $00,$03,$0C,$0F,$30,$33,$3C,$3F,$C0,$C3,$CC,$CF,$F0,$F3,$FC,$FF

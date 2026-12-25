@@ -45,6 +45,15 @@ def load(path=MAP):
     return grid
 
 
+def seal(grid):
+    """Close the shaft above the first room: nothing is up there, and an
+    upward grapple would leave the world."""
+    for r in range(11, 15):
+        for c in (7, 8):
+            grid[r][c] = grid[r][6]
+    return grid
+
+
 def objects(grid, kind):
     """(centre x, biased centre y, rotation, column, row), top to bottom."""
     return [(c * 16 - 8, r * 16 - 8 + BIAS, grid[r][c][1], c, r)

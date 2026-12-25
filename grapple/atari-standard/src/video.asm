@@ -95,12 +95,17 @@
 
 ; All three rings to black.
 .proc clear_rings
-        lda #SCR0
-        sta p0+1
+        lda #CLEAN
+        ldx #$20
+        jsr ?from
+        jsr hide_picture        ; it was loaded where the next ring starts
+screens
+        lda #SCR0               ; only the two that are shown
+        ldx #$40
+?from   sta p0+1
         lda #0
         sta p0
         tay
-        ldx #$60
 ?page   sta (p0),y
         iny
         bne ?page

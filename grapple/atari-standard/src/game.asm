@@ -82,9 +82,9 @@ game    ldx #15                 ; a new game has every flag
         jsr unstamp_thwomps
         jsr reset_things
         jsr boss_reset
-        ldx #56                 ; 3*16+8, 9*16+8
-        lda #<[152+128]
-        ldy #>[152+128]
+        ldx #72                 ; one room below the web game's start, which
+        lda #<[240+128]         ; is open at the top; see tools/world.py
+        ldy #>[240+128]
         jsr place_hero
         ldx flag_now
         cpx #FLAG_COUNT
@@ -311,16 +311,8 @@ game    ldx #15                 ; a new game has every flag
         bne ?fight
         dec st_time
         bne ?nothing
-        lda #0
-        sta intro_i
-?talk   ldy intro_i
-        lda intro_lo,y
-        beq ?talked
-        ldx intro_hi,y
-        jsr say
-        inc intro_i
-        bne ?talk
-?talked jsr dialog_end
+        lda #TALK_d
+        jsr talk
         lda #1
         sta seenboss
         lda #25
@@ -336,13 +328,8 @@ game    ldx #15                 ; a new game has every flag
         jsr play_song
         lda #100
         jsr idle_for
-        lda #<txt_w1
-        ldx #>txt_w1
-        jsr say
-        lda #<txt_w2
-        ldx #>txt_w2
-        jsr say
-        jsr dialog_end
+        lda #TALK_w
+        jsr talk
         lda #250                ; five seconds of shaking into white
         sta shake
 ?fade   jsr one_tick
@@ -374,9 +361,19 @@ game    ldx #15                 ; a new game has every flag
         sta quit
         rts
 .endp
-intro_i dta 0
-intro_lo dta <txt_d1,<txt_d2,<txt_d3,<txt_d4,<txt_d5,<txt_d6,<txt_d7,<txt_d8,0
-intro_hi dta >txt_d1,>txt_d2,>txt_d3,>txt_d4,>txt_d5,>txt_d6,>txt_d7,>txt_d8
+; Say the texts from number A of talk_lo/hi on (tools/build.py), up to a 0.
+.proc talk
+        sta talk_i
+?next   ldy talk_i
+        ldx talk_hi,y
+        beq ?done
+        lda talk_lo,y
+        jsr say
+        inc talk_i
+        bne ?next
+?done   jmp dialog_end
+.endp
+talk_i  dta 0
 
 .proc idle_for                  ; A ticks
         sta idle_t

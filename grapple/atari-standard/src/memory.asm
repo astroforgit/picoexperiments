@@ -110,6 +110,8 @@ o_mode  .ds 1
 o_cam   .ds 2
 
 fade    .ds 1
+title_on .ds 1                  ; the title picture is shown
+menu_i  .ds 1
 music_on .ds 1
 hardmode .ds 1
 flag_now .ds 1                  ; checkpoint to restart from, $FF none

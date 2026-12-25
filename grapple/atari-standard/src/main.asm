@@ -56,22 +56,38 @@ start   sei
         sta music_on
         lda #$C0
         sta NMIEN
-        ; No title or menu yet: straight into the game, and again after it ends.
-again   ldx dbg_start           ; poked by tools/altirra.py
+        ldx dbg_start           ; poked by tools/altirra.py: no title
+        beq again
         dex
         cpx #$40
-        bcc ?flag
+        bcc ?play
         ldx #$FF
-?flag   stx flag_now
+?play   stx flag_now
         lda #0
         sta seenboss
         jsr game
+again   jsr title
+        ldx #$FF
+        lda menu_i
+        beq ?play
+        stx flag_now            ; story or credits, told at the entrance
+        ldy #TALK_s
+        cmp #1
+        beq ?tell
+        ldy #TALK_c
+?tell   tya
+        pha
+        jsr load_stage
+        lda #25
+        jsr idle_for
+        pla
+        jsr talk
         jmp again
 
 nothing rti
 
 ; Test switches, patched or poked by tools/altirra.py
-dbg_start dta 0                 ; flag number + 1, $FF = entrance
+dbg_start dta 0                 ; flag number + 1, $FF = entrance, 0 = title
 dbg_god dta 0                   ; nothing kills the hero
 red     dta $26               ; hair and thwomp eyes, $34 on NTSC
 dbg_joy dta 0                   ; $80 + direction bits replaces the stick

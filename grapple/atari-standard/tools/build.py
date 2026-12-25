@@ -21,6 +21,7 @@ GEN = ROOT / 'gen'
 ROWS, GLYPHS = 0xB000, 0xC800
 SPRITES = 0xE800
 FRAMES = [0, 1, 2, 3, 5, 6, 7, 8, 9, 11, 12, 13, 14, 15, 17, 18]   # player.png
+POSE = 5                                         # of the dance, for the title
 FONT = ['ABCDEFGHIJ', 'KLMNOPQRST', 'UVWXYZabcd', 'efghijklmn', 'opqrstuvwx',
         'yz01234567', '89!@#$%^&*', '()-_=+{}[]', '\\|;:\'",.<>', '/?`~']
 
@@ -57,9 +58,31 @@ def runs(rects_by_line, first, last):
     return out
 
 
+def pack(data):
+    """Smallest packing for unpack in src/title.asm: runs of plain bytes and
+    repeats of 3-130 bytes from 1-256 bytes back."""
+    n = len(data)
+    cost, step = [0] * (n + 1), [None] * n
+    for i in range(n - 1, -1, -1):
+        cost[i], step[i] = min((k + 1 + cost[i + k], (k, 0)) for k in range(1, min(128, n - i) + 1))
+        for back in range(1, min(256, i) + 1):
+            k = 0
+            while k < 130 and i + k < n and data[i + k] == data[i + k - back]:
+                k += 1
+                if k >= 3 and 2 + cost[i + k] < cost[i]:
+                    cost[i], step[i] = 2 + cost[i + k], (k, back)
+    out, i = bytearray(), 0
+    while i < n:
+        k, back = step[i]
+        out += bytes([128 + k - 3, back - 1]) if back else bytes([k - 1]) + data[i:i + k]
+        i += k
+    assert len(out) <= 2048, f'title picture packs to {len(out)} bytes'
+    return bytes(out)
+
+
 def main():
     GEN.mkdir(exist_ok=True)
-    grid = W.load(sys.argv[1] if len(sys.argv) > 1 else W.MAP)
+    grid = W.seal(W.load(sys.argv[1] if len(sys.argv) > 1 else W.MAP))
     glyphs = W.Glyphs()
     names = glyphs.names(W.compose(grid))
     door = glyphs.names(W.compose(grid, True))
@@ -237,16 +260,28 @@ def main():
         put(label, data)
     assert SPRITES + len(blob) <= 0xFFF0, hex(SPRITES + len(blob))
 
-    texts = (ROOT / 'src' / 'texts.txt').read_text().splitlines()
-    for line in texts:
+    # Texts; those of one letter (d1, d2...) are said one after another.
+    words, talks = [], {}
+    for line in (ROOT / 'src' / 'texts.txt').read_text().splitlines():
         if not line.strip() or line.startswith('#'):
             continue
         label, text = line.split('=', 1)
         out = []
         for part in text.split('\\n'):
+            assert label[0] == 'm' or len(part) <= 18, f'too wide: {part}'
             out += [code[ch] for ch in part] + [254]
+        assert out.count(254) <= 5, f'more than 5 lines: {label}'
         out[-1] = 255
-        table('txt_' + label.strip(), out)
+        words.append(f'txt_{label}\n        dta ' + ','.join(map(str, out)))
+        if label[0] in 'dwcs':
+            talks.setdefault(label[0], []).append(label)
+    lo, hi = [], []
+    for who, labels in talks.items():
+        words.append(f'TALK_{who} = {len(lo)}')
+        lo += [f'<txt_{l}' for l in labels] + ['0']
+        hi += [f'>txt_{l}' for l in labels] + ['0']
+    words += ['talk_lo dta ' + ','.join(lo), 'talk_hi dta ' + ','.join(hi)]
+    (GEN / 'texts.inc').write_text('\n'.join(words) + '\n')
     inc += sound.build()
     (GEN / 'data.inc').write_text('\n'.join(inc) + '\n')
 
@@ -265,14 +300,14 @@ def main():
     place(SPRITES, blob)
     low = high[:0x1000]                          # C000-CFFF
     top = high[SPRITES - 0xC000:]                # E800-FFFF
+    frames = np.fromfile(ROOT / 'art' / 'title-frames.bin', np.uint8).reshape(6, 192, 32)
+    pose = frames[POSE, :, 4:28].T.tobytes()     # by columns, which packs better
     ini = lambda label: seg(0x2E2, lab[label].to_bytes(2, 'little'))
     code = (GEN / 'code.xex').read_bytes()
     xex = b'\xff\xff' + (code[2:] if code[:2] == b'\xff\xff' else code)
     xex += seg(ROWS, world_rows[:0xC000 - ROWS]) + seg(0x4000, low + top) + ini('ini_high')
+    xex += seg(0x4000, pack(pose))               # src/title.asm hides it
     xex += seg(0x2E0, lab['start'].to_bytes(2, 'little'))
-    (GEN / 'game.xex').write_bytes(xex)          # what the checks start
-    subprocess.run(['mads', 'src/title.asm', '-o:gen/title.xex', '-i:art'], cwd=ROOT, check=True)
-    xex = (GEN / 'title.xex').read_bytes() + xex
     (ROOT / 'grapple.xex').write_bytes(xex)
     print(f"cells {len(glyphs.index)}/256, zone runs {len(zone)}, sprites end ${SPRITES + len(blob):04X}, "
           f"code ends ${lab['code_end']:04X} of $4000, "

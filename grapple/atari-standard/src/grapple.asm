@@ -20,17 +20,13 @@
         icl 'hardware.asm'
         icl 'memory.asm'
 
-; This file follows src/title.asm in grapple.xex.
 ; Loader helpers, overwritten later by the screen rings.
         org $7C00
 .proc ini_quiet                 ; dark screen, no BASIC, before loading $A000
-        lda SDLSTH
-        cmp #6                  ; the title's last pose may stay
-        beq ?basic
         lda #0
         sta SDMCTL
         sta DMACTL
-?basic  lda PORTB
+        lda PORTB
         ora #2
         sta PORTB
         lda RTCLOK
@@ -81,11 +77,14 @@ code_begin
         icl 'game.asm'
         icl 'player.asm'
         icl 'things.asm'
+        icl 'title.asm'
+        icl 'texts.inc'
 code_end
         ert code_end > $4000
 
         org $A000
         icl 'boss.asm'
+        icl 'picture.asm'
         icl 'music.asm'
         icl 'data.inc'
 data_end

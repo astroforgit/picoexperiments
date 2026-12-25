@@ -32,7 +32,24 @@
         pha
         cld
         inc frames
-        lda swap
+        lda title_on
+        beq ?game
+        lda #<T_LIST
+        sta DLISTL
+        lda #>T_LIST
+        sta DLISTH
+        lda #$90                ; the colours of dance.asm
+        sta COLBK
+        lda #$42
+        sta COLPF0
+        lda #$38
+        sta COLPF1
+        lda #$1E
+        sta COLPF2
+        lda #%00100010
+        sta DMACTL
+        jmp ?old
+?game   lda swap
         beq ?same
         lda back                ; show the finished ring, draw the other one
         sta shown
