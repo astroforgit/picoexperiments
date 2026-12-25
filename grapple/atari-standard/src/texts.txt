@@ -1,0 +1,11 @@
+# Text taken from src/storyboard.ts. \n starts a new line.
+d1=Well, well.\nYou've finally\narrived.
+d2=You! You're--!
+d3=You didn't think\nyou'd get through\nthis entire thing\nwith no lore, did\nyou?
+d4=But, who are you?
+d5=I'm you, but\ndigitized.
+d6=I'm you, but\ndigitized. It's\nsymbolic.
+d7=What?
+d8=Look, I'm the\nfinal boss, so\njust fight me,\nokay?
+w1=No! Defeated so\neasily?!
+w2=They told me I'd\nbe harder in the\npost-jam versionn\nnnnnnnnnnnnnnnnnn\nnnnnnnnnnnnnn!!!!
