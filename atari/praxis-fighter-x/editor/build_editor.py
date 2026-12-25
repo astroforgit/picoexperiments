@@ -45,9 +45,6 @@ def template(directory):
             source, n = re.subn(r'(?m)^('+column+r'\n(?: dta [^\n]*\n)+)',r'\g<1> :'+str(SLOTS)+' dta 0\n',source)
             assert n == 1, column
         if filename == 'tables.asm':
-            # Only the stock port interprets epat. VBXE dispatches via event_cfg.
-            source, n = re.subn(r'(?m)^pattern\n(?: dta [^\n]*\n)+','pattern = spawntype\n',source)
-            assert n == 1
             source = re.sub(r'eventcount = (\d+)',lambda m:'eventcount = '+str(int(m[1])+SLOTS),source)
         path.write_text(source)
     assembler = os.getenv('MADS') or shutil.which('mads') or str(Path.home()/'.local/bin/mads')
@@ -172,9 +169,7 @@ if __name__ == '__main__':
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('output',type=Path)
     args=parser.parse_args()
-    # The padded template omits the redundant run-time pattern column.
-    section=(GAME/'gen/tables.asm').read_text().split('\npattern\n')[1]
-    original_patterns=[int(x) for row in re.findall(r' dta ([\d,]+)',section.split('\neventcount')[0]) for x in row.split(',')]
+    original_patterns=json.loads((GAME/'gen/patterns.json').read_text())
     with tempfile.TemporaryDirectory() as temp:
         model=bundle(Path(temp))
     html=(HERE/'editor.html').read_text().replace('/*__MODEL__*/',json.dumps(model,separators=(',',':'))).replace('/*__SCRIPT__*/',(HERE/'editor.js').read_text())

@@ -30,6 +30,8 @@ def verify(page, hz, capture=None):
         return tuple(((get(hi,i)<<8|get(lo,i))+32768)%65536/256-128
                      for hi,lo in (('bdx','missile_vx_rem'),('bdy','missile_vy_rem')))
     count=labels['EVENTCOUNT']
+    patterns=json.loads((ROOT/'gen/patterns.json').read_text())
+    assert len(patterns)==count
     slots=labels['NEN']
     def frames(n,pot=0,**keys):
         def sample(_):
@@ -66,6 +68,10 @@ def verify(page, hz, capture=None):
         pose=get('enemytype',int(key))
         addr=get('srclo',pose)+256*get('srcmid',pose)+65536*get('srchi',pose)
         with Image.open(ROOT/'editor/art'/(name+'.png')) as image:
+            if key=='10' and image.width<11:  # The build centres the narrow towers.
+                wide=Image.new('L',(11,image.height))
+                wide.paste(Image.frombytes('L',image.size,image.tobytes()),((11-image.width)//2,0))
+                image=wide
             expected=bytes(c+31 if c else 0 for c in image.getdata())
         assert bytes(m.vram[addr:addr+len(expected)])==expected,(hz,name)
     m.run_frames(8)  # OS shadows initially zero.
@@ -276,22 +282,23 @@ def verify(page, hz, capture=None):
     assert get('ground_damage',i)==0
 
     # Exercise the actual renderer dispatch, including the intact turret pose.
-    for kind,pattern,skin in [(1,1,'WAVE_SALVAGE_1'),(1,4,'WAVE_SALVAGE_1'),(1,2,'WAVE_ABYSS_1'),
-                              (1,8,'WAVE_FORKWING'),(2,3,None)]:
-        event=next(i for i in range(count) if get('spawntype',i)==kind and get('pattern',i)==pattern)
+    for kind,pattern,skin in [(1,1,'WAVE_INFECTED_DART'),(1,4,'WAVE_INFECTED_GUNSHIP'),(1,2,'WAVE_INFECTED_MANTA'),
+                              (1,8,'WAVE_INFECTED_CRESCENT'),(1,13,'WAVE_INFECTED_LANCE'),(2,3,None)]:
+        event=next(i for i in range(count) if get('spawntype',i)==kind and patterns[i]==pattern)
         encounter(event)
         slot=slots-1
         assert get('etype',slot)==kind
         put('visible',1,slot);put('actor_vx',0,slot);put('enx',get('px'),slot)
         normal=labels[skin] if skin else get('enemytype' if kind==1 else 'turretpose1',kind)
-        for flash in (0,1):
-            put('hitflash',flash,slot)
+        for flash,beat in ((0,0),(0,4),(1,0),(1,4)):
+            put('hitflash',flash,slot);put('ticks',beat)
+            drawn=normal+(beat>>2 if skin else 0)
             m.cpu.x=slot;m.cpu.pc=labels['DRAW_ENEMY']
             for _ in range(40):
                 if m.cpu.pc==labels['POSE_READY']:break
                 m.step()
             assert m.cpu.pc==labels['POSE_READY']
-            assert m.cpu.y==(get('flash_pose',normal) if flash else normal)
+            assert m.cpu.y==(get('flash_pose',drawn) if flash else drawn)
 
     # Independently integrate the opening fighter's PICO-8 steering equations.
     # The first aimed shot must occur after its 100-update wait.
@@ -319,7 +326,7 @@ def verify(page, hz, capture=None):
         # Observe the actual calls made by the cartridge-derived gun programs.
         # The spiral fires both edges of a narrow fan on each two-tick beat.
         def attempts(kind,pattern,ticks):
-            event=next(i for i in range(count) if get('spawntype',i)==kind and get('pattern',i)==pattern)
+            event=next(i for i in range(count) if get('spawntype',i)==kind and patterns[i]==pattern)
             encounter(event)
             emitted=[]
             step=m.step
@@ -343,7 +350,7 @@ def verify(page, hz, capture=None):
         assert [(a,k) for a,_,k in missiles]==[(61,1),(63,1)],missiles
         seen=set()
         for event in range(count):
-            kind,pattern=get('spawntype',event),get('pattern',event)
+            kind,pattern=get('spawntype',event),patterns[event]
             if (kind,pattern) in seen:continue
             seen.add((kind,pattern))
             encounter(event)
@@ -352,6 +359,20 @@ def verify(page, hz, capture=None):
                 if not any(get('ehp',i) for i in range(slots)):break
         assert len(seen)==19
         print('Exercised all 19 enemy type and script combinations.',flush=True)
+
+    # A fighter kill raises the difficulty by two and a battery by five. The range
+    # that contains it climbs as the stage scrolls by.
+    for kind,gain in ((1,2),(2,5)):
+        restart()
+        put('etype',kind);put('cfg',0);put('parent_slot',255);put('rank_value',30)
+        m.cpu.x=0;m.cpu.y=0;call('cart_kill')
+        assert get('rank_value')==30+gain
+    for scroll,low,high in ((5988,10,58),(1300,28,76),(200,33,81)):
+        for start,limit in ((0,low),(90,high)):
+            restart()
+            word('world',scroll);put('chain_timer',9);put('rank_value',start)
+            call('rank_step')
+            assert get('rank_value')==limit,(scroll,start,get('rank_value'))
 
     # Two shots overlapping the same missiles must kill the high slot first,
     # then skip that stale index and damage the surviving low slot.
@@ -431,15 +452,19 @@ def verify(page, hz, capture=None):
         word('event',index)
         word('world',get('worldlo',index)+256*get('worldhi',index))
         call('update')
-    for index in (0,8,260,283,284,350):
+    # A formation past index 255, the midboss, its successor and the walker.
+    late=next(i for i in range(count) if get('worldlo',i)+256*get('worldhi',i)==2092)
+    midboss=patterns.index(10)
+    assert late>255
+    for index in (0,8,late,midboss,midboss+1,count-3):
         restart()
-        if index==284:put('midboss_down',1)
+        if index==midboss+1:put('midboss_down',1)
         spawn_at(index,after_heavy=True)
         assert value('wave_event')==index
         start=value('wave_scroll')
         # Advance to another member of the wave before losing the ship.
-        if index in (0,8,260,350):spawn_at(index+1)
-        if index==350:spawn_at(352)
+        if index in (0,8,late,count-3):spawn_at(index+1)
+        if index==count-3:spawn_at(count-1)
         assert value('wave_event')==index
         put('score',8);put('chain',7);put('by',80);put('charge',50)
         m.set_input()
@@ -448,22 +473,22 @@ def verify(page, hz, capture=None):
         assert get('credits_left')==2 and get('lives')==3 and get('mode')==1
         assert all(get(k)==0 for k in ('score','chain','by','charge','death_age'))
         assert value('world')==start and value('event')==index
-        assert get('midboss_down')==int(index==284)
+        assert get('midboss_down')==int(index==midboss+1)
         for _ in range(46):call('update')
         assert get('iframes')==104 and get('py')==109 and value('event')>index
-        if index==350:
+        if index==count-3:
             active=[get('etype',i) for i in range(slots) if get('ehp',i)]
             assert active.count(12)==2 and 11 in active
         call('update')
         assert get('volley')==1
     # A new wave crossing during the fatal breakup cannot replace the anchor.
     restart()
-    spawn_at(260,after_heavy=True)
-    put('lives',0);spawn_at(262)
-    assert value('wave_event')==260
+    spawn_at(late,after_heavy=True)
+    put('lives',0);spawn_at(late+2)
+    assert value('wave_event')==late
     for left in (2,1,0):
         m.set_input();call('offer_continue');menu(trig=1)
-        assert get('credits_left')==left and value('event')==260
+        assert get('credits_left')==left and value('event')==late
     call('offer_continue')
     assert get('mode')==2
     restart()

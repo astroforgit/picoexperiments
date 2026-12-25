@@ -1226,13 +1226,17 @@ cart_kill
  sta barrage_slot
 cartridge_kill
  stx saved_shot
- lda rank_value
+ ; Small fighters come in streams, so each adds less pressure than a heavier kill.
+ ldx #2
+ lda etype,y
+ cmp #1
+ beq rank_gain
+ ldx #5
+rank_gain
+ txa
  clc
- adc #5
- cmp #81
- bcc rank_increased
- lda #81
-rank_increased sta rank_value
+ adc rank_value
+ sta rank_value
  lda etype,y
  cmp #9
  bne cart_kill_boss
@@ -1844,19 +1848,32 @@ rank_step
  lda #0
  sta burn_clock
 rank_clock_done
+ ; Difficulty floats between a floor and a ceiling that both rise along the stage.
+ lda world+1          ; 23 at launch, 0 at the walker.
+ eor #255
+ sec
+ adc #81
+ cmp rank_value
+ bcs rank_below
+ sta rank_value
+rank_below
  lda chain_timer
  bne rank_idle
  inc rank_decay
  lda rank_decay
- cmp #3
+ cmp #8
  bcc rank_idle
  lda #0
  sta rank_decay
- lda rank_value
- cmp #11
- bcc rank_idle
  dec rank_value
-rank_idle rts
+rank_idle
+ lda #33
+ sec
+ sbc world+1
+ cmp rank_value
+ bcc rank_ready
+ sta rank_value
+rank_ready rts
 
 drag_shift
  .rept 3
@@ -1916,12 +1933,12 @@ missile_next
  bcc missile_test
 missile_miss clc
  rts
-missile_slots :NB dta 0
+missile_slots = $0600   ; Page six is free once the game runs.
 missile_count dta 0
 missile_cursor dta 0
-missile_hp :NB dta 0
-missile_vx_rem :NB dta 0
-missile_vy_rem :NB dta 0
+missile_hp = missile_slots+NB
+missile_vx_rem = missile_hp+NB
+missile_vy_rem = missile_vx_rem+NB
 victim dta 0
 shot_overlap dta 0
 pair_new dta 0

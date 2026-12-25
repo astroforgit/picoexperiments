@@ -541,9 +541,9 @@ actors
  ldx #NEN-1
 draw_enemy
  lda ehp,x
- beq de_next
+ jeq de_next
  lda visible,x
- beq de_next
+ jeq de_next
  stx slot
  ldy etype,x
  cpy #13
@@ -554,8 +554,14 @@ base_actor
  cpy #1
  bne gun_direction
  ldy cfg,x
+ lda ticks            ; Alternate the two engine frames.
+ and #4
+ cmp #4
  lda fighter_skin,y
+ beq cartridge_fighter
+ adc #0
  bne enemy_pose
+cartridge_fighter
  lda actor_vx,x
  cmp #8
  bcc enemy_neutral
@@ -604,7 +610,7 @@ pose_ready
  ldx slot
 de_next
  dex
- bpl draw_enemy
+ jpl draw_enemy
  jsr submit
  lda #8
  sta listoffset

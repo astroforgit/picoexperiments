@@ -93,6 +93,10 @@ def composite(frame):
         if 'tC' in piece: im=im.transpose(Image.FLIP_TOP_BOTTOM)
         canvas.paste(im,(64+dx,64+dy),im.point(lambda c:255 if c else 0))
     return canvas.crop(canvas.getbbox()) if canvas.getbbox() else Image.new('L',(1,1))
+def art_sprite(name):
+    # Editor artwork stores PICO-8 inks plus one; the game keeps them at palette 32-63.
+    with Image.open(root/'editor/art'/(name+'.png')) as im:
+        return Image.frombytes('L',im.size,bytes(c+31 if c else 0 for c in im.getdata()))
 ship_palette=[0]+[int(defs['e1'][j]) for j in range(1,16)]+[0]*240
 # Symmetric padding preserves the fighter's original centre in every bank pose.
 def flight_frame(hull, plume):
@@ -174,6 +178,11 @@ jet_poses={}
 for phase in range(2):
     for pose in range(6):
         jet_poses[2,phase,pose]=player_sprite(pose,plumes[2][phase])
+def pad_tower(im):
+    # Room for a wider gun tower than the cartridge's seven columns.
+    wide=Image.new('L',(11,im.height))
+    wide.paste(im,((11-im.width)//2,0))
+    return wide
 enemy_sprites=[]
 hp=[]
 for i,ent in enumerate(items(defs['l0']),1):
@@ -186,6 +195,7 @@ for i,ent in enumerate(items(defs['l0']),1):
         mapping=[0]+[int(defs['e1'][j]) for j in range(1,16)]
         for k,v in defs['oP'][1].items(): mapping[int(k)]=int(v)
         im=im.point(mapping+[0]*240)
+    if i==10: im=pad_tower(im)
     enemy_sprites.append(sprite(im))
     hp.append(max(1,min(120,int(float(obj.get('M',1) or 1)))))
 
@@ -200,6 +210,7 @@ for t in (2,3,10):
     frame=ref(obj['nw'])[1]
     if not any('tP' in piece for piece in items(frame) if isinstance(piece,dict)): continue
     base=composite(frame)
+    if t==10: base=pad_tower(base)
     arr=[]
     for direction in (-1,0,1):
         im=base.copy()
@@ -309,7 +320,8 @@ table('ring_frame',rings)
 # Projectile artwork is installed into the persistent blit command on allocation.
 round_images=[tables['pellet']]
 for key in ['msl','pod','ts','th','tp','t9','lY','lZ','t7']:
-    if key=='t7':
+    if key in ('pod','ts'): im=art_sprite({'pod':'infected-pod','ts':'infected-drone'}[key])
+    elif key=='t7':
         im=Image.new('L',(5,5))
         pen=ImageDraw.Draw(im)
         pen.ellipse((0,0,4,4),fill=3)
@@ -322,20 +334,45 @@ tables['beam_dot']=sprite(Image.new('L',(2,1),7))
 table('bomb_progress',[round(256*(1-(1-i/20)**2)) for i in range(20)])
 tables['bomb_sprite']=sprite(composite(defs['l2']['nw'][1]))
 part_keys = ['tm','tu','tx','tv','t2','te','to','tt','pod']
-table('part_sprite',[sprite(composite(ref(defs[k]['nw'])[1])) for k in part_keys]+[round_images[3],sprite(Image.new('L',(1,1)))])
+def part_art(key):
+    # The cartridge parts carry its debug outline ink, so the arms, claws and pods
+    # wear artwork that matches the bosses. Right-hand parts mirror the left.
+    im=composite(ref(defs[key]['nw'])[1])
+    art={'tu':'walker-claw','tx':'walker-claw','t2':'walker-shoulder','te':'walker-shoulder',
+         'to':'walker-arm','tt':'walker-arm','pod':'infected-pod'}.get(key)
+    if art is None: return im
+    new=art_sprite(art)
+    if key in ('tx','te','tt'): new=new.transpose(Image.FLIP_LEFT_RIGHT)
+    assert key=='pod' or new.size==im.size,(key,new.size,im.size)
+    return new
+table('part_sprite',[sprite(part_art(k)) for k in part_keys]+[round_images[3],sprite(Image.new('L',(1,1)))])
 # Fighter skins occupy the original footprint, with a corresponding hit flash.
 # Movement, shots and collisions continue to use the fighter configuration.
 wave_hulls={}
 wave_flashes={}
-for name in ('salvage-1','abyss-1','forkwing'):
-    frame=Image.open(root/'editor/art'/(name+'.png'))
-    frame=frame.resize(sprites[enemy_sprites[0]][1:],Image.NEAREST)
-    indexed=Image.frombytes('L',frame.size,bytes(c+31 if c else 0 for c in frame.getdata()))
-    pose=sprite(indexed)
-    wave_hulls[name]=pose
-    tables['wave_'+name.replace('-','_')]=pose
-    wave_flashes[pose]=sprite(indexed.point(lambda c:39 if c else 0))
 assert cursor<0x20000
+cursor=0x65000    # A page of their own, above the impact frames.
+# One hull per flight script. The engine flame alternates between consecutive sprites.
+FIGHTERS={1:'infected-dart',2:'infected-manta',4:'infected-gunship',8:'infected-crescent',13:'infected-lance'}
+for name in FIGHTERS.values():
+    hull=art_sprite(name)
+    w,h=hull.size
+    poses=[]
+    for flame in ((41,),(42,40)):
+        im=Image.new('L',(w,h+4))    # Padding above and below keeps the hull centred.
+        im.paste(hull,(0,2))
+        # Engines sit on the hull's upper edge, as every flyer points down the screen.
+        top=next(y for y in range(h+4) if im.getpixel((w//2,y)))
+        for i,ink in enumerate(flame):
+            for x in {w//2,(w-1)//2}:
+                if top-1-i>=0:im.putpixel((x,top-1-i),ink)
+        poses.append(sprite(im))
+    wave_hulls[name]=poses[0]
+    tables['wave_'+name.replace('-','_')]=poses[0]
+    solid=Image.new('L',(w,h+4))
+    solid.paste(hull.point(lambda c:39 if c else 0),(0,2))
+    wave_flashes[poses[0]]=wave_flashes[poses[1]]=sprite(solid)
+assert cursor<=0x66000
 # Destructible ground groups. Each screen occurrence keeps its own hit points,
 # even when the scrolling renderer reuses the same 64-pixel terrain strip.
 cursor=0x68000
@@ -499,16 +536,21 @@ for entry in items(level):
     delta,x,dx,dy,t,pattern=[int(entry[i]) for i in range(1,7)]
     world-=delta
     if not 0<=world<=5988 or t > 12: continue
-    encounters.append(entry)
-    events.append((world,max(0,min(120,x)),t,pattern))
+    encounters.append((world,entry))
+from waves import tune
+encounters=tune(encounters)
+for world,entry in encounters:
+    events.append((world,max(0,min(120,int(entry[2]))),int(entry[5]),int(entry[6])))
+encounters=[entry for _,entry in encounters]
 assert any(t == 11 for _, _, t, _ in events)
-for name,v in zip(('worldlo','worldhi','spawnx','spawntype','pattern'),zip(*[(w&255,w>>8,x,t,p) for w,x,t,p in events])):table(name,v)
+for name,v in zip(('worldlo','worldhi','spawnx','spawntype'),zip(*[(w&255,w>>8,x,t) for w,x,t,_ in events])):table(name,v)
+# The game dispatches on event_cfg. Only the editor and the tests need the script number.
+(out/'patterns.json').write_text(json.dumps([p for _,_,_,p in events]))
 tables['eventcount']=len(events)
 from behaviour import compile_behaviour
 profiles=compile_behaviour(defs, encounters, out/'behaviour.asm')
 last_fighter=max(i for i,(kind,_) in enumerate(profiles) if kind==1)
-skins={4:'salvage-1',2:'abyss-1',8:'forkwing',13:'forkwing'}
-table('fighter_skin',[wave_hulls[skins.get(p,'salvage-1')] if t==1 else 0
+table('fighter_skin',[wave_hulls[FIGHTERS[p]] if t==1 else 0
                       for t,p in profiles[:last_fighter+1]])
 for i in range(2):
     xdl=bytearray([0x24,8,7,0x10,255])
@@ -558,9 +600,10 @@ def fleet_banks(alternate):
             name=family+'-'+key
         kind=int(key)
         base,w,h=sprites[enemy_sprites[kind-1]]
-        image=Image.open(root/'editor/art'/(name+'.png'))
+        image=art_sprite(name)
+        if kind==10 and image.width<w: image=pad_tower(image)
         assert image.size==(w,h)
-        skin=bytes(c+31 if c else 0 for c in image.getdata())
+        skin=image.tobytes()
         for idx in {enemy_sprites[kind-1],*turret_sets.get(kind,[])}:
             addr,pw,ph=sprites[idx]
             assert (pw,ph)==(w,h)
