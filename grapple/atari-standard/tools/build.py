@@ -11,6 +11,7 @@ import subprocess
 import sys
 from pathlib import Path
 import numpy as np
+from PIL import Image
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import world as W
 import sound
@@ -22,6 +23,7 @@ ROWS, GLYPHS = 0xB000, 0xC800
 SPRITES = 0xE800
 FRAMES = [0, 1, 2, 3, 5, 6, 7, 8, 9, 11, 12, 13, 14, 15, 17, 18]   # player.png
 POSE = 5                                         # of the dance, for the title
+LOGO_Y = 14                                      # its first line on the title
 FONT = ['ABCDEFGHIJ', 'KLMNOPQRST', 'UVWXYZabcd', 'efghijklmn', 'opqrstuvwx',
         'yz01234567', '89!@#$%^&*', '()-_=+{}[]', '\\|;:\'",.<>', '/?`~']
 
@@ -59,24 +61,32 @@ def runs(rects_by_line, first, last):
 
 
 def pack(data):
-    """Smallest packing for unpack in src/title.asm: runs of plain bytes and
-    repeats of 3-130 bytes from 1-256 bytes back."""
+    """Smallest packing for unpack in src/picture.asm:
+    0-127     so many bytes + 1 follow as they are
+    128-159   the last byte again, 2-33 times
+    160-191   2-33 bytes from the column to the left (192 back)
+    192-255   3-66 bytes from (next byte) + 1 back"""
     n = len(data)
     cost, step = [0] * (n + 1), [None] * n
     for i in range(n - 1, -1, -1):
         cost[i], step[i] = min((k + 1 + cost[i + k], (k, 0)) for k in range(1, min(128, n - i) + 1))
         for back in range(1, min(256, i) + 1):
             k = 0
-            while k < 130 and i + k < n and data[i + k] == data[i + k - back]:
+            while k < 66 and i + k < n and data[i + k] == data[i + k - back]:
                 k += 1
-                if k >= 3 and 2 + cost[i + k] < cost[i]:
-                    cost[i], step[i] = 2 + cost[i + k], (k, back)
+                for least, most, price in ((2, 33, 1 if back in (1, 192) else 9), (3, 66, 2)):
+                    if least <= k <= most and price + cost[i + k] < cost[i]:
+                        cost[i], step[i] = price + cost[i + k], (k, back)
     out, i = bytearray(), 0
     while i < n:
         k, back = step[i]
-        out += bytes([128 + k - 3, back - 1]) if back else bytes([k - 1]) + data[i:i + k]
+        if not back:
+            out += bytes([k - 1]) + data[i:i + k]
+        elif k <= 33 and back in (1, 192):
+            out.append((128 if back == 1 else 160) + k - 2)
+        else:
+            out += bytes([192 + k - 3, back - 1])
         i += k
-    assert len(out) <= 2048, f'title picture packs to {len(out)} bytes'
     return bytes(out)
 
 
@@ -207,7 +217,12 @@ def main():
 
     # Sprites: 16x16, one bit per pixel, two bytes a line.
     blob = bytearray()
+    gap = bytearray()                            # behind the rows of cells
     def put(label, data):
+        if label in ('spr_thwomp', 'spr_ball', 'spr_hook', 'spr_puff'):
+            equ(label, ROWS + len(world_rows) + len(gap))
+            gap.extend(data)
+            return
         equ(label, SPRITES + len(blob))
         blob.extend(data)
     sheet = W.art('player')
@@ -253,6 +268,17 @@ def main():
             code[ch] = len(glyph) // 15
             glyph += bits(font[y*15:y*15+15, x*8:x*8+8][..., 3] > 127)
     put('font', glyph)
+    # The title picture: 2048 bytes for src/picture.asm to hide, the rest here.
+    frames = np.fromfile(ROOT / 'art' / 'title-frames.bin', np.uint8).reshape(6, 192, 32)
+    logo = np.array(Image.open(ROOT / 'art' / 'logo.png'))
+    assert logo.shape[1] == 64 and logo.max() <= 3, 'logo.png: 64 pixels wide, 4 colours'
+    right = np.zeros((192, 64), np.uint8)
+    right[LOGO_Y:LOGO_Y + len(logo)] = logo
+    right = right[:, 0::4] << 6 | right[:, 1::4] << 4 | right[:, 2::4] << 2 | right[:, 3::4]
+    pose = np.hstack([frames[POSE, :, 4:28], right]).T.tobytes()   # by columns: packs better
+    packed = pack(pose)
+    put('PICTURE_TAIL', packed[2048:])
+    print(f'sprites and font {len(blob)}, gap {len(gap)}')
     while len(blob) & 255:
         blob.append(0)
     for label, data in zip(('wall_l', 'wall_h', 'hook_l', 'hook_h', 'kill_l', 'kill_h'),
@@ -268,12 +294,13 @@ def main():
         label, text = line.split('=', 1)
         out = []
         for part in text.split('\\n'):
-            assert label[0] == 'm' or len(part) <= 18, f'too wide: {part}'
+            assert len(part) <= 18, f'too wide: {part}'
             out += [code[ch] for ch in part] + [254]
-        assert out.count(254) <= 5, f'more than 5 lines: {label}'
+        most = 13 if label[0] in 'csh' else 5     # a full page or the box in the game
+        assert out.count(254) <= most, f'more than {most} lines: {label}'
         out[-1] = 255
         words.append(f'txt_{label}\n        dta ' + ','.join(map(str, out)))
-        if label[0] in 'dwcs':
+        if label[0] in 'dwcsh':
             talks.setdefault(label[0], []).append(label)
     lo, hi = [], []
     for who, labels in talks.items():
@@ -295,24 +322,24 @@ def main():
     high = bytearray(0x10000 - 0xC000)
     def place(at, data):
         high[at - 0xC000:at - 0xC000 + len(data)] = data
-    place(0xC000, world_rows[0xC000 - ROWS:])
+    rest = world_rows[0xC000 - ROWS:] + bytes(gap)
+    assert 0xC000 + len(rest) <= GLYPHS
+    place(0xC000, rest)
     place(GLYPHS, planes)
     place(SPRITES, blob)
     low = high[:0x1000]                          # C000-CFFF
     top = high[SPRITES - 0xC000:]                # E800-FFFF
-    frames = np.fromfile(ROOT / 'art' / 'title-frames.bin', np.uint8).reshape(6, 192, 32)
-    pose = frames[POSE, :, 4:28].T.tobytes()     # by columns, which packs better
     ini = lambda label: seg(0x2E2, lab[label].to_bytes(2, 'little'))
     code = (GEN / 'code.xex').read_bytes()
     xex = b'\xff\xff' + (code[2:] if code[:2] == b'\xff\xff' else code)
     xex += seg(ROWS, world_rows[:0xC000 - ROWS]) + seg(0x4000, low + top) + ini('ini_high')
-    xex += seg(0x4000, pack(pose))               # src/title.asm hides it
+    xex += seg(0x4000, packed[:2048])               # src/picture.asm hides it
     xex += seg(0x2E0, lab['start'].to_bytes(2, 'little'))
     (GEN / 'game.xex').write_bytes(xex)          # what most checks start
     subprocess.run(['mads', 'src/intro.asm', '-o:gen/intro.xex', '-i:art'], cwd=ROOT, check=True)
     xex = (GEN / 'intro.xex').read_bytes() + xex
     (ROOT / 'grapple.xex').write_bytes(xex)
-    print(f"cells {len(glyphs.index)}/256, zone runs {len(zone)}, sprites end ${SPRITES + len(blob):04X}, "
+    print(f"title picture {len(packed)} bytes, " f"cells {len(glyphs.index)}/256, zone runs {len(zone)}, sprites end ${SPRITES + len(blob):04X}, "
           f"code ends ${lab['code_end']:04X} of $4000, "
           f"data ${lab['data_end']:04X} of ${ROWS:04X}, rows ${ROWS + len(world_rows):04X} of $C800, xex {len(xex)} bytes")
 

@@ -25,6 +25,9 @@
 .proc spare_next                ; p1 to the next spare byte
         inc p1
         beq ?page
+        lda p1+1
+        cmp #CLEAN+$20
+        bcs ?ok                 ; already in the part behind the sprites
         lda p1
         and #31
         cmp #4
@@ -35,11 +38,17 @@
         sta p1
 ?ok     rts
 ?page   inc p1+1
+        lda p1+1
+        cmp #CLEAN+$20          ; all used: the rest is behind the sprites
+        bne ?ok
+        lda #<PICTURE_TAIL
+        sta p1
+        lda #>PICTURE_TAIL
+        sta p1+1
         rts
 .endp
 
-; tools/build.py pack(): 0-127 = that many bytes + 1 follow as they are;
-; 128-255 = repeat (n-128)+3 bytes from (next byte)+1 back.
+; The format is described at pack() in tools/build.py.
 .proc unpack
         lda #0
         sta p0
@@ -57,9 +66,23 @@
         dex
         bpl ?plain
         bmi ?more
-?repeat sbc #125
+?repeat cmp #192
+        bcs ?far
+        ldy #0                  ; one line up, or one column to the left
+        cmp #160
+        bcc ?short
+        ldy #191
+?short  sty t0
+        and #31
+        clc
+        adc #2
+        tax
+        lda t0
+        jmp ?from
+?far    sbc #189
         tax
         jsr ?get
+?from   ldy #0
         eor #$FF
         clc
         adc p0
@@ -75,7 +98,7 @@
 ?same   dex
         bne ?copy
 ?more   lda p0+1
-        cmp #>[COLUMNS+4608]
+        cmp #>[COLUMNS+7680]
         bcc ?token
         rts
 ?get    ldy #0
@@ -121,8 +144,8 @@
         bne ?line
         inc t0
         lda t0
-        cmp #24
+        cmp #40
         bcc ?column
         rts
 .endp
-        ert [COLUMNS+4608]&255
+        ert [COLUMNS+7680]&255

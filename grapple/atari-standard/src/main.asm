@@ -70,18 +70,19 @@ again   jsr title
         ldx #$FF
         lda menu_i
         beq ?play
-        stx flag_now            ; story or credits, told at the entrance
-        ldy #TALK_s
         cmp #1
+        bne ?page
+        eor hardmode            ; normal or hard, as in the web game's menu
+        sta hardmode
+        beq again
+        ldy #TALK_h
+        bne ?tell
+?page   ldy #TALK_s
+        cmp #2
         beq ?tell
         ldy #TALK_c
 ?tell   tya
-        pha
-        jsr load_stage
-        lda #25
-        jsr idle_for
-        pla
-        jsr talk
+        jsr full_page
         jmp again
 
 nothing rti

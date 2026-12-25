@@ -27,6 +27,8 @@ def cell(x, y):
 
 
 THW3 = f"{A.labels()['th_s'] + 3:X}"             # the block in the left shaft
+DEAD = f"{A.labels()['adead']:X}"
+HIGH = f"{A.labels()['ay'] + 2:X}"              # 256 lines each; the entrance is in 1
 STATE = 'log=ticks:1 log=adead:1 log=late:1 log=flag_now:1'
 # Two bats reach an idle hero at flag 6, as in the web game.
 JOBS = {f'flag{f}': (f'start={f}{" god" * (f == 6)} wait=230 {STATE}', lambda v, f=f: v[1] == 0 and v[2] < 100 and v[3] == f)
@@ -40,8 +42,18 @@ JOBS.update({
     # Title: Start begins a game; up from there must not leave the world.
     'title': ('wait=150 log=title_on:1 joy=S wait=4 joy=- wait=60 joy=U wait=60 joy=- wait=20 '
               'log=title_on:1 log=adead:1 log=ax:5', lambda v: v[:3] == [1, 0, 0] and v[4] == 72 and v[6:] == [112, 1]),
-    'credits': ('wait=150 joy=U wait=4 joy=- wait=8 joy=S wait=4 joy=- wait=260 log=menu_i:1 log=title_on:1 '
-                + 'joy=S wait=4 joy=- wait=30 ' * 7 + 'wait=80 log=title_on:1', lambda v: v == [2, 0, 1]),
+    'credits': ('wait=150 joy=U wait=4 joy=- wait=8 joy=S wait=4 joy=- wait=100 log=menu_i:1 log=title_on:1 log=page:1 '
+                + 'joy=S wait=4 joy=- wait=30 ' * 2 + 'wait=80 log=title_on:1 log=page:1',
+                lambda v: v == [3, 0, 1, 1, 0]),
+    # Choosing the mode line turns hard mode on, its page closes, then Start.
+    'mode': ('wait=150 joy=D wait=4 joy=- wait=8 joy=S wait=4 joy=- wait=60 joy=S wait=4 joy=- wait=30 joy=S wait=4 '
+             'joy=- wait=90 log=title_on:1 log=hardmode:1 joy=U wait=4 joy=- wait=8 joy=S wait=4 joy=- wait=60 '
+             'log=title_on:1 log=hardmode:1', lambda v: v == [1, 1, 0, 1]),
+    # checkpoint.ts: the used flag and all above it go; dying again without a
+    # new one leads back to the entrance, with every flag in place.
+    'hard': (f'start=2 wait=110 poke=hardmode:1 poke={DEAD}:1 wait=130 log=flag_now:1 log=gone_flags:4 log={HIGH}:1 '
+             f'poke={DEAD}:1 wait=130 log=flag_now:1 log=gone_flags:4 log={HIGH}:1',
+             lambda v: v == [255, 1, 1, 1, 0, 3, 255, 0, 0, 0, 0, 1]),
     'spikes': ('start=0 wait=110 joy=R wait=24 log=adead:1', lambda v: v[0] == 1),
     'reload': ('start=0 wait=110 joy=R wait=24 joy=- wait=110 log=adead:1 log=flag_now:1', lambda v: v == [0, 0]),
     'thwomp': (f'start=2 god wait=110 {at(24, 640)} wait=20 log={THW3}:1 wait=70 log={THW3}:1', lambda v: v[0] == 1),

@@ -57,6 +57,8 @@ game    ldx #15                 ; a new game has every flag
 
 ; Bodies and puffs go on while the dialogue box is open.
 .proc world_idle
+        lda page
+        bne ?none
         lda #0
         sta akeys
         jsr actor_tick
@@ -65,6 +67,7 @@ game    ldx #15                 ; a new game has every flag
         jsr puffs_tick
         jsr follow
         jmp render
+?none   rts
 .endp
 
 ;------------------------------------------------------------------------------
@@ -371,7 +374,10 @@ game    ldx #15                 ; a new game has every flag
         jsr say
         inc talk_i
         bne ?next
-?done   jmp dialog_end
+?done   lda page
+        bne ?page
+        jmp dialog_end
+?page   rts
 .endp
 talk_i  dta 0
 
@@ -419,7 +425,10 @@ idle_t  dta 0
         sta s_rb+1
         sta s_hy
         sta s_hy+1
-        ldx #PUFFS-1
+        lda page
+        beq ?things
+        jmp present
+?things ldx #PUFFS-1
 ?puff   lda pf_t,x
         beq ?nopuff
         stx t_i

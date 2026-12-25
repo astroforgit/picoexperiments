@@ -221,9 +221,17 @@ ring3   dta SCR0,SCR1,CLEAN
 ; Dialogue box over the top 100 lines of the (standing) camera.
 ;------------------------------------------------------------------------------
 .proc dialog_box
+        ldy #97                 ; over the game...
+        lda cam
+        ldx page
+        beq ?game
+        ldy #221                ; ...or nearly the whole screen
+        adc #8
+?game   sta box_y
+        sty box_h
         lda #0
         sta t4
-?clear  lda cam
+?clear  lda box_y
         clc
         adc t4
         tax
@@ -245,32 +253,35 @@ ring3   dta SCR0,SCR1,CLEAN
         bpl ?ring
         inc t4
         lda t4
-        cmp #97
+        cmp box_h
         bcc ?clear
         lda #2
         sta t0
         lda #157
         sta t2
-        lda cam
+        lda box_y
         clc
         adc #2
         tax
         jsr hline
-        lda cam
+        lda box_y
         clc
-        adc #96
+        adc box_h
+        sec
+        sbc #1
         tax
         jsr hline
         lda #3
         sta t4
-?side   lda cam
+?side   lda box_y
         clc
         adc t4
         tax
         jsr ?dots
         inc t4
-        lda t4
-        cmp #96
+        ldx t4
+        inx
+        cpx box_h
         bcc ?side
         rts
 ?dots   lda t4
@@ -293,7 +304,7 @@ ring3   dta SCR0,SCR1,CLEAN
         lda #10
         sta text_x
         sta text_l
-        lda cam
+        lda box_y
         clc
         adc #8
         sta text_y

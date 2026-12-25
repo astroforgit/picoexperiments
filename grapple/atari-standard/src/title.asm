@@ -1,5 +1,5 @@
 ;==============================================================================
-; Title screen: one pose of the dance animation beside the menu, 160x192 in
+; Title screen: one pose of the dance animation, the logo and the menu, 160x192 in
 ; four colours (ANTIC E). It is drawn into the screen rings, which the game
 ; needs later, so the packed pose waits in the columns of the clean ring that
 ; nothing is ever drawn into: bytes 28-31 and 0-3 of every line.
@@ -45,11 +45,6 @@ T_LIST  = $5F00
         lda #>T_LIST
         sta T_LIST+201
 
-        ldx #2
-?name   lda #$FF
-        jsr title_line
-        dex
-        bpl ?name
         jsr ?items
         lda #1
         sta title_on
@@ -66,13 +61,13 @@ T_LIST  = $5F00
         and #4
         bne ?up
         inx
-        cpx #3
+        cpx #4
         bcc ?set
         ldx #0
         beq ?set
 ?up     dex
         bpl ?set
-        ldx #2
+        ldx #3
 ?set    stx menu_i
         lda #SFX_click
         sta fx_id
@@ -85,11 +80,8 @@ T_LIST  = $5F00
         jsr blank
         jmp clear_rings.screens ; the game never clears the borders
 
-?items  ldx #5                  ; the chosen line bright with an arrow
-?item   txa
-        sec
-        sbc #3
-        cmp menu_i
+?items  ldx #3                  ; the chosen line bright with an arrow
+?item   cpx menu_i
         beq ?bright
         lda #<txt_m_none
         ldy #>txt_m_none
@@ -102,8 +94,7 @@ T_LIST  = $5F00
         lda #$FF
 ?draw   jsr title_line
         dex
-        cpx #3
-        bcs ?item
+        bpl ?item
         rts
 ?arrow  sta p1
         sty p1+1
@@ -113,16 +104,23 @@ T_LIST  = $5F00
         jmp title_text
 .endp
 
-title_lo dta <txt_t1,<txt_t2,<txt_t3,<txt_m1,<txt_m2,<txt_m3
-title_hi dta >txt_t1,>txt_t2,>txt_t3,>txt_m1,>txt_m2,>txt_m3
-title_y  dta 20,38,56,112,132,152
+title_lo dta <txt_m1,<txt_m2,<txt_m3,<txt_m4,<txt_m2h
+title_hi dta >txt_m1,>txt_m2,>txt_m3,>txt_m4,>txt_m2h
+title_y  dta 104,122,140,158
 
 ; Line X of the title in colour mask A ($AA pink, $FF bright).
 .proc title_line
         sta t5
-        lda title_lo,x
+        txa
+        tay
+        cpx #1                  ; the mode line has two names
+        bne ?name
+        lda hardmode
+        beq ?name
+        ldy #4
+?name   lda title_lo,y
         sta p1
-        lda title_hi,x
+        lda title_hi,y
         sta p1+1
         lda #26
 .endp                           ; falls into title_text
@@ -212,3 +210,27 @@ title_y  dta 20,38,56,112,132,152
         rts
 .endp
 twice   dta $00,$03,$0C,$0F,$30,$33,$3C,$3F,$C0,$C3,$CC,$CF,$F0,$F3,$FC,$FF
+
+; Story and credits: the talk that starts at text A, on a page of its own.
+.proc full_page
+        pha
+        lda #0
+        sta cam
+        sta cam+1
+        sta ccam
+        sta ccam+1
+        sta r_n
+        sta r_n+1
+        lda #1
+        sta page
+        jsr render              ; two empty pictures' worth of settings
+        jsr wait_shown
+        lda #$90                ; the title's blue
+        sta c_pf2
+        sta c_pf2+8
+        pla
+        jsr talk
+        lda #0
+        sta page
+        rts
+.endp

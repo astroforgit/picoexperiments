@@ -1,6 +1,6 @@
-# d and w are from src/storyboard.ts, c the credits, s the story, t and m the
-# title. A text has at most 5 lines of 18 letters; \n starts a new line. More
-# texts (s2, s3...) follow by themselves.
+# d and w are from src/storyboard.ts, c the credits, s the story, h the
+# hard mode, m the menu. d and w have at most 5 lines of 18 letters, c, s, h fill a page of 13;
+# \n starts a new line. More texts (s2, s3...) follow by themselves.
 d1=Well, well.\nYou've finally\narrived.
 d2=You! You're--!
 d3=You didn't think\nyou'd get through\nthis entire thing\nwith no lore, did\nyou?
@@ -11,16 +11,13 @@ d7=What?
 d8=Look, I'm the\nfinal boss, so\njust fight me,\nokay?
 w1=No! Defeated so\neasily?!
 w2=They told me I'd\nbe harder in the\npost-jam versionn\nnnnnnnnnnnnnnnnnn\nnnnnnnnnnnnnn!!!!
-c1=GRAPPLE THE ABYSS!\n\nAtari version by\nAstrofor
-c2=This game is a\nport of the web\ngame Grapple the\nAbyss! made by\nHayden McCraw
-c3=The original was\nmade in 48 hours\nfor Ludum Dare 48.
-c4=This version runs\non a standard\nAtari XL/XE with\n64K of memory.
+c1=Atari version by\nAstrofor\n\n\nInspired by the\noriginal game\nGrapple the Abyss!\nby Hayden McCraw,\nmade for\nLudum Dare 48\n\n\nAtari XL/XE, 64K
+h1=Hard mode:\n\nsingle-use\ncheckpoints
 s1=The story is not\nwritten yet.
-t1=GRAPPLE
-t2=THE
-t3=ABYSS!
 m1=START
-m2=STORY
-m3=CREDITS
+m2=NORMAL
+m2h=HARD
+m3=STORY
+m4=CREDITS
 m_arrow=>
 m_none= 
