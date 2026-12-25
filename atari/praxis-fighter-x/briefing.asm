@@ -15,7 +15,7 @@ brief_open
  sta latch
  sta brief_stick
 brief_show
- jsr brief_draw
+ jsr sound_page
 brief_poll
  lda $14
 brief_wait
@@ -67,7 +67,7 @@ brief_pressed
  sta lastframe
  lda #0
  sta title_choice
- jsr title_highlight
+ jsr sound_close
  jmp render
 
  .endif
@@ -370,13 +370,13 @@ title_up
  ldx #2
 title_move
  stx title_choice
- jmp title_highlight
+ jmp sound_title
 title_input_done
  rts
 credits_open
  lda #brief_credits_card
  sta brief_card
- jsr brief_draw
+ jsr sound_page
 credits_release
  lda $d010
  beq credits_release

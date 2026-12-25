@@ -98,9 +98,13 @@ main
  sta $d400
  sta $2c8
  sta $d01a
- sta $d208        ; 64 kHz base clock used by the Laser Gates shot
+ sta $d208        ; 64 kHz base clock
  lda #3
  sta $d20f
+ lda #7           ; Sound runs in the deferred vertical blank, so slow
+ ldx #>sound_vbi  ; pictures never stretch it.
+ ldy #<sound_vbi
+ jsr $e45c
  ldy #$5e
  lda #$98
  sta (vb),y
@@ -230,7 +234,6 @@ page_select
  eor #$40
  sta back
  inc ticks
- jsr sound_tick
  lda PADDL0
  cmp #200
  bcc sampled_pad
@@ -263,6 +266,7 @@ menu_fire_check
 menu_restart_game
  jsr reset
 launch_selected
+ jsr confirm_sound
  lda #1
  sta mode
  sta latch
@@ -882,7 +886,7 @@ command_done
  rts
 
  icl 'player-death.asm'
- icl 'sound.asm'
+ icl 'voices.asm'
 cmd dta 0,0,0,a(128),1,0,0,0,a(128),1,a(0),0,$ff,0,0,0,0,0
  icl 'combat-state.asm'
  ert *>$9000

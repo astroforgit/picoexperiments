@@ -87,6 +87,7 @@ menu_input
  lda menu_choice
  eor #1
  sta menu_choice
+ jsr menu_sound
 menu_direction_done
  sty last_vertical
  lda $d010
@@ -113,6 +114,7 @@ menu_fire
  lda #1
  sta mode
  sta latch
+ jmp confirm_sound
 menu_done rts
 
 ; On a wave retry the PICO ship enters at y=5+l with l counting down

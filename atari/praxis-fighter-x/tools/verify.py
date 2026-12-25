@@ -126,29 +126,64 @@ def verify(page, hz, capture=None):
     frames(2)
     assert get('bomb_age')>0 and get('bomb_distance')>70
 
-    # Releasing a charged bomb selects its launch sound. A cannon shot can
-    # play alongside it, and both hardware volume registers return to zero.
+    # Every effect plays exactly the segments of its table entry, then
+    # leaves the channel silent and free.
+    def offset(name):return labels[name.upper()]-labels['FX_TABLE']
+    def expected(name):
+        at=labels[name.upper()];frames=[]
+        while ram[at]:
+            head,freq,ctrl,delta=ram[at:at+4]
+            count=head&31;every=(0,1,2,4)[head>>5]
+            for age in range(count):
+                if age:
+                    freq=(freq+delta)&255
+                    if every and (count-age)%every==0 and ctrl&15:ctrl-=1
+                frames.append((freq,ctrl))
+            at+=4
+        return frames
+    channels=dict(fx_primary=('laser','loss_dive'),
+        fx_secondary=('charge_chirp','bomb_launch','siren','blast'),
+        fx_impact=('impact','heavy_zap','menu_tick','menu_move','menu_select'),
+        fx_heavy=('pop','boom','ship_loss','boss_boom'))
+    assert m.pokey[8]==0
+    for voice,(request,names) in enumerate(channels.items()):
+        for name in names:
+            call('silence');put(request,offset(name))
+            steps=expected(name)
+            assert 0<len(steps)<100
+            for step in steps:
+                call('sound_tick')
+                assert tuple(m.pokey[2*voice:2*voice+2])==step,(name,step)
+            call('sound_tick')
+            assert m.pokey[2*voice+1]==get(request)==get(request,1)==0,name
+        # A later entry interrupts an earlier one, never the other way round.
+        call('silence')
+        put(request,offset(names[-1]));call('sound_tick')
+        put(request,offset(names[0]));call('sound_tick')
+        assert get(request,1)==offset(names[-1])
+    # The gun ends before the next PAL volley, so held fire stays a series of shots.
+    assert len(expected('laser'))<=4
+    # The driver runs from the deferred vertical blank.
+    assert ram[0x224]+256*ram[0x225]==labels['SOUND_VBI']
+
+    call('silence')
     put('charge',18)
     call('release_bomb')
-    assert get('fx_secondary')==labels['BOMB_LAUNCH']-labels['FX_TABLE']
-    put('fx_primary',17)
-    assert m.pokey[8]==0
-    for age in range(16,0,-1):
-        call('sound_tick')
-        assert tuple(m.pokey[:2])==((age>>1)^15,0x88)
-        if age==16:assert tuple(m.pokey[2:4])==(7,0x83)
-    call('sound_tick')
-    assert m.pokey[1]==m.pokey[3]==get('fx_primary')==get('fx_secondary')==0
+    assert get('fx_secondary')==offset('bomb_launch')
 
-    # A kill has 17 four-frame stages and a one-frame tail. Its silent
-    # third stage must leave the envelope running.
-    m.cpu.a=0;m.cpu.y=0;call('record_hit')
-    for age in range(69):
-        call('sound_tick')
-        value=((age//4-3)^15)&255
-        assert tuple(m.pokey[6:8])==((value*4)&255,value&15)
-    call('sound_tick')
-    assert m.pokey[7]==get('fx_heavy')==0
+    # The size of the wreck selects the explosion; one frame keeps the largest.
+    for kind,name in ((1,'pop'),(2,'boom'),(7,'boom'),(9,'boss_boom'),(11,'boss_boom'),(25,'pop')):
+        call('silence');put('barrage_slot',255)
+        put('etype',kind);m.cpu.a=0;m.cpu.y=0;m.cpu.p|=2;call('record_hit')
+        assert get('fx_heavy')==offset(name),kind
+    put('fx_heavy',offset('boom'));put('etype',1)
+    m.cpu.a=0;m.cpu.y=0;m.cpu.p|=2;call('record_hit')
+    assert get('fx_heavy')==offset('boom')
+    call('silence');put('barrage_slot',0)
+    m.cpu.a=0;m.cpu.y=0;m.cpu.p|=2;call('record_hit')
+    assert get('fx_heavy')==offset('boom')
+    put('barrage_slot',255)
+    call('silence')
 
     # Observe the blitter commands for an idle weapon, a held sight, the
     # three projectile poses and each impact frame at an unclipped position.
@@ -425,16 +460,17 @@ def verify(page, hz, capture=None):
         put('missile_vx_rem',0);put('missile_vy_rem',0)
         put('iframes',0)
         call('update')
-        assert get('death_age')==2 and get('fx_primary')==0
+        assert get('death_age')==2 and get('fx_primary')==offset('loss_dive')
         assert (get('cross_x'),get('cross_y'))==(15,5)
         frozen_world=(get('world'),get('world',1))
         put('by',60,1)
         m.set_input(dash=1,trig=1,stick=7)
+        dive=expected('loss_dive')
         for age in range(2,32):
             assert get('death_age')==age and get('lives')==remaining
             word('list',0x9000)
             call('sound_tick')
-            assert tuple(m.pokey[:2])==((((257-age)&255)>>1)^15,0x88)
+            assert tuple(m.pokey[:2])==dive[age-2]
             call('draw_death')
             # The cross is clipped at the top left, and disappears on flip 28.
             assert get('list')==21*(2 if age<28 else 1)
@@ -445,14 +481,15 @@ def verify(page, hz, capture=None):
             assert get('death_age')==age and get('mode')==1
             word('list',0x9000)
             call('sound_tick')
-            assert tuple(m.pokey[:2])==((((257-age)&255)>>1)^15,0x88)
+            assert m.pokey[1]==0
+            if age==32:assert tuple(m.pokey[6:8])==expected('ship_loss')[0]
             call('draw_death')
             assert get('list')==21
             call('update')
         assert get('charge')==0 and get('death_age')==0 and get('px')==12
         assert frozen_world!=(get('world'),get('world',1))
         call('sound_tick')
-        assert m.pokey[1]==0
+        assert m.pokey[1]==0 and m.pokey[7]&15==0
         if remaining==2:assert get('py')==122 and get('iframes')==100
         else:assert get('mode')==4 and get('latch')==1
     print(f'{hz} Hz: collision, shrinking cross, debris, respawn and final loss passed.',flush=True)

@@ -1,4 +1,5 @@
 silence
+ .ifdef STOCK_ATARI
  lda #0
  sta $d201
  sta $d203
@@ -8,6 +9,15 @@ silence
  sta fx_secondary
  sta fx_impact
  sta fx_heavy
+ .else
+ ldx #7
+ lda #0
+silence_voice
+ sta $d200,x
+ sta fx_primary,x
+ dex
+ bpl silence_voice
+ .endif
  rts
 
 reset
@@ -193,13 +203,7 @@ can_fire
  inc volley
  lda #6
  sta cooldown
- .ifdef STOCK_ATARI
  lda #laser-fx_table
- .else
- lda fx_primary
- bne gun_tick
- lda #17
- .endif
  sta fx_primary
 gun_tick
  dec cooldown
@@ -806,9 +810,8 @@ explosion
  .ifdef STOCK_ATARI
  lda #burst-fx_table
  .else
- lda #gates_explosion_ticks
- sta fx_heavy
- bne hit_art
+ jsr kill_sound
+ jmp hit_art
  .endif
 start_impact
  sta fx_impact

@@ -189,6 +189,8 @@ barrage_depart
  sta barrage_slot
 barrage_flying rts
 barrage_volley
+ lda #heavy_zap-fx_table
+ sta fx_impact
  inc barrage_volleys
  lda barrage_interval,y
  sta barrage_timer
