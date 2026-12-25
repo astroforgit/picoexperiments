@@ -21,7 +21,7 @@ def at(x, y):
 
 def cell(x, y):
     """Address of the 8x8 cell at map pixel x, y, through the row table at $B000."""
-    xex = (A.ROOT / 'grapple.xex').read_bytes()
+    xex = (A.ROOT / 'gen/game.xex').read_bytes()
     i = xex.index(b'\x00\xb0\xff\xbf') + 4 + (y + 128) // 8 * 2
     return f'{int.from_bytes(xex[i:i + 2], "little") + x // 8:X}'
 
@@ -33,6 +33,9 @@ JOBS = {f'flag{f}': (f'start={f}{" god" * (f == 6)} wait=230 {STATE}', lambda v,
 JOBS.update({
     'entrance': (f'start=e wait=230 {STATE}', lambda v: v[1] == 0 and v[3] == 255),
     'ntsc': (f'ntsc start=2 wait=230 {STATE}', lambda v: v[1] == 0 and v[3] == 2),
+    # The title waits, then the game loads over it and starts at the entrance.
+    'title': (f'title wait=300 log=b000:3 log=600:1 poke=b003:1 wait=300 {STATE}',
+              lambda v: v[:4] == [0x4C, 4, 0xB0, 0] and v[5] == 0 and v[7] == 255),
     'spikes': ('start=0 wait=110 joy=R wait=24 log=adead:1', lambda v: v[0] == 1),
     'reload': ('start=0 wait=110 joy=R wait=24 joy=- wait=110 log=adead:1 log=flag_now:1', lambda v: v == [0, 0]),
     'thwomp': (f'start=2 god wait=110 {at(24, 640)} wait=20 log=5CE:1 wait=70 log=5CE:1', lambda v: v[0] == 1),

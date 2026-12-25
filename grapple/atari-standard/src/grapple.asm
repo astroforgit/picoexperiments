@@ -20,13 +20,17 @@
         icl 'hardware.asm'
         icl 'memory.asm'
 
+; This file follows src/title.asm in grapple.xex.
 ; Loader helpers, overwritten later by the screen rings.
         org $7C00
 .proc ini_quiet                 ; dark screen, no BASIC, before loading $A000
+        lda SDLSTH
+        cmp #6                  ; the title's last pose may stay
+        beq ?basic
         lda #0
         sta SDMCTL
         sta DMACTL
-        lda PORTB
+?basic  lda PORTB
         ora #2
         sta PORTB
         lda RTCLOK

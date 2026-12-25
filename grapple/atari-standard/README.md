@@ -9,8 +9,10 @@ The picture is ANTIC mode F in two buffers. Players colour the hair, the water, 
 and the thwomps' eyes; missiles draw vertical ropes. Game steps run at 50 Hz on both
 systems. A late picture is dropped, but the game never slows down.
 
-The program starts straight in the game. Title and menu are still to be designed; after
-the ending the game starts again.
+It opens with the dance animation from `../design/volleyball-dance`; its frames are copied
+to `art/title-frames.bin`. Fire, Start or any key ends it. Title and game do not fit in
+64K together, so the game loads after that, with one pose left on screen. There is no menu
+yet; after the ending the game starts again, without the title.
 
 ## Controls
 
@@ -24,7 +26,7 @@ the ending the game starts again.
 
     python3 tools/build.py     # needs MADS, numpy and Pillow; writes grapple.xex
     ./run.sh                   # build and play in Altirra from WSL
-    python3 tools/check.py     # 21 short scenes in muted Altirra
+    python3 tools/check.py     # 22 short scenes in muted Altirra
     python3 tools/altirra.py   # its docstring explains scripted runs and screenshots
 
 `src/grapple.asm` starts with the memory map.

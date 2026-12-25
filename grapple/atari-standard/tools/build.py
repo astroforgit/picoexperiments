@@ -270,6 +270,9 @@ def main():
     xex = b'\xff\xff' + (code[2:] if code[:2] == b'\xff\xff' else code)
     xex += seg(ROWS, world_rows[:0xC000 - ROWS]) + seg(0x4000, low + top) + ini('ini_high')
     xex += seg(0x2E0, lab['start'].to_bytes(2, 'little'))
+    (GEN / 'game.xex').write_bytes(xex)          # what the checks start
+    subprocess.run(['mads', 'src/title.asm', '-o:gen/title.xex', '-i:art'], cwd=ROOT, check=True)
+    xex = (GEN / 'title.xex').read_bytes() + xex
     (ROOT / 'grapple.xex').write_bytes(xex)
     print(f"cells {len(glyphs.index)}/256, zone runs {len(zone)}, sprites end ${SPRITES + len(blob):04X}, "
           f"code ends ${lab['code_end']:04X} of $4000, "
