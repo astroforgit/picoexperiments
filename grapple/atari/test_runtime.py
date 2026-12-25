@@ -423,3 +423,138 @@ put('run_last_phase', 0)
 held = [animate(vel_x=0x0200, phase=3) for _ in range(4)]
 assert held == [5, 5, 5, 5], held
 print('PASS: idle, run, jump, fall and grapple frame selection')
+
+# Sprite clipping. Blits are executed here on a small VRAM model and compared
+# with an independent reference: the whole sprite, cut only by the viewport.
+# Culling by the centre used to hide deadly objects that were half on screen.
+SPRITE_FILES = ('player', 'mover', 'spike', 'cannon', 'cannonball',
+                'thwomp', 'checkpoint')
+sheet = b''.join((ROOT / f'{name}-assets.bin').read_bytes() for name in SPRITE_FILES)
+MOVER, SPIKE, CANNON, BALL, THWOMP, FLAG = (
+    0x4000, 0x4400, 0x5400, 0x6400, 0x6600, 0x7200)
+
+
+def run_blits(name):
+    """Call a draw routine; return {(x, y): colour} for every pixel written."""
+    drawn = {}
+    cpu.sp = 255
+    cpu.stPushWord(0x05ff)
+    cpu.pc = LABELS[name]
+    for _ in range(300000):
+        if cpu.pc == 0x0600:
+            return drawn
+        if cpu.pc != LABELS['do_blit']:
+            cpu.step()
+            continue
+        assert ram[LABELS['bl_src'] + 2] == LABELS['asset_vbank']
+        src, dst = get('bl_src', 2), get('bl_dst', 3)
+        src_y, src_x = get('bl_ssy', 2), get('bl_ssx')
+        src_x -= 256 if src_x > 127 else 0
+        assert get('bl_mode') == 1 and get('bl_dsy', 2) == 320
+        for row in range(get('bl_h') + 1):
+            for col in range(get('bl_w', 2) + 1):
+                colour = sheet[src + row * src_y + col * src_x]
+                at = dst + row * 320 + col
+                assert 0 <= at < 64000, (name, at)
+                if colour:
+                    drawn[at % 320, at // 320] = colour
+        cpu.pc = cpu.stPopWord() + 1
+    raise AssertionError(f'{name} did not return')
+
+
+def reference(base, size, x, y, turned=False, mirrored=False):
+    """The full sprite centred on logical x, y, cut by the 320x200 screen."""
+    result = {}
+    for row in range(size):
+        for col in range(size):
+            u, v = (row, size - 1 - col) if turned else (col, row)
+            if mirrored:
+                u = size - 1 - u
+            colour = sheet[base + v * size + u]
+            px, py = x * 2 - size // 2 + col, y * 2 - size // 2 + row
+            if colour and 0 <= px < 320 and 0 <= py < 200:
+                result[px, py] = colour
+    return result
+
+
+def word_at(name, offset):
+    return int.from_bytes(ram[LABELS[name] + offset:LABELS[name] + offset + 2], 'little')
+
+
+CAMERA_LIMIT = 3824 - 100
+call('reset_player')
+put('checkpoint_current', 0)
+ram[LABELS['cannonballs']:LABELS['cannonballs'] + 80] = bytes(80)
+for slot, (ball_x, ball_y) in enumerate([(40, 700), (90, 706)]):
+    at = LABELS['cannonballs'] + slot * 10
+    ram[at], ram[at + 2] = 1, ball_x
+    ram[at + 4:at + 6] = ball_y.to_bytes(2, 'little')
+
+
+def objects():
+    """Every object as (routine, base, size, x, world y, turned)."""
+    spikes = LABELS['spike_initial']
+    for i in range(spike_count):
+        yield ('draw_spikes', SPIKE + ram[spikes + spike_count * 3 + i] * 1024, 32,
+               ram[spikes + i],
+               ram[spikes + spike_count + i] + ram[spikes + spike_count * 2 + i] * 256, False)
+    for i in range(LABELS['cannon_count']):
+        at = i * 9
+        yield ('draw_cannons', CANNON + ram[LABELS['cannon_initial'] + at + 3] * 1024, 32,
+               ram[LABELS['cannon_initial'] + at], word_at('cannon_initial', at + 1), False)
+    for i in range(LABELS['mover_count']):
+        yield ('draw_movers', MOVER, 32, ram[LABELS['mover_state'] + i * 8 + 1],
+               word_at('mover_state', i * 8 + 3), False)
+    for i in range(thwomp_count):
+        yield ('draw_thwomps', THWOMP + 1024, 32, ram[state + i * 11 + 1],
+               word_at('thwomp_state', i * 11 + 3), False)
+    for i in range(LABELS['checkpoint_count']):
+        yield ('draw_checkpoints', FLAG + (1024 if i == 0 else 0), 32,
+               ram[LABELS['checkpoint_initial'] + i * 4],
+               word_at('checkpoint_initial', i * 4 + 1),
+               bool(ram[LABELS['checkpoint_initial'] + i * 4 + 3] & 1))
+    for i in range(2):
+        yield ('draw_cannonballs', BALL, 20, ram[LABELS['cannonballs'] + i * 10 + 2],
+               word_at('cannonballs', i * 10 + 4), False)
+
+
+everything = list(objects())
+frames = 0
+for routine in sorted({item[0] for item in everything}):
+    group = [item for item in everything if item[0] == routine]
+    cameras = set()
+    for item in group[:3] + group[-3:]:
+        for screen_y in (-9, -8, -7, -4, -1, 0, 3, 7, 8, 50, 92, 93, 96, 99, 104, 107, 108):
+            cameras.add(min(CAMERA_LIMIT, max(0, item[4] - screen_y)))
+    for camera in sorted(cameras):
+        put('camera_y', camera, 2)
+        expected = {}
+        for _, base, size, x, world_y, turned in group:
+            if -16 < world_y - camera < 116:
+                expected.update(reference(base, size, x, world_y - camera, turned))
+        assert run_blits(routine) == expected, (routine, camera)
+        frames += 1
+
+# The hero under the ceiling of the first room has her head above the screen.
+put('camera_y', 0, 2)
+for feet in (12, 15, 16, 50):
+    for left in (0, 1):
+        player(feet)
+        put('hero_frame', 5)
+        put('facing_left', left)
+        assert run_blits('draw_hero') == reference(
+            5 * 1024, 32, 80, feet - 8, mirrored=bool(left)), (feet, left)
+        frames += 1
+print(f'PASS: sprites clipped at the viewport edges ({frames} views)')
+
+# Standing at any flag must stay cheap for the thwomps: a long clear column
+# used to cost over 75,000 cycles, more than two PAL frames, on every update.
+peak = 0
+for checkpoint_number in range(LABELS['checkpoint_count']):
+    put('checkpoint_current', (checkpoint_number - 1) * 4 if checkpoint_number else 255)
+    call('select_next_checkpoint')
+    begin = cpu.processorCycles
+    call('update_thwomps')
+    peak = max(peak, cpu.processorCycles - begin)
+assert peak < 9000, peak
+print(f'PASS: thwomp line of sight at every checkpoint ({peak} peak AI cycles)')

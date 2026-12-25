@@ -179,14 +179,28 @@ python3 test_runtime.py
 These tests compare terrain/water pixels against an independent pixel
 reference and exercise movement, full-speed water boundaries, ground friction, hook speed,
 break recovery, thwomp acceleration, offscreen attacks, wall occlusion, and
-the authored chamber’s right/down/left chase. They capture rectangle fills and do not emulate TV timing
-or the VBXE blitter.
+the authored chamber’s right/down/left chase. Sprite blits are replayed on a
+small VRAM model to check clipping at the viewport edges. They do not emulate
+TV timing or blitter speed.
 
 ## Performance
 
 Tile-row addresses are precomputed, and hook/lava collision uses a direct
 tile lookup instead of scanning all lava entities for each hook pixel. Ground
 friction skips collision probes when horizontal velocity is zero.
+
+A thwomp's line of sight is a one-pixel-wide rectangle: each map tile and each
+other thwomp inside it is tested once. The earlier probe every eight pixels
+cost over 75,000 CPU cycles per update at flags 3 and 5; the AI now peaks at
+about 2,500 at any flag. ANTIC's hidden text screen is switched off once VBXE
+is found, which returns its display DMA cycles to the game.
+
+All sprites go through `draw_sprite`, which clips them to the viewport, so
+hazards stay visible until their last row has scrolled off.
+
+Game updates per second measured in Altirra (PAL, 6502, VBXE FX 1.26), standing
+at a flag: 25 at flags 1, 3 and 5, and about 17 at flags 6 and 9. Physics still
+advances once per drawn frame, so game speed follows this rate.
 
 Across four sampled depths, terrain traversal now costs about 10,000 CPU
 cycles versus 34,000–40,000 with the outline pass. These measurements exclude

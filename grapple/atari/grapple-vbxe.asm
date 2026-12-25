@@ -206,6 +206,9 @@ vbreg_main_vctl
         sta CH
         jsr reset_player
         jsr enable_display
+        lda #0                  ; the overlay covers the text screen: stop
+        sta SDMCTL              ; ANTIC fetching it and keep those cycles
+        sta DMACTL
         jsr draw_everything
 
 ?loop   jsr read_input
@@ -1372,7 +1375,11 @@ thwomp_old dta 0,0,0,0,0
 .endp
 
 .proc thwomp_collides_thwomps
-        jsr set_thwomp_bbox
+        jsr set_thwomp_bbox     ; falls through
+.endp
+
+; Carry set when bbox overlaps any thwomp except thwomp_index.
+.proc bbox_hits_thwomps
         ldx #0
 ?other stx thwomp_other_index
         cpx thwomp_index
@@ -1522,127 +1529,151 @@ thwomp_old dta 0,0,0,0,0
 ?done  rts
 .endp
 
+; Carry set when nothing stands between the thwomp and the player. The ray is
+; a one-pixel-wide rectangle from the thwomp centre to the pixel just before
+; the player's body, so each map tile and each other thwomp is tested once,
+; however long the ray is. Overwrites bbox, which holds the player on entry.
 .proc thwomp_ray_clear
         ldx thwomp_index
-        lda thwomp_state+THW_X,x
-        sta point_x
-        lda thwomp_state+THW_Y_LO,x
-        sta point_y
-        lda thwomp_state+THW_Y_HI,x
-        sta point_y+1
-?step  ldx thwomp_index
         lda thwomp_state+THW_DIR,x
-        cmp #DIR_UP
-        beq ?up
-        cmp #DIR_RIGHT
-        beq ?right
-        cmp #DIR_DOWN
-        beq ?down
-?left  sec
-        lda point_x
-        sbc #8
-        sta point_x
-        cmp bbox_r
-        bcc ?clear
-        beq ?clear
-        jmp ?probe
-?right clc
-        lda point_x
-        adc #8
-        sta point_x
-        cmp bbox_l
-        bcs ?clear
-        jmp ?probe
-?up    sec
-        lda point_y
-        sbc #8
-        sta point_y
-        lda point_y+1
-        sbc #0
-        sta point_y+1
-        cmp bbox_b_hi
-        bcc ?clear
-        bne ?probe
-        lda point_y
-        cmp bbox_b
-        bcc ?clear
-        beq ?clear
-        jmp ?probe
-?down  clc
-        lda point_y
-        adc #8
-        sta point_y
-        lda point_y+1
-        adc #0
-        sta point_y+1
-        cmp bbox_t_hi
-        bcc ?probe
-        bne ?clear
-        lda point_y
-        cmp bbox_t
-        bcs ?clear
+        lsr
+        bcc ?vertical
+        bne ?left               ; DIR_LEFT leaves 1, DIR_RIGHT leaves 0
 
-?probe jsr point_is_solid
+        ldy bbox_l
+        dey
+        sty bbox_r
+        lda thwomp_state+THW_X,x
+        sta bbox_l
+        jmp ?row
+?left   ldy bbox_r
+        iny
+        sty bbox_l
+        lda thwomp_state+THW_X,x
+        sta bbox_r
+?row    lda thwomp_state+THW_Y_LO,x
+        sta bbox_t
+        sta bbox_b
+        lda thwomp_state+THW_Y_HI,x
+        sta bbox_t_hi
+        sta bbox_b_hi
+        jsr ray_start
+        lda bbox_r
+        jsr ray_column
+        sec
+        sbc tile_col
+        tax
+        inx                     ; tiles to test
+?across lda (data_ptr),y
+        sec
+        sbc #1
+        cmp #10                 ; solid tiles are 1..10
+        bcc ?blocked
+        iny
+        dex
+        bne ?across
+        beq ?thwomps
+
+?vertical
+        bne ?down               ; DIR_DOWN leaves 1, DIR_UP leaves 0
+        lda bbox_b
+        clc
+        adc #1
+        sta bbox_t
+        lda bbox_b_hi
+        adc #0
+        sta bbox_t_hi
+        lda thwomp_state+THW_Y_LO,x
+        sta bbox_b
+        lda thwomp_state+THW_Y_HI,x
+        sta bbox_b_hi
+        jmp ?column
+?down   lda bbox_t
+        sec
+        sbc #1
+        sta bbox_b
+        lda bbox_t_hi
+        sbc #0
+        sta bbox_b_hi
+        lda thwomp_state+THW_Y_LO,x
+        sta bbox_t
+        lda thwomp_state+THW_Y_HI,x
+        sta bbox_t_hi
+?column lda thwomp_state+THW_X,x
+        sta bbox_l
+        sta bbox_r
+        jsr ray_start
+        lda bbox_b
+        ldx bbox_b_hi
+        jsr ray_row
+        sec
+        sbc tile_row
+        tax
+        inx
+?along  lda (data_ptr),y
+        sec
+        sbc #1
+        cmp #10
+        bcc ?blocked
+        lda data_ptr
+        adc #MAP_COLS-1         ; carry is set here
+        sta data_ptr
+        bcc ?same_page
+        inc data_ptr+1
+?same_page
+        dex
+        bne ?along
+
+?thwomps
+        jsr bbox_hits_thwomps
         bcs ?blocked
-        jsr point_in_other_thwomp
-        bcs ?blocked
-        jmp ?step
-?clear sec
+        sec
         rts
 ?blocked
         clc
         rts
 .endp
 
-.proc point_in_other_thwomp
-        ldx #0
-?other stx thwomp_other_index
-        cpx thwomp_index
-        beq ?next
-        lda thwomp_state+THW_X,x
-        sec
-        sbc #8
-        cmp point_x
-        bcc ?x_right
-        beq ?x_right
-        jmp ?next
-?x_right
-        lda point_x
-        sec
-        sbc thwomp_state+THW_X,x
-        clc
-        adc #8
-        cmp #16
-        bcs ?next
+; Point data_ptr at the map row of bbox's top-left corner, Y at its column.
+.proc ray_start
+        lda bbox_t
+        ldx bbox_t_hi
+        jsr ray_row
+        sta tile_row
+        lda bbox_l
+        jsr ray_column
+        sta tile_col
+        jmp load_map_tile
+.endp
 
-        lda thwomp_state+THW_Y_LO,x
-        sec
-        sbc #8
-        sta hazard_top
-        lda thwomp_state+THW_Y_HI,x
-        sbc #0
-        sta hazard_top+1
-        sec
-        lda point_y
-        sbc hazard_top
+; World Y in A (low) and X (high) to a map row in A.
+.proc ray_row
+        clc
+        adc #16
         sta map_y_temp
-        lda point_y+1
-        sbc hazard_top+1
-        bne ?next
-        lda map_y_temp
-        cmp #16
-        bcc ?hit
-
-?next  ldx thwomp_other_index
         txa
-        clc
-        adc #THWOMP_SIZE
-        tax
-        cpx #THWOMP_COUNT*THWOMP_SIZE
-        bcc ?other
-        clc
+        adc #0
+        asl
+        asl
+        asl
+        asl
+        sta map_y_temp+1
+        lda map_y_temp
+        lsr
+        lsr
+        lsr
+        lsr
+        ora map_y_temp+1
         rts
-?hit    sec
+.endp
+
+.proc ray_column
+        clc
+        adc #16
+        lsr
+        lsr
+        lsr
+        lsr
         rts
 .endp
 
@@ -2860,63 +2891,116 @@ draw_run_length dta 0
         rts
 .endp
 
-.proc draw_spikes
-        ldx #0
-?spike stx hazard_index
-        sec
-        lda spike_y_lo,x
-        sbc camera_y
-        sta draw_screen_y
-        lda spike_y_hi,x
-        sbc camera_y+1
-        beq ?vertical_visible
-        bpl ?below_view
-        jmp ?next
-?below_view
-        jmp ?done
-?vertical_visible
-        lda draw_screen_y
-        cmp #8
-        bcs ?below_top
-        jmp ?next
-?below_top
-        cmp #93
-        bcc ?draw
-        jmp ?done
+; Sprites are clipped to the viewport, so an object stays visible until its
+; last row has scrolled off instead of vanishing while still deadly.
+SPRITE_HALF = 8
+sprite_radius dta SPRITE_HALF     ; logical half size: 16x16 art, or the ball
+sprite_top  dta 0
+sprite_rows dta 0
 
-?draw   lda spike_x,x
+; High byte of a sprite centre's screen Y in A, low byte in draw_screen_y.
+; Carry set when any row of a 16-pixel sprite can be on screen.
+.proc sprite_in_view
+        sta draw_screen_y+1
+        tay
+        beq ?on_or_below
+        iny
+        bne ?no
+        lda draw_screen_y
+        cmp #<[1-SPRITE_HALF]
+        rts
+?on_or_below
+        lda #VIEW_H+SPRITE_HALF-1
+        cmp draw_screen_y
+        rts
+?no     clc
+        rts
+.endp
+
+; Draw a square, doubled sprite centred on logical X in A and the signed
+; draw_screen_y. The caller sets bl_src, bl_ssy, bl_ssx and sprite_radius.
+.proc draw_sprite
         jsr double_a_to_calc_x
+        lda sprite_radius
+        asl
+        sta sprite_rows         ; full logical height
         sec
         lda calc_x
-        sbc #16
+        sbc sprite_rows
         sta calc_x
         lda calc_x+1
         sbc #0
         sta calc_x+1
-        lda draw_screen_y
-        asl
-        sec
-        sbc #16
-        sta calc_y
-        jsr calc_addr
 
-        lda #0
-        sta bl_src
-        ldx hazard_index        ; calc_addr uses X for its address lookup
-        lda spike_rotation,x
-        asl
-        asl
+        sec
+        lda draw_screen_y
+        sbc sprite_radius
+        sta sprite_top
+        lda draw_screen_y+1
+        sbc #0
+        beq ?below_top
+        cmp #$FF
+        bne ?hidden
+
+        ; Top edge: drop -sprite_top rows and step the source past them.
         clc
-        adc #$44               ; after hero ($00..$3F) and mover ($40..$43)
-        sta bl_src+1
-        lda #ASSET_VBANK
-        sta bl_src+2
-        lda #32
-        sta bl_ssy
+        lda sprite_rows
+        adc sprite_top
+        bcc ?hidden
+        beq ?hidden
+        sta sprite_rows
+        sec
         lda #0
-        sta bl_ssy+1
-        lda #1
-        sta bl_ssx
+        sbc sprite_top
+        ldx bl_ssy
+        cpx #32
+        bne ?walk
+        pha                     ; two 32-byte rows per logical row
+        and #3
+        tax
+        lda times64,x
+        clc
+        adc bl_src              ; at most 192+31, so there is no carry
+        sta bl_src
+        pla
+        lsr
+        lsr
+        clc
+        adc bl_src+1
+        sta bl_src+1
+        lda #0
+        sta calc_y
+        jmp ?blit
+
+?walk   asl
+        tax
+?skip   clc
+        lda bl_src
+        adc bl_ssy
+        sta bl_src
+        bcc ?skipped
+        inc bl_src+1
+?skipped
+        dex
+        bne ?skip
+        stx calc_y
+        jmp ?blit
+?hidden rts
+
+?below_top
+        sec
+        lda #VIEW_H
+        sbc sprite_top
+        bcc ?hidden
+        beq ?hidden
+        cmp sprite_rows
+        bcs ?fits
+        sta sprite_rows
+?fits   lda sprite_top
+        asl
+        sta calc_y
+
+?blit   jsr calc_addr
         lda calc_out
         sta bl_dst
         lda calc_out+1
@@ -2929,25 +3013,75 @@ draw_run_length dta 0
         sta bl_dsy+1
         lda #1
         sta bl_dsx
-        lda #31
+        sta bl_mode             ; source colour zero is transparent
+        lda sprite_radius
+        asl
+        asl
         sta bl_w
-        lda #0
-        sta bl_w+1
-        lda #31
+        dec bl_w
+        lda sprite_rows
+        asl
         sta bl_h
+        dec bl_h
         lda #$FF
         sta bl_and
         lda #0
+        sta bl_w+1
         sta bl_xor
-        lda #1
-        sta bl_mode
-        jsr do_blit
+        jmp do_blit
+.endp
 
-?next  ldx hazard_index
+; Source for an unrotated 32x32 frame starting at page A of the asset bank.
+.proc sprite_source
+        sta bl_src+1
+        lda #0
+        sta bl_src
+        sta bl_ssy+1
+        lda #ASSET_VBANK
+        sta bl_src+2
+        lda #32
+        sta bl_ssy
+        lda #1
+        sta bl_ssx
+        rts
+.endp
+
+.proc draw_spikes
+        ldx #0
+?spike  stx hazard_index
+        sec
+        lda spike_y_lo,x
+        sbc camera_y
+        sta draw_screen_y
+        lda spike_y_hi,x
+        sbc camera_y+1
+        bmi ?above_view
+        bne ?done               ; records are sorted from top to bottom
+        ldy draw_screen_y
+        cpy #VIEW_H+SPRITE_HALF
+        bcs ?done
+        bcc ?draw
+?above_view
+        cmp #$FF
+        bne ?next
+        ldy draw_screen_y
+        cpy #<[1-SPRITE_HALF]
+        bcc ?next
+
+?draw   sta draw_screen_y+1
+        lda spike_rotation,x
+        asl
+        asl
+        clc
+        adc #$44                ; after hero ($00..$3F) and mover ($40..$43)
+        jsr sprite_source
+        lda spike_x,x
+        jsr draw_sprite
+
+?next   ldx hazard_index
         inx
         cpx #SPIKE_COUNT
-        bcs ?done
-        jmp ?spike
+        bcc ?spike
 ?done   rts
 .endp
 
@@ -2961,275 +3095,88 @@ draw_run_length dta 0
         sta draw_screen_y
         lda cannon_initial+2,x
         sbc camera_y+1
-        beq ?vertical_visible
-        bmi ?past
-        jmp ?done
-?past  jmp ?next
-?vertical_visible
-        lda draw_screen_y
-        cmp #8
-        bcs ?below_top
-        jmp ?next
-?below_top
-        cmp #93
-        bcc ?draw
-        jmp ?done
-
-?draw
-        lda cannon_initial,x
-        jsr double_a_to_calc_x
-        sec
-        lda calc_x
-        sbc #16
-        sta calc_x
-        lda calc_x+1
-        sbc #0
-        sta calc_x+1
-        lda draw_screen_y
-        asl
-        sec
-        sbc #16
-        sta calc_y
-        jsr calc_addr
-
-        lda #0
-        sta bl_src
-        ldx cannon_index
+        jsr sprite_in_view
+        bcc ?next
         lda cannon_initial+CANNON_ROT,x
         asl
         asl
         clc
-        adc #$54               ; after hero, mover, and spike graphics
-        sta bl_src+1
-        lda #ASSET_VBANK
-        sta bl_src+2
-        lda #32
-        sta bl_ssy
-        lda #0
-        sta bl_ssy+1
-        lda #1
-        sta bl_ssx
-        lda calc_out
-        sta bl_dst
-        lda calc_out+1
-        sta bl_dst+1
-        lda calc_out+2
-        sta bl_dst+2
-        lda #<SCR_W
-        sta bl_dsy
-        lda #>SCR_W
-        sta bl_dsy+1
-        lda #1
-        sta bl_dsx
-        lda #31
-        sta bl_w
-        lda #0
-        sta bl_w+1
-        lda #31
-        sta bl_h
-        lda #$FF
-        sta bl_and
-        lda #0
-        sta bl_xor
-        lda #1
-        sta bl_mode
-        jsr do_blit
+        adc #$54                ; after hero, mover, and spike graphics
+        jsr sprite_source
+        lda cannon_initial,x
+        jsr draw_sprite
 
-?next  ldx cannon_index
-        txa
+?next   lda cannon_index
         clc
         adc #CANNON_SIZE
         tax
         cpx #CANNON_COUNT*CANNON_SIZE
-        bcs ?done
-        jmp ?cannon
-?done  rts
+        bcc ?cannon
+        rts
 .endp
 
 .proc draw_cannonballs
         ldx #0
-?ball  stx ball_index
+?ball
+        stx ball_index
         lda cannonballs+BALL_ACTIVE,x
-        bne ?active
-        jmp ?next
-?active
+        beq ?next
         sec
         lda cannonballs+BALL_Y_LO,x
         sbc camera_y
         sta draw_screen_y
         lda cannonballs+BALL_Y_HI,x
         sbc camera_y+1
-        beq ?vertical_visible
-        jmp ?next
-?vertical_visible
-        lda draw_screen_y
-        cmp #5
-        bcs ?below_top
-        jmp ?next
-?below_top
-        cmp #96
-        bcc ?test_x
-        jmp ?next
-?test_x
+        jsr sprite_in_view
+        bcc ?next
         lda cannonballs+BALL_X,x
         cmp #5
-        bcs ?right_edge
-        jmp ?next
-?right_edge
+        bcc ?next
         cmp #156
-        bcc ?draw
-        jmp ?next
-
-?draw
-        jsr double_a_to_calc_x
-        sec
-        lda calc_x
-        sbc #10
-        sta calc_x
-        lda calc_x+1
-        sbc #0
-        sta calc_x+1
-        lda draw_screen_y
-        asl
-        sec
-        sbc #10
-        sta calc_y
-        jsr calc_addr
-
-        lda #0
-        sta bl_src
-        lda #$64               ; 20x20 cannonball after four cannon frames
-        sta bl_src+1
-        lda #ASSET_VBANK
-        sta bl_src+2
+        bcs ?next
+        lda #$64                ; 20x20 cannonball after four cannon frames
+        jsr sprite_source
         lda #20
         sta bl_ssy
-        lda #0
-        sta bl_ssy+1
-        lda #1
-        sta bl_ssx
-        lda calc_out
-        sta bl_dst
-        lda calc_out+1
-        sta bl_dst+1
-        lda calc_out+2
-        sta bl_dst+2
-        lda #<SCR_W
-        sta bl_dsy
-        lda #>SCR_W
-        sta bl_dsy+1
-        lda #1
-        sta bl_dsx
-        lda #19
-        sta bl_w
-        lda #0
-        sta bl_w+1
-        lda #19
-        sta bl_h
-        lda #$FF
-        sta bl_and
-        lda #0
-        sta bl_xor
-        lda #1
-        sta bl_mode
-        jsr do_blit
+        lda #5
+        sta sprite_radius
+        lda cannonballs+BALL_X,x
+        jsr draw_sprite
+        lda #SPRITE_HALF
+        sta sprite_radius
 
-?next  ldx ball_index
-        txa
+?next   lda ball_index
         clc
         adc #BALL_SIZE
         tax
         cpx #BALL_COUNT*BALL_SIZE
-        bcs ?done
-        jmp ?ball
-?done  rts
+        bcc ?ball
+        rts
 .endp
 
 .proc draw_movers
         ldx #0
-?mover stx mover_index
+?mover
+        stx mover_index
         sec
         lda mover_state+MOVER_Y_LO,x
         sbc camera_y
         sta draw_screen_y
         lda mover_state+MOVER_Y_HI,x
         sbc camera_y+1
-        beq ?vertical_visible
-        jmp ?next
-?vertical_visible
-        lda draw_screen_y
-        cmp #8
-        bcs ?below_top
-        jmp ?next
-?below_top
-        cmp #93
-        bcc ?draw
-        jmp ?next
-?draw
-
+        jsr sprite_in_view
+        bcc ?next
+        lda #$40                ; immediately after 16 hero frames
+        jsr sprite_source
         lda mover_state+MOVER_X,x
-        jsr double_a_to_calc_x
-        sec
-        lda calc_x
-        sbc #16
-        sta calc_x
-        lda calc_x+1
-        sbc #0
-        sta calc_x+1
-        lda draw_screen_y
-        asl
-        sec
-        sbc #16
-        sta calc_y
-        jsr calc_addr
+        jsr draw_sprite
 
-        lda #0
-        sta bl_src
-        lda #$40               ; immediately after 16 hero frames
-        sta bl_src+1
-        lda #ASSET_VBANK
-        sta bl_src+2
-        lda #32
-        sta bl_ssy
-        lda #0
-        sta bl_ssy+1
-        lda #1
-        sta bl_ssx
-        lda calc_out
-        sta bl_dst
-        lda calc_out+1
-        sta bl_dst+1
-        lda calc_out+2
-        sta bl_dst+2
-        lda #<SCR_W
-        sta bl_dsy
-        lda #>SCR_W
-        sta bl_dsy+1
-        lda #1
-        sta bl_dsx
-        lda #31
-        sta bl_w
-        lda #0
-        sta bl_w+1
-        lda #31
-        sta bl_h
-        lda #$FF
-        sta bl_and
-        lda #0
-        sta bl_xor
-        lda #1
-        sta bl_mode
-        jsr do_blit
-
-?next   ldx mover_index
-        txa
+?next   lda mover_index
         clc
         adc #MOVER_SIZE
         tax
         cpx #MOVER_COUNT*MOVER_SIZE
-        bcs ?done
-        jmp ?mover
-?done
+        bcc ?mover
         rts
 .endp
 
@@ -3245,94 +3192,28 @@ thwomp_asset_hi dta $6A,$6E,$66 ; awake, active, sleep after $6600 base
         sta draw_screen_y
         lda thwomp_state+THW_Y_HI,x
         sbc camera_y+1
-        beq ?vertical_visible
-        jmp ?next
-?vertical_visible
-        lda draw_screen_y
-        cmp #8
-        bcs ?below_top
-        jmp ?next
-?below_top
-        cmp #93
-        bcc ?test_x
-        jmp ?next
-?test_x
+        jsr sprite_in_view
+        bcc ?next
         lda thwomp_state+THW_X,x
         cmp #8
-        bcs ?right_edge
-        jmp ?next
-?right_edge
+        bcc ?next
         cmp #153
-        bcc ?draw
-        jmp ?next
-
-?draw  jsr double_a_to_calc_x
-        sec
-        lda calc_x
-        sbc #16
-        sta calc_x
-        lda calc_x+1
-        sbc #0
-        sta calc_x+1
-        lda draw_screen_y
-        asl
-        sec
-        sbc #16
-        sta calc_y
-        jsr calc_addr
-
-        lda #0
-        sta bl_src
-        ldx thwomp_index
+        bcs ?next
         ldy thwomp_state+THW_STATE,x
         lda thwomp_asset_hi,y
-        sta bl_src+1
-        lda #ASSET_VBANK
-        sta bl_src+2
-        lda #32
-        sta bl_ssy
-        lda #0
-        sta bl_ssy+1
-        lda #1
-        sta bl_ssx
-        lda calc_out
-        sta bl_dst
-        lda calc_out+1
-        sta bl_dst+1
-        lda calc_out+2
-        sta bl_dst+2
-        lda #<SCR_W
-        sta bl_dsy
-        lda #>SCR_W
-        sta bl_dsy+1
-        lda #1
-        sta bl_dsx
-        lda #31
-        sta bl_w
-        lda #0
-        sta bl_w+1
-        lda #31
-        sta bl_h
-        lda #$FF
-        sta bl_and
-        lda #0
-        sta bl_xor
-        lda #1
-        sta bl_mode
-        jsr do_blit
+        jsr sprite_source
+        lda thwomp_state+THW_X,x
+        jsr draw_sprite
 
-?next  ldx thwomp_index
-        txa
+?next   lda thwomp_index
         clc
         adc #THWOMP_SIZE
         tax
         cpx #THWOMP_COUNT*THWOMP_SIZE
-        bcs ?done
-        jmp ?thwomp
-?done  rts
+        bcc ?thwomp
+        rts
 .endp
 
-checkpoint_frame dta 0
 checkpoint_frame_hi dta $72,$76
 checkpoint_rotated_hi dta $75,$79
 
@@ -3346,111 +3227,38 @@ checkpoint_rotated_hi dta $75,$79
         sta draw_screen_y
         lda checkpoint_initial+2,x
         sbc camera_y+1
-        beq ?vertical_visible
-        bmi ?above_view
-        jmp ?done
-?above_view
-        jmp ?next
-?vertical_visible
-        lda draw_screen_y
-        cmp #8
-        bcs ?below_top
-        jmp ?next
-?below_top
-        cmp #93
-        bcc ?draw
-        jmp ?done
-
-?draw
-        lda checkpoint_initial,x
-        jsr double_a_to_calc_x
-        sec
-        lda calc_x
-        sbc #16
-        sta calc_x
-        lda calc_x+1
-        sbc #0
-        sta calc_x+1
-        lda draw_screen_y
-        asl
-        sec
-        sbc #16
-        sta calc_y
-        jsr calc_addr
-
-        ldx checkpoint_index
+        jsr sprite_in_view
+        bcc ?next
         ldy #0
         cpx checkpoint_current
         bne ?frame_ready
         iny
 ?frame_ready
-        sty checkpoint_frame
+        lda checkpoint_frame_hi,y
+        jsr sprite_source
         lda checkpoint_initial+3,x
         and #1
-        bne ?rotated
-        lda #0
-        sta bl_src
-        lda checkpoint_frame_hi,y
-        sta bl_src+1
-        lda #32
-        sta bl_ssy
-        lda #0
-        sta bl_ssy+1
-        lda #1
-        sta bl_ssx
-        jmp ?source_ready
+        beq ?source_ready
 
         ; A 90-degree source walk avoids storing duplicate rotated artwork.
-?rotated
-        lda #$E0               ; frame base + $03E0, bottom-left pixel
+        lda #$E0                ; frame base + $03E0, bottom-left pixel
         sta bl_src
+        sta bl_ssx              ; signed source X step: -32 bytes
         lda checkpoint_rotated_hi,y
         sta bl_src+1
         lda #1
         sta bl_ssy
-        lda #0
-        sta bl_ssy+1
-        lda #$E0               ; signed source X step: -32 bytes
-        sta bl_ssx
-
 ?source_ready
-        lda #ASSET_VBANK
-        sta bl_src+2
-        lda calc_out
-        sta bl_dst
-        lda calc_out+1
-        sta bl_dst+1
-        lda calc_out+2
-        sta bl_dst+2
-        lda #<SCR_W
-        sta bl_dsy
-        lda #>SCR_W
-        sta bl_dsy+1
-        lda #1
-        sta bl_dsx
-        lda #31
-        sta bl_w
-        lda #0
-        sta bl_w+1
-        lda #31
-        sta bl_h
-        lda #$FF
-        sta bl_and
-        lda #0
-        sta bl_xor
-        lda #1
-        sta bl_mode
-        jsr do_blit
+        lda checkpoint_initial,x
+        jsr draw_sprite
 
-?next  ldx checkpoint_index
-        txa
+?next   lda checkpoint_index
         clc
         adc #CHECKPOINT_SIZE
         tax
         cpx #CHECKPOINT_COUNT*CHECKPOINT_SIZE
-        bcs ?done
-        jmp ?checkpoint
-?done  rts
+        bcc ?checkpoint
+        rts
 .endp
 
 .proc draw_grapple
@@ -3645,80 +3453,32 @@ world_draw_y dta a(0)
 .endp
 
 .proc draw_hero
-        ; 16x16 original art doubled to 32x32; bottom-centre anchor.
-        lda player_x+1
-        jsr double_a_to_calc_x
-        sec
-        lda calc_x
-        sbc #16
-        sta calc_x
-        lda calc_x+1
-        sbc #0
-        sta calc_x+1
+        ; Bottom-centre anchor: the sprite centre is eight pixels above it.
         sec
         lda player_y+1
         sbc camera_y
         sta draw_screen_y
         lda player_y+2
         sbc camera_y+1
-        lda draw_screen_y
-        asl
+        sta draw_screen_y+1
         sec
-        sbc #32
-        sta calc_y
-        jsr calc_addr
-
-        lda hero_frame
+        lda draw_screen_y
+        sbc #SPRITE_HALF
+        sta draw_screen_y
+        bcs ?frame
+        dec draw_screen_y+1
+?frame  lda hero_frame
         asl
-        asl
-        sta bl_src+1            ; each frame occupies four 256-byte pages
-        lda #0
-        sta bl_src
-        lda #ASSET_VBANK
-        sta bl_src+2
-        lda #32
-        sta bl_ssy
-        lda #0
-        sta bl_ssy+1
+        asl                     ; each frame occupies four 256-byte pages
+        jsr sprite_source
         lda facing_left
-        beq ?normal
-        lda bl_src
-        clc
-        adc #31
+        beq ?draw
+        lda #31                 ; mirror: start at the right, step left
         sta bl_src
-        bcc ?reverse
-        inc bl_src+1
-?reverse
         lda #$FF
-        bne ?source_step
-?normal lda #1
-?source_step
         sta bl_ssx
-        lda calc_out
-        sta bl_dst
-        lda calc_out+1
-        sta bl_dst+1
-        lda calc_out+2
-        sta bl_dst+2
-        lda #<SCR_W
-        sta bl_dsy
-        lda #>SCR_W
-        sta bl_dsy+1
-        lda #1
-        sta bl_dsx
-        lda #31
-        sta bl_w
-        lda #0
-        sta bl_w+1
-        lda #31
-        sta bl_h
-        lda #$FF
-        sta bl_and
-        lda #0
-        sta bl_xor
-        lda #1                  ; source colour zero is transparent
-        sta bl_mode
-        jmp do_blit
+?draw   lda player_x+1
+        jmp draw_sprite
 .endp
 
 .proc double_a_to_calc_x
