@@ -79,6 +79,7 @@ game    ldx #15                 ; a new game has every flag
         sta s_hy+1
         jsr blank
         jsr door_open
+        jsr unstamp_thwomps
         jsr reset_things
         jsr boss_reset
         ldx #56                 ; 3*16+8, 9*16+8

@@ -305,8 +305,9 @@ rope_bits dta $02,$08           ; one colour clock of missile 0 and 1
         sta COLPM0+1
         sta COLPM0+2
         sta COLPM0+3
-        lda boss_on
-        beq ?noboss
+        lda cam+1               ; below the lava this player is the boss's hair
+        cmp #>[2468+128]
+        bcc ?noboss
         lda #$C6
         sta COLPM0+1
 ?noboss jmp eyes

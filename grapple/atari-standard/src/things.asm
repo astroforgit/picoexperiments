@@ -152,6 +152,23 @@
 .endp
 rot_dir dta DOWN,LEFT,UP,RIGHT
 
+; Before a restart: take the thwomps out of the cells where they rest now.
+.proc unstamp_thwomps
+        ldx #THW_COUNT-1
+?thw    lda th_x,x              ; 0: the very first start
+        beq ?next
+        lda th_s,x              ; a moving one is not in the background
+        cmp #1
+        beq ?next
+        stx t_i
+        lda #0
+        jsr thw_stamp
+        ldx t_i
+?next   dex
+        bpl ?thw
+        rts
+.endp
+
 .proc stamp_all                 ; flags and sleeping thwomps into the cells
         ldx #FLAG_COUNT-1
 ?flag   stx t_i

@@ -24,7 +24,7 @@ the ending the game starts again.
 
     python3 tools/build.py     # needs MADS, numpy and Pillow; writes grapple.xex
     ./run.sh                   # build and play in Altirra from WSL
-    python3 tools/check.py     # 19 short scenes in muted Altirra
+    python3 tools/check.py     # 21 short scenes in muted Altirra
     python3 tools/altirra.py   # its docstring explains scripted runs and screenshots
 
 `src/grapple.asm` starts with the memory map.

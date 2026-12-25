@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""Play short scenes of grapple.xex in muted Altirra and check the outcome."""
+"""Play short scenes of grapple.xex in muted Altirra and check the outcome.
+
+    python3 tools/check.py [scene ...]
+"""
 import re
 import shutil
 import sys
@@ -16,6 +19,13 @@ def at(x, y):
     return f'poke=2b:{x} poke=2d:{y & 255} poke=2e:{y >> 8} poke=30:0 poke=31:0'
 
 
+def cell(x, y):
+    """Address of the 8x8 cell at map pixel x, y, through the row table at $B000."""
+    xex = (A.ROOT / 'grapple.xex').read_bytes()
+    i = xex.index(b'\x00\xb0\xff\xbf') + 4 + (y + 128) // 8 * 2
+    return f'{int.from_bytes(xex[i:i + 2], "little") + x // 8:X}'
+
+
 STATE = 'log=ticks:1 log=adead:1 log=late:1 log=flag_now:1'
 # Two bats reach an idle hero at flag 6, as in the web game.
 JOBS = {f'flag{f}': (f'start={f}{" god" * (f == 6)} wait=230 {STATE}', lambda v, f=f: v[1] == 0 and v[2] < 100 and v[3] == f)
@@ -26,6 +36,12 @@ JOBS.update({
     'spikes': ('start=0 wait=110 joy=R wait=24 log=adead:1', lambda v: v[0] == 1),
     'reload': ('start=0 wait=110 joy=R wait=24 joy=- wait=110 log=adead:1 log=flag_now:1', lambda v: v == [0, 0]),
     'thwomp': (f'start=2 god wait=110 {at(24, 640)} wait=20 log=5CE:1 wait=70 log=5CE:1', lambda v: v[0] == 1),
+    # Blocks that charged to the right wall must be gone after a restart.
+    'leftover': (f'start=1 wait=110 {at(136, 575)} wait=176 '
+                 + ' '.join(f'log={cell(x, y)}:1' for y in (532, 548, 564, 580) for x in (104, 136)),
+                 lambda v: all(v[0::2]) and not any(v[1::2])),
+    'passage': ('start=1 wait=110 joy=L wait=28 joy=- wait=16 joy=U wait=24 joy=- wait=15 joy=R wait=24 '
+                'joy=D wait=62 joy=- wait=5 joy=L wait=40 log=adead:1 log=flag_now:1', lambda v: v == [0, 2]),
     'bat': (f'start=3 god wait=110 {at(60, 860)} wait=60 log=bt_s:1', lambda v: v[0] == 1),
     'pause': ('start=2 wait=120 joy=S wait=4 joy=- wait=10 joy=U wait=20 log=ghook:1 log=ay:3 joy=- wait=3 '
               'joy=S wait=4 joy=- wait=4 joy=U wait=20 log=ay:3',
@@ -50,7 +66,7 @@ def main():
 
     failed = 0
     with ThreadPoolExecutor(5) as pool:
-        for name, ok, values, said in pool.map(one, JOBS.items()):
+        for name, ok, values, said in pool.map(one, [j for j in JOBS.items() if j[0] in sys.argv[1:] or not sys.argv[1:]]):
             failed += not ok
             print('ok  ' if ok else 'FAIL', name, values, said)
     shutil.rmtree(out)
