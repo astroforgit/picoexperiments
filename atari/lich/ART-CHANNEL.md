@@ -35,6 +35,7 @@ Your intro pictures are 256×160, so they have ten times more room than anything
 | C | Dusiołek and the wizard as sprites that match your intro | 2 | open |
 | D | Two ending pictures: escape and defeat | 3 | open |
 | E | Eight lair entry pictures | 3 | open, each one after its lair's tiles are approved |
+| F | Portraits of the eight speaking characters, and small sprites for seven of them | 1 | open, does not wait for the lairs |
 
 Status words: open, in work, delivered, in game, redo.
 
@@ -161,6 +162,36 @@ writes the lair's name on it.
 
 Make each one after its tiles are approved, starting with Grzybno.
 
+### F. The characters Dusiołek meets
+
+New in the game: on each floor somebody asks Dusiołek for a favour in verse and pays with the
+key to a locked chamber. While they speak, their portrait stands on top of the dialog box.
+
+| No. | Floor | Name | Who | Wants |
+| --- | --- | --- | --- | --- |
+| 1 | 1 | Kluczydło | dried-up old gaoler, nose shaped like a key, huge key ring with one key left | pots smashed: they hum at night |
+| 2 | 2 | Grzybiela | tiny mushroom granny, cap for a headscarf, spores for freckles | a useless thing for her collection |
+| 3 | 3 | Topiołka | elderly drowned water-spirit, weed for hair, frog on her shoulder, always hungry | something to eat |
+| 4 | 4 | Gnatosław | skeleton poet, quill behind the skull, missing lower teeth | the missing rhyme |
+| 5 | 5 | Żużelek | small ember imp, coal-black, glowing cracks, soot moustache | noisy monsters silenced |
+| 6 | 6 | Korzeniucha | broad old woman grown from a root, owl eyes in the bark | monsters cleared off her toes |
+| 7 | 7 | Mgławiec | a gentleman made of fog, only hat, monocle and moustache are solid | the missing rhyme |
+| 8 | 8 | Czarnoksiężnik | the wizard of your intro, smug, staff light from below | nothing: he mocks before the fight |
+
+Funny, odd and a little sad, never cute mascots.
+
+- **Portraits:** `art-exchange/portraits/portraits.png`, exactly **256×32**: eight pictures of
+  32×32 side by side, in the order above. Head and shoulders, filling the square, plain dark
+  background, each looking slightly to the right. All eight share **one palette of at most 32
+  colours**. No frame (the game draws it), no text, no transparency.
+- The face must read at 32×32: big eyes, one strong feature, clear light and dark. Please also
+  save the large originals and prompts in `art-exchange/portraits/source/`.
+- **Sprites:** `art-exchange/sprites/npc.png`, exactly **56×8**: characters 1 to 7 as 8×8 map
+  sprites, side by side, transparent background, fixed 16 colours of `reference/palette16.png`
+  (rules as in C). They stand still and must not look like monsters or like something to smash.
+
+The game uses simple stand-ins until these arrive.
+
 ## How to make the small art
 
 An image tool will not draw a true 8×8 grid. What usually works:
@@ -210,3 +241,6 @@ and are made by `art-exchange/make_reference.py`. Waiting for lair 2 and the ans
 
 **2026-12-26, CODE, E:** Marcin wants the lair entry pictures. Request E is now open, with sizes and
 rules. Lair 2 tiles still come first.
+
+**2026-12-26, CODE, F:** New request: eight dialog portraits and seven small sprites. CODE is building the
+conversations now with stand-in pictures. F can be done before or beside lair 2.
