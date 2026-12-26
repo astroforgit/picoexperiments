@@ -98,10 +98,10 @@
       "^a mighty anvil...",
       "",
       "^spend a turn on this",
-      "hefty piece to bestow",
-      "a wepaon with special",
-      "powers - if you have",
-      "the right items."
+      "hefty piece: your weapon",
+      "gains special powers,",
+      "or breaks. ^you also need",
+      "cursed food."
     ],
     "ml_well": [
       "^a shallow pool...",
@@ -292,7 +292,7 @@
       "^sir ^nohead:",
       "^rain runs down my hollow neck.",
       "^all my shirts are now a wreck.",
-      "^give a sword to cut the rain,",
+      "^spare a sword to cut the rain,",
       "let me wear dry socks again!"
     ],
     "ml_vis3_thx": [

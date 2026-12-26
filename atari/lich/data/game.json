@@ -2548,8 +2548,8 @@
     "ml_anvil": [
       "^kowadło ^bajdały...",
       "",
-      "^stuknij, a broń dostanie",
-      "przydomek i humory.",
+      "^stuknij, a broń zyska",
+      "przydomek albo pęknie.",
       "^trzeba broni zwyczajnej",
       "i lewego pokarmu."
     ],
@@ -2741,7 +2741,7 @@
       "^bezczaszek:",
       "^łeb mi z karku wczoraj prysnął,",
       "pod regałem ząb mi błysnął.",
-      "^daj mi rondel, nim się zmyję,",
+      "^daj wolny rondel, nim się zmyję,",
       "bo mi deszcz napada w szyję."
     ],
     "ml_vis3_thx": [
@@ -2961,7 +2961,7 @@
   "language": "pl",
   "door_trap_art_revision": "minifantasy-door-traps-v1",
   "polish_item_names_revision": 1,
-  "dusiolek_revision": 9,
+  "dusiolek_revision": 10,
   "npcs": [
     {
       "floor": 1,

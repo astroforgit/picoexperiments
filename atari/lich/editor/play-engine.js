@@ -215,7 +215,7 @@ class Game {
   // Visitors trade once: junk for food, a name for food and a turn, a turnip for a spare pan.
   visitorGift() {
     const v=this.visitor,c=v&&this.g.visitors[v.n-1];if(!v||v.state==='paid')return null;
-    const unknown=v.n===2?this.inventory.findLast(it=>it&&!it.identified):null;if(v.n===2&&!unknown)return null;
+    const secret=it=>it&&!it.identified,unknown=v.n===2?this.inventory.findLast(it=>secret(it)&&it.type!==0)??this.inventory.find(secret):null;if(v.n===2&&!unknown)return null;
     const pay=v.n===3?this.inventory.findLast(it=>it&&it.id===15&&it!==this.hero.weapon):this.inventory.findLast(it=>it&&it.type===0&&it!==unknown);
     return pay?{pay,unknown,gives:c.gives}:null;
   }
@@ -413,7 +413,7 @@ class Game {
   runEffect(effect,it=null) {
     const h=this.hero;
     const run={
-      nothing:()=>true,heal:()=>this.hp(h,3,it),hurt:()=>this.hp(h,-1,it),poison:()=>{h.poison+=3;},dizzy:()=>{h.confusion=4;},
+      nothing:()=>true,heal:()=>{this.hp(h,3,it);},hurt:()=>{this.hp(h,-1,it);},poison:()=>{h.poison+=3;},dizzy:()=>{h.confusion=4;},
       freeze:()=>{h.paralysis=3;},blind:()=>{this.blind=this.p.blind_turns;},forget:()=>{this.fog.fill(2);this.updateFog();},
       xp:()=>this.gainXp(2),maxhp:()=>{h.maxHp++;h.hp++;},
       hop:()=>{const logic=h.logic;this.blink(h);h.logic=logic;this.updateFog();},

@@ -188,3 +188,11 @@ test('visitors: one trade each, the weapon in use is safe, only a name costs a t
   const after=[...run.inventory];assert.equal(talk(),false);assert.deepEqual(run.inventory,after);
  }});assert.ok(met>=33,`${met} of 36 floors had room for the visitor`);
 });
+test('junk that heals or hurts says so; Półszept finds a deal in any order of the bag',()=>{
+ const g=data(),run=new Game(g,{seed:3,depth:4}),it=run.makeItem(17),said=()=>run.messages[run.messages.length-1].message;
+ for(const effect of ['heal','hurt']){run.hero.hp=3;run.runEffect(effect,it);assert.ok([1,2].some(n=>g.texts[`fx_${effect}_${n}`].replace('|',' ')===said()),said());}
+ for(const order of [[8,1],[1,8]]){run.visitor={n:2,state:'asked'};run.inventory.fill(null);
+  for(const id of order){const x=run.makeItem(id);x.identified=false;run.giveItem(x,true);}
+  const deal=run.visitorGift();assert.equal(deal.pay.id,1);assert.equal(deal.unknown.id,8);}
+ run.inventory.fill(null);const only=run.makeItem(1);only.identified=false;run.giveItem(only,true);assert.equal(run.visitorGift(),null);
+});

@@ -22,7 +22,7 @@ if(!G.language)setGameLanguage('pl',true);
 // Older saves: add the junk items and their texts, and give creatures, event
 // windows, hero and logo their Dusiołek versions unless they were edited.
 function upgradeToDusiolek(game){
- if(game.dusiolek_revision>=9)return false;
+ if(game.dusiolek_revision>=10)return false;
  const pack=GAME_LANGUAGES[game.language]||GAME_LANGUAGES.pl,old=GAME_LANGUAGES.pl.previous,same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
  for(const [key,text] of Object.entries(pack.texts))if(!(key in game.texts))game.texts[key]=text;
  if(!game.items.some(it=>it.type===2)){
@@ -68,10 +68,11 @@ function upgradeToDusiolek(game){
  if(game.language==='pl'){
   for(const [key,text] of Object.entries(old.wording.texts))if(game.texts[key]===text)game.texts[key]=pack.texts[key];
   for(const [i,line] of Object.entries(old.wording.lines))if(game.items[i]?.line===line)game.items[i].line=pack.lines[i];
+  for(const [key,lines] of Object.entries(old.wording.windows))if(same(game.windows[key],lines))game.windows[key]=clone(pack.windows[key]);
   if(same(game.windows.ml_intro,old.wording.intro))game.windows.ml_intro=clone(pack.windows.ml_intro);
  }
  if(!game.visitors)game.visitors=clone(DEFAULT_GAME.visitors);
  if(same(game.budget,was.budget))game.budget=clone(DEFAULT_GAME.budget);
- game.dusiolek_revision=9;return true;
+ game.dusiolek_revision=10;return true;
 }
 if(upgradeToDusiolek(G)){loadSheets();save();render();}

@@ -362,12 +362,15 @@ vi_pn   dex
 vi_u    lda it_on,x             ; something unknown...
         beq vi_un
         lda it_idf,x
-        beq vi_uf
+        bne vi_un
+        stx q_c
+        lda it_type,x           ; (better no food: that may be needed to pay)
+        bne vi_uf
 vi_un   dex
         bpl vi_u
+        ldx q_c
         bmi vi_ask
-vi_uf   stx q_c
-        ldx #7
+vi_uf   ldx #7
 vi_f    lda it_on,x             ; ...and other food
         beq vi_fn
         lda it_type,x

@@ -135,8 +135,8 @@
     "ml_anvil": [
       "^kowadło ^bajdały...",
       "",
-      "^stuknij, a broń dostanie",
-      "przydomek i humory.",
+      "^stuknij, a broń zyska",
+      "przydomek albo pęknie.",
       "^trzeba broni zwyczajnej",
       "i lewego pokarmu."
     ],
@@ -328,7 +328,7 @@
       "^bezczaszek:",
       "^łeb mi z karku wczoraj prysnął,",
       "pod regałem ząb mi błysnął.",
-      "^daj mi rondel, nim się zmyję,",
+      "^daj wolny rondel, nim się zmyję,",
       "bo mi deszcz napada w szyję."
     ],
     "ml_vis3_thx": [
@@ -2048,7 +2048,24 @@
         "kuśka całkiem uschnie,",
         "^to nauczysz się, chamie,",
         "kultury posłusznie!"
-      ]
+      ],
+      "windows": {
+        "ml_anvil": [
+          "^kowadło ^bajdały...",
+          "",
+          "^stuknij, a broń dostanie",
+          "przydomek i humory.",
+          "^trzeba broni zwyczajnej",
+          "i lewego pokarmu."
+        ],
+        "ml_vis3_ask": [
+          "^bezczaszek:",
+          "^łeb mi z karku wczoraj prysnął,",
+          "pod regałem ząb mi błysnął.",
+          "^daj mi rondel, nim się zmyję,",
+          "bo mi deszcz napada w szyję."
+        ]
+      }
     }
   }
 }

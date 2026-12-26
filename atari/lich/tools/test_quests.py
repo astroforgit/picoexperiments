@@ -172,6 +172,14 @@ def visit(who, n, visitor):
         assert bag() == list(bagful)
         shot.step(a, 'f')
         a.run_frames(20)
+    if n == 2:                      # the only food is unknown too, in either order
+        for order in ([(8, 0), (1, 0)], [(1, 0), (8, 0)]):
+            r[L['VIS_ST']] = 1
+            carry(*order)
+            assert bump(who) == 1 and v('VIS_ST') == 0x80 and bag() == [(8, 1)], (order, bag())
+            shot.step(a, 'f')
+            a.run_frames(100)
+        r[L['VIS_ST']] = 1
     if n == 3:                                              # never the weapon in use
         carry(*good)
         r[L['IT_EQ']], r[L['PL_WPN']] = 1, 0
