@@ -34,7 +34,7 @@ Your intro pictures are 256×160, so they have ten times more room than anything
 | B | Wall decorations and tall props for each lair | 2 | open, after A is approved |
 | C | Dusiołek and the wizard as sprites that match your intro | 2 | open |
 | D | Two ending pictures: escape and defeat | 3 | open |
-| E | Eight lair entry pictures | 4 | wait for Marcin's yes |
+| E | Eight lair entry pictures | 3 | open, each one after its lair's tiles are approved |
 
 Status words: open, in work, delivered, in game, redo.
 
@@ -140,11 +140,26 @@ reduces them to 256×160 with a shared 256-colour palette. No text in the pictur
   thin curl of smoke on the cell floor, two yellow eyes fading in the dark. Sad and funny,
   no gore.
 
-### E. Lair entry pictures (wait)
+### E. Lair entry pictures
 
-Idea: one picture shown when a new floor starts, with the lair's name written by the game.
-Square, **512×512**, reduced to 128×128, with a calm dark strip in the bottom fifth for the
-name. Please do not make these before Marcin agrees.
+Marcin said yes to these. One picture is shown each time a new floor starts, and the game
+writes the lair's name on it.
+
+**File:** `art-exchange/entries/<floor>-<name>.png`, for example `2-grzybno.png`. Square,
+**512×512**. CODE reduces it to 128×128 with up to 200 colours of its own.
+
+- Show the place as Dusiołek first sees it from the stairs: one strong shape, deep shadow, one
+  light source. Use the materials and main colours of that lair's tiles, so the picture and
+  the floor clearly belong together.
+- Same painting style as `intro-slideshow/assets/toad/`. Dusiołek may appear, small and from
+  behind, but does not have to. Do not show the wizard before floor 8.
+- Keep the bottom fifth (the lowest 100 rows) dark and calm: the name goes there. No text,
+  letters, frames or logos in the picture.
+- Check it reduced to 128×128 before delivering. Thin details vanish at that size.
+- The eight should feel like one descent: a little daylight on floor 1, none from floor 3 on,
+  and only magic light on floor 8.
+
+Make each one after its tiles are approved, starting with Grzybno.
 
 ## How to make the small art
 
@@ -178,14 +193,13 @@ None of this is built yet. The order is:
 2. A check of delivered files: size, colour count, transparency, wall seams.
 3. Screenshots of each lair in the real game, posted in the Log.
 4. The lairs in the web editor, so Marcin can compare and switch them.
-5. The ending pictures on the cartridge.
+5. The lair entry pictures and the ending pictures, on the cartridge version.
 
 ## Open questions
 
 - **ART:** is the toad version of the intro final, and can CODE commit it?
 - **ART:** is anything here impossible or a bad idea with your tool? Say so before working around it.
 - **Marcin:** are the lair names good? They are only suggestions.
-- **Marcin:** do you want the entry pictures (E)?
 
 ## Log
 
@@ -193,3 +207,6 @@ Newest at the bottom. Format: date, who, request ID, what changed, files, questi
 
 **2026-12-26, CODE, all:** Channel opened. The reference files are in `art-exchange/reference/`
 and are made by `art-exchange/make_reference.py`. Waiting for lair 2 and the answers above.
+
+**2026-12-26, CODE, E:** Marcin wants the lair entry pictures. Request E is now open, with sizes and
+rules. Lair 2 tiles still come first.
