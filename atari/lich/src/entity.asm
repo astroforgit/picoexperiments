@@ -1543,8 +1543,8 @@ tl_e    = wl_e+1
 
 ; blink (imp, lich): teleport after attacking
 blink   lda e_hp,x
-        beq bl_r
-        bmi bl_r
+        jeq bl_r
+        jmi bl_r
         stx bl_e
         ldy #8
 bl_p    sty bl_i
@@ -1554,6 +1554,7 @@ bl_p    sty bl_i
         ldy bl_i
         dey
         bne bl_p
+        sty bl_i                ; 256 tries, then it stays
         ldx bl_e
         jsr delhash
 bl_try  lda #7
@@ -1579,17 +1580,22 @@ bl_try  lda #7
         ldx bl_ty
         jsr mget
         jsr is_floor
-        bne bl_try
+        bne bl_no
         ldy bl_tx
         ldx bl_ty
         jsr walk_move
-        bcc bl_try
+        bcs bl_go
+bl_no   dec bl_i
+        jne bl_try
+        ldx bl_e
+        jmp bl_same
+bl_go
         ldx bl_e
         lda bl_tx
         sta e_tx,x
         lda bl_ty
         sta e_ty,x
-        lda #L_CHASE
+bl_same lda #L_CHASE
         sta e_logic,x
         jsr addhash
 bl_r    rts

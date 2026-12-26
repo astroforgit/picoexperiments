@@ -196,3 +196,8 @@ test('junk that heals or hurts says so; Półszept finds a deal in any order of 
   const deal=run.visitorGift();assert.equal(deal.pay.id,1);assert.equal(deal.unknown.id,8);}
  run.inventory.fill(null);const only=run.makeItem(1);only.identified=false;run.giveItem(only,true);assert.equal(run.visitorGift(),null);
 });
+test('every floor can be finished: stairs or boss, chamber and mission are in reach',()=>{
+ const {audit}=require('../tools/reachability.cjs'),g=data(),allowed=['noMission','visitor','noEmpty'];
+ for(let depth=1;depth<=8;depth++)for(let seed=1;seed<=(depth<7?40:200);seed++)
+  assert.deepEqual(audit(new Game(g,{depth,seed})).filter(n=>!allowed.includes(n)),[],`floor ${depth}, seed ${seed}`);
+});

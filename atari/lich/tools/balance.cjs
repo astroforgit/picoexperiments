@@ -16,6 +16,7 @@ const LOOT=['chest','shelves','pot'];
 function play(data,seed,rec) {
   const g=new Game(data,{seed}),h=g.hero,last=data.params.last_floor;
   let floor=0,turns=0,waited=0,skip=new Set();
+  let progress='',idle=0;
   const stat=()=>rec[floor-1];
   const start=()=>{
     floor=g.depth;turns=0;skip=new Set();const s=rec[floor-1];s.reached++;
@@ -51,11 +52,18 @@ function play(data,seed,rec) {
       const least=g.inventory.filter(it=>it&&it!==h.weapon).sort((a,b)=>(b.type===2)-(a.type===2)||a.heal-b.heal)[0];
       if(least){g.itemAction(g.inventory.indexOf(least),h.hp<h.maxHp&&least.type===0?'use':'discard');stat().thrown++;continue;}
     }
+    // After prolonged circling (fleeing mobs or retreating at a gate), route
+    // directly to the stairs/boss. Bump through opponents, pots and doors
+    // with real actions, without treating skipped opponents as permanent walls.
+    const mark=[floor,g.entities.filter(e=>e.hp>0&&!e.used).length,m?.state,m?.left,h.xp].join('/');
+    if(mark!==progress){idle=0;progress=mark;}
+    const escape=++idle>120||turns>1800;
     // distances over the floor; doors cost a turn
     const busy=new Map();for(const e of g.entities)if(e.hp>0&&e!==h&&!(e.walkable&&!(e.trap&&!e.used)))busy.set(e.y*128+e.x,e);
     const from=new Int32Array(4096).fill(-1),at=h.y*128+h.x;from[at]=at;let queue=[at],goal=-1;
     const full=!g.inventory.includes(null);
     const wanted=e=>{
+      if(escape)return floor===last&&e.id===g.p.boss_id;
       if(skip.has(e.uid))return false;
       if(!e.prop)return true;
       if(e.visitor)return g.visitor.state==='new'||g.visitor.state==='asked'&&!!g.visitorGift()&&(g.visitor.n===3||g.inventory.filter(it=>it?.type===0).length>1);
@@ -70,9 +78,9 @@ function play(data,seed,rec) {
         const nx=x+dx,ny=y+dy,n=ny*128+nx;if(nx<0||nx>127||ny<0||ny>31||from[n]>=0)continue;
         const e=busy.get(n);
         if(e&&wanted(e)){from[n]=c;goal=n;break;}
-        if(e&&!(e.id===7||e.id===8||(e.id===10||e.id===12)&&m?.key||e.trap))continue;
+        if(e&&!(escape&&(!e.prop||e.container||[4,18,21].includes(e.id)))&&!(e.id===7||e.id===8||(e.id===10||e.id===12)&&m?.key||e.trap))continue;
         if((g.g.flags[g.tile(nx,ny)]||0)&1)continue;
-        if(e?.trap&&turns<1500)continue;
+        if(e?.trap&&!escape&&turns<1500)continue;
         from[n]=c;if(g.tile(nx,ny)===g.p.tile_exit){exit=n;continue;}queue.push(n);
       }
     }
@@ -85,7 +93,7 @@ function play(data,seed,rec) {
     // strike first: let a hunter that is two steps away come closer, and fight with the back to a door
     const near=g.entities.filter(e=>e!==h&&!e.prop&&e.hp>0&&(e.logic==='chase'||e.logic==='flee')&&g.los(e,h,e.sight));
     const gap=e=>Math.abs(e.x-h.x)+Math.abs(e.y-h.y),touching=near.filter(e=>gap(e)===1);
-    if(h.paralysis===0&&h.confusion===0) {
+    if(!escape&&h.paralysis===0&&h.confusion===0) {
       const free=(x,y)=>g.walkable(x,y)&&!g.entities.some(e=>e.trap&&!e.used&&e.x===x&&e.y===y);
       const open=(x,y)=>DIR.filter(([dx,dy])=>free(x+dx,y+dy)||g.entity(x+dx,y+dy,true)).length;
       if(touching.length) {

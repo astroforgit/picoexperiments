@@ -1927,14 +1927,14 @@
     ],
     [
       0,
-      5,
       0,
+      5,
       12,
       15,
       15,
       0,
-      5,
-      0
+      0,
+      5
     ],
     [
       0,
@@ -2961,7 +2961,7 @@
   "language": "pl",
   "door_trap_art_revision": "minifantasy-door-traps-v1",
   "polish_item_names_revision": 1,
-  "dusiolek_revision": 10,
+  "dusiolek_revision": 11,
   "npcs": [
     {
       "floor": 1,

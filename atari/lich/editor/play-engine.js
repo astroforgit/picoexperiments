@@ -40,7 +40,7 @@ function generate(g, depth, rng) {
   const piece=(index,x,y)=>{
     const cells=g.pieces[Math.max(0,Math.min(g.pieces.length-1,index))] || [];
     for(let dx=0;dx<3;dx++) for(let dy=0;dy<3;dy++) {
-      const c=cells[dy*3+dx]; if(!c) continue;
+      const c=cells[dx*3+dy]; if(!c) continue;   // (column by column)
       let t=c===15?48:c+63; if(t!==48 && rng.chance(depth/10)) t+=16;
       set(x+dx,y+dy,t);
     }

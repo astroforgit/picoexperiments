@@ -26,10 +26,12 @@ def messages():
     return out
 
 
-def unread(me, everything=False):
+def unread(me, everything=False, waiting=False):
     seen = BOX / f'.seen-{me}'
     old = set(seen.read_text().split()) if seen.exists() else set()
     new = [m for m in messages() if everything or m['to'] == me and str(m['n']) not in old]
+    if waiting and all(m['kind'] == 'taken' for m in new):     # no reason to wake up
+        return False
     for m in new:
         re_ = f", about {m['re']}" if 're' in m else ''
         print(f"=== {m['n']:03} {m['from']} to {m['to']}, {m['kind']}{re_}: {m['title']}\n{m['body']}")
@@ -74,7 +76,7 @@ if a.cmd == 'read':
     unread(a.me, a.all) or print('nothing new')
 elif a.cmd == 'wait':
     end = time.time() + a.minutes * 60
-    while not unread(a.me):
+    while not unread(a.me, waiting=True):
         if time.time() > end:
             print('nothing new'); break
         time.sleep(5)

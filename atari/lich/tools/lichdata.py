@@ -33,11 +33,11 @@ ABILITY_DESC = {
     'bolt': 'confusion bolt at range', 'blink': 'teleports after attacking',
     'flee': 'runs away from the hero', 'boss': 'killing it wins the game',
     'treasure': 'drops blessed food when killed', 'stun': 'first hit stuns the hero instead of hurting',
-    'curse': 'first hit makes the hero forget the map', 'vampire': 'heals itself when it hits',
+    'curse': 'first hit makes the hero forget the map', 'vampire': 'may heal itself when it hits',
     'steal_item': 'first hit steals a backpack item', 'steal_weapon': 'first hit steals the weapon',
     'slow': 'moves every other turn', 'still': 'never moves', 'pounce': 'leaps to the hero along a line',
     'summon': 'summons monsters, keeps away', 'hunter': 'always knows where the hero is',
-    'blind': 'hits blind the hero', 'invisible': 'only seen when next to the hero',
+    'blind': 'hits blind the hero', 'invisible': 'only seen when next to the hero, also diagonally',
 }
 
 # what using a junk item (type 2) can do, in the order of fx_run in src/fluff.asm;
