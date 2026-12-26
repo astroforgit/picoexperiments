@@ -1,4 +1,4 @@
-; Kestrel Run - equates, memory map, zero page
+; Bikini Ace - equates, memory map, zero page
 PORTA   = $d300
 TRIG0   = $d010
 CONSOL  = $d01f

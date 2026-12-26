@@ -59,7 +59,7 @@ class Robot:
 
 
 def boot():
-    a = Atari(ROOT / 'kestrel.xex')
+    a = Atari(ROOT / 'bikini-ace.xex')
     L = load_labels(ROOT / 'gen' / 'kestrel.lab')
     a.boot()
     font(a)

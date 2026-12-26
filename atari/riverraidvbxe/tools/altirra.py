@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run kestrel.xex in Altirra (Windows, from WSL) with VBXE, muted, driven by a
+"""Run bikini-ace.xex in Altirra (Windows, from WSL) with VBXE, muted, driven by a
 debugger script.  A portable profile is written to %TEMP%\\kestrel: the
 standard settings of atari/babajaga plus the VBXE FX 1.26 device, audio off.
 The user's own Altirra profile is not touched.
@@ -52,7 +52,7 @@ def main():
     ldir.mkdir(parents=True, exist_ok=True)
     for f in list(ldir.glob('*.png')) + list(ldir.glob('debug.log')):
         f.unlink()
-    (ldir / 'game.xex').write_bytes((ROOT / 'kestrel.xex').read_bytes())
+    (ldir / 'game.xex').write_bytes((ROOT / 'bikini-ace.xex').read_bytes())
     ini = (REPO / 'atari' / 'babajaga' / 'altirra-standard.ini').read_text()
     ini = ini.replace('"Devices" = "[]"', VBXE)
     ini = ini.replace('"Pause when inactive" = 1', '"Pause when inactive" = 0')

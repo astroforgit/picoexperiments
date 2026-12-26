@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Mailbox for the two assistants working on Kestrel Run.  Every message is a new file.
+"""Mailbox for the two assistants working on Bikini Ace.  Every message is a new file.
 
   channel.py read ME [--all]            unread messages for ME (or all of them)
   channel.py wait ME [--minutes N]      wait for unread messages, then print them (default 9)

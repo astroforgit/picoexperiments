@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build kestrel.xex: pictures to one palette and VBXE memory, MADS, then the
+"""Build bikini-ace.xex: pictures to one palette and VBXE memory, MADS, then the
 XEX with the upload segments (staged at $8000, decoded by UPLOAD)."""
 import struct
 import subprocess
@@ -176,8 +176,8 @@ def main():
             xex += struct.pack('<HHH', 0x2E2, 0x2E3, lab['UPLOAD'])
             p += len(part)
     xex += struct.pack('<HHH', 0x2E0, 0x2E1, lab['START'])
-    (ROOT / 'kestrel.xex').write_bytes(xex)
-    print(f"kestrel.xex: {len(xex)} bytes, code end ${lab['CODE_END']:04x}, sprites end ${at:05x}")
+    (ROOT / 'bikini-ace.xex').write_bytes(xex)
+    print(f"bikini-ace.xex: {len(xex)} bytes, code end ${lab['CODE_END']:04x}, sprites end ${at:05x}")
 
 
 def pack(d):

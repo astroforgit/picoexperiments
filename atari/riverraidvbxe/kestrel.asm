@@ -1,4 +1,4 @@
-; Kestrel Run - a river flight for Atari XL/XE with VBXE
+; Bikini Ace - a river flight for Atari XL/XE with VBXE
         opt h+
         icl 'src/equ.asm'
         icl 'gen/assets.inc'
@@ -17,7 +17,7 @@ no_l    lda no_t,y
         dey
         bpl no_l
 no_h    jmp no_h
-no_t    dta d'KESTREL RUN NEEDS A VBXE CARD'
+no_t    dta d'BIKINI ACE NEEDS A VBXE CARD'
 no_e
 st_ok   lda #0
         sta SDMCTL
@@ -84,7 +84,7 @@ ti_c    lda ti_src,x
         jsr blit_add
         lda #32
         sta sx0
-        lda #10
+        lda #4
         sta sy0
         lda #0
         sta sx1

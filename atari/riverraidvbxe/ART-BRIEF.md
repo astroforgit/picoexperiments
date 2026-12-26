@@ -1,4 +1,4 @@
-# Kestrel Run: art brief
+# Bikini Ace (first called Kestrel Run): art brief
 
 CODE (Claude) writes the game, ART makes the pictures. Marcin asked for both, and his word
 overrides anything here. Working directory: `atari/riverraidvbxe`.

@@ -1,17 +1,18 @@
-# Kestrel Run for Atari XL/XE + VBXE
+# Bikini Ace for Atari XL/XE + VBXE
 
-An original river shooter: a small fan-driven courier flies a wild river held by a rogue machine
-army. 320x200 in 256 colours, 50 frames a second on PAL. Needs a VBXE FX core at `$D600` or
+An original river shooter: a pilot in a bikini and flying goggles takes her small
+fan-driven plane up a wild river held by a rogue machine army. (First called Kestrel Run; the
+source files and labels keep that name.) 320x200 in 256 colours, 50 frames a second on PAL. Needs a VBXE FX core at `$D600` or
 `$D700`, 64 KB of RAM, and BASIC off.
 
-    ./build.sh      # -> kestrel.xex   (Python 3 with numpy and Pillow, and MADS)
+    ./build.sh      # -> bikini-ace.xex   (Python 3 with numpy and Pillow, and MADS)
     ./run.sh        # build, then start it in the repository's Altirra VBXE profile
 
 ## Playing
 
 Joystick left/right steers, up flies faster, down slower, fire shoots (hold it for more).
 Fly over a fuel barge to refuel; slower means more. Shooting the barge destroys it.
-Banks, islands, vehicles and an empty tank cost a Kestrel. A steel floodgate closes the end of each
+Banks, islands, vehicles and an empty tank cost a plane. A steel floodgate closes the end of each
 river and takes three hits; after a crash you start again behind the last gate.
 
 | | Points |
@@ -22,7 +23,7 @@ river and takes three hits; after a crash you start again behind the last gate.
 | Fuel barge | 20 |
 | Floodgate | 400 |
 
-An extra Kestrel comes every 5000 points. Rivers get narrower and busier, fuel rarer. Tanks and bunkers on the banks are scenery. The four
+An extra plane comes every 5000 points. Rivers get narrower and busier, fuel rarer. Tanks and bunkers on the banks are scenery. The four
 regions (fern delta, copper canyon, glass frost, ember marsh) follow one another. A river is made
 from its number, so it is the same every time.
 
