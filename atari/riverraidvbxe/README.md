@@ -1,7 +1,7 @@
 # Kestrel Run for Atari XL/XE + VBXE
 
-An original river shooter: a small fan-driven courier flies a wild river guarded by clockwork
-insects. 320x200 in 256 colours, 50 frames a second on PAL. Needs a VBXE FX core at `$D600` or
+An original river shooter: a small fan-driven courier flies a wild river held by a rogue machine
+army. 320x200 in 256 colours, 50 frames a second on PAL. Needs a VBXE FX core at `$D600` or
 `$D700`, 64 KB of RAM, and BASIC off.
 
     ./build.sh      # -> kestrel.xex   (Python 3 with numpy and Pillow, and MADS)
@@ -10,28 +10,28 @@ insects. 320x200 in 256 colours, 50 frames a second on PAL. Needs a VBXE FX core
 ## Playing
 
 Joystick left/right steers, up flies faster, down slower, fire shoots (hold it for more).
-Fly over a lily raft to take nectar; slower means more. Shooting the raft destroys it.
-Banks, islands, insects and an empty tank cost a Kestrel. A root gate closes the end of each
+Fly over a fuel barge to refuel; slower means more. Shooting the barge destroys it.
+Banks, islands, vehicles and an empty tank cost a Kestrel. A steel floodgate closes the end of each
 river and takes three hits; after a crash you start again behind the last gate.
 
 | | Points |
 | --- | --- |
-| Water strider | 40 |
-| Moth | 70 |
-| Wasp (from river 2, crosses the banks) | 150 |
-| Nectar raft | 20 |
-| Root gate | 400 |
+| Patrol boat | 40 |
+| Helicopter | 70 |
+| Drone (from river 2, crosses the banks) | 150 |
+| Fuel barge | 20 |
+| Floodgate | 400 |
 
-An extra Kestrel comes every 5000 points. Rivers get narrower and busier, nectar rarer. The four
+An extra Kestrel comes every 5000 points. Rivers get narrower and busier, fuel rarer. Tanks and bunkers on the banks are scenery. The four
 regions (fern delta, copper canyon, glass frost, ember marsh) follow one another. A river is made
 from its number, so it is the same every time.
 
 ## Pictures
 
 The build takes `art/NAME.png`, then `art-interim/NAME.png`, then a plain shape. `ART-BRIEF.md`
-has all names and sizes. `art/` waits for the ART assistant (job 001 in `channel/`). The interim
-set comes from `tools/interim.py`: the Kestrel, insects, nectar tank and title were made with an
-image generator, the land, water, gate, bursts, logo and panel are drawn by the script.
+has all names and sizes. `art/` holds the pictures by the ART assistant (job 001 in `channel/`).
+`art-interim/` is the older insect set made by `tools/interim.py`. File names and code keep the first
+names: strider = patrol boat, moth = helicopter, wasp = drone, nectar = fuel barge.
 
 ## How it works
 

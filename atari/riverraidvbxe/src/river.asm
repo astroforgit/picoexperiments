@@ -272,7 +272,9 @@ sd_put  sta ox,x
         lsr
         lsr
         lsr
-        and #3
+        and #7
+        tay
+        lda dec_kind,y
         sta t2
         lda gsect
         and #3
@@ -283,6 +285,9 @@ sd_put  sta ox,x
         lda #T_DECOR
         sta otype,x
         rts
+
+; tanks are the most common sight on the banks
+dec_kind dta 0,2,0,1,0,3,1,2
 
 spawn
         lda segno
