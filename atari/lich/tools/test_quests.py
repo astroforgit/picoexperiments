@@ -249,7 +249,8 @@ if FLOOR <= 7:
         assert len(exits) == 1 and exits[0] in shut, 'the stairs need the key'
         boxes = [e for e in ents() if game['monsters'][v('E_ID', e) - 1].get('container')
                  and (v('E_TX', e), v('E_TY', e)) in shut]
-        assert len(boxes) >= (3 if npc['wants'] == 'smash' else 1), 'too few pots outside the chamber'
+        assert npc['wants'] not in ('smash', 'junk') or len(boxes) >= 3, 'too few pots outside the chamber'
+        assert boxes or npc['wants'] != 'food' or 6 in [v('E_ID', e) for e in ents()], 'no food'
         if npc['wants'] == 'slay':
             mobs = [e for e in ents() if not game['monsters'][v('E_ID', e) - 1]['prop']
                     and (v('E_TX', e), v('E_TY', e)) in shut]
@@ -323,6 +324,22 @@ if FLOOR <= 7:
             thing = next(i for i, x in enumerate(game['items'], 1) if x['found'] == 'fetch')
             beasts = lambda: [e for e in ents() if v('E_ID', e) == fetch and 0 < v('E_HP', e) < 128]
             assert len(beasts()) == 1, 'the monster did not come'
+
+            def lurks():                # out of sight, on the floor, not in the locked chamber
+                bx, by = v('E_TX', beasts()[0]), v('E_TY', beasts()[0])
+                assert v('FOG', by * 128 + bx) != 0 and v('TMAP', by * 128 + bx) in (1, 2, *range(32, 48)), (bx, by, v('FOG', by * 128 + bx), v('TMAP', by * 128 + bx), v('RCX'), v('RCY'), v('E_TX', v('PL')), v('E_TY', v('PL')))
+                assert max(abs(bx - v('RCX')), abs(by - v('RCY'))) > 2, 'locked in'
+                return bx, by
+            places = {lurks()}
+            for _ in range(12):         # and never in the same place
+                r[L['E_HP'] + beasts()[0]] = 0
+                ex = beasts()
+                bump(who)
+                assert not ex
+                places.add(lurks())
+                shot.step(a, 'f')
+                a.run_frames(4)
+            assert len(places) > 6, places
             bump(who)                   # a second talk brings no second one
             assert v('Q_ST') == 2 and len(beasts()) == 1
             shot.step(a, 'f')

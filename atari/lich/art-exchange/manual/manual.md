@@ -38,7 +38,7 @@ Open the backpack with FIRE. Select the **stick**, press FIRE, choose **equip** 
 
 - **HP** is health. At 2/6 you have two points left out of a possible six.
 - **ATK** is the damage of a normal blow, including the weapon in your hand.
-- **LVL** is your experience level. Brackets show experience and the next target. Killing monsters earns experience. Each level gained adds one attack point, raises your maximum health by three and fills it up.
+- **NEXTLVL** is the experience you still need for the next level. Killing monsters earns experience. Each level gained adds one attack point, raises your maximum health by three and fills it up.
 
 The floor number tells you where you are. Your level tells you how formidable you are. They can differ rather alarmingly. Watch the arrival messages as you descend. Bright ground is in sight, dim ground is remembered and black space is still a mystery.
 
@@ -70,7 +70,7 @@ Read the explanation on first contact. Approach again to perform the action.
 
 ## The descent
 
-1. **Rdzokrata** is the rusty domain of Gaoler Keybert, who has lost a very small friend to a dustwolf.
+1. **Rdzokrata** is the rusty domain of Gaoler Keybert, who has lost a very small friend to a dustwolf. It hides somewhere on the floor.
 2. **Grzybno** shelters Granny Toadstool and a collection of remarkable insignificance.
 3. **Topielnia** has water everywhere and very little on Drownella’s dinner plate.
 4. **Kościary** is where Bonislav keeps his bones and mislays his verse.

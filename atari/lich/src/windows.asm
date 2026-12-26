@@ -1291,28 +1291,18 @@ hud_mk  lda #1
         mwa #hud_t2 ptr2
         jsr sb_copy
         jsr sb_clear
-        lda hud_k+3
-        jsr sb_num
-        lda #G_SPACE
-        jsr sb_glyph
-        lda #G_LPAR
-        jsr sb_glyph
-        lda hud_k+4
-        sta m_r
-        lda hud_k+5
-        sta m_r+1
-        jsr sb_num16
-        lda #G_SLASH
-        jsr sb_glyph
+        mwa #s_nextlvl sp       ; experience still missing for the next level
+        jsr sb_str
         ldy hud_k+3
         iny
         lda xpreq_lo,y
+        sec
+        sbc hud_k+4
         sta m_r
         lda xpreq_hi,y
+        sbc hud_k+5
         sta m_r+1
         jsr sb_num16
-        lda #G_RPAR
-        jsr sb_glyph
         mwa #hud_t3 ptr2
         jmp sb_copy
 draw_hud
@@ -1338,14 +1328,8 @@ draw_hud
         lda #58
         ldx #118
         jsr pr_at
-        lda #2
-        sta spr_tw
-        lda #74
-        ldx #118
-        ldy #181
-        jsr hud_spr
         mwa #hud_t3 sp
-        lda #86
+        lda #74
         ldx #118
         jmp pr_at
 hud_k   dta $80,0,0,0,0,0

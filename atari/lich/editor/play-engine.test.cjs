@@ -161,6 +161,7 @@ test('missions: every wish can be granted, the key opens the chamber, its chest 
     const beasts=()=>run.entities.filter(e=>e.role==='fetch'&&e.hp>0),paproch=g.items.findIndex(i=>i.found==='fetch')+1;
     for(const full of [true,false]){            // with a full bag it is lost, and the monster comes back
      run.interact(who.x,who.y);run.closeModal();assert.equal(beasts().length,1);assert.equal(m.state,'asked');
+     {const [b]=beasts(),n=b.y*128+b.x;assert.ok(run.openTiles().has(n)&&run.fog[n]!==0,'it hides somewhere the hero can go');}
      run.inventory.fill(full?run.makeItem(1):null);const e=beasts()[0];e.hp=1;run.interact(e.x,e.y);
      assert.equal(run.inventory.some(it=>it?.id===paproch),!full);assert.equal(beasts().length,0);}
    } else for(let i=0;i<m.npc.count;i++){assert.equal(m.state,'asked');

@@ -43,8 +43,10 @@ quest_room
         sta q_st
         lda #3
         sta q_i
-        lda q_kind              ; only who wants pots broken brings some
+        lda q_kind              ; who wants pots broken or junk brings some pots
         cmp #1
+        beq qr_pot
+        cmp #3
         bne qr_v
 qr_pot  lda #128            ; any floor tile: pots can always be broken
         jsr intrnd
@@ -123,12 +125,12 @@ fop_n    inc q_t
         bne fop_l
         clc
         rts
-q_x     dta 0
-q_y     dta 0
-q_r     dta 0
-q_c     dta 0
-q_t     dta 0,0
-q_i     dta 0
+q_x     = $1ec0                 ; low RAM zeroed by clear_ram
+q_y     = q_x+1
+q_r     = q_y+1
+q_c     = q_r+1
+q_t     = q_c+1                 ; 2 bytes
+q_i     = q_t+2
 
 ; the chamber: a chest in the middle, and guards in the corners.  They are
 ; monsters of this floor or the next one, so the treasure has its price.
@@ -326,10 +328,7 @@ qb_ml   dey
         beq qb_ml
         bpl qb_ask
         bmi qb_ml
-qb_new  lda #ID_FETCH
-        jsr fx_mob
-        lda #57
-        jsr sfx
+qb_new  jsr let_loose
 qb_ask  lda q_npc
         asl
         jsr talk
@@ -355,6 +354,54 @@ qb_thx  lda q_npc
         jsr talk
 qb_r    clc
         rts
+
+; monster ID_FETCH appears
+let_loose
+        lda #4                  ; anywhere out of sight, but not in the locked
+        sta q_t+1               ; chamber (its middle is rcx, rcy: it was built last)
+        lda #0
+        sta q_t
+qbn_l   lda #128
+        jsr intrnd
+        sta a0
+        lda #32
+        jsr intrnd
+        sta a1
+        sec
+        sbc rcy
+        clc
+        adc #2
+        cmp #5
+        bcs qbn_o
+        lda a0
+        sbc rcx                 ; (C = 0: one less)
+        clc
+        adc #3
+        cmp #5
+        bcc qbn_n
+qbn_o   ldy a0
+        ldx a1
+        jsr fog_get
+        tay                     ; (the flags are those of X)
+        beq qbn_n
+        ldy a0
+        jsr mget
+        jsr is_floor
+        bne qbn_n
+        jsr walk_move
+        lda #ID_FETCH
+        sta fxm_id
+        bcc qbn_n
+        jsr fxm_ok
+        jmp qbn_s
+qbn_n   inc q_t
+        bne qbn_l
+        dec q_t+1
+        bne qbn_l
+        lda #ID_FETCH           ; no such place: beside the hero
+        jsr fx_mob
+qbn_s   lda #57
+        jmp sfx
 
 ; Visitors trade once: the first gives junk for food, the second names an
 ; unknown thing for food and a turn (C=1), the third gives a turnip for a
@@ -929,10 +976,10 @@ ds_t    sta tmp+7
         lda tmp+7
         jmp mset
 ds_ret  rts
-nd      dta 0
-door_tile dta 0
-door_x  :16 dta 0
-door_y  :16 dta 0
+nd      = q_i+1
+door_tile = nd+1
+door_x  = $1ea0                 ; 16 each, low RAM zeroed by clear_ram
+door_y  = door_x+16
 
 
         icl '../gen/quests.asm'

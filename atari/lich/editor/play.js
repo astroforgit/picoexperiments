@@ -181,7 +181,7 @@ function playDraw(now) {
   playFont(ctx,'[*]',17,6,12,5);playFont(ctx,'^f'+g.depth,110,2,7,1);
   playWindow(ctx,[' '],0,115,128);ctx.drawImage(spr(149),7,118);playFont(ctx,`${h.hp}/${h.maxHp}`,17,118);
   ctx.drawImage(spr(165),44,118);ctx.drawImage(spr(166),52,118);playFont(ctx,''+g.damage(h),58,118);
-  ctx.drawImage(spr(181),74,118);ctx.drawImage(spr(182),82,118);playFont(ctx,`${h.level} (${h.xp}/${g.g.xp_req[h.level+1]??'—'})`,86,118);
+  playFont(ctx,g.text('s_nextlvl')+((g.g.xp_req[h.level+1]??65535)-h.xp),74,118);
   if(play.inventory){
     playWindow(ctx,[g.text('s_backpack')],16,2,96);
     const lines=g.inventory.map(it=>it?(it===h.weapon?'$ ':'')+g.itemName(it):g.text('s_empty','###'));

@@ -102,7 +102,8 @@
     "ab_none": "^no tricks, just trouble.",
     "s_look_hp": "^health ",
     "s_look_atk": "  ^hit ",
-    "s_look_none": "^not a living soul."
+    "s_look_none": "^not a living soul.",
+    "s_nextlvl": "^n^e^x^t^l^v^l:"
   },
   "windows": {
     "ml_intro": [
@@ -162,7 +163,7 @@
       "^one speck of fluff was all ^i had,",
       "soft and grey and slightly mad.",
       "^a dustwolf ate it, fur and all!",
-      "^bring it, and my gate will fall."
+      "^find it, and my gate will fall."
     ],
     "ml_npc1_thx": [
       "^gaoler ^keybert:",

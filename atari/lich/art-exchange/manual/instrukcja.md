@@ -38,7 +38,7 @@ Na dole ekranu czytaj od lewej.
 
 - **HP** pokazuje, ile zdrowia zostało i ile możesz mieć. Przy 2/6 masz dwa punkty z sześciu.
 - **ATK** podaje siłę uderzenia razem z bronią, którą masz w łapie.
-- **LVL** to poziom Dusiołka. W nawiasie widzisz doświadczenie i próg następnego awansu. Zabijając potwory, zbierasz doświadczenie. Awans dodaje punkt ataku, podnosi zapas zdrowia o trzy i przywraca pełnię zdrowia.
+- **NEXTLVL** mówi, ile doświadczenia brakuje Dusiołkowi do następnego awansu. Zabijając potwory, zbierasz doświadczenie. Awans dodaje punkt ataku, podnosi zapas zdrowia o trzy i przywraca pełnię zdrowia.
 
 Pięterko oznacza miejsce, poziom oznacza siłę bohatera. Można zejść na trzecie pięterko jako całkiem niedouczony pierwszopoziomowiec. Zwracaj uwagę na zapowiedź przy zejściu. Jasną okolicę widzisz teraz, przygaszoną pamiętasz z wędrówki. Czerń dopiero czeka na odkrycie.
 
@@ -70,7 +70,7 @@ Przy pierwszym spotkaniu przeczytaj wskazówkę. Podejdź do urządzenia ponowni
 
 ## Osiem pięterek w dół
 
-1. **Rdzokrata** brzęczy żelazem, a Kluczydło opłakuje jedyny paproch, który zżarł mu kurzołak.
+1. **Rdzokrata** brzęczy żelazem, a Kluczydło opłakuje jedyny paproch. Zżarł go kurzołak i zaszył się gdzieś na piętrze.
 2. **Grzybno** pachnie mokrym kapeluszem i kolekcją Grzybieli.
 3. **Topielnia** chlupie nawet wtedy, kiedy Topiołce burczy w brzuchu.
 4. **Kościary** mają dobrą akustykę, zwłaszcza dla poezji Gnatosława.

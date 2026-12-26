@@ -22,7 +22,7 @@ if(!G.language)setGameLanguage('pl',true);
 // Older saves: add the junk items and their texts, and give creatures, event
 // windows, hero and logo their Dusiołek versions unless they were edited.
 function upgradeToDusiolek(game){
- if(game.dusiolek_revision>=13)return false;
+ if(game.dusiolek_revision>=14)return false;
  const pack=GAME_LANGUAGES[game.language]||GAME_LANGUAGES.pl,old=GAME_LANGUAGES.pl.previous,same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
  for(const [key,text] of Object.entries(pack.texts))if(!(key in game.texts))game.texts[key]=text;
  if(!game.items.some(it=>it.type===2)){
@@ -87,6 +87,9 @@ function upgradeToDusiolek(game){
  if(gaoler?.wants==='smash'&&game.items.some(it=>it.found==='fetch')&&game.monsters.some(m=>m.role==='fetch')){
   gaoler.wants='fetch';gaoler.count=1;for(const part of ['ask','thx'])game.windows[`ml_npc1_${part}`]=clone(pack.windows[`ml_npc1_${part}`]);
  }
- game.dusiolek_revision=13;return true;
+ // Larger floors with as many boxes as before; the kurzołak roams the whole floor.
+ if(Object.entries(old.size).every(([key,v])=>game.params[key]===v))for(const key of Object.keys(old.size))game.params[key]=DEFAULT_GAME.params[key];
+ if(same(game.windows.ml_npc1_ask,old.gaoler))game.windows.ml_npc1_ask=clone(pack.windows.ml_npc1_ask);
+ game.dusiolek_revision=14;return true;
 }
 if(upgradeToDusiolek(G)){loadSheets();save();render();}

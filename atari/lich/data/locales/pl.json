@@ -102,7 +102,8 @@
     "ab_none": "^bez sztuczek, samo licho.",
     "s_look_hp": "^zdrowie ",
     "s_look_atk": "  ^cios ",
-    "s_look_none": "^ani żywej duszy."
+    "s_look_none": "^ani żywej duszy.",
+    "s_nextlvl": "^n^e^x^t^l^v^l:"
   },
   "windows": {
     "ml_intro": [
@@ -197,8 +198,8 @@
       "^kluczydło:",
       "^był mój paproch, mój jedyny,",
       "z najprzedniejszej pajęczyny.",
-      "^zżarł go kurzołak kudłaty!",
-      "^odbij, a otworzę kraty."
+      "^zżarł kurzołak go kudłaty",
+      "i zwiał! ^znajdź, otworzę kraty."
     ],
     "ml_npc1_thx": [
       "^kluczydło:",
@@ -2168,6 +2169,19 @@
         "70070000",
         "70780000"
       ]
-    }
+    },
+    "size": {
+      "rooms_base": 2,
+      "room_w_rnd": 7,
+      "room_h_rnd": 5,
+      "storage_chance": 0.1
+    },
+    "gaoler": [
+      "^kluczydło:",
+      "^był mój paproch, mój jedyny,",
+      "z najprzedniejszej pajęczyny.",
+      "^zżarł go kurzołak kudłaty!",
+      "^odbij, a otworzę kraty."
+    ]
   }
 }

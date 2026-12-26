@@ -4,17 +4,17 @@
   "name": "Dusiołek",
   "params": {
     "last_floor": 8,
-    "rooms_base": 2,
+    "rooms_base": 4,
     "rooms_per_floor": 2,
     "room_w_min": 5,
-    "room_w_rnd": 7,
+    "room_w_rnd": 8,
     "room_h_min": 5,
-    "room_h_rnd": 5,
+    "room_h_rnd": 6,
     "entry_min": 5,
     "entry_rnd": 3,
     "boss_w": 11,
     "boss_h": 8,
-    "storage_chance": 0.1,
+    "storage_chance": 0.06,
     "shelf_chance": 0.5,
     "floor_plain_chance": 0.2,
     "shrine_from": 3,
@@ -2548,7 +2548,8 @@
     "ab_none": "^bez sztuczek, samo licho.",
     "s_look_hp": "^zdrowie ",
     "s_look_atk": "  ^cios ",
-    "s_look_none": "^ani żywej duszy."
+    "s_look_none": "^ani żywej duszy.",
+    "s_nextlvl": "^n^e^x^t^l^v^l:"
   },
   "windows": {
     "ml_intro": [
@@ -2643,8 +2644,8 @@
       "^kluczydło:",
       "^był mój paproch, mój jedyny,",
       "z najprzedniejszej pajęczyny.",
-      "^zżarł go kurzołak kudłaty!",
-      "^odbij, a otworzę kraty."
+      "^zżarł kurzołak go kudłaty",
+      "i zwiał! ^znajdź, otworzę kraty."
     ],
     "ml_npc1_thx": [
       "^kluczydło:",
@@ -3022,7 +3023,7 @@
   "language": "pl",
   "door_trap_art_revision": "minifantasy-door-traps-v1",
   "polish_item_names_revision": 1,
-  "dusiolek_revision": 13,
+  "dusiolek_revision": 14,
   "npcs": [
     {
       "floor": 1,

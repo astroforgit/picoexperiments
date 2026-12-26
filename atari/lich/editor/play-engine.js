@@ -129,7 +129,7 @@ function generate(g, depth, rng) {
     for(let dy=-1;dy<2;dy++) for(let dx=-1;dx<2;dx++) open=open&&floorTile(at(x+dx,y+dy));
     if(!open) continue;
     set(x,y,code(npcId(g)));
-    if(who.wants==='smash')for(let i=0;i<3;) if(onFloor(rng.int(128),rng.int(32),pot())) i++;
+    if(who.wants==='smash'||who.wants==='junk')for(let i=0;i<3;) if(onFloor(rng.int(128),rng.int(32),pot())) i++;
     if((g.visitors||[]).some(c=>c.floor===depth))for(let more=0;more<2048&&!visitorAt;more++) {
       const x=1+rng.int(126),y=1+rng.int(30);let open=true;
       for(let dy=-1;dy<2;dy++) for(let dx=-1;dx<2;dx++) open=open&&floorTile(at(x+dx,y+dy));
@@ -240,6 +240,22 @@ class Game {
     return [e.name,`${this.text('s_look_hp')}${e.hp}/${e.maxHp}${this.text('s_look_atk')}${e.atk}`,...tricks.map(a=>this.text('ab_'+a))];
   }
   closeModal() {this.modal=null;this.picture=0;this.face=0;this.answers=null;}
+  // Monster id appears anywhere out of sight, but not in the locked chamber.
+  letLoose(id) {
+    const open=this.openTiles(),spots=[...open].filter(n=>this.fog[n]!==0&&!this.entity(n&127,n>>7)&&floorTile(this.map[n]));
+    if(!spots.length){this.runEffect('monster',null,id);return;}
+    const n=this.rng.pick(spots);this.entities.push(this.makeEntity(id,n&127,n>>7));
+  }
+  // Tiles the hero can walk to without a key.
+  openTiles() {
+    const h=this.hero,seen=new Set([h.y*128+h.x]);
+    for(const n of seen)for(const [dx,dy] of DIR){
+      const x=(n&127)+dx,y=(n>>7)+dy,m=y*128+x;if(x<0||x>127||y<0||y>31||seen.has(m)||(this.g.flags[this.map[m]]||0)&1)continue;
+      if(this.entities.some(e=>e.hp>0&&e.x===x&&e.y===y&&(e.id===10||e.id===12)))continue;
+      seen.add(m);
+    }
+    return seen;
+  }
   tick(kind) {
     const m=this.mission;if(!m||m.npc.wants!==kind||m.left<1)return;
     if(--m.left===0&&m.state==='asked')this.say(this.text('s_q_ready'));
@@ -252,7 +268,7 @@ class Game {
     else if(wants==='fetch') {        // a thing that a monster has swallowed
       const it=this.inventory.find(i=>i&&this.g.items[i.id-1].found==='fetch');
       if(it&&!first){this.discard(it);this.pay();return;}
-      if(!this.entities.some(e=>e.role==='fetch'&&e.hp>0))this.runEffect('monster',null,this.g.monsters.findIndex(e=>e.role==='fetch')+1);
+      if(!this.entities.some(e=>e.role==='fetch'&&e.hp>0))this.letLoose(this.g.monsters.findIndex(e=>e.role==='fetch')+1);
     }
     else if(wants==='junk'||wants==='food') {
       const it=first?null:this.inventory.find(i=>i&&i.type===(wants==='junk'?2:0));
