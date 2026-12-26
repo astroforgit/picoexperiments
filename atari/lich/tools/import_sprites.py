@@ -22,7 +22,7 @@ def main():
     path, locale = LD.HERE / 'data/game.json', LD.HERE / 'data/locales/pl.json'
     raw, lraw = path.read_text(), locale.read_text()
     game, pack = json.loads(raw), json.loads(lraw)
-    mobs = [m for m in game['monsters'][1:] if not m['prop'] and m.get('role') != 'npc' and m['anim'] != 248]
+    mobs = [m for m in game['monsters'][1:] if not m['prop'] and m.get('role') not in ('npc', 'fetch') and m['anim'] != 248]
     jobs = [('hero.png', (64, 8), [240, 241, 242, 243, 232, 233, 234, 235]), ('mage.png', (32, 8), [248, 249, 250, 251]),
             ('monsters.png', (128, 80), [m['anim'] + k for m in mobs for k in range(4)])]
     before, changed = pack['previous'].setdefault('sprites2', {}), 0

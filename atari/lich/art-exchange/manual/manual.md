@@ -67,7 +67,7 @@ Read the explanation on first contact. Approach again to perform the action.
 
 ## The descent
 
-1. **Rdzokrata** is the rusty domain of Gaoler Keybert, a man with very sensitive ears.
+1. **Rdzokrata** is the rusty domain of Gaoler Keybert, who has lost a very small friend to a dustwolf.
 2. **Grzybno** shelters Granny Toadstool and a collection of remarkable insignificance.
 3. **Topielnia** has water everywhere and very little on Drownella’s dinner plate.
 4. **Kościary** is where Bonislav keeps his bones and mislays his verse.

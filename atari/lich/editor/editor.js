@@ -666,7 +666,7 @@ VIEWS.items = () => {
   const t = h('table');
   t.append(h('tr', {}, ...['id', 'icon', 'name', 'type', 'sprite', 'atk', 'heal', 'max hp', 'from floor', 'found in', ''].map(s => h('th', {}, s))));
   G.items.forEach((it, i) => {
-    const sel = h('select', {}, ...['pot', 'shelves', 'chest', 'junk'].map(v => h('option', { selected: it.found === v }, v)));
+    const sel = h('select', {}, ...['pot', 'shelves', 'chest', 'junk', 'fetch'].map(v => h('option', { selected: it.found === v }, v)));
     sel.addEventListener('change', () => { it.found = sel.value; changed(); });
     t.append(h('tr', {}, h('td', {}, i + 1),
       h('td', {}, it.type === 1 ? animCanvas(() => [0, 1, 2, 3].map(k => it.spr + k)) : ''),

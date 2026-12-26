@@ -238,6 +238,11 @@ class Game {
     const first=m.state==='new',wants=m.npc.wants;if(first)m.state='asked';
     if(m.state==='paid'){this.talk(m.n,'thx');return;}
     if(wants==='smash'||wants==='slay'){if(!first&&m.left===0){this.pay();return;}}
+    else if(wants==='fetch') {        // a thing that a monster has swallowed
+      const it=this.inventory.find(i=>i&&this.g.items[i.id-1].found==='fetch');
+      if(it&&!first){this.discard(it);this.pay();return;}
+      if(!this.entities.some(e=>e.role==='fetch'&&e.hp>0))this.runEffect('monster',null,this.g.monsters.findIndex(e=>e.role==='fetch')+1);
+    }
     else if(wants==='junk'||wants==='food') {
       const it=first?null:this.inventory.find(i=>i&&i.type===(wants==='junk'?2:0));
       if(it){this.discard(it);this.pay();return;}
@@ -277,7 +282,8 @@ class Game {
     const killed=this.hp(d,-this.damage(a),a);
     this.say(`${a.name} → ${d.name}: ${this.damage(a)} damage.`);
     if(killed&&a===this.hero) {
-      this.gainXp(1);this.tick('slay');
+      if(d.role!=='fetch'){this.gainXp(1);this.tick('slay');}   // (it can come back)
+      else this.giveItem(this.makeItem(this.g.items.findIndex(it=>it.found==='fetch')+1));
       if(this.has(d,'treasure')) {
         const pool=this.g.items.map((it,i)=>({it,id:i+1})).filter(v=>v.it.found==='pot');
         const item=this.makeItem(this.rng.pick(pool)?.id,3);if(item){item.identified=true;this.giveItem(item);}
@@ -410,14 +416,14 @@ class Game {
     this.discard(it);this.runEffect(this.rng.pick(it.fx?.length?it.fx:['nothing']),it);
   }
   // One effect; without a junk item it is a gift and says nothing.
-  runEffect(effect,it=null) {
+  runEffect(effect,it=null,mob=this.p.pot_mob_a) {
     const h=this.hero;
     const run={
       nothing:()=>true,heal:()=>{this.hp(h,3,it);},hurt:()=>{this.hp(h,-1,it);},poison:()=>{h.poison+=3;},dizzy:()=>{h.confusion=4;},
       freeze:()=>{h.paralysis=3;},blind:()=>{this.blind=this.p.blind_turns;},forget:()=>{this.fog.fill(2);this.updateFog();},
       xp:()=>this.gainXp(2),maxhp:()=>{h.maxHp++;h.hp++;},
       hop:()=>{const logic=h.logic;this.blink(h);h.logic=logic;this.updateFog();},
-      monster:()=>{const id=this.p.pot_mob_a;if(this.g.monsters[id-1]?.enabled===false||this.entities.length>=224)return false;
+      monster:()=>{const id=mob;if(this.g.monsters[id-1]?.enabled===false||this.entities.length>=224)return false;
         for(const [dx,dy] of DIR)if(this.walkable(h.x+dx,h.y+dy)){this.entities.push(this.makeEntity(id,h.x+dx,h.y+dy));return true;}return false;},
       food:()=>{const id=this.lootId('pot');if(!id)return false;this.giveItem(this.makeItem(id),true);return true;},
     }[effect];

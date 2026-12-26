@@ -40,7 +40,7 @@ the same 200 games, the original gave 4 % wins and this game 4 %; the floors in 
 the robots reach floor 6, 18 % in the original).
 
 What keeps it level: the locked chamber replaces one treasure room, `vault_guards` strong monsters (of this
-floor or the next) guard its chest, only the mission that asks for broken pots adds pots, and `junk_chance`
+floor or the next) guard its chest, only a mission that asks for broken pots adds pots, and `junk_chance`
 is 0.15. The monster budgets
 of floors 4 and 5 are 5 and 4 higher than in the original. Whoever adds loot must add or strengthen monsters, and run the robot again.
 
@@ -116,10 +116,14 @@ earlier get the junk, names, windows and artwork once; anything edited by hand i
 ## Missions
 
 On floors 1 to 7 somebody asks Dusiołek for a favour in verse (`npcs` in `data/game.json`):
-smash pots, bring junk or food, silence monsters, or pick the missing rhyme. The reward is a small
+bring back a speck of fluff, bring junk or food, silence monsters, or pick the missing rhyme. The reward is a small
 gift and the key of that floor's locked chamber, whose first find is blessed. The stairs never
 need the key. On floor 8 the wizard mocks the hero. Bumping into a character talks and takes no
 turn; a wrong rhyme makes the hero dizzy.
+
+On floor 1 (`wants: "fetch"`) the monster with the role `fetch`, the kurzołak, appears beside the hero while Kluczydło
+speaks. It drops the item with `found: "fetch"`, the paproch. When the bag is full or the paproch is lost, another talk brings the
+monster back, and so it gives no experience. The older wish `smash` (break pots) still works for edited games.
 
 - Verses: windows `ml_npc<n>_ask`, `_thx` and `_opt` in the editor's Texts tab (5 lines, 113 pixels wide).
 - Rules, stand-in sprites and first texts: `tools/make_quests.py`. It overwrites edited verses.

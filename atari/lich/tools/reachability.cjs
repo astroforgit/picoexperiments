@@ -25,7 +25,7 @@ function audit(g){
  if(!gates.some(s.adj))bad.push('gate');
  if(!chests.some(e=>o.adj(e)&&!s.adj(e)&&gates.some(t=>Math.max(Math.abs(e.x-t.x),Math.abs(e.y-t.y))===2)))bad.push('vault');
  const boxes=es.filter(e=>box(e)&&s.reach(e)),foes=es.filter(e=>!e.prop&&e!==g.hero&&s.reach(e));
- if(d===1&&boxes.length<3)bad.push('pots');
+ if(m.npc.wants==='smash'&&boxes.length<3)bad.push('pots');
  if([5,6].includes(d)&&foes.length<m.npc.count)bad.push('kills');
  if(d===2&&!boxes.some(e=>!e.hasitem)&&!es.some(e=>e.id===6&&!e.hasitem&&s.adj(e)))bad.push('noEmpty');
  if(d===3&&!boxes.some(e=>e.hasitem)&&!es.some(e=>e.id===6&&e.hasitem&&s.adj(e)||e.abilities.includes('treasure')&&s.reach(e))&&!g.inventory.some(it=>it?.type===0))bad.push('noFood');

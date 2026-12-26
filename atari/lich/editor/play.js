@@ -180,7 +180,7 @@ function playDraw(now) {
     const lines=g.inventory.map(it=>it?(it===h.weapon?'$ ':'')+g.itemName(it):g.text('s_empty','###'));
     playWindow(ctx,lines,16,12,96,play.cursor);
     const thing=g.inventory[play.cursor]?.id;   // its picture below the backpack
-    if(thing<=29&&itemPictures.complete){ctx.fillStyle=PAL_CSS[9];ctx.fillRect(16,74,34,34);ctx.drawImage(itemPictures,(thing-1)*32,0,32,32,17,75,32,32);}
+    if(thing<=30&&itemPictures.complete){ctx.fillStyle=PAL_CSS[9];ctx.fillRect(16,74,34,34);ctx.drawImage(itemPictures,(thing-1)*32,0,32,32,17,75,32,32);}
     if(play.menu){const it=g.inventory[play.cursor];const command=it?.type===1?(h.weapon===it?'s_unequip':'s_equip'):'s_use';playWindow(ctx,[g.text(command),g.text('s_discard')],35,25+play.cursor*6,70,play.action);}
   }
   if(g.modal&&g.face) {

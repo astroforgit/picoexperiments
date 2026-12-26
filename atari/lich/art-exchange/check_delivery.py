@@ -45,8 +45,8 @@ for file,sz in [('sprites/effects.png',(32,64)),('ui/ui.png',(64,24))]:
    count=[sum(cell(im,row*4+j).getchannel('A').getdata()) for j in range(4)]
    assert count[0]>count[1]>count[2]>count[3]>0
 for name in ['portraits','events']:png(name+'/'+name+'.png',(256,32),False,32)
-items=png('items/items.png',(192,96),True,32)
-for i in range(32):assert bool(cell(items,i,24,24).getbbox())==(i<29)
+items=png('items/items.png',(192,96),True,31)
+for i in range(32):assert bool(cell(items,i,24,24).getbbox())==(i<30)
 png('title/logo.png',(128,26),True)
 png('title/background.png',(1024,1024))
 for floor in range(1,9):
@@ -61,3 +61,12 @@ npc=png('sprites/npc2.png',(24,8),True)
 assert all((r,g,b) in pal for r,g,b,a in npc.getdata() if a)
 for i in range(3):assert cell(npc,i).crop((0,7,8,8)).getbbox()
 print('PASS visitor artwork')
+old=Image.open(root/'items/source/atlas29.png').convert('RGBA')
+assert set(items.getdata())==set(old.getdata())
+for i in range(32):
+ if i!=29:assert cell(old,i,24,24).tobytes()==cell(items,i,24,24).tobytes(),i
+wolf=png('sprites/kurzolak.png',(32,8),True)
+assert all((r,g,b) in pal for r,g,b,a in wolf.getdata() if a)
+assert len({cell(wolf,i).tobytes() for i in range(4)})==4
+for i in range(4):assert cell(wolf,i).crop((0,7,8,8)).getbbox()
+print('PASS paproch, all other cells unchanged, four kurzołak frames')

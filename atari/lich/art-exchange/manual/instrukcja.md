@@ -67,7 +67,7 @@ Przy pierwszym spotkaniu przeczytaj wskazówkę. Podejdź do urządzenia ponowni
 
 ## Osiem pięterek w dół
 
-1. **Rdzokrata** brzęczy żelazem, a Kluczydło wolałoby odrobinę ciszy.
+1. **Rdzokrata** brzęczy żelazem, a Kluczydło opłakuje jedyny paproch, który zżarł mu kurzołak.
 2. **Grzybno** pachnie mokrym kapeluszem i kolekcją Grzybieli.
 3. **Topielnia** chlupie nawet wtedy, kiedy Topiołce burczy w brzuchu.
 4. **Kościary** mają dobrą akustykę, zwłaszcza dla poezji Gnatosława.

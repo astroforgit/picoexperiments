@@ -61,6 +61,7 @@ mn_58 dta 75,79,66,73,65,102,75,65,255
 mn_59 dta 87,79,82,90,89,83,75,79,255
 mn_60 dta 71,96,83,73,79,82,69,75,255
 mn_61 dta 75,84,79,108,255
+mn_62 dta 75,85,82,90,79,102,65,75,255
 itn_1 dta 66,82,85,75,73,69,87,255
 itn_2 dta 83,102,79,78,73,78,65,255
 itn_3 dta 80,76,65,67,69,75,255
@@ -90,6 +91,7 @@ itn_26 dta 66,69,90,68,69,78,78,73,75,255
 itn_27 dta 80,85,83,84,79,71,82,90,69,67,72,255
 itn_28 dta 79,71,79,104,67,90,89,75,255
 itn_29 dta 87,73,69,67,90,78,79,84,75,65,255
+itn_30 dta 80,65,80,82,79,67,72,255
 tr_1 dta 255
 tr_2 dta 75,76,96,84,87,65,26,0,255
 tr_3 dta 102,65,83,75,65,26,0,255
@@ -149,10 +151,10 @@ ml_submenu_0 dta 85,112,89,74,255
 ml_submenu_1 dta 87,89,82,90,85,98,255
 ml_submenu dta 2
         dta a(ml_submenu_0,ml_submenu_1)
-mname_lo dta 0,<mn_1,<mn_2,<mn_3,<mn_4,<mn_5,<mn_6,<mn_7,<mn_8,<mn_9,<mn_10,<mn_11,<mn_12,<mn_13,<mn_14,<mn_15,<mn_16,<mn_17,<mn_18,<mn_19,<mn_20,<mn_21,<mn_22,<mn_23,<mn_24,<mn_25,<mn_26,<mn_27,<mn_28,<mn_29,<mn_30,<mn_31,<mn_32,<mn_33,<mn_34,<mn_35,<mn_36,<mn_37,<mn_38,<mn_39,<mn_40,<mn_41,<mn_42,<mn_43,<mn_44,<mn_45,<mn_46,<mn_47,<mn_48,<mn_49,<mn_50,<mn_51,<mn_52,<mn_53,<mn_54,<mn_55,<mn_56,<mn_57,<mn_58,<mn_59,<mn_60,<mn_61
-mname_hi dta 0,>mn_1,>mn_2,>mn_3,>mn_4,>mn_5,>mn_6,>mn_7,>mn_8,>mn_9,>mn_10,>mn_11,>mn_12,>mn_13,>mn_14,>mn_15,>mn_16,>mn_17,>mn_18,>mn_19,>mn_20,>mn_21,>mn_22,>mn_23,>mn_24,>mn_25,>mn_26,>mn_27,>mn_28,>mn_29,>mn_30,>mn_31,>mn_32,>mn_33,>mn_34,>mn_35,>mn_36,>mn_37,>mn_38,>mn_39,>mn_40,>mn_41,>mn_42,>mn_43,>mn_44,>mn_45,>mn_46,>mn_47,>mn_48,>mn_49,>mn_50,>mn_51,>mn_52,>mn_53,>mn_54,>mn_55,>mn_56,>mn_57,>mn_58,>mn_59,>mn_60,>mn_61
-iname_lo dta 0,<itn_1,<itn_2,<itn_3,<itn_4,<itn_5,<itn_6,<itn_7,<itn_8,<itn_9,<itn_10,<itn_11,<itn_12,<itn_13,<itn_14,<itn_15,<itn_16,<itn_17,<itn_18,<itn_19,<itn_20,<itn_21,<itn_22,<itn_23,<itn_24,<itn_25,<itn_26,<itn_27,<itn_28,<itn_29
-iname_hi dta 0,>itn_1,>itn_2,>itn_3,>itn_4,>itn_5,>itn_6,>itn_7,>itn_8,>itn_9,>itn_10,>itn_11,>itn_12,>itn_13,>itn_14,>itn_15,>itn_16,>itn_17,>itn_18,>itn_19,>itn_20,>itn_21,>itn_22,>itn_23,>itn_24,>itn_25,>itn_26,>itn_27,>itn_28,>itn_29
+mname_lo dta 0,<mn_1,<mn_2,<mn_3,<mn_4,<mn_5,<mn_6,<mn_7,<mn_8,<mn_9,<mn_10,<mn_11,<mn_12,<mn_13,<mn_14,<mn_15,<mn_16,<mn_17,<mn_18,<mn_19,<mn_20,<mn_21,<mn_22,<mn_23,<mn_24,<mn_25,<mn_26,<mn_27,<mn_28,<mn_29,<mn_30,<mn_31,<mn_32,<mn_33,<mn_34,<mn_35,<mn_36,<mn_37,<mn_38,<mn_39,<mn_40,<mn_41,<mn_42,<mn_43,<mn_44,<mn_45,<mn_46,<mn_47,<mn_48,<mn_49,<mn_50,<mn_51,<mn_52,<mn_53,<mn_54,<mn_55,<mn_56,<mn_57,<mn_58,<mn_59,<mn_60,<mn_61,<mn_62
+mname_hi dta 0,>mn_1,>mn_2,>mn_3,>mn_4,>mn_5,>mn_6,>mn_7,>mn_8,>mn_9,>mn_10,>mn_11,>mn_12,>mn_13,>mn_14,>mn_15,>mn_16,>mn_17,>mn_18,>mn_19,>mn_20,>mn_21,>mn_22,>mn_23,>mn_24,>mn_25,>mn_26,>mn_27,>mn_28,>mn_29,>mn_30,>mn_31,>mn_32,>mn_33,>mn_34,>mn_35,>mn_36,>mn_37,>mn_38,>mn_39,>mn_40,>mn_41,>mn_42,>mn_43,>mn_44,>mn_45,>mn_46,>mn_47,>mn_48,>mn_49,>mn_50,>mn_51,>mn_52,>mn_53,>mn_54,>mn_55,>mn_56,>mn_57,>mn_58,>mn_59,>mn_60,>mn_61,>mn_62
+iname_lo dta 0,<itn_1,<itn_2,<itn_3,<itn_4,<itn_5,<itn_6,<itn_7,<itn_8,<itn_9,<itn_10,<itn_11,<itn_12,<itn_13,<itn_14,<itn_15,<itn_16,<itn_17,<itn_18,<itn_19,<itn_20,<itn_21,<itn_22,<itn_23,<itn_24,<itn_25,<itn_26,<itn_27,<itn_28,<itn_29,<itn_30
+iname_hi dta 0,>itn_1,>itn_2,>itn_3,>itn_4,>itn_5,>itn_6,>itn_7,>itn_8,>itn_9,>itn_10,>itn_11,>itn_12,>itn_13,>itn_14,>itn_15,>itn_16,>itn_17,>itn_18,>itn_19,>itn_20,>itn_21,>itn_22,>itn_23,>itn_24,>itn_25,>itn_26,>itn_27,>itn_28,>itn_29,>itn_30
 trait_lo dta 0,<tr_1,<tr_2,<tr_3
 trait_hi dta 0,>tr_1,>tr_2,>tr_3
 status_lo dta 0,<st_1,<st_2,<st_3,<st_4,<st_5

@@ -114,8 +114,8 @@ test('disabled roster excludes procedural, custom-map, pot and summoned enemies'
 });
 
 test('additive bestiary preserves original definitions and has unique new slots and codes',()=>{
- const g=data();assert.equal(g.monsters.length,61);
- assert.equal(new Set(g.monsters.map(m=>m.code)).size,61);
+ const g=data();assert.equal(g.monsters.length,62);
+ assert.equal(new Set(g.monsters.map(m=>m.code)).size,62);
  const added=g.monsters.filter(m=>m.catalog_key);assert.equal(added.length,30);
  assert.equal(new Set(added.flatMap(m=>[m.anim,m.anim+1,m.anim+2,m.anim+3])).size,120);
  assert.ok(added.every(m=>m.anim>=256&&m.anim+3<384&&!m.abilities.includes('boss')));
@@ -157,7 +157,13 @@ test('missions: every wish can be granted, the key opens the chamber, its chest 
   } else {
    run.closeModal();const type={junk:2,food:0}[m.npc.wants];
    if(type!==undefined)run.giveItem(run.makeItem(g.items.findIndex(i=>i.type===type)+1),true);
-   else for(let i=0;i<m.npc.count;i++){assert.equal(m.state,'asked');
+   else if(m.npc.wants==='fetch'){
+    const beasts=()=>run.entities.filter(e=>e.role==='fetch'&&e.hp>0),paproch=g.items.findIndex(i=>i.found==='fetch')+1;
+    for(const full of [true,false]){            // with a full bag it is lost, and the monster comes back
+     run.interact(who.x,who.y);run.closeModal();assert.equal(beasts().length,1);assert.equal(m.state,'asked');
+     run.inventory.fill(full?run.makeItem(1):null);const e=beasts()[0];e.hp=1;run.interact(e.x,e.y);
+     assert.equal(run.inventory.some(it=>it?.id===paproch),!full);assert.equal(beasts().length,0);}
+   } else for(let i=0;i<m.npc.count;i++){assert.equal(m.state,'asked');
     const e=m.npc.wants==='smash'?run.entities.find(e=>e.container&&!e.used):run.entities.find(e=>e!==run.hero&&!e.prop&&e.hp>0);
     if(m.npc.wants==='slay')e.hp=1;run.inventory.fill(null);run.interact(e.x,e.y);}
    run.interact(who.x,who.y);

@@ -172,15 +172,15 @@
     ],
     "ml_npc1_ask": [
       "^kluczydło:",
-      "^stoją gary, stoją dzbany,",
-      "nocą brzęczą mi przez ściany.",
-      "^potłucz trzy, a w cichej celi",
-      "klucz się z tobą rozweseli."
+      "^był mój paproch, mój jedyny,",
+      "z najprzedniejszej pajęczyny.",
+      "^zżarł go kurzołak kudłaty!",
+      "^odbij, a otworzę kraty."
     ],
     "ml_npc1_thx": [
       "^kluczydło:",
-      "^cisza taka się zrobiła,",
-      "że aż sama się zdziwiła.",
+      "^ach, mój paproch! ^cały, szary,",
+      "trochę zjedzon, trochę stary.",
       "^masz tu klucz. ^on zna zawiasy,",
       "co pamięta lepsze czasy."
     ],
@@ -400,7 +400,8 @@
     "kobiałka",
     "worzysko",
     "gąsiorek",
-    "ktoś"
+    "ktoś",
+    "kurzołak"
   ],
   "items": [
     "brukiew",
@@ -431,7 +432,8 @@
     "bezdennik",
     "pustogrzech",
     "ogończyk",
-    "wiecznotka"
+    "wiecznotka",
+    "paproch"
   ],
   "lines": [
     "",
@@ -462,7 +464,8 @@
     "^bezdennik dna nie ma.|^sprawdzone.",
     "^pustka ma grzechotkę.",
     "^ogończyk merdnął|i po merdaniu.",
-    "^wiecznotka trwała|aż do teraz."
+    "^wiecznotka trwała|aż do teraz.",
+    "^paproch jak paproch.|^kluczydło zapłacze."
   ],
   "previous": {
     "monsters": [
@@ -2064,8 +2067,84 @@
           "pod regałem ząb mi błysnął.",
           "^daj mi rondel, nim się zmyję,",
           "bo mi deszcz napada w szyję."
+        ],
+        "ml_npc1_ask": [
+          "^kluczydło:",
+          "^stoją gary, stoją dzbany,",
+          "nocą brzęczą mi przez ściany.",
+          "^potłucz trzy, a w cichej celi",
+          "klucz się z tobą rozweseli."
+        ],
+        "ml_npc1_thx": [
+          "^kluczydło:",
+          "^cisza taka się zrobiła,",
+          "że aż sama się zdziwiła.",
+          "^masz tu klucz. ^on zna zawiasy,",
+          "co pamięta lepsze czasy."
         ]
       }
+    },
+    "sprites3": {
+      "14": [
+        "44444444",
+        "44444444",
+        "22222222",
+        "24151112",
+        "22222222",
+        "21400002",
+        "21455112",
+        "22222222"
+      ],
+      "139": [
+        "00000000",
+        "00000000",
+        "07770000",
+        "07887000",
+        "07007000",
+        "07007000",
+        "07007070",
+        "07007070"
+      ],
+      "140": [
+        "00000000",
+        "00000000",
+        "00000000",
+        "00000000",
+        "00000000",
+        "00007770",
+        "07078880",
+        "07077000"
+      ],
+      "141": [
+        "00000000",
+        "00000000",
+        "70000000",
+        "80000000",
+        "00000000",
+        "70000000",
+        "70077007",
+        "70788708"
+      ],
+      "142": [
+        "00000000",
+        "00000000",
+        "70000000",
+        "70000000",
+        "70000000",
+        "77007700",
+        "78078870",
+        "70077770"
+      ],
+      "143": [
+        "00000000",
+        "00000000",
+        "00000000",
+        "70000000",
+        "70000000",
+        "70000000",
+        "70070000",
+        "70780000"
+      ]
     }
   }
 }

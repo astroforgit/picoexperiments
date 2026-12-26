@@ -5,7 +5,7 @@
 
 Writes data/entries.bin (10 pictures of 128x128 in palette entries 64..159: floors 1 to 8, death, victory;
 then a bank with 11 palettes of 512 bytes: the title's and one per picture, and the 32 colours of the things;
-then 29 things of 32x32 from art-exchange/items/items.png, entries 208..239).  Only the cartridge has room for them (cartridge/make_cart.py);
+then 30 things of 32x32 from art-exchange/items/items.png, entries 208..239).  Only the cartridge has room for them (cartridge/make_cart.py);
 editor/entry-pictures.js holds them for the browser.  The floor's name is lettered in the game's font.
 """
 import base64
@@ -75,8 +75,8 @@ def main():
         shots.append(im)
     # ---- the things Dusiołek finds: 24x24 on a dark ground, 32 colours, entries 208..239
     sheet = Image.open(art / 'items/items.png').convert('RGBA')
-    things = Image.new('RGB', (32 * 29, 32), GROUND)
-    for n in range(29):
+    things = Image.new('RGB', (32 * 30, 32), GROUND)
+    for n in range(30):
         cell = sheet.crop((n % 8 * 24, n // 8 * 24, n % 8 * 24 + 24, n // 8 * 24 + 24))
         things.paste(cell.convert('RGB'), (n * 32 + 4, 4), cell.getchannel('A'))
     colours = sorted(set(things.getdata()))
@@ -84,7 +84,7 @@ def main():
     palettes += bytes(v for p in colours for v in p)
     palettes += bytes(8192 - len(palettes))
     where = {p: 208 + i for i, p in enumerate(colours)}
-    for n in range(29):
+    for n in range(30):
         palettes += bytes(where[p] for p in things.crop((n * 32, 0, n * 32 + 32, 32)).getdata())
     palettes += bytes(5 * 8192 - len(palettes))
     png = io.BytesIO()

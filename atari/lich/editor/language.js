@@ -22,7 +22,7 @@ if(!G.language)setGameLanguage('pl',true);
 // Older saves: add the junk items and their texts, and give creatures, event
 // windows, hero and logo their Dusiołek versions unless they were edited.
 function upgradeToDusiolek(game){
- if(game.dusiolek_revision>=11)return false;
+ if(game.dusiolek_revision>=12)return false;
  const pack=GAME_LANGUAGES[game.language]||GAME_LANGUAGES.pl,old=GAME_LANGUAGES.pl.previous,same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
  for(const [key,text] of Object.entries(pack.texts))if(!(key in game.texts))game.texts[key]=text;
  if(!game.items.some(it=>it.type===2)){
@@ -39,7 +39,7 @@ function upgradeToDusiolek(game){
  // Containers: mark the old pots, add the new kinds where ids and codes are free.
  for(const i of [3,17,20])if(game.monsters[i]&&!game.monsters[i].container){game.monsters[i].container='pot';if(i!==20)game.monsters[i].decor=true;}
  DEFAULT_GAME.monsters.forEach((m,i)=>{
-  if(i<25||!(m.container||m.role==='npc')||game.monsters.length>=META.maxEntities||game.monsters.some(o=>o.code===m.code||o.anim===m.anim))return;
+  if(i<25||!(m.container||m.role==='npc'||m.role==='fetch')||game.monsters.length>=META.maxEntities||game.monsters.some(o=>o.code===m.code||o.anim===m.anim))return;
   game.monsters.push({...clone(m),name:pack.monsters[i]||m.name});
  });
  // Hero frames and logo: replace only tiles that still show the previous art.
@@ -75,6 +75,18 @@ function upgradeToDusiolek(game){
  if(same(game.budget,was.budget))game.budget=clone(DEFAULT_GAME.budget);
  // Piece 27 could wall a door into a pocket: its side stones move down a row.
  if(String(game.pieces?.[27])==='0,5,0,12,15,15,0,5,0')game.pieces[27]=[0,0,5,12,15,15,0,0,5];
- game.dusiolek_revision=11;return true;
+ // Floor 1 now asks for a paproch, and a searched bookcase stays the same bookcase.
+ for(const [key,before] of Object.entries(old.sprites3)){
+  const n=+key,x=n%16*8,y=(n>>4)*8;if(!same(Array.from({length:8},(_,r)=>game.sheet[y+r].slice(x,x+8)),before))continue;
+  for(let r=0;r<8;r++)game.sheet[y+r]=game.sheet[y+r].slice(0,x)+DEFAULT_GAME.sheet[y+r].slice(x,x+8)+game.sheet[y+r].slice(x+8);
+ }
+ if(game.overhangs&&!game.overhangs[14])game.overhangs[14]=clone(DEFAULT_GAME.overhangs[14]);
+ const lost=DEFAULT_GAME.items.findIndex(it=>it.found==='fetch');
+ if(!game.items.some(it=>it.found==='fetch')&&game.items.length<META.maxItems)game.items.push({...clone(DEFAULT_GAME.items[lost]),name:pack.items[lost],line:pack.lines[lost]});
+ const gaoler=game.npcs?.[0];
+ if(gaoler?.wants==='smash'&&game.items.some(it=>it.found==='fetch')&&game.monsters.some(m=>m.role==='fetch')){
+  gaoler.wants='fetch';gaoler.count=1;for(const part of ['ask','thx'])game.windows[`ml_npc1_${part}`]=clone(pack.windows[`ml_npc1_${part}`]);
+ }
+ game.dusiolek_revision=12;return true;
 }
 if(upgradeToDusiolek(G)){loadSheets();save();render();}

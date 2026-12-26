@@ -1013,6 +1013,7 @@ in_got  sta in_it
         lda inv_n
         cmp #8
         bcc in_give
+say_full
         mwa #s_a_carry sp
         lda #0
         ldx #60

@@ -125,7 +125,7 @@ en_v    dta 0
 ; The cartridge also has a picture of every thing (tools/make_entries.py, 32x32,
 ; palette entries 208..239).  The one shown is copied to VRAM $0cc00.
 ITEM_BANK = ENTRY_BANK+21       ; eight per bank; their colours follow the palettes
-ITEM_PICS = 29
+ITEM_PICS = 30
 itp_w   = $1e80                 ; zeroed by clear_ram: window with the picture of a thing
 itp_id  = itp_w+1               ; the thing just found
 itp_vr  = itp_id+1              ; the thing in VRAM

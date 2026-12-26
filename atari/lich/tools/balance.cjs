@@ -46,10 +46,10 @@ function play(data,seed,rec) {
     const m=g.mission;
     i=slot(it=>it.type===1&&it!==h.weapon||known(it)&&it.trait===2&&it!==h.weapon);
     if(i>=0){g.itemAction(i,'discard');continue;}
-    i=slot(it=>it.type===2&&!(m&&m.npc.wants==='junk'&&m.state!=='paid'));
+    i=slot(it=>it.type===2&&data.items[it.id-1].found!=='fetch'&&!(m&&m.npc.wants==='junk'&&m.state!=='paid'));
     if(i>=0&&h.hp>3){g.itemAction(i,'use');continue;}
     if(!g.inventory.includes(null)) {           // full: a box with something in it stays shut and blocks the way
-      const least=g.inventory.filter(it=>it&&it!==h.weapon).sort((a,b)=>(b.type===2)-(a.type===2)||a.heal-b.heal)[0];
+      const least=g.inventory.filter(it=>it&&it!==h.weapon&&data.items[it.id-1].found!=='fetch').sort((a,b)=>(b.type===2)-(a.type===2)||a.heal-b.heal)[0];
       if(least){g.itemAction(g.inventory.indexOf(least),h.hp<h.maxHp&&least.type===0?'use':'discard');stat().thrown++;continue;}
     }
     // After prolonged circling (fleeing mobs or retreating at a gate), route
@@ -67,7 +67,7 @@ function play(data,seed,rec) {
       if(skip.has(e.uid))return false;
       if(!e.prop)return true;
       if(e.visitor)return g.visitor.state==='new'||g.visitor.state==='asked'&&!!g.visitorGift()&&(g.visitor.n===3||g.inventory.filter(it=>it?.type===0).length>1);
-      if(e.role==='npc')return m&&(m.state==='new'||m.state==='asked'&&(['smash','slay'].includes(m.npc.wants)?m.left===0:m.npc.wants==='rhyme'||g.inventory.some(it=>it&&it.type===(m.npc.wants==='junk'?2:0))));
+      if(e.role==='npc')return m&&(m.state==='new'||m.state==='asked'&&(['smash','slay'].includes(m.npc.wants)?m.left===0:m.npc.wants==='rhyme'||(m.npc.wants==='fetch'?g.inventory.some(it=>it&&data.items[it.id-1].found==='fetch')||!g.entities.some(f=>f.role==='fetch'&&f.hp>0):false)||m.npc.wants!=='fetch'&&g.inventory.some(it=>it&&it.type===(m.npc.wants==='junk'?2:0))));
       if(e.id===10||e.id===12)return !!m?.key;
       return !e.used&&!full&&(e.id===4||e.id===5||e.id===6||e.id===18||e.id===21||!!e.container);
     };

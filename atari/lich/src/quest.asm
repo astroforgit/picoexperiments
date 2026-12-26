@@ -271,14 +271,16 @@ qb_go   ldx in_e
         jsr is_vis
         jeq visit
         lda q_st
-        beq qb_r
+        jeq qb_r
         cmp #3
-        beq qb_thx
+        jeq qb_thx
         cmp #2
         beq qb_2
         lda #2
         sta q_st
         lda q_kind          ; (pots and monsters may be done already)
+        cmp #6
+        beq qb_mob
         cmp #3
         bcs qb_ask
 qb_2    lda q_kind
@@ -289,6 +291,7 @@ qb_2    lda q_kind
         bne qb_ask
 qb_f    cmp #5
         beq qb_ask
+        bcs qb_fet
         ldy #0              ; junk (3, type 2) or food (4, type 0)
         cmp #3
         bne qb_ty
@@ -303,6 +306,30 @@ qb_l    lda it_on,x
 qb_n    inx
         cpx #8
         bne qb_l
+        jmp qb_ask
+qb_fet  ldx #7                  ; the thing that a monster has swallowed
+qb_fl   lda it_on,x
+        beq qb_fn
+        lda it_id,x
+        cmp #ITEM_FETCH
+        beq qb_take
+qb_fn   dex
+        bpl qb_fl
+qb_mob  ldy ent_n               ; no such monster lives here: it comes
+qb_ml   dey
+        bmi qb_new
+        ldx ent_list,y
+        lda e_id,x
+        cmp #ID_FETCH
+        bne qb_ml
+        lda e_hp,x
+        beq qb_ml
+        bpl qb_ask
+        bmi qb_ml
+qb_new  lda #ID_FETCH
+        jsr fx_mob
+        lda #57
+        jsr sfx
 qb_ask  lda q_npc
         asl
         jsr talk

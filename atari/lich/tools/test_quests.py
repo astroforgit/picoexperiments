@@ -27,7 +27,7 @@ if '--part' not in sys.argv:
 PART = int(sys.argv[sys.argv.index('--part') + 1])
 SHOTS = Path(sys.argv[sys.argv.index('--shots') + 1]).resolve() if '--shots' in sys.argv else None
 FLOOR = PART + 1
-KIND = ['', 'smash', 'slay', 'junk', 'food', 'rhyme']
+KIND = ['', 'smash', 'slay', 'junk', 'food', 'rhyme', 'fetch']
 NPC = next(i for i, m in enumerate(game['monsters'], 1) if m.get('role') == 'npc')
 
 VISITORS = {c['floor']: (n, c) for n, c in enumerate(game['visitors'], 1)}
@@ -318,6 +318,36 @@ if FLOOR <= 7:
                     e = next(e for e in ents() if v('E_FL', e) & 1 and 0 < v('E_HP', e) < 128)
                     r[L['E_HP'] + e] = 1
                 assert bump(e) == 1, (v('E_ID', e), hex(v('E_FL', e)), v('INV_N'), v('Q_CNT'))
+        elif npc['wants'] == 'fetch':
+            fetch = next(i for i, m in enumerate(game['monsters'], 1) if m.get('role') == 'fetch')
+            thing = next(i for i, x in enumerate(game['items'], 1) if x['found'] == 'fetch')
+            beasts = lambda: [e for e in ents() if v('E_ID', e) == fetch and 0 < v('E_HP', e) < 128]
+            assert len(beasts()) == 1, 'the monster did not come'
+            bump(who)                   # a second talk brings no second one
+            assert v('Q_ST') == 2 and len(beasts()) == 1
+            shot.step(a, 'f')
+            for full in (True, False):  # no room in the bag: talk again and it comes back
+                e = beasts()[0]
+                r[L['E_HP'] + e] = 1
+                for s in range(8):
+                    r[L['IT_ON'] + s], r[L['IT_ID'] + s] = int(full), 1
+                    r[L['IT_EQ'] + s] = r[L['IT_TYPE'] + s] = 0
+                r[L['INV_N']] = 8 * full
+                xp = v('PL_XP')
+                assert bump(e) == 1 and not beasts()
+                assert v('PL_XP') == xp, 'a monster that comes back must not teach'
+                got = [v('IT_ID', s) for s in range(8) if v('IT_ON', s)]
+                assert (thing in got) != full, got
+                if not full:
+                    assert got == [thing] and v('IT_TYPE') == 2
+                    a.run_frames(20)
+                    picture('paproch')
+                a.run_frames(160)
+                if full:
+                    bump(who)
+                    assert v('Q_ST') == 2 and len(beasts()) == 1, 'it did not come back'
+                    shot.step(a, 'f')
+                    a.run_frames(20)
         else:
             assert v('INV_N') == 0
             ty = 2 if npc['wants'] == 'junk' else 0
@@ -325,7 +355,7 @@ if FLOOR <= 7:
             r[L['IT_ON']], r[L['IT_ID']], r[L['IT_TYPE']], r[L['INV_N']] = 1, it, ty, 1
             r[L['IT_EQ']], r[L['IT_TRAIT']] = 0, 1
         bump(who)
-        if npc['wants'] in ('junk', 'food'):
+        if npc['wants'] in ('junk', 'food', 'fetch'):
             assert v('INV_N') == 0
     assert v('Q_ST') == 3 and v('Q_KEY') == 1 and rows() == packed(FLOOR, 'thx'), 'the thanks'
     picture(f'thanks{FLOOR}')

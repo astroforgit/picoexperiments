@@ -1656,11 +1656,21 @@ attack_entity
         ldx ae_a
         stx chp_se
         jsr change_hp
-        bcc ae_alive
+        jcc ae_alive
         ldx ae_a
         cpx pl
         bne ae_k
-        lda #1
+        ldy ae_d
+        ldx e_id,y
+        cpx #ID_FETCH           ; what it had swallowed; it can come back, so
+        bne ae_k0               ; it teaches nothing
+        lda inv_n
+        cmp #8
+        lda #ITEM_FETCH
+        bcc ae_k2
+        jsr say_full
+        jmp ae_k
+ae_k0   lda #1
         jsr give_xp
         lda #2
         jsr q_tick
@@ -1673,7 +1683,7 @@ attack_entity
         jsr intrnd
         tax
         lda list_food,x
-        ldx #3
+ae_k2   ldx #3
         jsr make_item
         lda #1
         sta it_idf,x

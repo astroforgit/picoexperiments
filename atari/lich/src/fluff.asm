@@ -204,7 +204,7 @@ q_tick  cmp q_kind
         sta wn_dly,x
 qt_r    rts
 q_st    dta 0
-q_kind  dta 0               ; 1 pots, 2 monsters, 3 junk, 4 food, 5 a rhyme
+q_kind  dta 0               ; 1 pots, 2 monsters, 3 junk, 4 food, 5 a rhyme, 6 a thing a monster has
 q_cnt   dta 0
 q_npc   dta 0
 q_key   dta 0               ; the hero holds this floor's key
@@ -335,6 +335,8 @@ fx_hop  lda e_logic,x       ; (blink makes its user chase)
         rts
 ; the first monster of the pots, on a free neighbouring tile
 fx_monster
+        lda #P_POT_MOB_A
+fx_mob  sta fxm_id              ; monster A appears beside the hero
         lda #4
         sta jk_i
 fxm_l   ldx pl
@@ -355,12 +357,13 @@ fxm_l   ldx pl
         bne fxm_l
 fx_no   sec
         rts
-fxm_ok  lda #P_POT_MOB_A
+fxm_ok  lda fxm_id
         jsr make_mob
         bcs fx_no
         jsr addhash
         clc
         rts
+fxm_id  = $1e83                 ; (after itp_vr in late.asm)
 fx_food mwa #list_food sp
         lda #list_food_n
         jsr get_depth_item

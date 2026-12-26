@@ -136,15 +136,15 @@
     ],
     "ml_npc1_ask": [
       "^gaoler ^keybert:",
-      "^pots and jugs in every hall,",
-      "all night humming through the wall.",
-      "^break me three, and in the hush",
-      "you will hear a key go blush."
+      "^one speck of fluff was all ^i had,",
+      "soft and grey and slightly mad.",
+      "^a dustwolf ate it, fur and all!",
+      "^bring it, and my gate will fall."
     ],
     "ml_npc1_thx": [
       "^gaoler ^keybert:",
-      "^now the silence is so deep",
-      "it has sung itself to sleep.",
+      "^my speck! ^a little chewed, but whole,",
+      "it warms the corners of my soul.",
       "^take the key. ^it knows its door",
       "from the better days before."
     ],
@@ -364,7 +364,8 @@
     "basket",
     "sack",
     "demijohn",
-    "someone"
+    "someone",
+    "a dustwolf"
   ],
   "items": [
     "apple",
@@ -395,7 +396,8 @@
     "a bottomless",
     "an emptyrattle",
     "a taillet",
-    "an everlet"
+    "an everlet",
+    "a speck"
   ],
   "lines": [
     "",
@@ -426,6 +428,7 @@
     "^it has no bottom.|^you checked.",
     "^it rattled emptily.",
     "^it wagged once.|^that was the wag.",
-    "^it lasted forever,|until just now."
+    "^it lasted forever,|until just now.",
+    "^it was only a speck.|^the gaoler will weep."
   ]
 }
