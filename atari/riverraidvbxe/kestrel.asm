@@ -111,10 +111,10 @@ ti_b2   lda s_score,x
         dex
         bpl ti_b2
         jsr text_fb
-        text s_fire,121,167,C_DARK
-        text s_fire,120,166,C_BLINK
-        text s_best,117,181,C_DARK
-        text s_best,116,180,C_CREAM
+        text s_fire,121,179,C_DARK
+        text s_fire,120,178,C_BLINK
+        text s_best,117,190,C_DARK
+        text s_best,116,189,C_CREAM
         jsr blit_run
         jsr blit_wait
         jsr wait_frame
