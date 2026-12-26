@@ -53,7 +53,11 @@ wn_ok   stx w_i
         bne wn_ok1
         lda #$ff
         sta talk_w
-wn_ok1
+wn_ok1  cpx itp_w
+        bne wn_ok2
+        lda #$ff
+        sta itp_w
+wn_ok2
         lda #1
         sta wn_on,x
         lda wn_nx
@@ -402,6 +406,63 @@ on_close
 hdr_spr dta 0,151,0,167,0,183
 hdr_w   dta 0,4,0,5,0,3
 
+; picture A (talk_face, 24 the thing) in a frame of 34x34 at a0, a2
+pic_box pha
+        jsr pb_zero
+        sta a1
+        sta a3
+        lda #33
+        sta a4
+        sta a5
+        lda #9
+        sta a6
+        jsr rect_draw
+        jsr pb_zero             ; (rect_draw leaves its own values)
+        ldx a0
+        inx
+        stx bx
+        ldx a2
+        inx
+        stx by
+        lda #32
+        sta bw
+        sta bh
+        pla
+        pha
+        asl
+        asl
+        asl
+        asl
+        asl
+        sta bsrc
+        pla
+        lsr
+        lsr
+        lsr
+        tax
+        lda pic_hi,x
+        sta bsrc+1
+        lda pic_step,x
+        sta bssy
+        lda pic_bk,x
+        sta bsrc+2
+        lda #1
+        sta bssx
+        lda #$ff
+        sta band
+        jmp blit_fb
+pb_zero lda #0
+        sta bx+1
+        sta by+1
+        sta bw+1
+        sta bh+1
+        sta bxor
+        sta bmode
+        rts
+pic_hi  dta $e0,$c0,$b0,$cc     ; $2e000, $2c000, $2b000, $0cc00
+pic_step dta 8,8,7,5            ; 256, 128 or 32 bytes per row
+pic_bk  dta 2,2,2,0
+
 draw_windows
         lda #0
         sta dw_i
@@ -706,20 +767,15 @@ dwn_8   ldx w_i
         beq dwn_9
         jsr draw_hud
 dwn_9   ldx w_i
-        cpx talk_w
-        jne dwn_9b
+        cpx itp_w
+        bne dwn_9t
+        jsr item_box            ; the picture of a thing
+        ldx w_i
+dwn_9t  cpx talk_w
+        bne dwn_9b
         lda wn_haslife,x
-        jne dwn_9b
-        ; the portrait stands on the box
-        sta a1
-        sta a3
-        sta bx+1
-        sta by+1
-        sta bw+1
-        sta bh+1
-        sta bxor
-        sta bmode
-        lda wn_x,x
+        bne dwn_9b
+        lda wn_x,x              ; the portrait stands on the box
         clc
         adc #3
         sta a0
@@ -727,58 +783,8 @@ dwn_9   ldx w_i
         sec
         sbc #33
         sta a2
-        lda #33
-        sta a4
-        sta a5
-        lda #9
-        sta a6
-        jsr rect_draw
-        lda #0              ; (rect_draw leaves its own values)
-        sta bx+1
-        sta by+1
-        sta bw+1
-        sta bh+1
-        sta bxor
-        sta bmode
-        ldx w_i
-        lda wn_x,x
-        clc
-        adc #4
-        sta bx
-        lda a2
-        clc
-        adc #1
-        sta by
-        lda #32
-        sta bw
-        sta bh
         lda talk_face
-        pha
-        asl
-        asl
-        asl
-        asl
-        asl
-        sta bsrc
-        pla
-        lsr
-        lsr
-        lsr
-        tax
-        lda pic_hi,x
-        sta bsrc+1
-        lda pic_step,x
-        sta bssy
-        lda #2
-        sta bsrc+2
-        lda #1
-        sta bssx
-        lda #$ff
-        sta band
-        jsr blit_fb
-        jmp dwn_9b
-pic_hi  dta $e0,$c0,$b0         ; $2e000, $2c000, $2b000
-pic_step dta 8,8,7              ; 256 or 128 bytes per row
+        jsr pic_box
 dwn_9b  ; life countdown / shrink, or the close hint
         ldx w_i
         lda wn_haslife,x

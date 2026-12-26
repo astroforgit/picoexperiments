@@ -51,6 +51,12 @@ picture to the map's VRAM while the screen is black and borrows the title's pale
 pictures and goes straight to the floor. Two more pictures (`art-exchange/endings/`) close the game after the last box: death and
 victory (`ending`).
 
+## Pictures of things
+
+The cartridge also holds a 32x32 picture of each of the 29 things (`art-exchange/items/items.png`), in the banks after
+the palettes. `item_box` in `src/late.asm` shows the chosen one below the backpack and a found one beside its message.
+Only one is in VRAM at a time ($0CC00). The browser shows them below the backpack.
+
 ## Lairs
 
 Every floor has its own walls, floor, stairs, two wall decorations and four tall props, with 15 colours of
@@ -449,7 +455,8 @@ room settings and exhausted generation attempts produce an error instead of hang
 | invisible | only seen when next to the hero | Porklike |
 
 Their numbers (turns, chances, the summoned monster) are parameters in the Rules tab.
-`tools/test_abilities.py ability...` builds a test room per ability and reports what happens.
+`tools/test_abilities.py` runs the native code of all 19 monster abilities (or of the named ones) in temporary copies.
+`node tools/reachability.cjs` checks 500 floors of every depth: stairs, boss, chamber and mission must be in reach.
 
 ## Controls
 

@@ -58,7 +58,7 @@ Your intro pictures are 256×160, so they have ten times more room than anything
 | E | Eight lair entry pictures | 3 | in game |
 | F | Portraits of the eight speaking characters, and small sprites for seven of them | 1 | in game, revised wizard delivered |
 | G | Title screen: background and logo | 1 | in game |
-| H | Pictures of the 29 things Dusiołek finds | 2 | delivered |
+| H | Pictures of the 29 things Dusiołek finds | 2 | in game |
 | I | Twelve monsters redrawn to fit their names | 2 | in game |
 | J | Eight event pictures for the dialog box | 2 | 1, 2, 3, 7, 8 in game |
 | K | Small animated effects | 3 | delivered |

@@ -142,6 +142,16 @@ for _ in range(12):                             # the poem before floor 1
         a.run_frames(30)
 assert a.mem.ram[game['MODAL_TOP']] == 255
 assert a.mem.bank >= 128
+# the backpack shows the picture of the chosen thing
+shot.step(a, 'f')
+a.run_frames(30)
+thing = a.mem.ram[game['IT_ID']]
+assert 0 < thing < 30 and a.mem.bank >= 128
+assert bytes(a.vram[0xcc00:0xd000]) == entries[21 * 8192 + (thing - 1) * 1024:][:1024], 'the picture of the thing'
+shot.step(a, 'l')
+a.run_frames(30)
+assert a.mem.ram[game['MODAL_TOP']] == 255
+print('ok thing', thing)
 # the end: death or victory box, its picture, then the title with its own colours
 r, end = a.mem.ram, 9 if PART == 'bank0' else 10
 if end == 9:

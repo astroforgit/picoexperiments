@@ -214,6 +214,11 @@ gi_ok   ldx #NEWIT
         lda #5
         ldx #60
         jsr show_alert_sb
+        ldy gi_s
+        lda it_id,y
+        sta itp_id
+        lda w_i
+        sta itp_w
 gi_r    ldy gi_s
         sec
         rts
@@ -501,6 +506,7 @@ si_l    lda invt_lo,y
         sta wn_cur,x
         sta wn_sel,x
         stx si_w
+        stx itp_w               ; with a picture
         ; header window
         lda wn_x,x
         pha

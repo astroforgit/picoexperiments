@@ -111,6 +111,7 @@ function playCommand(cmd) {
 // The picture of a new floor, until a key is pressed or 1.8 seconds have passed.
 // After the last box: the picture of the ending, until Enter starts a new run.
 const entryPictures=ENTRY_PICTURES.map(src=>{const im=new Image();im.src=src;return im;});
+const itemPictures=new Image();itemPictures.src=ITEM_PICTURES;
 function playEntry(now){
   const g=play.game;if(play.endingFor===g&&g.state!=='playing')return entryPictures[g.state==='won'?9:8];
   if(play.entryFor!==g||play.entryDepth!==g.depth){play.entryFor=g;play.entryDepth=g.depth;play.entryUntil=now+1800;}
@@ -152,7 +153,7 @@ function playDraw(now) {
       ctx.drawImage(spr(n,pal),x*8-ox,y*8-oy);ctx.drawImage(spr(p.top,pal),x*8-ox,y*8-oy-8);continue;}
     const e=object.e;
     if(g.fog[e.y*128+e.x]===2)continue;
-    if(e!==h&&g.has(e,'invisible')&&((e.x-h.x)**2+(e.y-h.y)**2)>1)continue;
+    if(e!==h&&g.has(e,'invisible')&&((e.x-h.x)**2+(e.y-h.y)**2)>2)continue;
     const px=Math.round((e.oldX+(e.x-e.oldX)*progress)*8-ox),py=Math.round((e.oldY+(e.y-e.oldY)*progress)*8-oy);
     if(px < -8||px>128||py < -8||py>128)continue;
     const frame=e.prop?0:Math.min(3,Math.floor((now-play.moveAt)/(e===h?100:166)));
@@ -178,6 +179,8 @@ function playDraw(now) {
     playWindow(ctx,[g.text('s_backpack')],16,2,96);
     const lines=g.inventory.map(it=>it?(it===h.weapon?'$ ':'')+g.itemName(it):g.text('s_empty','###'));
     playWindow(ctx,lines,16,12,96,play.cursor);
+    const thing=g.inventory[play.cursor]?.id;   // its picture below the backpack
+    if(thing<=29&&itemPictures.complete){ctx.fillStyle=PAL_CSS[9];ctx.fillRect(16,74,34,34);ctx.drawImage(itemPictures,(thing-1)*32,0,32,32,17,75,32,32);}
     if(play.menu){const it=g.inventory[play.cursor];const command=it?.type===1?(h.weapon===it?'s_unequip':'s_equip'):'s_use';playWindow(ctx,[g.text(command),g.text('s_discard')],35,25+play.cursor*6,70,play.action);}
   }
   if(g.modal&&g.face) {

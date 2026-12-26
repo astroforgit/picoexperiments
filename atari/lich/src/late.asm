@@ -121,6 +121,97 @@ ep_2    lda (ptr),y
         jmp fl_bank
 en_b    dta 0
 en_v    dta 0
+; ---------------------------------------------------------- things
+; The cartridge also has a picture of every thing (tools/make_entries.py, 32x32,
+; palette entries 208..239).  The one shown is copied to VRAM $0cc00.
+ITEM_BANK = ENTRY_BANK+21       ; eight per bank; their colours follow the palettes
+ITEM_PICS = 29
+itp_w   = $1e80                 ; zeroed by clear_ram: window with the picture of a thing
+itp_id  = itp_w+1               ; the thing just found
+itp_vr  = itp_id+1              ; the thing in VRAM
+; window X: the backpack shows the chosen thing below it, an alert the found one
+item_box
+        lda cart_on
+        beq ib_r
+        lda wn_yh,x
+        sec
+        adc wn_hh,x
+        sta a2
+        lda wn_haslife,x
+        bne ib_new
+        lda wn_x,x
+        sta a0
+        ldy wn_cur,x
+        dey
+        bmi ib_r
+        lda it_on,y
+        beq ib_r
+        lda it_id,y
+        bne ib_load
+ib_r    rts
+ib_new  lda wn_life,x
+        bmi ib_r
+        lda #4
+        sta a0
+        lda itp_id
+ib_load cmp #ITEM_PICS+1
+        bcs ib_r                ; (a thing made in the editor)
+        cmp itp_vr
+        beq ib_draw
+        sta itp_vr
+        sec
+        sbc #1
+        pha
+        lsr
+        lsr
+        lsr
+        clc
+        adc #ITEM_BANK
+        sta en_b
+        lda #$0c
+        jsr set_bank
+        pla
+        and #7
+        asl
+        asl
+        adc #$a0
+        sta ptr+1
+        lda #>(MEMW+$c00)
+        sta ptr2+1
+        ldy #0
+        sty ptr
+        sty ptr2
+        ldx en_b
+        sta $d500,x
+        ldx #4
+ib_c    lda (ptr),y
+        sta (ptr2),y
+        iny
+        bne ib_c
+        inc ptr+1
+        inc ptr2+1
+        dex
+        bne ib_c
+        sta $d500+ENTRY_BANK+20
+        ldy #VB_PSEL
+        lda #1
+        sta (vb),y
+        ldy #VB_CSEL
+        lda #208
+        sta (vb),y
+ib_p    ldy #VB_CR
+ib_p3   lda $a000+11*512,x
+        sta (vb),y
+        inx
+        iny
+        cpy #VB_CR+3
+        bne ib_p3
+        cpx #96
+        bne ib_p
+        sta $d580
+        jsr fl_bank
+ib_draw lda #24
+        jmp pic_box
 ; ---------------------------------------------------------- title
 STORY_Y0 = 86                   ; the story scrolls between these rows
 STORY_Y1 = 108
