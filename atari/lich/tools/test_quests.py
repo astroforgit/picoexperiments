@@ -30,11 +30,18 @@ FLOOR = PART + 1
 KIND = ['', 'smash', 'slay', 'junk', 'food', 'rhyme']
 NPC = next(i for i, m in enumerate(game['monsters'], 1) if m.get('role') == 'npc')
 
-a = shot.run('60,f,100')
+a = shot.run('60,f')
 r = a.mem.ram
+for _ in range(60):                     # the poem opens when the floor is ready
+    if r[L['INTRO_ACTIVE']] and r[L['MODAL_TOP']] != 255:
+        break
+    a.run_frames(10)
+else:
+    raise AssertionError('the poem does not open')
 while r[L['MODAL_TOP']] != 255:
     shot.step(a, 'f')
     shot.step(a, '24')
+assert not r[L['INTRO_ACTIVE']], 'the poem was not read to its end'
 v = lambda n, i=0: r[L[n] + i]
 hero = v('PL')
 

@@ -307,7 +307,9 @@ vbxe_setup
 apply_fade
         lda fade_k
         cmp pal_k_shown
-        beq af_done
+        bne af_go
+        rts
+af_go
         sta pal_k_shown
         asl
         asl
@@ -347,7 +349,43 @@ af_loop txa
         sta (vb),y
         iny
         sta (vb),y
+        lda state
+        bne af_done
+; Title: the colours of the picture, entries 64.., get darker by the same
+; amount per step, so the shadows close first.
+        ldy #VB_CSEL
+        lda #64
+        sta (vb),y
+        ldx fade_k
+        lda title_dark,x
+        sta nmi_a
+        ldx #0
+af_tl   ldy #VB_CR
+        lda title_pal,x         ; red, green, blue: 96 of each
+        sec
+        sbc nmi_a
+        bcs af_t1
+        lda #0
+af_t1   sta (vb),y
+        lda title_pal+96,x
+        sec
+        sbc nmi_a
+        bcs af_t2
+        lda #0
+af_t2   iny
+        sta (vb),y
+        lda title_pal+192,x
+        sec
+        sbc nmi_a
+        bcs af_t3
+        lda #0
+af_t3   iny
+        sta (vb),y
+        inx
+        cpx #96
+        bne af_tl
 af_done rts
+title_dark dta 0,43,86,129,172,215,255
 
 ; ---------------------------------------------------------- blitter list
 ; bcb_img is appended to the list at $0f000 (window $9000).  A full list

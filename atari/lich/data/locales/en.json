@@ -10,8 +10,7 @@
     "st_4": " of the basilisk",
     "st_5": " of the leech",
     "s_embark": "(*) ^embark",
-    "s_credit1": "^created by @^johan^peitz",
-    "s_credit2": "^audio by @^gruber_^music      v1.2",
+    "s_credit1": "^created by ^astrofor",
     "s_btn": "[*]",
     "s_close": "^close (c)",
     "s_backpack": "^b^a^c^k^p^a^c^k",
@@ -130,19 +129,6 @@
       "return to the surface knowing",
       "that the world has become",
       "a better place."
-    ],
-    "ml_story": [
-      "  ^to become immortal, the lich",
-      " king ^raq'zul casts a powerful",
-      "   spell. ^draining the world",
-      "     of life and happiness.",
-      "",
-      "  ^brave souls descend into his",
-      "     lair, but none return.",
-      "",
-      "  ^now it is your turn. ^defeat",
-      " ^raq'zul, break the curse, and",
-      "       end the suffering!"
     ],
     "ml_submenu": [
       "use",

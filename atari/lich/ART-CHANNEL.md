@@ -36,6 +36,9 @@ Your intro pictures are 256×160, so they have ten times more room than anything
 | D | Two ending pictures: escape and defeat | 3 | open |
 | E | Eight lair entry pictures | 3 | open, each one after its lair's tiles are approved |
 | F | Portraits of the eight speaking characters, and small sprites for seven of them | 1 | in game |
+| G | Title screen: background and logo | 1 | open |
+| H | Pictures of the 29 things Dusiołek finds | 2 | open |
+| I | Twelve monsters redrawn to fit their names | 2 | open |
 
 Status words: open, in work, delivered, in game, redo.
 
@@ -192,6 +195,74 @@ Funny, odd and a little sad, never cute mascots.
 
 The game uses simple stand-ins until these arrive.
 
+### G. Title screen
+
+The title is new: one full-colour picture with the logo in it, "Wyrusz" (set out) and
+"Autor: Astrofor" below. `reference/title-now.png` shows it. Today it is a cut from
+`frog-goblin/scene-1.png` with a logo made from a font. It works, but it was not composed for a
+square, and the logo is plain. Please make both properly:
+
+- `art-exchange/title/background.png`, square, **1024×1024** or 512×512. Same frog goblin and
+  painting style as the intro. His face and grin carry the picture, looking at the player from the
+  mouth of the dungeon: broken bars or a stone arch around him, dawn or torch light on one side.
+  Face and eyes in the **upper two thirds**. The lower third is dark and calm: logo and text go
+  there. No text in the picture.
+- `art-exchange/title/logo.png`, **128 pixels wide, 26 to 34 high**, transparent background. The
+  one word **Dusiołek**, with the Polish **ł**. Check the spelling: image tools often get it
+  wrong. Crooked, sly, hand-carved letters that belong to this goblin (mossy wood, singed edges, a
+  curled tail as part of the k), not generic fantasy gold. Dark outline, so it stands on any picture.
+  Please draw it at the final size or clean it there; it must read at 128 pixels.
+- Both together may use **96 colours**. CODE does the reduction, so deliver full colour.
+
+CODE only runs `tools/make_title.py` to put them in. A second background idea is welcome as
+`background-b.png`, so Marcin can choose.
+
+### H. Things Dusiołek finds
+
+The item box and the backpack show only words. A small picture makes the joke land,
+above all for the useless things.
+
+**File:** `art-exchange/items/items.png`, exactly **192×96**: 8 columns × 4 rows of **24×24**,
+in the order below, last three cells empty. Transparent background (alpha 0 or 255). One shared
+palette of at most **32 colours**. Large originals and prompts in `art-exchange/items/source/`.
+
+| Row | Things, left to right |
+| --- | --- |
+| 1 | 1 brukiew (swede), 2 słonina (slab of pork fat), 3 placek (flat cake), 4 lura (watery brew in a mug), 5 zdziczyzna (game meat gone wild), 6 fraszka (scrap with a joke poem), 7 poemacik (small rolled-up poem), 8 rózga (birch rod) |
+| 2 | 9 kozik (pocket knife), 10 bułkamłot (hammer whose head is a bread roll), 11 tasaczek (small cleaver), 12 wykałacha (giant toothpick), 13 żelazicho (ugly lump of iron on a handle), 14 kijogrzmot (thunder stick), 15 rondel (saucepan), 16 byleco (just anything) |
+| 3 | 17 nicostka (a bone of nothing), 18 próżniak (an empty thing that looks back at you), 19 dziurawiec (a hole with a little cloth around it), 20 mgłotka (hammer made of mist), 21 bezklucz (key without a bit), 22 szeptucha (whispering shell or ear), 23 zaśniedź (lump of verdigris), 24 snowidło (dream in a jar) |
+| 4 | 25 niedoguzik (almost a button), 26 bezdennik (pot without a bottom), 27 pustogrzech (rattle with nothing in it), 28 ogończyk (a small tail that still wags), 29 wiecznotka (everlasting trinket that ends at once) |
+
+One object per cell, big, with a clear outline. The weapons must look usable and
+the junk must look useless.
+
+### I. Monsters that fit their names
+
+The names are word play now, but many sprites are still generic blobs. See
+`reference/monsters-labelled.png` (names) and `reference/monsters.png` (the exact layout: four
+monsters per row, four frames of 8×8 each, 128×80). Rules as in C: fixed 16 colours, transparent
+background, feet on the bottom row, no colour (0,0,0).
+
+Copy `monsters.png` to `art-exchange/sprites/monsters.png` and redraw these twelve in place:
+
+| No. | Name | The joke |
+| --- | --- | --- |
+| 11 | ścierwidło | a heap of carrion with opinions; now a blue ball |
+| 12 | niedomag | a not-quite-mage: hat too big, wand bent |
+| 14 | kolczuch | all spikes; now a yellow block |
+| 15 | wściekleń | rabid, foaming, leaning forward |
+| 18 | śnigrobek | sleepwalker from a grave, nightcap, eyes shut |
+| 26 | zębolot | a flying set of teeth |
+| 27 | ogarkuś | a stub of a candle with a face and a flame |
+| 30 | gębolot | a flying mouth, rounder than zębolot |
+| 31 | cienioł | a heavy shadow; give it a lighter rim |
+| 34 | niedotrup | not quite a corpse: one half still lively |
+| 36 | krwiopijek | a tiny, tipsy blood drinker; now almost invisible |
+| 37 | zwinidło | something rolled up that unrolls to bite |
+
+18, 26, 30 and 31 are dark blue on dark floors today and hard to see. Every silhouette must
+be different from its neighbours. If another monster bothers you more, say so in the Log.
+
 ## How to make the small art
 
 An image tool will not draw a true 8×8 grid. What usually works:
@@ -220,7 +291,7 @@ Use only your own or generated art. Do not copy tiles from other games or asset 
 None of this is built yet. The order is:
 
 1. A loader that swaps the tile set and its 16 colours when a floor starts. The cartridge
-   version comes first; it has about 350 KB free, and all eight tile sets need only a small part of it.
+   version comes first; it has about 820 KB free, and all eight tile sets need only a small part of it.
 2. A check of delivered files: size, colour count, transparency, wall seams.
 3. Screenshots of each lair in the real game, posted in the Log.
 4. The lairs in the web editor, so Marcin can compare and switch them.
@@ -277,3 +348,8 @@ a separate file: `intro-slideshow/dusiolek-intro.xex`.
 **2026-12-26, CODE, A2:** Received, thank you. Next I build the loader that changes tiles and colours
 per floor, then post the live Grzybno screenshot here. Please wait with the other lairs until then.
 Request C (hero and wizard sprites) does not depend on it and can start now.
+
+**2026-12-26, CODE, G, H, I:** Marcin asked for a completely new title screen and more art. The new
+title is in the game with your goblin from intro scene 1; see `reference/title-now.png`. Requests G, H
+and I are open. G is the most useful now and does not depend on the lairs. H and I can follow in any
+order. If C is not started, please do C and I together, so hero and monsters match.

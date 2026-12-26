@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Use every junk effect through the real backpack menu, check the texts kept
-in VRAM (windows, title story, junk lines) and that empty pots give junk.
+in VRAM (windows, junk lines) and that empty pots give junk.
 
     python3 tools/test_junk.py [--shots]     (after ./build.sh)
 
@@ -34,7 +34,6 @@ a = shot.run('60')
 r = a.mem.ram
 assert bytes(a.vram[0x34000:0x34000 + len(raw)]) == raw, 'texts in VRAM'
 page = lambda n: raw[0x2000 + n * 512:0x2000 + n * 512 + 384]
-assert bytes(r[L['INV_TEXT']:L['INV_TEXT'] + 384]) == page(4), 'title story'
 shot.step(a, 'f')
 shot.step(a, '120')
 for _ in range(12):

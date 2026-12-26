@@ -18,7 +18,15 @@ python3 cartridge/altirra.py OUT    # muted Altirra run with screenshots
 
 The loader (`cartridge/cart.asm`) sits in banks 0 and 127 and runs from `$0500`. It copies the
 memory image that the XEX loader produces, so `lich.xex` and the cartridge run the same game.
-About 840 KB of the cartridge are free. The cartridge is off while a program runs.
+About 820 KB of the cartridge are free. The cartridge is off while a program runs.
+
+## Title screen
+
+One 128×128 picture, `data/title.png`, with the logo painted in. It has 96 colours of its own
+(palette entries 64 to 159) and its own fade. The game draws only the glowing prompt and the author line
+(`s_embark`, `s_credit1`) over it, both centred. `tools/make_title.py` paints the picture from
+`art-exchange/title/background.png` and `logo.png` when they exist, otherwise from the intro art and the
+font Ravie. The browser version shows the same file.
 
 ## Shared art channel
 
@@ -42,7 +50,7 @@ own broken picture. A prop with `container: "pot"` holds food and one with `"she
 `decor: true` lets the generator place it. The broken sprite must be the one before the intact
 sprite. `tools/test_containers.py [shot.png]` breaks every kind in a test room.
 
-The hero, the title logo, the containers and the banners ("Znikłeś!", "Wolność!" and the tags
+The hero, the containers and the banners ("Znikłeś!", "Wolność!" and the tags
 of the item alerts) are drawn by `tools/make_dusiolek_art.py`. Browser sessions saved
 earlier get the junk, names, windows and artwork once; anything edited by hand is kept.
 
@@ -355,7 +363,7 @@ generator. **Save starting layout as custom floor** captures the initial floor,
 not the already-consumed loot and defeated enemies.
 
 Sprites, sprite flags, stats, items, rules and game texts come from the editor
-snapshot. The cartridge font, title map and sound notes are generated with:
+snapshot. The cartridge font and sound notes are generated with:
 
 ```sh
 python3 tools/make_play_assets.py
@@ -417,7 +425,7 @@ and writes:
 - `pico/lich.p8`: the text cartridge. It is identical to `allgames/[RPG]/Curse of the Lich King.p8`.
 - `pico/lich.lua`: the game code.
 - `pico/lich_gfx.png` and `pico/lich_gfx_x4.png`: the sprite sheet.
-- `pico/lich_map.png`: the cartridge map, which holds the title background.
+- `pico/lich_map.png`: the cartridge map. Its title background is no longer used.
 
 `tools/lichdata.py` builds the game description from the cartridge (the default
 `data/game.json`, written when missing). `tools/make_data.py` turns `data/game.json` into:
@@ -579,9 +587,10 @@ session afterward. Older English saves upgrade once, retaining custom text and
 all artwork/rules. Language JSON sources are in `data/locales/`; rebuilding editor
 assets also regenerates the browser language packs. The game font includes
 ąćęłńóśźż and their capital forms in its existing 3×6-pixel/128-glyph budget.
-The Atari build encodes the same Polish text. The original bitmap title logo and
+The Atari build encodes the same Polish text. The title logo and
 editor authoring controls are not part of the text translation. The Polish names
-of all creatures are word play of their own; the original creator credits are retained.
+of all creatures are word play of their own; the original creators are credited
+in this file; the title screen names Astrofor as the author of this version.
 
 ### Native rendering parity and speed
 

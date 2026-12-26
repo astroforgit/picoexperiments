@@ -22,7 +22,6 @@ game_update
         jsr windows_reset
         lda state
         bne gu_li
-        jsr title_init
         jmp gu_1
 gu_li   jsr level_init
 gu_1    jsr update_windows
@@ -86,28 +85,9 @@ fo_2    sta fade_p
 fo_r    rts
 
 ; ---------------------------------------------------------- title
-title_init
-        lda #0
-        sta title_t
-        sta title_t+1
-        lda #PG_STORY           ; the story stays in the inventory text RAM
-        ldx #$36
-        jmp page_load
-
 title_update
         inc title_t
-        bne tu_1
-        inc title_t+1
-tu_1    lda title_t+1
-        cmp #>769
-        bcc tu_2
-        lda title_t
-        cmp #<769
-        bcc tu_2
-        lda #0
-        sta title_t
-        sta title_t+1
-tu_2    lda next_btn
+        lda next_btn
         bmi tu_r
         cmp #4
         bcc tu_r
@@ -119,109 +99,32 @@ tu_r    lda #$ff
         sta next_btn
         rts
 
+; The picture already holds the logo; only the glowing prompt and the author
+; are drawn over it.
 title_draw
         jsr title_bg
-        ; logo spr(139,44,27,5,2)
-        lda #5
-        sta spr_tw
-        lda #2
-        sta spr_th
-        lda #0
-        sta spr_flip
-        sta spr_var
-        sta bx+1
-        sta by+1
-        lda #44
-        sta bx
-        lda #27
-        sta by
-        lda #139
-        jsr spr_draw
-        ; story: clip(0,50,128,33), y = 86 - ceil(t/7) + 7k
-        lda #50
-        sta cy0
-        lda #83
-        sta cy1
         lda title_t
-        clc
-        adc #6
-        sta m_r
-        lda title_t+1
-        adc #0
-        sta m_r+1
-        lda #7
-        sta tmp
-        jsr div16_8
-        sta td_off
-        lda #86
-        sec
-        sbc td_off
-        sta td_y
-        lda #0
-        sbc #0
-        sta td_y+1
-        lda #6
-        sta txt_c1
-        lda #2
-        sta txt_c2
-        lda #0
-        sta td_k
-td_l    ; visible when y < 83 and y + 7 > 50
-        lda td_y+1
-        bmi td_n
-        bne td_d
-        lda td_y
-        cmp #83
-        bcs td_d
-        cmp #44
-        bcc td_n
-        lda td_k            ; line k at inv_text + 32k
-        jsr page_line
-        lda #16
-        sta bx
-        lda #0
-        sta bx+1
-        lda td_y
-        sta by
-        lda #0
-        sta by+1
-        jsr text_draw
-td_n    lda td_y
-        clc
-        adc #7
-        sta td_y
-        lda td_y+1
-        adc #0
-        sta td_y+1
-        inc td_k
-        lda td_k
-        cmp pg_n
-        bcc td_l
-td_d    jsr clip_reset
-        jsr title_dither
-        lda #12
-        sta txt_c1
-        lda #5
-        sta txt_c2
-        mwa #s_embark sp
-        lda #46
-        ldx #104
-        jsr pr_at
-        lda #5
+        lsr
+        lsr
+        lsr
+        lsr
+        and #3
+        tax
+        lda prompt_c,x
         sta txt_c1
         lda #1
         sta txt_c2
-        mwa #s_credit1 sp
-        lda #26
-        ldx #115
+        mwa #s_embark sp
+        lda #EMBARK_X
+        ldx #112
         jsr pr_at
-        mwa #s_credit2 sp
-        lda #26
-        ldx #122
+        lda #9
+        sta txt_c1
+        mwa #s_credit1 sp
+        lda #CREDIT_X
+        ldx #121
         jmp pr_at
-td_off  dta 0
-td_y    dta a(0)
-td_k    dta 0
+prompt_c dta 7,10,9,10
 
 ; ---------------------------------------------------------- level
 free_entities

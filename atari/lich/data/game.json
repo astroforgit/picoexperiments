@@ -2421,8 +2421,7 @@
     "st_4": " bazyliszka",
     "st_5": " wysysaczka",
     "s_embark": "(*) ^wyrusz",
-    "s_credit1": "^autor: @^johan^peitz",
-    "s_credit2": "^dźwięk: @^gruber_^music  v1.2",
+    "s_credit1": "^autor: ^astrofor",
     "s_btn": "[*]",
     "s_close": "^zamknij (c)",
     "s_backpack": "^w^ó^r",
@@ -2577,19 +2576,6 @@
       "",
       "^potworny ślimak zapiał",
       "na powitanie."
-    ],
-    "ml_story": [
-      " ^dusiołek, bezwstydnik palący,",
-      "      siedzi w lochu za kratą.",
-      "",
-      "  ^mag spalił mu ogon i dupsko",
-      "    i kultury kazał się uczyć.",
-      "",
-      "  ^osiem pięterek ma ta bezdeń,",
-      "   a na dnie mag klucz trzyma.",
-      "",
-      "     ^wydusiołcz się, ^dusiołku,",
-      "          z lochu na światło!"
     ],
     "ml_submenu": [
       "użyj",
@@ -2908,7 +2894,7 @@
   "language": "pl",
   "door_trap_art_revision": "minifantasy-door-traps-v1",
   "polish_item_names_revision": 1,
-  "dusiolek_revision": 3,
+  "dusiolek_revision": 4,
   "npcs": [
     {
       "floor": 1,

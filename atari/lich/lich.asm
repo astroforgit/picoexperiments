@@ -47,7 +47,7 @@ VB_BANK = $5f
 
 ; ------------------------------------------------------------ VRAM map
 ; $00000 / $04000 / $30000  framebuffers 128x128 (stride 128)
-; $08000 title background 128x128
+; $08000 title picture 128x128, palette entries 64..159
 ; $0c000 font masks (glyph g at +g*4, stride 512)   $0d000/$0d400/$0d800 XDLs
 ; $0e000 / $0f000 alternating blitter lists
 ; $34000 intro pages (4K), $35000 junk item lines, $36000 window pages (8 of 512)
@@ -339,7 +339,7 @@ nwin    = G+23
 tried_anvil = G+24
 tried_well = G+25
 tried_altar = G+26
-title_t = G+27      ; 2 bytes
+title_t = G+27      ; clock of the title prompt
 s_time  = G+29      ; 2 bytes (turns, 16 bit)
 hit_name = G+31     ; 2 bytes: name of what last hurt the hero
 num_rooms = G+33
@@ -490,7 +490,6 @@ hz_done
         lda #$40
         sta NMIEN
         cli
-        jsr bake_title
         lda #200
         sta fade_p
         lda #0
@@ -763,6 +762,21 @@ stage_pages
         ldx #24
         jsr upload_pages
         jmp memac_off
+stage_title1
+        lda #$08
+        bne stage_title
+stage_title2
+        lda #$0a
+stage_title
+        sta up_bank
+        jsr detect_vbxe
+        bcc si_done
+        jsr memac_on
+        mwa #$a000 ptr
+        lda up_bank
+        ldx #32
+        jsr upload_pages
+        jmp memac_off
 stage_faces
         jsr detect_vbxe
         bcc si_done
@@ -809,6 +823,12 @@ code_end
         org $a000
         ins 'data/faces.bin'
         ini stage_faces
+        org $a000
+        ins 'data/title.bin',0,8192
+        ini stage_title1
+        org $a000
+        ins 'data/title.bin',8192,8192
+        ini stage_title2
         icl 'src/quest.asm'
         org $bdc0
         icl 'src/scenery.asm'

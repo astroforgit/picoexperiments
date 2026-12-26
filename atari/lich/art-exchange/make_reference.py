@@ -47,6 +47,22 @@ for name, grid, tr in (('tiles', LAIR, False), ('props', PROPS, True), ('hero', 
                 big.paste(t.convert('RGB'), (c * 72 + 4, r * 88 + 18))
                 d.text((c * 72 + 4, r * 88 + 4), str(n), fill=(255, 255, 255))
         big.save(OUT / 'tiles-labelled.png')
+# all monsters, four per row, four frames each; the labelled copy names them
+mobs = [m for m in g['monsters'][1:] if not m['prop'] and m.get('role') != 'npc' and m['anim'] != 248]
+grid = [sum(([m['anim'] + k for k in range(4)] for m in mobs[i:i + 4]), []) for i in range(0, len(mobs), 4)]
+grid[-1] += [None] * (16 - len(grid[-1]))
+im = sheet(grid, True)
+im.save(OUT / 'monsters.png')
+big = Image.new('RGB', (4 * 200, len(grid) * 68), (20, 20, 30))
+d = ImageDraw.Draw(big)
+from PIL import ImageFont
+font = ImageFont.truetype('DejaVuSans.ttf', 13)
+for i, m in enumerate(mobs):
+    x, y = i % 4, i // 4
+    cut = im.crop((x * 32, y * 8, x * 32 + 32, y * 8 + 8)).resize((192, 48), Image.NEAREST)
+    big.paste(cut, (x * 200 + 4, y * 68 + 18), cut)
+    d.text((x * 200 + 4, y * 68 + 1), f"{i + 1}. {m['name']}", font=font, fill=(255, 255, 255))
+big.save(OUT / 'monsters-labelled.png')
 pal = Image.new('RGB', (16, 1))
 pal.putdata(PAL)
 pal.save(OUT / 'palette16.png')

@@ -255,7 +255,6 @@ out.append(dta('fl_treasure', per_floor('treasure_rooms')))
 out.append(dta('floor_weights', game['floor_weights']))
 out.append(dta('pieces', [v for p in game['pieces'] for v in p], 9))
 
-title_map = [cart[0x2000 + y * 128 + 112 + x] for y in range(16) for x in range(16)]
 
 dpal = LD.explodeval("0,0,1,5,1,1,13,6,4,4,9,3,13,5,1,1")
 lpal = LD.explodeval("1,5,4,11,9,13,7,7,14,10,7,7,7,6,15,7")
@@ -387,7 +386,7 @@ for i, text in enumerate(fluff):
     for row, line in enumerate(rows):
         put_text(0x1000 + i * 64 + row * 32, line, 'junk line', 112)
 # VRAM $36000: the other windows, one 512-byte page each like the intro
-PAGES = ['ml_anvil', 'ml_well', 'ml_altar', 'ml_win', 'ml_story']
+PAGES = ['ml_anvil', 'ml_well', 'ml_altar', 'ml_win']
 for page, label in enumerate(PAGES):
     lines = game['windows'][label]
     if len(lines) > 12:
@@ -395,7 +394,6 @@ for page, label in enumerate(PAGES):
     for row, line in enumerate(lines):
         put_text(0x2000 + page * 512 + row * 32, line, label, 120)
     intro_bin[0x2000 + page * 512 + 384] = len(lines)
-intro_bin[0x2000 + 5 * 512:0x2000 + 5 * 512 + 256] = bytes(title_map)     # page 5: only read at the start
 
 # ---------------------------------------------------------------- missions
 # gen/quests.asm: rules and packed verses for the RAM under the VBXE window;
@@ -482,7 +480,7 @@ qo.append(dta('port_pal', [v for p in face_pal for v in p]))
 (HERE / 'data/faces.bin').write_bytes(bytes(faces))
 (HERE / 'data/intro.bin').write_bytes(intro_bin)
 (HERE / 'gen/intro.asm').write_text(
-    f'INTRO_PAGES = {len(intro_pages)}\nPG_TITLE = 5\n' + ''.join(f'PG_{l[3:].upper()} = {i}\n' for i, l in enumerate(PAGES)))
+    f'INTRO_PAGES = {len(intro_pages)}\n' + ''.join(f'PG_{l[3:].upper()} = {i}\n' for i, l in enumerate(PAGES)))
 for label, lines in game['windows'].items():
     if label == 'ml_intro' or label in PAGES or label.startswith('ml_npc'):
         continue
@@ -543,6 +541,25 @@ for p in range(64):
     audf.append(max(1, min(255, round(63921 / (2 * f) - 1))))
 out.append(dta('pitch_audf', audf))
 
+# ---------------------------------------------------------------- title
+# data/title.png (tools/make_title.py) in palette entries 64.., VRAM $08000
+from PIL import Image
+pic = Image.open(HERE / 'data/title.png').convert('RGB')
+if pic.size != (128, 128):
+    fail('title.png must be 128x128')
+pic = list(pic.getdata())
+pic_pal = sorted(set(pic))
+if len(pic_pal) > 96:
+    fail(f'title.png has {len(pic_pal)} colours, at most 96')
+where = {p: 64 + i for i, p in enumerate(pic_pal)}
+(HERE / 'data/title.bin').write_bytes(bytes(where[p] for p in pic))
+pic_pal += [(0, 0, 0)] * (96 - len(pic_pal))
+out.append(dta('title_pal', [p[c] for c in range(3) for p in pic_pal]))
+for name, key in (('EMBARK_X', 's_embark'), ('CREDIT_X', 's_credit1')):
+    wide = sum(GLYPHS[n][2] for n in enc(game['texts'][key], key))
+    if wide > 124:
+        fail(f'{key} is too wide for the title screen')
+    out.append(f'{name} = {(128 - wide) // 2}')
 (HERE / 'gen' / 'tables.asm').write_text('\n'.join(out))
 print(f'{game["name"]}: {NENT} entity types, {NITEM} items, {len(game["floors"])} hand-made floors '
       f'({len(fl)} bytes)')

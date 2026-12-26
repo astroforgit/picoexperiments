@@ -10,8 +10,7 @@
     "st_4": " bazyliszka",
     "st_5": " wysysaczka",
     "s_embark": "(*) ^wyrusz",
-    "s_credit1": "^autor: @^johan^peitz",
-    "s_credit2": "^dźwięk: @^gruber_^music  v1.2",
+    "s_credit1": "^autor: ^astrofor",
     "s_btn": "[*]",
     "s_close": "^zamknij (c)",
     "s_backpack": "^w^ó^r",
@@ -166,19 +165,6 @@
       "",
       "^potworny ślimak zapiał",
       "na powitanie."
-    ],
-    "ml_story": [
-      " ^dusiołek, bezwstydnik palący,",
-      "      siedzi w lochu za kratą.",
-      "",
-      "  ^mag spalił mu ogon i dupsko",
-      "    i kultury kazał się uczyć.",
-      "",
-      "  ^osiem pięterek ma ta bezdeń,",
-      "   a na dnie mag klucz trzyma.",
-      "",
-      "     ^wydusiołcz się, ^dusiołku,",
-      "          z lochu na światło!"
     ],
     "ml_submenu": [
       "użyj",
@@ -512,19 +498,6 @@
         "^raq'zul został pokonany.",
         "^wracasz na powierzchnię.",
         "^świat jest znów bezpieczny."
-      ],
-      "ml_story": [
-        "  ^pragnąc nieśmiertelności,",
-        "  król licz ^raq'zul rzuca",
-        "     potężne zaklęcie.",
-        "  ^świat traci życie i radość.",
-        "",
-        "  ^śmiałkowie schodzą do lochu,",
-        "    lecz żaden nie wraca.",
-        "",
-        "   ^teraz twoja kolej.",
-        " ^pokonaj ^raq'zula, złam klątwę",
-        "      i zakończ cierpienie!"
       ]
     },
     "name": "Klątwa Króla Licza",

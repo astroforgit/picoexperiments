@@ -29,7 +29,7 @@ function playArtApply(pack,group) {
   G.art_style=group[0]==='all'?pack.id:'mixed';
   G.art_revision=CURRENT_ART_REVISION;
   if(play.game){play.game.g.art_style=G.art_style;play.game.g.art_revision=G.art_revision;play.sprites=playSprites(play.game.g);}
-  play.titleSprites=playSprites(G);loadSheets();
+  loadSheets();
   changed(`${group[1]}: ${pack.name}. Artwork saved and applied live; your run continues.`);
   playDraw(performance.now());
 }

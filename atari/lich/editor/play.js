@@ -95,15 +95,14 @@ function playCommand(cmd) {
   if(cmd==='inventory'||cmd==='select'){play.inventory=true;play.menu=false;play.cursor=0;playSound(36);playRefresh();return;}
   const direction=['left','right','up','down','wait'].indexOf(cmd);if(direction>=0){const before=g.turn;try{g.act(direction);}catch(e){play.paused=true;status(`Play paused: ${e.message}`,true);}playAfterAction(before);}
 }
+const titlePicture=new Image();titlePicture.src=TITLE_PICTURE;
 function playDraw(now) {
   const c=play.canvas;if(!c?.isConnected)return;const ctx=c.getContext('2d');ctx.imageSmoothingEnabled=false;ctx.fillStyle='#000';ctx.fillRect(0,0,128,128);
   const g=play.game;
   if(!g){
-    const spr=play.titleSprites;
-    for(let y=0;y<16;y++)for(let x=0;x<16;x++)ctx.drawImage(spr(PLAY_TITLE[y][x]),x*8,y*8);
-    if(G.language==='pl')playWindow(ctx,['^klątwa ^króla ^licza'],12,27,104);else for(let y=0;y<2;y++)for(let x=0;x<5;x++)ctx.drawImage(spr(139+x+y*16),44+x*8,27+y*8);
-    ctx.save();ctx.beginPath();ctx.rect(0,50,128,33);ctx.clip();playFont(ctx,G.windows.ml_story.join('\n'),16,86-Math.floor(now/230)%150,6,2);ctx.restore();
-    playFont(ctx,G.texts.s_embark,46,104,12,5);playFont(ctx,G.texts.s_credit1,26,115,5,1);playFont(ctx,G.texts.s_credit2,26,122,5,1);return;
+    if(titlePicture.complete)ctx.drawImage(titlePicture,0,0);
+    const line=(text,y,color)=>playFont(ctx,text,(128-playTextWidth(text))>>1,y,color,1);
+    line(G.texts.s_embark,112,[7,10,9,10][Math.floor(now/533)%4]);line(G.texts.s_credit1,121,9);return;
   }
   const h=g.hero,progress=Math.min(1,Math.max(0,(now-play.moveAt)/240)),spr=play.sprites;
   const camera=play.camera;
@@ -202,7 +201,7 @@ function playSyncArtwork(){
 VIEWS.play=()=>{
   playSyncArtwork();
   const box=h('div',{class:'play-page'});play.ui=box;
-  box.append(h('div',{class:'play-heading'},h('div',{},h('h2',{},G.language==='pl'?'Graj: Klątwa Króla Licza':'Play Curse of the Lich King'),h('p',{class:'note'},'Test the current game data. Use Live artwork to change walls and objects instantly. Other edits take effect when you restart.'))));
+  box.append(h('div',{class:'play-heading'},h('div',{},h('h2',{},G.language==='pl'?'Graj: Dusiołek':'Play Dusiołek'),h('p',{class:'note'},'Test the current game data. Use Live artwork to change walls and objects instantly. Other edits take effect when you restart.'))));
   const controls=h('div',{class:'actions lab-controls'},
     labField('Seed',numInput(play,'seed',{min:0,max:4294967295})),
     labField('Starting floor (test)',numInput(play,'depth',{min:1,max:G.params.last_floor})),
@@ -215,7 +214,6 @@ VIEWS.play=()=>{
     h('button',{onclick:()=>play.canvas?.requestFullscreen?.()},'Fullscreen'));
   box.append(controls,h('p',{class:'note','data-art-status':'true'},`Artwork: ${ART_STYLES.find(p=>p.id===G.art_style)?.name||'Mixed / custom'} · Tall props: ${Object.values(G.overhangs||{}).filter(p=>p.enabled).length}. Artwork syncs when you open Play; rule changes need a restart.`));
   const canvas=h('canvas',{width:128,height:128,class:'px play-screen',tabindex:0,'aria-label':'Playable game. Arrow keys or WASD move, X backpack, C close, P pause.'});play.canvas=canvas;
-  if(!play.game)play.titleSprites=playSprites(G);
   canvas.addEventListener('keydown',e=>{
     const keys={ArrowLeft:'left',a:'left',ArrowRight:'right',d:'right',ArrowUp:'up',w:'up',ArrowDown:'down',s:'down',x:'select',v:'select',m:'select',Enter:'select',' ':'select',c:'close',z:'close',Escape:'close',n:'close',p:'pause','.':'wait'};
     const cmd=keys[e.key]||keys[e.key.toLowerCase()];if(!cmd||e.ctrlKey||e.metaKey||e.altKey)return;
