@@ -3,6 +3,8 @@
 **Dusiołek** is a Polish comic reworking of this port: the goblin of the poem has to get out
 of the wizard's dungeon. The rules and the engine are the port described below.
 
+Player's manual: [Polish](art-exchange/manual/instrukcja.md), [English](art-exchange/manual/manual.md).
+
 ## 1 MB cartridge
 
 `Dusiolek.car` is an AtariMax MaxFlash 8 Mbit image (CART type 42, 128 banks of 8K) with the game
@@ -93,7 +95,7 @@ entries 176 to 207) on top of their box. Only the first chest opened after the g
 ## Junk items
 
 Item type 2 is junk ("byleco", "bezklucz", "wiecznotka"...). Pots, bodies and shelves that
-would have been empty hold one with the chance `junk_chance` (0.3), so junk never replaces
+would have been empty hold one with the chance `junk_chance` (0.15), so junk never replaces
 food; a full backpack just leaves the pot empty. Using junk takes a turn, uses it up, and one
 of its four equally likely effects (`fx`) happens: nothing, heal, hurt, poison, dizzy, freeze,
 blind, forget, xp, maxhp, hop, monster, food. "nothing" shows the item's own `line`, the others
