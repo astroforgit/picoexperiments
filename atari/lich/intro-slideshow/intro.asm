@@ -1,4 +1,9 @@
-; Standalone Atari XL/XE + VBXE 512K illustrated slideshow.
+; Atari XL/XE + VBXE 512K illustrated slideshow: standalone, or with
+; -d:CART=1 the opening of the game cartridge (../cartridge).
+        .ifndef CART
+CART = 0
+        .endif
+start_game = $0503              ; cartridge: the resident loader
         opt h+
 vb = $80
 src = $82
@@ -114,6 +119,9 @@ scene_next
         lda scene
         cmp #5
         bcc scene_start
+        .if CART
+        jmp start_game
+        .endif
         lda #0
         sta scene
 scene_start
@@ -159,6 +167,21 @@ update_scroll
         rts
 ; Rising-edge controls: fire/Return next; Space/C pause.
 input
+        .if CART                ; START or Esc: straight to the game
+        lda $d01f
+        and #1
+        beq key_game
+        lda $d20f
+        and #4
+        bne no_game
+        lda $d209
+        and #$3f
+        cmp #$1c
+        bne no_game
+key_game
+        jmp start_game
+no_game
+        .endif
         lda $d010
         beq key_next
         lda $d20f
@@ -284,6 +307,8 @@ basic_off
         .if * > $9000
         .error "Intro code overlaps MEMAC window"
         .endif
+        .if CART = 0
         ini basic_off
         icl 'gen/loads.asm'
+        .endif
         run main

@@ -204,7 +204,21 @@ out.append(dta('anim_id', anim_id))
 
 for k in ('type', 'spr', 'atk', 'heal', 'hpmax', 'depth'):
     out.append(dta('i_' + k, [0] + [it[k] for it in items]))
-for src, lab in (('chest', 'list_weapons'), ('shelves', 'list_drinks'), ('pot', 'list_food')):
+# junk items: four equally likely effects each, and the line shown for 'nothing'
+fx_tab = [0] * 4
+i_line = [0]
+fluff = [game['texts'].get(f'fx_{k}_{n}', '') for k in LD.JUNK_EFFECTS[1:] for n in (1, 2)]
+for i, it in enumerate(items, 1):
+    fx = it.get('fx') or ['nothing']
+    if it['type'] == 2 and (len(fx) not in (1, 2, 4) or set(fx) - set(LD.JUNK_EFFECTS)):
+        fail(f'item {i}: fx needs 1, 2 or 4 of {", ".join(LD.JUNK_EFFECTS)}')
+    fx_tab += [LD.JUNK_EFFECTS.index(f) for f in (fx * 4)[:4]] if it['type'] == 2 else [0] * 4
+    i_line.append(len(fluff) if it['type'] == 2 else 0)
+    if it['type'] == 2:
+        fluff.append(it.get('line', ''))
+out.append(dta('fx_tab', fx_tab))
+out.append(dta('i_line', i_line))
+for src, lab in (('chest', 'list_weapons'), ('shelves', 'list_drinks'), ('pot', 'list_food'), ('junk', 'list_junk')):
     ids = [i + 1 for i, it in enumerate(items) if it['found'] == src]
     out.append(f'{lab}_n = {len(ids)}')
     out.append(dta(lab, ids or [0]))
@@ -328,25 +342,51 @@ for i, m in enumerate(mons):
 for i, it in enumerate(items):
     emit(f'itn_{i + 1}', it['name'])
 for label, text in game['texts'].items():
-    emit(label, text)
+    if not label.startswith('fx_'):     # (those are in VRAM, see below)
+        emit(label, text)
 # Intro pages live in unused VRAM $34000, leaving main RAM for the game.
 intro = game['windows']['ml_intro']
 if len(intro) > 72:
     fail('ml_intro: at most 72 lines (8 pages)')
 intro_pages = [intro[i:i+9] for i in range(0, len(intro), 9)] or [[]]
-intro_bin = bytearray([255] * 4096)
+intro_bin = bytearray([255] * 12288)
+
+
+def put_text(at, text, what, width):
+    glyphs = enc(text, what)
+    if len(glyphs) > 31 or sum(GLYPHS[n][2] for n in glyphs) > width:
+        fail(f'{what}: line exceeds {width} pixels or 31 letters: {text!r}')
+    intro_bin[at:at + len(glyphs)] = bytes(glyphs)
+
+
 for page, lines in enumerate(intro_pages):
     rows = lines + [''] * (9-len(lines)) + [f'{page+1}/{len(intro_pages)}  >']
     for row, line in enumerate(rows):
-        glyphs = enc(line, 'ml_intro')
-        if len(glyphs)>31 or sum(GLYPHS[n][2] for n in glyphs)>100:
-            fail('ml_intro line exceeds 100 pixels; wrap it in the Texts editor')
-        start = page*512+row*32
-        intro_bin[start:start+len(glyphs)] = bytes(glyphs)
+        put_text(page*512+row*32, line, 'ml_intro', 100)
+    intro_bin[page*512+384] = len(rows)
+# VRAM $35000: junk item lines, 64 bytes each ("first|second" row)
+if len(fluff) > 64:
+    fail('too many junk lines')
+for i, text in enumerate(fluff):
+    rows = text.split('|')
+    if len(rows) > 2:
+        fail(f'junk line has more than two rows: {text!r}')
+    for row, line in enumerate(rows):
+        put_text(0x1000 + i * 64 + row * 32, line, 'junk line', 112)
+# VRAM $36000: the other windows, one 512-byte page each like the intro
+PAGES = ['ml_anvil', 'ml_well', 'ml_altar', 'ml_win', 'ml_story']
+for page, label in enumerate(PAGES):
+    lines = game['windows'][label]
+    if len(lines) > 12:
+        fail(f'window {label}: at most 12 lines')
+    for row, line in enumerate(lines):
+        put_text(0x2000 + page * 512 + row * 32, line, label, 120)
+    intro_bin[0x2000 + page * 512 + 384] = len(lines)
 (HERE / 'data/intro.bin').write_bytes(intro_bin)
-(HERE / 'gen/intro.asm').write_text(f'INTRO_PAGES = {len(intro_pages)}\n')
+(HERE / 'gen/intro.asm').write_text(
+    f'INTRO_PAGES = {len(intro_pages)}\n' + ''.join(f'PG_{l[3:].upper()} = {i}\n' for i, l in enumerate(PAGES)))
 for label, lines in game['windows'].items():
-    if label == 'ml_intro':
+    if label == 'ml_intro' or label in PAGES:
         continue
     if len(lines) > 12:
         fail(f'window {label}: at most 12 lines')

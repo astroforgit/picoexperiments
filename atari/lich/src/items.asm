@@ -27,7 +27,15 @@ make_item
         sta it_heal,x
         lda i_hpmax,y
         sta it_hpmax,x
-        ; atk = flr(atk + rnd(0.2*atk))
+        lda i_type,y        ; junk has no stats, curse or secrets
+        cmp #2
+        bne mi_st
+        lda #1
+        sta it_idf,x
+        lda #0
+        sta it_atk,x
+        rts
+mi_st   ; atk = flr(atk + rnd(0.2*atk))
         jsr rnd16
         lda rnd_hi
         sta m_a
@@ -351,6 +359,8 @@ use_item
         stx ux_s
         lda it_type,x
         beq ux_food
+        cmp #2
+        jeq junk_use
         ; weapon
         ldx pl_wpn
         lda #0
@@ -536,7 +546,8 @@ on_inv_select
         mwa #s_use sp
         ldy oi_s
         lda it_type,y
-        beq oi_1
+        cmp #1
+        bne oi_1
         mwa #s_equip sp
         lda it_eq,y
         beq oi_1
@@ -593,11 +604,16 @@ os_1    lda os_p
         lda os_p+1
         cmp #>s_use
         bne os_2
+        lda it_type,x
+        pha
         jsr use_item
+        pla
+        cmp #2              ; junk_use has discarded the junk
+        beq os_u
         ldx os_s
         lda #1
         jsr discard_item
-        lda #1
+os_u    lda #1
         sta os_turn
         jmp os_close
 os_2    lda os_p
@@ -694,7 +710,7 @@ in_2    stx in_e
         lda tried_anvil
         bne in_a1
         inc tried_anvil
-        mwa #ml_anvil sp
+        lda #PG_ANVIL
         jmp in_modal
 in_a1   ldx pl_wpn
         bpl in_a2
@@ -804,7 +820,7 @@ in_well cmp #ID_WELL
         lda tried_well
         bne in_w1
         inc tried_well
-        mwa #ml_well sp
+        lda #PG_WELL
         jmp in_modal
 in_w1   ldx pl_wpn
         bmi in_w2
@@ -844,7 +860,7 @@ in_altar
         lda tried_altar
         bne in_al1
         inc tried_altar
-        mwa #ml_altar sp
+        lda #PG_ALTAR
         jmp in_modal
 in_al1  ldx #0
         ldy #0
@@ -923,7 +939,7 @@ in_shelf
         sta in_snd
         lda e_fl,x
         and #F_ITEM
-        beq in_got
+        beq in_junk
         mwa #list_drinks sp
         lda #list_drinks_n
         jsr get_depth_item
@@ -943,7 +959,7 @@ in_p1   sty in_snd
 in_p2   lda #>P_POT_MOB_CHANCE  ; a monster jumps out
         ldx #<P_POT_MOB_CHANCE
         jsr chance
-        bcc in_p3
+        bcc in_junk
         lda #>P_POT_MOB_A_CHANCE
         ldx #<P_POT_MOB_A_CHANCE
         jsr chance
@@ -953,6 +969,18 @@ in_p2   lda #>P_POT_MOB_CHANCE  ; a monster jumps out
 in_p4   jsr make_mob
         bcs in_p3
         jsr addhash
+        jmp in_p3
+in_junk lda inv_n               ; junk never blocks a full backpack
+        cmp #8
+        bcs in_p3
+        lda #>P_JUNK_CHANCE
+        ldx #<P_JUNK_CHANCE
+        jsr chance
+        bcc in_p3
+        mwa #list_junk sp
+        lda #list_junk_n
+        jsr get_depth_item
+        jmp in_got
 in_p3   lda #0
 in_got  sta in_it
         beq in_used
@@ -993,10 +1021,12 @@ in_walk lda e_fl,x
 in_yes2 sec
         rts
 in_modal
+        pha
         lda #22
         ldx #28
         jsr win_new
-        jsr win_lines
+        pla
+        jsr page_window
         lda #0
         jsr win_finish
         lda #0

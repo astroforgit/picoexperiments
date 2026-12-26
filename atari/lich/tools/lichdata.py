@@ -40,6 +40,11 @@ ABILITY_DESC = {
     'blind': 'hits blind the hero', 'invisible': 'only seen when next to the hero',
 }
 
+# what using a junk item (type 2) can do, in the order of fx_run in src/fluff.asm;
+# every junk item lists four of them and one is picked at random
+JUNK_EFFECTS = ['nothing', 'heal', 'hurt', 'poison', 'dizzy', 'freeze', 'blind', 'forget',
+                'xp', 'maxhp', 'hop', 'monster', 'food']
+
 # props keep their built-in behaviour (by entity id)
 PROP_ROLES = {4: 'pot', 5: 'chest', 6: 'shelves', 7: 'door (horizontal)', 8: 'door (vertical)',
               9: 'altar', 10: 'gate', 11: 'lever', 12: 'gate', 13: 'spikes', 18: 'pot',
@@ -75,6 +80,7 @@ PARAMS = [
     ('pot_mob_a', 2, 'int', 'Monster from a pot (entity id)'),
     ('pot_mob_b', 22, 'int', 'Alternative monster from a pot (entity id)'),
     ('pot_mob_a_chance', 0.7, 'chance', 'Chance of the first pot monster'),
+    ('junk_chance', 0.3, 'chance', 'Otherwise empty pot, body or shelf holds a junk item'),
     ('bless_chance', 0.1, 'chance', 'Item is blessed'),
     ('bless_from', 4, 'int', 'Blessed items from floor'),
     ('curse_chance', 0.4, 'chance', 'Item is cursed'),

@@ -124,3 +124,15 @@ test('additive bestiary preserves original definitions and has unique new slots 
  }
  added.forEach(m=>assert.ok(seen.has(g.monsters.indexOf(m)+1),m.name+' must be spawnable'));
 });
+test('junk: every effect, its own line for nothing, and never a blocked backpack',()=>{
+ const use=(fx,edit)=>{const g=fixture([]);const item=g.g.items.find(i=>i.type===2),id=g.g.items.indexOf(item)+1;item.fx=[fx];
+  g.inventory.fill(null);g.inventory[0]=g.makeItem(id);g.hero.maxHp=20;g.hero.hp=10;edit?.(g);assert.equal(g.itemAction(0,'use'),true);return {g,item};};
+ let {g,item}=use('nothing');assert.equal(g.inventory[0],null);assert.ok(g.messages.some(m=>m.message===item.line.replace('|',' ')));assert.equal(g.turn,1);
+ assert.equal(use('heal').g.hero.hp,13);assert.equal(use('hurt').g.hero.hp,9);assert.equal(use('xp').g.hero.xp,2);assert.equal(use('maxhp').g.hero.maxHp,21);
+ for(const fx of ['poison','dizzy','freeze','blind','forget'])assert.equal(use(fx).g.inventory[0],null);
+ assert.equal(use('monster').g.entities.length,2);assert.equal(use('food').g.inventory[0].type,0);
+ const hop=use('hop').g;assert.ok(hop.walkable(hop.hero.x,hop.hero.y)||hop.entity(hop.hero.x,hop.hero.y,true)===hop.hero);
+ // an empty pot gives junk; a full backpack just breaks it
+ for(const full of [false,true]){const p=fixture([[4,6,5]]);const pot=mob(p,4);pot.hasitem=false;p.inventory.fill(null);if(full)p.inventory=p.inventory.map(()=>p.makeItem(1));
+  p.rng.chance=c=>c!==p.p.pot_mob_chance;p.interact(6,5);assert.equal(pot.used,true);assert.equal(p.inventory.filter(i=>i&&i.type===2).length,full?0:1);}
+});

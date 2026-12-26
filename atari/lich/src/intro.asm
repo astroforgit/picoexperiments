@@ -1,4 +1,4 @@
-; Paged intro: 8 VRAM pages of 512 bytes, 10 fixed 32-byte lines.
+; Paged intro: 8 VRAM pages of 512 bytes, 10 lines each (see src/fluff.asm).
 ; Inventory text RAM is unused while the intro modal is open.
 intro_start
         lda #0
@@ -29,50 +29,12 @@ intro_done
         clc
         rts
 intro_load
-        jsr memo_flush
-        lda #$34
-        jsr set_bank
-        lda #0
-        sta ptr
         lda intro_page
-        asl
-        clc
-        adc #$90
-        sta ptr+1
-        ldy #0
-intro_copy
-        lda (ptr),y
-        sta inv_text,y
-        iny
-        bne intro_copy
-        inc ptr+1
-intro_tail
-        lda (ptr),y
-        sta inv_text+256,y
-        iny
-        cpy #64
-        bne intro_tail
-        lda bcb_bank
-        jsr set_bank
+        ldx #$34
+        jsr page_load
         ldx w_i
         lda #0
         sta wn_n,x
-        sta intro_line
-        mwa #inv_text sp
-intro_lines
-        jsr win_line
-        clc
-        lda sp
-        adc #32
-        sta sp
-        bcc intro_no_carry
-        inc sp+1
-intro_no_carry
-        inc intro_line
-        lda intro_line
-        cmp #10
-        bne intro_lines
-        rts
+        jmp page_lines
 intro_page dta 0
 intro_active dta 0
-intro_line dta 0

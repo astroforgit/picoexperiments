@@ -121,33 +121,6 @@ win_line
         inc wn_n,x
 wli_r   rts
 
-; add every line of the table at (sp): count, pointers
-win_lines
-        ldy #0
-        lda (sp),y
-        sta wls_n
-        mwa sp wls_p
-        lda #0
-        sta wls_i
-wls_l   lda wls_i
-        cmp wls_n
-        bcs wls_r
-        asl
-        tay
-        iny
-        lda (wls_p),y
-        sta sp
-        iny
-        lda (wls_p),y
-        sta sp+1
-        jsr win_line
-        inc wls_i
-        jmp wls_l
-wls_r   rts
-wls_n   dta 0
-wls_i   dta 0
-wls_p   = sp2
-
 ; copy the builder string into buffer A (0/1) of w_i and add it as a line
 win_linebuf
         pha
@@ -226,7 +199,7 @@ show_alert_sb
         jsr win_new
         lda #0
         jsr win_linebuf
-        lda #0
+sa_fin  lda #0
         jsr win_finish
         ldx w_i
         ; x = 63 - w/2 (floored)

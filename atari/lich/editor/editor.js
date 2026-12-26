@@ -67,7 +67,7 @@ function numInput(obj, key, opts = {}) {
 function textInput(obj, key, opts = {}) {
   const inp = h('input', { value: obj[key], class: opts.cls || 'wide' });
   const check = () => {
-    const bad = opts.glyphs && !textOk(inp.value);
+    const bad = !!opts.glyphs && !textOk(inp.value);
     inp.classList.toggle('bad', bad);
     inp.title = bad ? 'contains a character the game font cannot draw, or is too long' : '';
     return !bad;
@@ -179,10 +179,25 @@ function codeToEntity() {
   for (let i = G.monsters.length; i >= 1; i--) map.set(G.monsters[i - 1].code, i);
   return map;
 }
+function updatePolishItemNames(game) {
+  if (game.polish_item_names_revision >= 1 || (game.language && game.language !== 'pl')) return;
+  const oldNames = ['jabłko', 'marchew', 'chleb', 'zupa', 'stek', 'fiolka', 'mikstura',
+    'kij', 'sztylet', 'bułat', 'topór', 'włócznia', 'pałasz', 'maczuga', 'miecz'];
+  oldNames.forEach((name, index) => {
+    const item = game.items[index];
+    if (item && item.name === name) item.name = DEFAULT_GAME.items[index].name;
+  });
+  const oldSuffixes = {st_2: ' zarazy', st_3: ' zamętu', st_5: ' pijawki'};
+  for (const [key, suffix] of Object.entries(oldSuffixes)) {
+    if (game.texts[key] === suffix) game.texts[key] = DEFAULT_GAME.texts[key];
+  }
+  game.polish_item_names_revision = 1;
+}
 function newGame(g) {
   G = g;
-  for (const k of Object.keys(DEFAULT_GAME)) if (!(k in G) && !['art_style', 'art_revision', 'monster_art_style', 'monster_art_revision', 'bestiary_revision', 'overhang_revision', 'overhangs', 'matched_masonry_revision', 'door_trap_art_revision', 'reference_matches', 'language'].includes(k)) G[k] = clone(DEFAULT_GAME[k]);
+  for (const k of Object.keys(DEFAULT_GAME)) if (!(k in G) && !['art_style', 'art_revision', 'monster_art_style', 'monster_art_revision', 'bestiary_revision', 'overhang_revision', 'overhangs', 'matched_masonry_revision', 'door_trap_art_revision', 'reference_matches', 'language', 'dusiolek_revision'].includes(k)) G[k] = clone(DEFAULT_GAME[k]);
   for (const k of Object.keys(DEFAULT_GAME.params)) if (!(k in G.params)) G.params[k] = DEFAULT_GAME.params[k];
+  updatePolishItemNames(G);
   if(typeof installBestiary==='function')installBestiary();
   if(typeof installTallProps==='function')installTallProps();
   loadSheets();
@@ -645,17 +660,18 @@ function loadCartFile(file) {
 VIEWS.items = () => {
   const box = h('div');
   box.append(h('p', { class: 'note' }, 'Type 0 = food/drink (heal, max hp), 1 = weapon (attack; the sprite is the ' +
-    'first of 4 frames held by the hero). "Found in": chests give weapons, pots food, shelves drinks ' +
+    'first of 4 frames held by the hero), 2 = junk (used up; one of its four effects happens at random). ' +
+    '"Found in": chests give weapons, pots food, shelves drinks, otherwise empty pots, bodies and shelves junk ' +
     '(chosen among the items whose "from floor" is reached).'));
   const t = h('table');
   t.append(h('tr', {}, ...['id', 'icon', 'name', 'type', 'sprite', 'atk', 'heal', 'max hp', 'from floor', 'found in', ''].map(s => h('th', {}, s))));
   G.items.forEach((it, i) => {
-    const sel = h('select', {}, ...['pot', 'shelves', 'chest'].map(v => h('option', { selected: it.found === v }, v)));
+    const sel = h('select', {}, ...['pot', 'shelves', 'chest', 'junk'].map(v => h('option', { selected: it.found === v }, v)));
     sel.addEventListener('change', () => { it.found = sel.value; changed(); });
     t.append(h('tr', {}, h('td', {}, i + 1),
       h('td', {}, it.type === 1 ? animCanvas(() => [0, 1, 2, 3].map(k => it.spr + k)) : ''),
       h('td', {}, textInput(it, 'name', { glyphs: true, cls: '' })),
-      h('td', {}, numInput(it, 'type', { min: 0, max: 1, width: 40, after: render })),
+      h('td', {}, numInput(it, 'type', { min: 0, max: 2, width: 40, after: render })),
       h('td', {}, numInput(it, 'spr', { min: 0, max: 252, width: 56 })),
       h('td', {}, numInput(it, 'atk', { min: 0, max: 60, width: 46 })),
       h('td', {}, numInput(it, 'heal', { min: 0, max: 60, width: 46 })),
@@ -664,7 +680,23 @@ VIEWS.items = () => {
       h('td', {}, sel),
       h('td', {}, i >= 15 ? h('button', { class: 'small', onclick: () => { G.items.splice(i, 1); changed(); render(); } }, 'remove') : null)));
   });
-  box.append(t, h('p', {}, h('button', { onclick: () => {
+  const junk = h('table');
+  junk.append(h('tr', {}, ...['id', 'junk', 'four equally likely effects', 'line for "nothing"  ( | starts the second row )'].map(s => h('th', {}, s))));
+  G.items.forEach((it, i) => {
+    if (it.type !== 2) return;
+    const old = it.fx && it.fx.length ? it.fx : ['nothing'];
+    if (old.length !== 4) it.fx = [0, 1, 2, 3].map(k => old[k % old.length]);
+    if (it.line == null) it.line = '...';
+    const cell = h('td');
+    it.fx.forEach((fx, k) => {
+      const sel = h('select', {}, ...META.junkEffects.map(v => h('option', { selected: fx === v }, v)));
+      sel.addEventListener('change', () => { it.fx[k] = sel.value; changed(); });
+      cell.append(sel);
+    });
+    junk.append(h('tr', {}, h('td', {}, i + 1), h('td', {}, it.name), cell, h('td', {}, textInput(it, 'line', { cls: '' }))));
+  });
+  box.append(t, h('h3', {}, 'Junk'), h('p', { class: 'note' }, 'The lines of the other effects are the fx_... entries in Texts.'), junk,
+    h('p', {}, h('button', { onclick: () => {
     if (G.items.length >= META.maxItems) return status(`at most ${META.maxItems} items`, true);
     G.items.push({ name: 'new item', type: 0, spr: 0, atk: 0, heal: 3, hpmax: 0, depth: 1, found: 'pot' });
     changed(); render();
@@ -1000,6 +1032,12 @@ function validate() {
     else codes.set(m.code, m.name);
   });
   G.items.forEach((it, i) => { if (!textOk(it.name)) errs.push(`item ${i + 1}: name cannot be drawn`); });
+  const junkLine = (what, s) => {
+    const rows = (s || '').split('|');
+    if (rows.length > 2 || rows.some(l => glyphCount(l) > 31)) errs.push(`${what}: at most two rows of 31 letters`);
+  };
+  G.items.forEach((it, i) => { if (it.type === 2) { if (!(it.line || '').split('|').every(textOk)) errs.push(`item ${i + 1}: line cannot be drawn`); junkLine(`item ${i + 1}`, it.line); } });
+  for (const k of Object.keys(G.texts)) if (k.startsWith('fx_')) junkLine(`text ${k}`, G.texts[k]);
   for (const k of Object.keys(G.texts)) if (!textOk(G.texts[k])) errs.push(`text ${k} cannot be drawn`);
   for (const k of Object.keys(G.windows)) {
     if (G.windows[k].length > (k==='ml_intro'?72:12)) errs.push(`window ${k}: too many lines`);

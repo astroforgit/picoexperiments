@@ -1,0 +1,270 @@
+; ------------------------------------------------------------------
+; Texts kept in VRAM, and the junk items (type 2) that show them.
+; $34000/$36000: window pages of 512 bytes, 12 rows of 32 glyphs, the
+; row count at +384.  $35000: junk lines, 64 bytes each (two rows).
+; ------------------------------------------------------------------
+pg_n    dta 0
+
+; copy page A of VRAM bank X into the inventory text RAM (free while the
+; backpack is closed); its row count -> pg_n
+page_load
+        pha
+        txa
+        pha
+        jsr memo_flush
+        pla
+        jsr set_bank
+        pla
+        asl
+        adc #>MEMW
+        sta ptr+1
+        lda #0
+        sta ptr
+        tay
+pgl_1   lda (ptr),y
+        sta inv_text,y
+        iny
+        bne pgl_1
+        inc ptr+1
+pgl_2   lda (ptr),y
+        sta inv_text+256,y
+        iny
+        bpl pgl_2
+        lda (ptr),y
+        sta pg_n
+fl_bank lda bcb_bank
+        jmp set_bank
+
+; sp -> row A of the loaded page
+page_line
+        asl
+        asl
+        asl
+        asl
+        asl                 ; C = bit 8 (rows 8..11)
+        php
+        clc
+        adc #<inv_text
+        sta sp
+        lda #>inv_text
+        adc #0
+        plp
+        adc #0
+        sta sp+1
+        rts
+
+; load page A of bank $36 and add its rows to window w_i
+page_window
+        ldx #$36
+        jsr page_load
+page_lines
+        lda #0
+        sta pg_i
+pgw_l   lda pg_i
+        cmp pg_n
+        bcs pgw_r
+        jsr page_line
+        jsr win_line
+        inc pg_i
+        bne pgw_l
+pgw_r   rts
+pg_i    dta 0
+
+; alert with the one or two rows of VRAM line A
+fluff_alert
+        sta jk_line
+        lda #0
+        sta sa_hdr
+        sta jk_i
+        ldx #24
+        jsr win_new
+        lda #90
+        sta sa_life
+fla_l   jsr sb_clear
+        lda #$35
+        jsr set_bank
+        lda jk_line         ; sp = window + line*64 + row*32
+        lsr
+        lsr
+        ora #>MEMW
+        sta sp+1
+        lda jk_line
+        lsr
+        ror
+        ror
+        and #$c0
+        ldx jk_i
+        beq fla_r
+        ora #$20
+fla_r   sta sp
+        jsr sb_str
+        jsr fl_bank
+        lda sb_n
+        beq fla_n
+        lda jk_i
+        jsr win_linebuf
+fla_n   inc jk_i
+        lda jk_i
+        cmp #2
+        bne fla_l
+        jsr sa_fin
+        lda #20             ; after the menus have closed
+        sta wn_dly,x
+        rts
+
+; use the junk in slot X: it is gone, and one of its four effects happens
+junk_use
+        ldy it_id,x
+        sty jk_id
+        lda iname_lo,y      ; (it may be what kills the hero)
+        sta hit_name
+        lda iname_hi,y
+        sta hit_name+1
+        lda #1
+        jsr discard_item
+        lda floater_delay
+        clc
+        adc #20
+        sta floater_delay
+        lda #30
+        sta sleep
+        lda #4
+        jsr intrnd
+        sta tmp
+        lda jk_id
+        asl
+        asl
+        ora tmp
+        tay
+        lda fx_tab,y
+        sta jk_fx
+        beq jk_nil
+        tax
+        lda fx_snd-1,x
+        jsr sfx
+        ldx jk_fx
+        jsr fx_run
+        bcs jk_nil          ; it could not happen
+        lda #2
+        jsr intrnd
+        clc
+        adc jk_fx
+        adc jk_fx
+        sec
+        sbc #2
+        jmp fluff_alert
+jk_nil  lda #37
+        jsr sfx
+        ldy jk_id
+        lda i_line,y
+        jmp fluff_alert
+jk_id   dta 0
+jk_fx   dta 0
+jk_i    dta 0
+jk_line dta 0
+
+; effect X (1..12, LD.JUNK_EFFECTS): C=1 when it could not happen
+fx_run  lda fx_hi-1,x
+        pha
+        lda fx_lo-1,x
+        pha
+        ldx pl
+        rts
+fx_lo   dta <(fx_heal-1),<(fx_hurt-1),<(fx_poison-1),<(fx_dizzy-1),<(fx_freeze-1),<(fx_blind-1)
+        dta <(fx_forget-1),<(fx_xp-1),<(fx_maxhp-1),<(fx_hop-1),<(fx_monster-1),<(fx_food-1)
+fx_hi   dta >(fx_heal-1),>(fx_hurt-1),>(fx_poison-1),>(fx_dizzy-1),>(fx_freeze-1),>(fx_blind-1)
+        dta >(fx_forget-1),>(fx_xp-1),>(fx_maxhp-1),>(fx_hop-1),>(fx_monster-1),>(fx_food-1)
+fx_snd  dta 43,44,44,44,44,44,42,45,45,63,57,43
+
+fx_heal lda #3
+        dta $2c
+fx_hurt lda #$ff
+        stx chp_de
+        ldy #$ff
+        sty chp_se
+        jsr change_hp
+        clc
+        rts
+fx_poison
+        lda e_pois,x
+        clc
+        adc #3
+        sta e_pois,x
+        clc
+        rts
+fx_dizzy
+        lda #4
+        sta e_conf,x
+        clc
+        rts
+fx_freeze
+        lda #3
+        sta e_para,x
+        clc
+        rts
+fx_blind
+        lda #P_BLIND_TURNS
+        sta pl_blind
+        clc
+        rts
+fx_forget
+        jsr forget_map
+        clc
+        rts
+fx_xp   lda #2
+        jsr give_xp
+        clc
+        rts
+fx_maxhp
+        inc e_hpmax,x
+        inc e_hp,x
+        clc
+        rts
+fx_hop  lda e_logic,x       ; (blink makes its user chase)
+        pha
+        jsr blink
+        ldx pl
+        pla
+        sta e_logic,x
+        jsr update_fog
+        clc
+        rts
+; the first monster of the pots, on a free neighbouring tile
+fx_monster
+        lda #4
+        sta jk_i
+fxm_l   ldx pl
+        ldy jk_i
+        lda e_tx,x
+        clc
+        adc dirx,y
+        sta a0
+        lda e_ty,x
+        clc
+        adc diry,y
+        sta a1
+        ldy a0
+        ldx a1
+        jsr walk_move
+        bcs fxm_ok
+        dec jk_i
+        bne fxm_l
+fx_no   sec
+        rts
+fxm_ok  lda #P_POT_MOB_A
+        jsr make_mob
+        bcs fx_no
+        jsr addhash
+        clc
+        rts
+fx_food mwa #list_food sp
+        lda #list_food_n
+        jsr get_depth_item
+        cmp #0
+        beq fx_no
+        ldx #0
+        jsr make_item
+        lda #1
+        jsr give_item       ; the junk has left a free slot
+        clc
+        rts

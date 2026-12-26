@@ -90,7 +90,9 @@ title_init
         lda #0
         sta title_t
         sta title_t+1
-        rts
+        lda #PG_STORY           ; the story stays in the inventory text RAM
+        ldx #$36
+        jmp page_load
 
 title_update
         inc title_t
@@ -173,13 +175,8 @@ td_l    ; visible when y < 83 and y + 7 > 50
         bcs td_d
         cmp #44
         bcc td_n
-        lda td_k
-        asl
-        tay
-        lda ml_story+1,y
-        sta sp
-        lda ml_story+2,y
-        sta sp+1
+        lda td_k            ; line k at inv_text + 32k
+        jsr page_line
         lda #16
         sta bx
         lda #0
@@ -198,7 +195,7 @@ td_n    lda td_y
         sta td_y+1
         inc td_k
         lda td_k
-        cmp ml_story
+        cmp pg_n
         bcc td_l
 td_d    jsr clip_reset
         jsr title_dither
@@ -718,8 +715,8 @@ wg_l    stx wg_n
         lda #8
         ldx #24
         jsr win_new
-        mwa #ml_win sp
-        jsr win_lines
+        lda #PG_WIN
+        jsr page_window
         lda #112
         jsr win_finish
         lda #2

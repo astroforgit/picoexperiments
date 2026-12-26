@@ -5,8 +5,8 @@ from emu import load_labels
 root=Path(__file__).resolve().parent.parent
 labels=load_labels(root/'lich.lab');a=shot.run('80,f,300');ram=a.mem.ram
 raw=(root/'data/intro.bin').read_bytes()
-assert bytes(a.vram[0x34000:0x35000])==raw
-pages=int((root/'gen/intro.asm').read_text().split('=')[1])
+assert bytes(a.vram[0x34000:0x34000+len(raw)])==raw
+pages=int((root/'gen/intro.asm').read_text().split('=')[1].split()[0])
 for page in range(pages):
  assert ram[labels['INTRO_ACTIVE']]==1
  assert ram[labels['INTRO_PAGE']]==page

@@ -7,6 +7,8 @@ function setGameLanguage(code,keepCustom=false){
   G[kind][key]=clone(value);
  }
  if(!keepCustom||known('name',null,G.name))G.name=pack.name;
+ const lines=pack.lines||[];
+ G.items.forEach((it,i)=>{if(it.type===2&&lines[i]&&(!keepCustom||Object.values(GAME_LANGUAGES).some(p=>p.lines?.[i]===it.line)))it.line=lines[i];});
  for(const kind of ['monsters','items'])G[kind].forEach((entry,i)=>{if(pack[kind][i]!==undefined&&(!keepCustom||known(kind,i,entry.name)))entry.name=pack[kind][i];});
  G.language=code;save();
 }
@@ -17,3 +19,27 @@ VIEWS.texts=()=>{
  return h('div',{},h('section',{class:'panel'},h('h2',{},'Game language / Język gry'),h('p',{class:'note'},'Changes game text, story and names. Restart Play to use the selected language.'),actions),textsBeforeLanguage());
 };
 if(!G.language)setGameLanguage('pl',true);
+// Older saves: add the junk items and their texts, and give creatures, event
+// windows, hero and logo their Dusiołek versions unless they were edited.
+function upgradeToDusiolek(game){
+ if(game.dusiolek_revision>=1)return false;
+ const pack=GAME_LANGUAGES[game.language]||GAME_LANGUAGES.pl,old=GAME_LANGUAGES.pl.previous,same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+ for(const [key,text] of Object.entries(pack.texts))if(!(key in game.texts))game.texts[key]=text;
+ if(!game.items.some(it=>it.type===2)){
+  DEFAULT_GAME.items.forEach((it,i)=>{if(it.type!==2||game.items.length>=META.maxItems)return;const copy=clone(it);copy.name=pack.items[i]||it.name;copy.line=pack.lines?.[i]||it.line;game.items.push(copy);});
+  if(same(game.start_items,[8,1])&&game.items[15]?.type===2)game.start_items=clone(DEFAULT_GAME.start_items);
+ }
+ if(game.language==='pl'){
+  if(game.name===old.name)game.name=pack.name;
+  old.monsters.forEach((name,i)=>{if(game.monsters[i]?.name===name)game.monsters[i].name=pack.monsters[i];});
+  for(const [key,lines] of Object.entries(old.windows))if(same(game.windows[key],lines))game.windows[key]=clone(pack.windows[key]);
+ }
+ // Hero frames and logo: replace only tiles that still show the previous art.
+ for(const [n,before] of Object.entries(old.sprites)){
+  const x=n%16*8,y=(n>>4)*8,cut=sheet=>Array.from({length:8},(_,r)=>sheet[y+r].slice(x,x+8));
+  if(!same(cut(game.sheet),before))continue;
+  cut(DEFAULT_GAME.sheet).forEach((row,r)=>{const line=game.sheet[y+r];game.sheet[y+r]=line.slice(0,x)+row+line.slice(x+8);});
+ }
+ game.dusiolek_revision=1;return true;
+}
+if(upgradeToDusiolek(G)){loadSheets();save();render();}

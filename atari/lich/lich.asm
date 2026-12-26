@@ -50,7 +50,8 @@ VB_BANK = $5f
 ; $08000 title background 128x128
 ; $0c000 font masks (glyph g at +g*4, stride 512)   $0d000/$0d400/$0d800 XDLs
 ; $0e000 / $0f000 alternating blitter lists
-; $34000 intro pages (4K)
+; $34000 intro pages (4K), $35000 junk item lines, $36000 window pages (8 of 512)
+; ($37980-$37fff is the off-screen HUD)
 ; $10000 sprite sheet, $14000 lit (14->1), $18000 dark (dpal), $1c000 flash (lpal)
 ; $20000 text cache, 32 slots of 256x8
 ; $40000 level map baked with fog, 1024x256
@@ -726,7 +727,7 @@ no_vbxe
         mwa #nv_len $0348,x
         jsr $e456
         jmp *
-nv_text dta $7d,c'CURSE OF THE LICH KING requires VBXE (FX core) at $D600 or $D700',$9b
+nv_text dta $7d,c'DUSIOLEK requires VBXE (FX core) at $D600 or $D700',$9b
 nv_len  = *-nv_text
 
         icl 'src/vbxe.asm'
@@ -736,6 +737,7 @@ nv_len  = *-nv_text
         icl 'src/level.asm'
         icl 'src/entity.asm'
         icl 'src/items.asm'
+        icl 'src/fluff.asm'
         icl 'src/windows.asm'
         icl 'src/game.asm'
         icl 'src/sound.asm'
@@ -746,10 +748,19 @@ stage_intro
         jsr memac_on
         mwa #$a000 ptr
         lda #$34
-        ldx #16
+        ldx #32
         jsr upload_pages
         jsr memac_off
 si_done rts
+stage_pages
+        jsr detect_vbxe
+        bcc si_done
+        jsr memac_on
+        mwa #$a000 ptr
+        lda #$36
+        ldx #16
+        jsr upload_pages
+        jmp memac_off
         icl 'gen/tables.asm'
 strings_begin
         icl 'gen/strings.asm'
@@ -779,8 +790,11 @@ code_end
         ins 'data/sfx.bin'
         ini stage_sfx
         org $a000
-        ins 'data/intro.bin'
+        ins 'data/intro.bin',0,8192
         ini stage_intro
+        org $a000
+        ins 'data/intro.bin',8192,4096
+        ini stage_pages
         org $bdc0
         icl 'src/scenery.asm'
         icl 'src/intro.asm'

@@ -23,7 +23,7 @@ for name in LIBRARY:
     lib.append({'name': name, 'p8': p.read_bytes().decode('latin-1')})
 meta = {
     'params': [{'key': k, 'default': d, 'kind': kind, 'desc': desc} for k, d, kind, desc in LD.PARAMS],
-    'abilities': LD.ABILITIES, 'abilityDesc': LD.ABILITY_DESC,
+    'junkEffects': LD.JUNK_EFFECTS, 'abilities': LD.ABILITIES, 'abilityDesc': LD.ABILITY_DESC,
     'maxEntities': LD.MAXENT_IDS, 'maxItems': LD.MAXITEMS, 'maxFloors': LD.MAXFLOORS,
     'floorBytes': LD.FLOOR_BYTES, 'propRoles': {str(k): v for k, v in LD.PROP_ROLES.items()},
 }

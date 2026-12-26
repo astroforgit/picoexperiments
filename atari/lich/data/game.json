@@ -1,7 +1,7 @@
 {
   "format": "lich-game",
   "version": 1,
-  "name": "Klątwa Króla Licza",
+  "name": "Dusiołek",
   "params": {
     "last_floor": 8,
     "rooms_base": 2,
@@ -62,11 +62,12 @@
     "tile_start": 17,
     "tile_exit": 16,
     "tile_anvil_deco": 23,
-    "tile_altar_deco": 71
+    "tile_altar_deco": 71,
+    "junk_chance": 0.3
   },
   "monsters": [
     {
-      "name": "bohater",
+      "name": "^dusiołek",
       "anim": 240,
       "code": 240,
       "col": 8,
@@ -81,7 +82,7 @@
       "role": "hero"
     },
     {
-      "name": "szczur",
+      "name": "szczurzydło",
       "anim": 192,
       "code": 192,
       "col": 8,
@@ -95,7 +96,7 @@
       "abilities": []
     },
     {
-      "name": "ghul",
+      "name": "trupojadek",
       "anim": 224,
       "code": 224,
       "col": 12,
@@ -259,7 +260,7 @@
       "role": "spikes"
     },
     {
-      "name": "gałka oczna",
+      "name": "gałgałka",
       "anim": 228,
       "code": 228,
       "col": 14,
@@ -275,7 +276,7 @@
       ]
     },
     {
-      "name": "chochlik",
+      "name": "migotek",
       "anim": 244,
       "code": 244,
       "col": 14,
@@ -291,7 +292,7 @@
       ]
     },
     {
-      "name": "mimik",
+      "name": "skrzynioł",
       "anim": 212,
       "code": 212,
       "col": 9,
@@ -308,7 +309,7 @@
       ]
     },
     {
-      "name": "troll",
+      "name": "gburzysko",
       "anim": 208,
       "code": 208,
       "col": 3,
@@ -337,7 +338,7 @@
       "role": "pot"
     },
     {
-      "name": "szkielet",
+      "name": "gnatołek",
       "anim": 196,
       "code": 196,
       "col": 7,
@@ -381,7 +382,7 @@
       "role": "body"
     },
     {
-      "name": "jadowity szczur",
+      "name": "jadoszczur",
       "anim": 216,
       "code": 216,
       "col": 11,
@@ -397,7 +398,7 @@
       ]
     },
     {
-      "name": "duch",
+      "name": "znikomek",
       "anim": 200,
       "code": 200,
       "col": 7,
@@ -413,7 +414,7 @@
       ]
     },
     {
-      "name": "^raq'zul",
+      "name": "czarnoksiężnik",
       "anim": 248,
       "code": 248,
       "col": 1,
@@ -446,7 +447,7 @@
       "role": "well"
     },
     {
-      "name": "szlam",
+      "name": "mazidło",
       "hp": 2,
       "atk": 1,
       "depth": 1,
@@ -463,7 +464,7 @@
       "from_source": "Crocolike / slaim"
     },
     {
-      "name": "ścierwowy szlam",
+      "name": "ścierwidło",
       "hp": 7,
       "atk": 1,
       "depth": 2,
@@ -480,7 +481,7 @@
       "from_source": "The Demon Within (v1.0.0b) / carnivorous slime"
     },
     {
-      "name": "upadły mag",
+      "name": "niedomag",
       "hp": 10,
       "atk": 0,
       "depth": 5,
@@ -499,7 +500,7 @@
       "from_source": "The Demon Within (v1.0.0b) / corrupt wizard"
     },
     {
-      "name": "pomniejszy demon",
+      "name": "biesiątko",
       "hp": 11,
       "atk": 1,
       "depth": 3,
@@ -518,7 +519,7 @@
       "from_source": "The Demon Within (v1.0.0b) / lesser demon"
     },
     {
-      "name": "cierniak",
+      "name": "kolczuch",
       "hp": 5,
       "atk": 1,
       "depth": 2,
@@ -535,7 +536,7 @@
       "from_source": "Porklike / creature 5"
     },
     {
-      "name": "berserker",
+      "name": "wściekleń",
       "hp": 20,
       "atk": 3,
       "depth": 6,
@@ -552,7 +553,7 @@
       "from_source": "The Demon Within (v1.0.0b) / berserker"
     },
     {
-      "name": "tancerz",
+      "name": "pląsacz",
       "hp": 10,
       "atk": 2,
       "depth": 4,
@@ -569,7 +570,7 @@
       "from_source": "Crocolike / danser"
     },
     {
-      "name": "skorpion",
+      "name": "żądlarz",
       "hp": 5,
       "atk": 1,
       "depth": 3,
@@ -588,7 +589,7 @@
       "from_source": "Crocolike / skorpy"
     },
     {
-      "name": "widmo",
+      "name": "śnigrobek",
       "hp": 11,
       "atk": 1,
       "depth": 6,
@@ -607,7 +608,7 @@
       "from_source": "BulbaRogue / haunter"
     },
     {
-      "name": "śmierć",
+      "name": "śmiercicha",
       "hp": 26,
       "atk": 3,
       "depth": 8,
@@ -626,7 +627,7 @@
       "from_source": "Crocolike / death"
     },
     {
-      "name": "popielny nietoperz",
+      "name": "popielacz",
       "hp": 3,
       "atk": 1,
       "depth": 1,
@@ -643,7 +644,7 @@
       "from_source": "Original design / fantasy bestiary"
     },
     {
-      "name": "grobowy goblin",
+      "name": "grobelnik",
       "hp": 8,
       "atk": 2,
       "depth": 3,
@@ -660,7 +661,7 @@
       "from_source": "Original design / fantasy bestiary"
     },
     {
-      "name": "kościany ogar",
+      "name": "gnatogryz",
       "hp": 14,
       "atk": 2,
       "depth": 5,
@@ -679,7 +680,7 @@
       "from_source": "Original design / fantasy bestiary"
     },
     {
-      "name": "krwawy rycerz",
+      "name": "rdzawiec",
       "hp": 24,
       "atk": 3,
       "depth": 7,
@@ -696,7 +697,7 @@
       "from_source": "Original design / fantasy bestiary"
     },
     {
-      "name": "żarowy smok",
+      "name": "żarłosmok",
       "hp": 30,
       "atk": 3,
       "depth": 8,
@@ -715,7 +716,7 @@
       "from_source": "Original design / fantasy bestiary"
     },
     {
-      "name": "gastly",
+      "name": "tchnionek",
       "hp": 2,
       "atk": 1,
       "depth": 1,
@@ -732,7 +733,7 @@
       "from_source": "BulbaRogue / gastly"
     },
     {
-      "name": "zubat",
+      "name": "zębolot",
       "hp": 4,
       "atk": 1,
       "depth": 2,
@@ -749,7 +750,7 @@
       "from_source": "BulbaRogue / zubat"
     },
     {
-      "name": "litwick",
+      "name": "ogarkuś",
       "hp": 7,
       "atk": 1,
       "depth": 3,
@@ -766,7 +767,7 @@
       "from_source": "BulbaRogue / litwick"
     },
     {
-      "name": "sandygast",
+      "name": "piaskun",
       "hp": 10,
       "atk": 2,
       "depth": 4,
@@ -783,7 +784,7 @@
       "from_source": "BulbaRogue / sandygast"
     },
     {
-      "name": "drifloon",
+      "name": "nadymaj",
       "hp": 12,
       "atk": 2,
       "depth": 5,
@@ -802,7 +803,7 @@
       "from_source": "BulbaRogue / drifloon"
     },
     {
-      "name": "golbat",
+      "name": "gębolot",
       "hp": 20,
       "atk": 3,
       "depth": 7,
@@ -821,7 +822,7 @@
       "from_source": "BulbaRogue / golbat"
     },
     {
-      "name": "gengar",
+      "name": "cienioł",
       "hp": 28,
       "atk": 3,
       "depth": 8,
@@ -840,7 +841,7 @@
       "from_source": "BulbaRogue / gengar"
     },
     {
-      "name": "zjawa",
+      "name": "zjawidło",
       "hp": 9,
       "atk": 1,
       "depth": 4,
@@ -859,7 +860,7 @@
       "from_source": "Crocolike / goast"
     },
     {
-      "name": "wąż",
+      "name": "syczak",
       "hp": 5,
       "atk": 1,
       "depth": 2,
@@ -878,7 +879,7 @@
       "from_source": "Crocolike / snek"
     },
     {
-      "name": "zombi",
+      "name": "niedotrup",
       "hp": 19,
       "atk": 3,
       "depth": 6,
@@ -897,7 +898,7 @@
       "from_source": "Crocolike / zombus"
     },
     {
-      "name": "kałamarnica",
+      "name": "kleksica",
       "hp": 12,
       "atk": 2,
       "depth": 5,
@@ -916,7 +917,7 @@
       "from_source": "Crocolike / squid"
     },
     {
-      "name": "nietoperz",
+      "name": "krwiopijek",
       "hp": 8,
       "atk": 1,
       "depth": 3,
@@ -935,7 +936,7 @@
       "from_source": "Crocolike / bads"
     },
     {
-      "name": "złodziej",
+      "name": "zwinidło",
       "hp": 13,
       "atk": 2,
       "depth": 5,
@@ -954,7 +955,7 @@
       "from_source": "Crocolike / ssief"
     },
     {
-      "name": "małpa",
+      "name": "małpiszcz",
       "hp": 20,
       "atk": 2,
       "depth": 7,
@@ -973,7 +974,7 @@
       "from_source": "Crocolike / manki"
     },
     {
-      "name": "krokodyl",
+      "name": "kłapidło",
       "hp": 25,
       "atk": 3,
       "depth": 8,
@@ -998,7 +999,7 @@
       "heal": 1,
       "hpmax": 0,
       "depth": 1,
-      "name": "jabłko",
+      "name": "brukiew",
       "found": "pot"
     },
     {
@@ -1008,7 +1009,7 @@
       "heal": 2,
       "hpmax": 0,
       "depth": 2,
-      "name": "marchew",
+      "name": "słonina",
       "found": "pot"
     },
     {
@@ -1018,7 +1019,7 @@
       "heal": 5,
       "hpmax": 0,
       "depth": 3,
-      "name": "chleb",
+      "name": "placek",
       "found": "pot"
     },
     {
@@ -1028,7 +1029,7 @@
       "heal": 10,
       "hpmax": 0,
       "depth": 4,
-      "name": "zupa",
+      "name": "lura",
       "found": "pot"
     },
     {
@@ -1038,7 +1039,7 @@
       "heal": 15,
       "hpmax": 0,
       "depth": 5,
-      "name": "stek",
+      "name": "zdziczyzna",
       "found": "pot"
     },
     {
@@ -1048,7 +1049,7 @@
       "heal": 0,
       "hpmax": 1,
       "depth": 2,
-      "name": "fiolka",
+      "name": "fraszka",
       "found": "shelves"
     },
     {
@@ -1058,7 +1059,7 @@
       "heal": 0,
       "hpmax": 3,
       "depth": 4,
-      "name": "mikstura",
+      "name": "poemacik",
       "found": "shelves"
     },
     {
@@ -1068,7 +1069,7 @@
       "heal": 0,
       "hpmax": 0,
       "depth": 1,
-      "name": "kij",
+      "name": "rózga",
       "found": "chest"
     },
     {
@@ -1078,7 +1079,7 @@
       "heal": 0,
       "hpmax": 0,
       "depth": 2,
-      "name": "sztylet",
+      "name": "kozik",
       "found": "chest"
     },
     {
@@ -1088,7 +1089,7 @@
       "heal": 0,
       "hpmax": 0,
       "depth": 6,
-      "name": "bułat",
+      "name": "bułkamłot",
       "found": "chest"
     },
     {
@@ -1098,7 +1099,7 @@
       "heal": 0,
       "hpmax": 0,
       "depth": 3,
-      "name": "topór",
+      "name": "tasaczek",
       "found": "chest"
     },
     {
@@ -1108,7 +1109,7 @@
       "heal": 0,
       "hpmax": 0,
       "depth": 7,
-      "name": "włócznia",
+      "name": "wykałacha",
       "found": "chest"
     },
     {
@@ -1118,7 +1119,7 @@
       "heal": 0,
       "hpmax": 0,
       "depth": 8,
-      "name": "pałasz",
+      "name": "żelazicho",
       "found": "chest"
     },
     {
@@ -1128,7 +1129,7 @@
       "heal": 0,
       "hpmax": 0,
       "depth": 5,
-      "name": "maczuga",
+      "name": "kijogrzmot",
       "found": "chest"
     },
     {
@@ -1138,13 +1139,252 @@
       "heal": 0,
       "hpmax": 0,
       "depth": 4,
-      "name": "miecz",
+      "name": "rondel",
       "found": "chest"
+    },
+    {
+      "type": 2,
+      "spr": 0,
+      "atk": 0,
+      "heal": 0,
+      "hpmax": 0,
+      "depth": 1,
+      "name": "byleco",
+      "found": "junk",
+      "fx": [
+        "nothing",
+        "nothing",
+        "nothing",
+        "food"
+      ],
+      "line": "^byleco jest.|^i na tym koniec."
+    },
+    {
+      "type": 2,
+      "spr": 0,
+      "atk": 0,
+      "heal": 0,
+      "hpmax": 0,
+      "depth": 1,
+      "name": "nicostka",
+      "found": "junk",
+      "fx": [
+        "nothing",
+        "nothing",
+        "heal",
+        "hurt"
+      ],
+      "line": "^nicostka znikła.|^nic po niej nie zostało."
+    },
+    {
+      "type": 2,
+      "spr": 0,
+      "atk": 0,
+      "heal": 0,
+      "hpmax": 0,
+      "depth": 1,
+      "name": "próżniak",
+      "found": "junk",
+      "fx": [
+        "nothing",
+        "nothing",
+        "xp",
+        "dizzy"
+      ],
+      "line": "^zajrzałeś w próżniak.|^próżniak zajrzał w ciebie."
+    },
+    {
+      "type": 2,
+      "spr": 0,
+      "atk": 0,
+      "heal": 0,
+      "hpmax": 0,
+      "depth": 1,
+      "name": "dziurawiec",
+      "found": "junk",
+      "fx": [
+        "nothing",
+        "nothing",
+        "hop",
+        "heal"
+      ],
+      "line": "^dziurawiec cały z dziury.|^dziura wypadła."
+    },
+    {
+      "type": 2,
+      "spr": 0,
+      "atk": 0,
+      "heal": 0,
+      "hpmax": 0,
+      "depth": 2,
+      "name": "mgłotka",
+      "found": "junk",
+      "fx": [
+        "nothing",
+        "blind",
+        "heal",
+        "hop"
+      ],
+      "line": "^mgłotka się rozmgliła."
+    },
+    {
+      "type": 2,
+      "spr": 0,
+      "atk": 0,
+      "heal": 0,
+      "hpmax": 0,
+      "depth": 2,
+      "name": "bezklucz",
+      "found": "junk",
+      "fx": [
+        "nothing",
+        "nothing",
+        "hop",
+        "monster"
+      ],
+      "line": "^bezklucz otworzył|bezdrzwi. ^nikt nie wszedł."
+    },
+    {
+      "type": 2,
+      "spr": 0,
+      "atk": 0,
+      "heal": 0,
+      "hpmax": 0,
+      "depth": 2,
+      "name": "szeptucha",
+      "found": "junk",
+      "fx": [
+        "nothing",
+        "xp",
+        "forget",
+        "heal"
+      ],
+      "line": "^szeptucha szepnęła:|a idźże ty..."
+    },
+    {
+      "type": 2,
+      "spr": 0,
+      "atk": 0,
+      "heal": 0,
+      "hpmax": 0,
+      "depth": 3,
+      "name": "zaśniedź",
+      "found": "junk",
+      "fx": [
+        "nothing",
+        "nothing",
+        "poison",
+        "food"
+      ],
+      "line": "^zaśniedź zaśniedziała|jeszcze bardziej."
+    },
+    {
+      "type": 2,
+      "spr": 0,
+      "atk": 0,
+      "heal": 0,
+      "hpmax": 0,
+      "depth": 3,
+      "name": "snowidło",
+      "found": "junk",
+      "fx": [
+        "nothing",
+        "freeze",
+        "heal",
+        "xp"
+      ],
+      "line": "^śniło ci się snowidło.|^albo ty jemu."
+    },
+    {
+      "type": 2,
+      "spr": 0,
+      "atk": 0,
+      "heal": 0,
+      "hpmax": 0,
+      "depth": 3,
+      "name": "niedoguzik",
+      "found": "junk",
+      "fx": [
+        "nothing",
+        "nothing",
+        "nothing",
+        "maxhp"
+      ],
+      "line": "^niedoguzik nie dopiął|niczego."
+    },
+    {
+      "type": 2,
+      "spr": 0,
+      "atk": 0,
+      "heal": 0,
+      "hpmax": 0,
+      "depth": 4,
+      "name": "bezdennik",
+      "found": "junk",
+      "fx": [
+        "nothing",
+        "hop",
+        "food",
+        "monster"
+      ],
+      "line": "^bezdennik dna nie ma.|^sprawdzone."
+    },
+    {
+      "type": 2,
+      "spr": 0,
+      "atk": 0,
+      "heal": 0,
+      "hpmax": 0,
+      "depth": 4,
+      "name": "pustogrzech",
+      "found": "junk",
+      "fx": [
+        "nothing",
+        "monster",
+        "xp",
+        "hurt"
+      ],
+      "line": "^zagrzechotało pustką."
+    },
+    {
+      "type": 2,
+      "spr": 0,
+      "atk": 0,
+      "heal": 0,
+      "hpmax": 0,
+      "depth": 5,
+      "name": "ogończyk",
+      "found": "junk",
+      "fx": [
+        "nothing",
+        "heal",
+        "hop",
+        "dizzy"
+      ],
+      "line": "^ogończyk merdnął|i po merdaniu."
+    },
+    {
+      "type": 2,
+      "spr": 0,
+      "atk": 0,
+      "heal": 0,
+      "hpmax": 0,
+      "depth": 6,
+      "name": "wiecznotka",
+      "found": "junk",
+      "fx": [
+        "nothing",
+        "maxhp",
+        "forget",
+        "heal"
+      ],
+      "line": "^wiecznotka trwała|aż do teraz."
     }
   ],
   "start_items": [
     8,
-    1
+    1,
+    16
   ],
   "xp_req": [
     0,
@@ -1677,22 +1917,22 @@
     "00000000000000000000000000000000000000000000000090000000000000000000944600090000000000000000900000009000000900000000000000009000",
     "00000000000000000000000000000000000000000000000090000000000000000000000600000000000000000000000000000000000000000000000000000000",
     "00000000000000000000000000000000000000000000000090000000000000000000000000000000000000000000000000000000000000000000000000000000",
-    "f0ff0fffff0ff0f2340000005050f0505000080f0f00fff07070000000000000970008a80007000000c000000770000000000000000000000070070070000000",
-    "000000000f0000f000230ac00100f0f1f860000010f0f00000007c0b00509990094520000b50996065f500007880707070700770070000700780077077000700",
-    "f0fffff0ff0ff0f2340000005050f0000000050f0ff000ff07000000c0000001000000001000000040f000007000707077807780777007870770078078707770",
-    "999aaa999aaa999aaa999aaa999aaa999aaa999aaa999aaa999aaa999aaa999aaa999aaa999aaa999aaa00007000707078008770788007070780070070707880",
-    "cccccccccccc000000000000cccccccccccc000000000000cccccccccccc000000000000cccccccccccc00008770877070007780870008780700087070708700",
-    "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000880088080008800080000800700008080800800",
-    "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000700000000000000",
-    "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000077000000000700000700000800000000007000",
-    "00000070000000000077700000000000000070007070770000000000176617611766117117661766176110000077007700007700000770077000070000078000",
-    "00700780000700000077777000770000000770007070707000000000161116611661176611611661161610000078008800007700000770778077077700770000",
-    "00777700770700700077887700880770077770007770770000000000166616161666161611611666166110000770077007707770000877770088087870780700",
-    "00877807870700700087008707707870788780007070700000000000000000000000000000000000000000000770077077807887000077877007707070700770",
-    "00078077070777700007700707707770707700007070700000000000000000000000000000000000000000007770087077008007000077087707708070770870",
-    "00770077070877800008777707707880877700000000000000000000000000000000000000000000000000007777708087770008000087008707800080877780",
-    "00780087780088000000877808708700088700000000000000000000000000000000000000000000000000008887770008880000000007000808000000077800",
-    "00800008800000000000088000800800000800000000000000000000000000000000000000000000000000000008880000000000000008000000000000088000",
+    "f0ff0fffff0ff0f2340000005050f0505000080f0f00fff07070000000000000970008a80007000000c000000000000000000000000000000000000000000000",
+    "000000000f0000f000230ac00100f0f1f860000010f0f00000007c0b00509990094520000b50996065f500000000000000000000000000000000000000000000",
+    "f0fffff0ff0ff0f2340000005050f0000000050f0ff000ff07000000c0000001000000001000000040f000000777000000000000700000007000000000000000",
+    "999aaa999aaa999aaa999aaa999aaa999aaa999aaa999aaa999aaa999aaa999aaa999aaa999aaa999aaa00000788700000000000800000007000000070000000",
+    "cccccccccccc000000000000cccccccccccc000000000000cccccccccccc000000000000cccccccccccc00000700700000000000000000007000000070000000",
+    "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000700700000007770700000007700770070000000",
+    "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000700707007078880700770077807887070070000",
+    "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000700707007077000707887087007777070780000",
+    "00000070000000000077700000000000000070007070770000000000176617611766117117661766176110000700707007088770707007007007888077800000",
+    "00700780000700000077777000770000000770007070707000000000161116611661176611611661161610000700707007000870707007007007000077000000",
+    "00777700770700700077887700880770077770007770770000000000166616161666161611611666166110000777807007077780707007007708777078700000",
+    "00877807870700700087008707707870788780007070700000000000000000000000000000000000000000000888008778088800808778008800888078870000",
+    "00078077070777700007700707707770707700007070700000000000000000000000000000000000000000000808000888000800000888008800080080080000",
+    "00770077070877800008777707707880877700000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+    "00780087780088000000877808708700088700000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+    "00800008800000000000088000800800000800000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
     "00070000000000000070000000000700000077000700777070700000171761176616611766171766171766176110000011111111111111110000044444400000",
     "00777007007700007777007700000700700077007070070070700000161616166116161161161661161661161610000011111111111111110000049aa9400000",
     "00877007008807778778078707000870700778007770070077000000161661166616161161161611161666166110000011111111111111110000004994000000",
@@ -1726,21 +1966,21 @@
     "003000500030050000035000003005000022400000011100000004400022444030500000000005000050503f30505000005020000060d00000ddd04000ddd000",
     "005000000500050000055000050005000000000000000000000000000000000000000000000000000000000000000000020020000600d0000200204005ddd000",
     "0000cc0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000008000000dd00000000000000000",
-    "0000dc000000cc00000000000000cc000007700000000000000000000000000000440000000000000000000000000000000cc090000435300004400000000000",
-    "00cc4dd00cc0dcd00000cc00000cdc00007fef00000fe0000000000000077000f42f0900000044000000044000000000000dc040003433300002f00000053300",
-    "0c044000000c400000ccdc0000c44d00006e1e00007e1e0000077000007fef000777600000672f00000002f00000000000222040033343000077000000033300",
-    "00022200000440000c0420d000c22d00000fe000006fef00007fef00006e1e000067000006770000004777000047760002121040304444500767600000533500",
-    "00200d000022020000022200002020000000000000077000006e1e00000fe000004400000446700024467600244677240c1225d0303442050f44090000333350",
-    "0d0000000d000d0000d20d0000d0d0000011110000111100001fe100001111000042200024200f0004006000040600f400222040003005000040200005333330",
-    "0000000000000000000000000000000000000000000000000000000000000000020000000000000020000f002000f0000d00d040050005000200200000000000",
-    "00000000000000000004400000000000eee088220ee002200e0000200ee0022000060d00000060d000060d0000060d000000000000060d000030300000000000",
-    "00000000000440000002f0000004400000e8880000e0880000e0020000e088000000670400006704000670000006700000000000000670000003530000000000",
-    "024440000442f000004700000042f000088880008008880000e0880080088800000077020000770200077004000770400000000000077000003dd00000000000",
-    "0022f0000077000004770000047700008080200008888000800888000888800000dddd02000ddd0200ddd00200ddd0200000000000ddd0000022200000000000",
-    "07770000076700000077900007676000000000000080200008888000008020000605dd5d00d5dd5d005d50020d5d5020000000000d5d50000212100000330300",
-    "f06769000f44900000f400000f440900000000000000000000802000000000000005dd020065dd0200ddd55d065dd5d0d00d5dd0065dd5d00d122500033553f0",
-    "0044200000402000004200000040200000111000001110000011100000111000005ddd02000ddd02006dd00200ddd020077ddd6d00ddd0000022200030505000",
-    "220002000200200000020000020020000000000000000000000000000000000005ddd500005ddd0000ddd50205ddd0206670055d05ddd0000500500000000000"
+    "0000dc000000cc00000000000000cc0000077000000000000000000000000000c0c00000000000000000000000000000000cc090000435300004400000000000",
+    "00cc4dd00cc0dcd00000cc00000cdc00007fef00000fe0000000000000077000cccbb000000000000000000000000000000dc040003433300002f00000053300",
+    "0c044000000c400000ccdc0000c44d00006e1e00007e1e0000077000007fef00ccbb8b000c0c0000000000000000000000222040033343000077000000033300",
+    "00022200000440000c0420d000c22d00000fe000006fef00007fef00006e1e000bb3bb0bccccb000c0c000000000000002121040304444500767600000533500",
+    "00200d000022020000022200002020000000000000077000006e1e00000fe00000444430cbb8bb00cccbb000c0c000000c1225d0303442050f44090000333350",
+    "0d0000000d000d0000d20d0000d0d0000011110000111100001fe1000011110033440000b3444403cbb8b443ccbb344300222040003005000040200005333330",
+    "000000000000000000000000000000000000000000000000000000000000000030003300334443330b344433cbb844330d00d040050005000200200000000000",
+    "0000000000c0c00000c0c00000c0c000eee088220ee002200e0000200ee0022000060d00000060d000060d0000060d000000000000060d000030300000000000",
+    "00c0c0000ccccc000ccccc000ccccc0000e8880000e0880000e0020000e088000000670400006704000670000006700000000000000670000003530000000000",
+    "0ccccc000cbbbb00bcbbbb000cbbbb00088880008008880000e0880080088800000077020000770200077004000770400000000000077000003dd00000000000",
+    "0cbbbb00bbbabb000bbabb00bbbabb008080200008888000800888000888800000dddd02000ddd0200ddd00200ddd0200000000000ddd0000022200000000000",
+    "bbbabb00003bbb30003bbb30303bbb30000000000080200008888000008020000605dd5d00d5dd5d005d50020d5d5020000000000d5d50000212100000330300",
+    "303bbb3030444b0000444b0030444b00000000000000000000802000000000000005dd020065dd0200ddd55d065dd5d0d00d5dd0065dd5d00d122500033553f0",
+    "3344440033444300304443000344430000111000001110000011100000111000005ddd02000ddd02006dd00200ddd020077ddd6d00ddd0000022200030505000",
+    "003003000300030003303000000303000000000000000000000000000000000005ddd500005ddd0000ddd50205ddd0206670055d05ddd0000500500000000000"
   ],
   "sheet2": [
     "000000000020500000000000000000000000000000ccc00000ccc0000000000000cc000000cc000000cc0000000cc00000dddd0000dddd000000000000dddd00",
@@ -2071,10 +2311,10 @@
     "tr_2": "klątwa: ",
     "tr_3": "łaska: ",
     "st_1": "",
-    "st_2": " zarazy",
-    "st_3": " zamętu",
+    "st_2": " sraczuśka",
+    "st_3": " świrmanka",
     "st_4": " bazyliszka",
-    "st_5": " pijawki",
+    "st_5": " wysysaczka",
     "s_embark": "(*) ^wyrusz",
     "s_credit1": "^autor: @^johan^peitz",
     "s_credit2": "^dźwięk: @^gruber_^music  v1.2",
@@ -2119,7 +2359,31 @@
     "s_stun": "podduszenie",
     "s_curse": "lewizna",
     "s_steal": "kradzież",
-    "s_blind": "ślepak"
+    "s_blind": "ślepak",
+    "fx_heal_1": "^zrosło ci się|to i owo.",
+    "fx_heal_2": "^odzieleniałeś|na pysku!",
+    "fx_hurt_1": "^ugryzło cię w niebyt.|^zabolało w byt.",
+    "fx_hurt_2": "^kopnęło!|^a nóg nie miało.",
+    "fx_poison_1": "^zzieleniało ci w brzuchu.|^bardziej niż zwykle.",
+    "fx_poison_2": "^trutka tknęła trzewia.",
+    "fx_dizzy_1": "^świat się zawichrzył|i nie odwichrzył.",
+    "fx_dizzy_2": "^lewo poszło w prawo.",
+    "fx_freeze_1": "^znieruchomiałeś|aż po ogon.",
+    "fx_freeze_2": "^zadrzewiłeś się|w sobie.",
+    "fx_blind_1": "^oślepło ci w oczach.",
+    "fx_blind_2": "^ciemność się mości|w twoich ślepiach.",
+    "fx_forget_1": "^zapomniałeś,|skąd lazłeś.",
+    "fx_forget_2": "^droga odeszła|bez ciebie.",
+    "fx_xp_1": "^zmądrzałeś znienacka.",
+    "fx_xp_2": "^nabyłeś kultury.|^krztynę.",
+    "fx_maxhp_1": "^przybyło cię w sobie.",
+    "fx_maxhp_2": "^rozdusiołczyłeś się!",
+    "fx_hop_1": "^byłeś tu.|^jesteś tam.",
+    "fx_hop_2": "^hyc!|^i po miejscu.",
+    "fx_monster_1": "^z niczego|wylazło coś.",
+    "fx_monster_2": "^coś się zalęgło.|^na ciebie.",
+    "fx_food_1": "^nicość, a zjadliwa.|^bierzesz do wora.",
+    "fx_food_2": "^z byleczego jest coś|do zeżarcia."
   },
   "windows": {
     "ml_intro": [
@@ -2173,48 +2437,51 @@
       "kultury posłusznie!"
     ],
     "ml_anvil": [
-      "^potężne kowadło...",
+      "^kowadło ^bajdały...",
       "",
-      "^poświęć turę, by nadać",
-      "broni niezwykłą moc.",
-      "^potrzebujesz zwykłej broni",
-      "i przeklętego jedzenia."
+      "^stuknij, a broń dostanie",
+      "przydomek i humory.",
+      "^trzeba broni zwyczajnej",
+      "i lewego pokarmu."
     ],
     "ml_well": [
-      "^płytka sadzawka...",
+      "^kałuża ^bezdennica...",
       "",
-      "^ta niezwykle czysta woda",
-      "zdejmuje klątwę z broni.",
-      "^wystarczy jedna tura."
+      "^zanurz broń, a lewizna",
+      "spłynie z niej do dna,",
+      "którego nie ma.",
+      "^ubędzie ci jedna tura."
     ],
     "ml_altar": [
-      "^święty ołtarz...",
+      "^stół mędrca ^niewiedka...",
       "",
-      "^księga kryje odpowiedzi.",
-      "^poświęć turę, by rozpoznać",
-      "nieznany przedmiot."
+      "^księga wie, czego ty nie.",
+      "^strać turę, a nazwie ci",
+      "rzecz nienazwaną."
     ],
     "ml_win": [
-      "^licz wydaje ostatni krzyk.",
-      "^czujesz, jak znika ciężar",
-      "spoczywający na świecie.",
+      "^czarnoksiężnik legł w prochu,",
+      "a proch się obraził.",
       "",
-      "^raq'zul został pokonany.",
-      "^wracasz na powierzchnię.",
-      "^świat jest znów bezpieczny."
+      "^krata sama się odrdzewiła.",
+      "^wyłazisz na mchy i rosę,",
+      "kultury nabywszy krztynę.",
+      "",
+      "^potworny ślimak zapiał",
+      "na powitanie."
     ],
     "ml_story": [
-      "  ^pragnąc nieśmiertelności,",
-      "  król licz ^raq'zul rzuca",
-      "     potężne zaklęcie.",
-      "  ^świat traci życie i radość.",
+      " ^dusiołek, bezwstydnik palący,",
+      "      siedzi w lochu za kratą.",
       "",
-      "  ^śmiałkowie schodzą do lochu,",
-      "    lecz żaden nie wraca.",
+      "  ^mag spalił mu ogon i dupsko",
+      "    i kultury kazał się uczyć.",
       "",
-      "   ^teraz twoja kolej.",
-      " ^pokonaj ^raq'zula, złam klątwę",
-      "      i zakończ cierpienie!"
+      "  ^osiem pięterek ma ta bezdeń,",
+      "   a na dnie mag klucz trzyma.",
+      "",
+      "     ^wydusiołcz się, ^dusiołku,",
+      "          z lochu na światło!"
     ],
     "ml_submenu": [
       "użyj",
@@ -2418,5 +2685,7 @@
   },
   "matched_masonry_revision": "matched-masonry-v4",
   "language": "pl",
-  "door_trap_art_revision": "minifantasy-door-traps-v1"
+  "door_trap_art_revision": "minifantasy-door-traps-v1",
+  "polish_item_names_revision": 1,
+  "dusiolek_revision": 1
 }

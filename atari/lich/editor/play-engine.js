@@ -193,18 +193,21 @@ class Game {
     if(e.poison>0) {e.poison--;this.hp(e,-1,{name:this.text('s_poison','poison')});}
     if(e.paralysis>0)e.paralysis--;if(e.confusion>0)e.confusion--;
   }
+  gainXp(n) {
+    const a=this.hero;a.xp+=n;
+    while(a.level+1<this.g.xp_req.length&&a.xp>=this.g.xp_req[a.level+1]) {
+      a.level++;a.atk+=this.p.lvl_atk;a.maxHp+=this.p.lvl_hp;a.hp=a.maxHp;this.say(`${this.text('s_lvlup','Level up')} ${a.level}! ${this.g.language==='pl'?'Zdrowie odnowione.':'HP restored.'}`);
+    }
+  }
   attack(a,d) {
     const killed=this.hp(d,-this.damage(a),a);
     this.say(`${a.name} → ${d.name}: ${this.damage(a)} damage.`);
     if(killed&&a===this.hero) {
-      a.xp++;
-      while(a.level+1<this.g.xp_req.length&&a.xp>=this.g.xp_req[a.level+1]) {
-        a.level++;a.atk+=this.p.lvl_atk;a.maxHp+=this.p.lvl_hp;a.hp=a.maxHp;this.say(`${this.text('s_lvlup','Level up')} ${a.level}! ${this.g.language==='pl'?'Zdrowie odnowione.':'HP restored.'}`);
-      }
+      this.gainXp(1);
       if(this.has(d,'treasure')) {
         const pool=this.g.items.map((it,i)=>({it,id:i+1})).filter(v=>v.it.found==='pot');
         const item=this.makeItem(this.rng.pick(pool)?.id,3);if(item){item.identified=true;this.giveItem(item);}
-      } else if(this.has(d,'boss')) {this.state='won';this.say("^raq'zul is defeated!");}
+      } else if(this.has(d,'boss')) {this.state='won';this.say(`${d.name}: ${this.g.windows.ml_win[0]}`);}
     }
     const w=a.weapon;
     if(w) {
@@ -305,6 +308,7 @@ class Game {
   makeItem(id,trait) {
     const data=this.g.items[id-1];if(!data)return null;
     const it={...copy(data),id,atk:Math.floor(data.atk+this.rng.next()*.2*data.atk),trait:1,status:1,identified:this.depth<=this.p.ident_upto||this.rng.chance(this.p.ident_chance)};
+    if(it.type===2){it.identified=true;return it;}
     if(!trait){if(this.rng.chance(this.p.bless_chance)&&this.depth>=this.p.bless_from)trait=3;else if(this.rng.chance(this.p.curse_chance)&&this.depth>=this.p.curse_from)trait=2;}
     if(trait===3){it.trait=3;for(const k of ['heal','hpmax','atk'])if(it[k]>0)it[k]+=1+Math.floor(it[k]*this.rng.next()*.5);}
     else if(trait===2){it.trait=2;it.heal=it.hpmax=0;}
@@ -322,10 +326,29 @@ class Game {
     if(action==='discard')return this.discard(it);
     if(action==='unequip')return this.unequip();
     if(it.type===1){if(this.unequip()){this.hero.weapon=it;it.identified=true;return true;}return false;}
+    if(it.type===2){this.useJunk(it);this.finishTurn();return true;}
     const h=this.hero;h.maxHp+=it.hpmax;let heal=it.heal;
     if(it.trait===2){const r=this.rng.next();if(r<.2)heal=5;else if(r<.4){h.poison+=3;this.say(this.text('s_a_poison'));}else if(r<.6){h.confusion+=4;this.say(this.text('s_a_dizzy'));}else if(r<.8){h.paralysis+=3;this.say(this.text('s_a_glup'));}else{heal=-1;this.say(this.text('s_a_rotten'));}}
     this.hp(h,heal,it);this.discard(it);this.finishTurn();return true;
   }
+  // Junk (type 2) is used up; one of its four effects happens (src/fluff.asm).
+  useJunk(it) {
+    const h=this.hero;this.discard(it);
+    const fx=it.fx?.length?it.fx:['nothing'];let effect=this.rng.pick(fx);
+    const run={
+      nothing:()=>true,heal:()=>this.hp(h,3,it),hurt:()=>this.hp(h,-1,it),poison:()=>{h.poison+=3;},dizzy:()=>{h.confusion=4;},
+      freeze:()=>{h.paralysis=3;},blind:()=>{this.blind=this.p.blind_turns;},forget:()=>{this.fog.fill(2);this.updateFog();},
+      xp:()=>this.gainXp(2),maxhp:()=>{h.maxHp++;h.hp++;},
+      hop:()=>{const logic=h.logic;this.blink(h);h.logic=logic;this.updateFog();},
+      monster:()=>{const id=this.p.pot_mob_a;if(this.g.monsters[id-1]?.enabled===false||this.entities.length>=224)return false;
+        for(const [dx,dy] of DIR)if(this.walkable(h.x+dx,h.y+dy)){this.entities.push(this.makeEntity(id,h.x+dx,h.y+dy));return true;}return false;},
+      food:()=>{const id=this.lootId('pot');if(!id)return false;this.giveItem(this.makeItem(id),true);return true;},
+    }[effect];
+    if(!run||run()===false)effect='nothing';
+    const line=effect==='nothing'?it.line||'...':this.text(`fx_${effect}_${1+this.rng.int(2)}`,effect);
+    this.say(line.replace('|',' '));
+  }
+  lootId(found) {return this.rng.pick(this.g.items.map((it,i)=>({it,id:i+1})).filter(v=>v.it.found===found&&v.it.depth<=this.depth))?.id;}
   interact(x,y) {
     const mob=this.entity(x,y,true);if(mob)return this.attack(this.hero,mob);
     const e=this.entity(x,y);if(!e||e.used)return false;
@@ -345,6 +368,7 @@ class Game {
       const found=e.id===5?'chest':e.id===6?'shelves':'pot';let id;
       if(e.id===5||e.hasitem){const pool=this.g.items.map((it,i)=>({it,id:i+1})).filter(v=>v.it.found===found&&v.it.depth<=this.depth);id=this.rng.pick(pool)?.id;}
       else if(e.id!==6&&this.rng.chance(this.p.pot_mob_chance)&&this.entities.length<224){const id=this.rng.chance(this.p.pot_mob_a_chance)?this.p.pot_mob_a:this.p.pot_mob_b;if(this.g.monsters[id-1]?.enabled!==false)this.entities.push(this.makeEntity(id,x,y));}
+      else if(this.inventory.includes(null)&&this.rng.chance(this.p.junk_chance??0))id=this.lootId('junk');
       if(id&&!this.giveItem(this.makeItem(id)))return false;
       e.used=true;e.anim--;if([4,18,21].includes(e.id))e.walkable=true;return true;
     }

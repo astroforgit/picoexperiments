@@ -1,4 +1,39 @@
-# Curse of the Lich King for Atari VBXE
+# Dusiołek (Curse of the Lich King) for Atari VBXE
+
+**Dusiołek** is a Polish comic reworking of this port: the goblin of the poem has to get out
+of the wizard's dungeon. The rules and the engine are the port described below.
+
+## 1 MB cartridge
+
+`Dusiolek.car` is an AtariMax MaxFlash 8 Mbit image (CART type 42, 128 banks of 8K). It plays
+the illustrated intro (`intro-slideshow/`) and then starts the game. Fire shows the next
+picture; START or Esc goes straight to the game. It needs a 64K XL/XE and VBXE with 512 KB.
+
+```sh
+./cartridge/build.sh                # data, game, slideshow and Dusiolek.car (+ .rom without header)
+./cartridge/run.sh                  # play it in Altirra
+python3 cartridge/test_cart.py      # headless: slideshow, skip, memory image, game, no VBXE
+python3 cartridge/altirra.py OUT    # muted Altirra run with screenshots
+```
+
+The loader (`cartridge/cart.asm`) sits in banks 0 and 127 and runs from `$0500`. It copies the
+memory image that the XEX loader produces, so `lich.xex` and the cartridge run the same game.
+About 350 KB of the cartridge are free. The cartridge is off while a program runs.
+
+## Junk items
+
+Item type 2 is junk ("byleco", "bezklucz", "wiecznotka"...). Pots, bodies and shelves that
+would have been empty hold one with the chance `junk_chance` (0.3), so junk never replaces
+food; a full backpack just leaves the pot empty. Using junk takes a turn, uses it up, and one
+of its four equally likely effects (`fx`) happens: nothing, heal, hurt, poison, dizzy, freeze,
+blind, forget, xp, maxhp, hop, monster, food. "nothing" shows the item's own `line`, the others
+one of two texts `fx_<effect>_1/2`; `|` starts the second row. All of it is edited in the Items
+and Texts tabs. `src/fluff.asm` is the native code, `tools/test_junk.py` its test.
+
+The hero and the title logo are drawn by `tools/make_dusiolek_art.py`. Browser sessions saved
+earlier get the junk, names, windows and artwork once; anything edited by hand is kept.
+
+## The original game
 
 This is an Atari XL/XE + VBXE port of *Curse of the Lich King* (v1.2) by Johan Peitz, with
 audio by Gruber. The source is the PICO-8 cartridge `[RPG]/Curse of the Lich King.p8.png`.
@@ -517,8 +552,8 @@ all artwork/rules. Language JSON sources are in `data/locales/`; rebuilding edit
 assets also regenerates the browser language packs. The game font includes
 ąćęłńóśźż and their capital forms in its existing 3×6-pixel/128-glyph budget.
 The Atari build encodes the same Polish text. The original bitmap title logo and
-editor authoring controls are not part of the text translation. Imported Pokémon
-proper names and original creator credits are retained.
+editor authoring controls are not part of the text translation. The Polish names
+of all creatures are word play of their own; the original creator credits are retained.
 
 ### Native rendering parity and speed
 
@@ -586,7 +621,8 @@ The Polish poem source is saved in `data/intro-pl.txt`. Edit the wrapped version
 in the editor’s Texts tab; keep each line within 100 pixels (31 glyphs maximum).
 Normal message windows retain their 12-line limit.
 
-The native build stores eight 512-byte intro pages in VRAM `$34000–$34fff` and
+The junk lines (`$35000`) and the other event windows (`$36000`, one page each) are kept in
+VRAM the same way. The native build stores eight 512-byte intro pages in VRAM `$34000–$34fff` and
 copies the current page to the inventory text buffer while its modal is open.
 `tools/make_data.py` generates `data/intro.bin` and `gen/intro.asm`.
 Run `python3 tools/test_intro.py` after building to verify native page navigation.
