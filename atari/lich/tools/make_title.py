@@ -16,7 +16,7 @@ from PIL import Image, ImageChops, ImageDraw, ImageEnhance, ImageFilter, ImageFo
 HERE = Path(__file__).resolve().parent.parent
 ART = HERE / 'art-exchange/title'
 COLOURS = 96
-LOGO_BOTTOM = 109           # the prompt and the author stand below
+LOGO_BOTTOM = 86            # the moving story, the prompt and the author stand below
 
 
 def background():
@@ -32,8 +32,8 @@ def background():
 def shade(im):
     """Darken the ground so that the logo and the text can be read."""
     px = im.load()
-    for y in range(76, 128):
-        k = max(0.13, 1 - (y - 76) / 28)
+    for y in range(56, 128):
+        k = max(0.13, 1 - (y - 56) / 32)
         for x in range(128):
             px[x, y] = tuple(int(c * k) for c in px[x, y])
     return im

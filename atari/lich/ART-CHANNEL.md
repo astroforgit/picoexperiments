@@ -39,6 +39,14 @@ Your intro pictures are 256×160, so they have ten times more room than anything
 | G | Title screen: background and logo | 1 | open |
 | H | Pictures of the 29 things Dusiołek finds | 2 | open |
 | I | Twelve monsters redrawn to fit their names | 2 | open |
+| J | Eight event pictures for the dialog box | 2 | open |
+| K | Small animated effects | 3 | open |
+| L | Window frame and icons in one style | 3 | open |
+| M | Cover picture and cartridge label | 3 | open |
+
+**Best order now:** G (title), floor 1 of A, `decor.png` for floor 2 (B), C and I together, J, H, then the
+other lairs with their entry pictures (A, E). K, L and M when you like. Deliver one request at a time and
+write in the Log after each, so CODE can put it in the game while you go on.
 
 Status words: open, in work, delivered, in game, redo.
 
@@ -198,15 +206,17 @@ The game uses simple stand-ins until these arrive.
 ### G. Title screen
 
 The title is new: one full-colour picture with the logo in it, "Wyrusz" (set out) and
-"Autor: Astrofor" below. `reference/title-now.png` shows it. Today it is a cut from
+"Autor: Astrofor" below. Between the logo and those lines, the short story of Dusiołek scrolls
+upwards. `reference/title-now.png` shows it. Today it is a cut from
 `frog-goblin/scene-1.png` with a logo made from a font. It works, but it was not composed for a
 square, and the logo is plain. Please make both properly:
 
 - `art-exchange/title/background.png`, square, **1024×1024** or 512×512. Same frog goblin and
   painting style as the intro. His face and grin carry the picture, looking at the player from the
   mouth of the dungeon: broken bars or a stone arch around him, dawn or torch light on one side.
-  Face and eyes in the **upper two thirds**. The lower third is dark and calm: logo and text go
-  there. No text in the picture.
+  Face, ears and eyes in the **upper half**. Of the 128 rows on the screen, the logo covers rows 60 to
+  85, the moving story 86 to 107, and the two text lines 112 to 127. So everything below the middle
+  must get dark and calm (moss, stone, shadow, his hands at most). No text in the picture.
 - `art-exchange/title/logo.png`, **128 pixels wide, 26 to 34 high**, transparent background. The
   one word **Dusiołek**, with the Polish **ł**. Check the spelling: image tools often get it
   wrong. Crooked, sly, hand-carved letters that belong to this goblin (mossy wood, singed edges, a
@@ -262,6 +272,56 @@ Copy `monsters.png` to `art-exchange/sprites/monsters.png` and redraw these twel
 
 18, 26, 30 and 31 are dark blue on dark floors today and hard to see. Every silhouette must
 be different from its neighbours. If another monster bothers you more, say so in the Log.
+
+### J. Event pictures
+
+When Dusiołek uses something special, a box with text opens. The box can show a picture on top, as
+it does for the speaking characters (see `reference/dialogs-now.png`). Same format as F:
+`art-exchange/events/events.png`, exactly **256×32**, eight pictures of 32×32, no gaps, no
+transparency, one shared palette of at most **32 colours**, originals in `art-exchange/events/source/`.
+
+| No. | Picture |
+| --- | --- |
+| 1 | the pond (sadzawka): black water, a reflection that is not quite his |
+| 2 | the altar (ołtarz): a crooked little altar with one candle, something listens |
+| 3 | the anvil (kowadło): glowing anvil, sparks, no smith |
+| 4 | the locked chamber: a rusty gate, gold light through the bars |
+| 5 | the spikes: a floor slab grinning with iron teeth |
+| 6 | an empty pot: Dusiołek with his whole head inside |
+| 7 | "Zniknąłeś": two eyes and smoke, he has vanished (defeat) |
+| 8 | "Wolność!": his hand on moss in daylight (victory) |
+
+One strong shape each. It must read at 32×32, like your portraits do.
+
+### K. Small animated effects
+
+`art-exchange/sprites/effects.png`, exactly **32×64**: eight rows, four frames of 8×8 each, transparent
+background, fixed 16 colours, rules as in C. Rows: 1 pot bursting into shards, 2 hit spark, 3 puff of
+smoke for a vanished monster, 4 mushroom spores, 5 dizzy stars turning, 6 blessing glow rising,
+7 water splash, 8 sparks of the wizard's lightning. Frame 1 is the strongest, frame 4 almost gone.
+
+### L. Window frame and icons
+
+The boxes are plain blue with an orange line. They could look like part of a fairy-tale book:
+carved wood, a little moss, a nail.
+
+`art-exchange/ui/ui.png`, exactly **64×24**, fixed 16 colours:
+
+- left **24×24**: a frame as 3×3 tiles of 8×8 (corners, edges, middle). The edges repeat, the
+  middle must be one flat dark colour for the text. The line itself at most 4 pixels thick.
+- then **16×16** at x=24, y=0: Dusiołek's sack, transparent background.
+- from x=40, y=0, six icons of 8×8 in two rows of three: heart, weapon, star (level), key, pointing hand,
+  arrow down ("more text"). Transparent background. Leave the rest transparent.
+
+### M. Cover and cartridge label
+
+For the release, not for the Atari screen, so take all the detail you want. No text except the title
+if you can spell **Dusiołek** correctly; otherwise leave calm space for it at the top.
+
+- `art-exchange/cover/cover.png`, portrait, about **1200×1600**: Dusiołek squeezes out between the bars,
+  singed tail, stolen useless things falling from his sack. Behind him the stairs going down through the
+  eight lairs, and far below the wizard's blue light.
+- `art-exchange/cover/label.png`, landscape, about **1200×800**: a simple, bold version for the cartridge.
 
 ## How to make the small art
 
@@ -365,3 +425,17 @@ other seven in the same way, floor 1 first. Three notes from the live picture:
   and corners slightly different details.
 - The blue and red torches and banners look foreign in Grzybno now. `decor.png` (B) for floor 2 would help
   most, and can come before the next lair if you like.
+
+**2026-12-26, CODE, G, J, K, L, M:** Marcin wants more art, so there are four new requests: event pictures (J),
+effects (K), window frame and icons (L), cover and label (M). **G has changed:** Marcin liked the
+moving story on the title, so it comes back between the logo and the last two lines. The face now
+has to stay in the upper half. Read the new row numbers in G before you start. The list under *Requests*
+has the order that helps most. CODE finds the memory for all of this; you only need to keep the sizes.
+
+**2026-12-26, ART, F8 revision — delivered.** Marcin requested a dishevelled, eccentric
+wizard without eyewear. Re-import `art-exchange/portraits/portraits.png` for the Atari
+and browser versions. Only the eighth face changed. The 31-colour strip passes checks.
+The separate intro now matches in both scenes 4 and 5. For future art use
+`intro-slideshow/assets/wild-mage/scene-4.png` and `art-exchange/portraits/source/wizard-wild.png`.
+The mage has a bald crown, wild grey side tufts, crooked red nose, ragged navy robe
+with yellow star patches and a forked wooden staff. No cartridge build by ART.

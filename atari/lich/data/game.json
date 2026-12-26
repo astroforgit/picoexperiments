@@ -2694,6 +2694,19 @@
       "^morda brudna, rzyć zszargana.",
       "^miałeś uczyć się kultury?",
       "^więc ci złoję resztę skóry!"
+    ],
+    "ml_story": [
+      " ^dusiołek, bezwstydnik palący,",
+      "      siedzi w lochu za kratą.",
+      "",
+      "  ^mag spalił mu ogon i dupsko",
+      "    i kultury kazał się uczyć.",
+      "",
+      "  ^osiem pięterek ma ta bezdeń,",
+      "   a na dnie mag klucz trzyma.",
+      "",
+      "     ^wydusiołcz się, ^dusiołku,",
+      "          z lochu na światło!"
     ]
   },
   "floors": [],
@@ -2895,7 +2908,7 @@
   "language": "pl",
   "door_trap_art_revision": "minifantasy-door-traps-v1",
   "polish_item_names_revision": 1,
-  "dusiolek_revision": 4,
+  "dusiolek_revision": 5,
   "npcs": [
     {
       "floor": 1,

@@ -112,6 +112,9 @@ function playDraw(now) {
   const g=play.game;
   if(!g){
     if(titlePicture.complete)ctx.drawImage(titlePicture,0,0);
+    const story=G.windows.ml_story,at=108-Math.floor(now/117)%(22+7*story.length);
+    ctx.save();ctx.beginPath();ctx.rect(0,86,128,22);ctx.clip();
+    story.forEach((text,k)=>{const y=at+k*7;if(y>79&&y<108)playFont(ctx,text,16,y,y<87||y>=101?13:7);});ctx.restore();
     const line=(text,y,color)=>playFont(ctx,text,(128-playTextWidth(text))>>1,y,color,1);
     line(G.texts.s_embark,112,[7,10,9,10][Math.floor(now/533)%4]);line(G.texts.s_credit1,121,9);return;
   }

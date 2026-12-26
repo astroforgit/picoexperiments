@@ -363,6 +363,7 @@ if len(stage) > 0x2000:
     fail('font, display lists and lair colours exceed 8K')
 (HERE / 'data' / 'stage.bin').write_bytes(stage + bytes(0x2000 - len(stage)))     # VRAM $0C000..$0DFFF
 (HERE / 'data' / 'floors.bin').write_bytes(bytes(fl))
+out.append(f"STORY_LINES = {len(game['windows']['ml_story'])}")
 out.append(f'LAIR_TILES = {len(LR.TILES)}')
 out.append(dta('lair_tile', LR.TILES))
 out.append(dta('lair_of', lair_of))
@@ -428,9 +429,9 @@ for i, text in enumerate(fluff):
     for row, line in enumerate(rows):
         put_text(0x1000 + i * 64 + row * 32, line, 'junk line', 112)
 # VRAM $36000: the other windows, one 512-byte page each like the intro
-PAGES = ['ml_anvil', 'ml_well', 'ml_altar', 'ml_win']
+PAGES = {'ml_anvil': 0, 'ml_well': 1, 'ml_altar': 2, 'ml_win': 3, 'ml_story': 7}     # 4 to 6: a lair
 intro_bin[0x2800:0x2800 + LR.BYTES] = lair_first
-for page, label in enumerate(PAGES):
+for label, page in PAGES.items():
     lines = game['windows'][label]
     if len(lines) > 12:
         fail(f'window {label}: at most 12 lines')
@@ -520,7 +521,7 @@ qo.append(dta('port_pal', [v for p in face_pal for v in p]))
 (HERE / 'data/faces.bin').write_bytes(bytes(faces))
 (HERE / 'data/intro.bin').write_bytes(intro_bin)
 (HERE / 'gen/intro.asm').write_text(
-    f'INTRO_PAGES = {len(intro_pages)}\n' + ''.join(f'PG_{l[3:].upper()} = {i}\n' for i, l in enumerate(PAGES)))
+    f'INTRO_PAGES = {len(intro_pages)}\n' + ''.join(f'PG_{l[3:].upper()} = {i}\n' for l, i in PAGES.items()))
 for label, lines in game['windows'].items():
     if label == 'ml_intro' or label in PAGES or label.startswith('ml_npc'):
         continue

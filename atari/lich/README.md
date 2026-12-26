@@ -23,8 +23,8 @@ About 820 KB of the cartridge are free. The cartridge is off while a program run
 ## Title screen
 
 One 128×128 picture, `data/title.png`, with the logo painted in. It has 96 colours of its own
-(palette entries 64 to 159) and its own fade. The game draws only the glowing prompt and the author line
-(`s_embark`, `s_credit1`) over it, both centred. `tools/make_title.py` paints the picture from
+(palette entries 64 to 159) and its own fade. Over it the game draws the moving story
+(`ml_story`), the glowing prompt and the author line (`s_embark`, `s_credit1`). `tools/make_title.py` paints the picture from
 `art-exchange/title/background.png` and `logo.png` when they exist, otherwise from the intro art and the
 font Ravie. The browser version shows the same file.
 

@@ -3,3 +3,4 @@ PG_ANVIL = 0
 PG_WELL = 1
 PG_ALTAR = 2
 PG_WIN = 3
+PG_STORY = 7
