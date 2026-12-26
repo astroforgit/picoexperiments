@@ -1,0 +1,81 @@
+--- a/src/level.asm
++++ b/src/level.asm
+@@ -139,7 +139,11 @@
+         rts
+ mf_no   clc
+         rts
+-mf_v    dta 0
++; Zeroed by clear_ram. Reserve $1d80..$1dff above the text keys.
++        .if tc_end > $1d80
++        .error "level scratch overlaps text keys"
++        .endif
++mf_v    = $1d80
+ 
+ ; place_mob(Y = x, X = y, A = sprite or 0 for a random mob)
+ place_mob
+@@ -179,10 +183,10 @@
+         bcc pm_d
+         inc mobs_placed
+ pm_d    rts
+-pm_id   dta 0
+-pm_x    dta 0
+-pm_y    dta 0
+-pm_list :NENT dta 0
++pm_id   = mf_v+1
++pm_x    = pm_id+1
++pm_y    = pm_x+1
++pm_list = pm_y+1
+ 
+ ; x, y = get_rnd_pos(room u7) -> Y, X
+ get_rnd_pos
+@@ -244,7 +248,7 @@
+         inc pr_drop
+ pr_fail clc
+         rts
+-pr_drop dta 0
++pr_drop = pm_list+NENT
+ pr_in   ldx u7
+         lda #0
+         sta rm_oob,x
+@@ -803,8 +807,8 @@
+         cmp #3
+         bne pp_x
+         rts
+-pp_op   dta 0
+-pp_np   dta 0
++pp_op   = pr_drop+1
++pp_np   = pp_op+1
+ ; depth/10 in 16.16 (0.1 = $199a)
+ d10_lo
+         .rept 16
+@@ -893,7 +897,7 @@
+         cpx #32
+         jne at_y
+         rts
+-at_nt   dta 0
++at_nt   = pp_np+1
+ ; C=1 when tile A has flag 7 (keeps X, Y)
+ at_flag stx af_x
+         tax
+@@ -901,7 +905,7 @@
+         asl
+         ldx af_x
+         rts
+-af_x    dta 0
++af_x    = at_nt+1
+ 
+ ; wall_fix: the tile below a wall shows the wall's shadow
+ wall_fix
+@@ -1013,6 +1017,9 @@
+         cmp #>(TMAP+$1000)
+         pla                 ; (keeps C)
+         rts
+-lf_bank dta 0
+-lf_n    dta 0
+-lf_x    dta 0
++lf_bank = af_x+1
++lf_n    = lf_bank+1
++lf_x    = lf_n+1
++        .if lf_x+1 > $1e00
++        .error "level scratch overflow"
++        .endif

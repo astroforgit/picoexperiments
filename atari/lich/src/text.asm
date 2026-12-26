@@ -4,7 +4,11 @@
 ; rendered once by the blitter into a 256x8 slot of VRAM, glyph by
 ; glyph, and every later pr() of it is a single clipped blit.
 ; ------------------------------------------------------------------
-sb_n    dta 0
+; Zeroed by clear_ram. Reserve $1e60..$1e6f above the text keys.
+        .if tc_end > $1e60
+        .error "text scratch overlaps text keys"
+        .endif
+sb_n    = $1e60
 txt_c1  dta 7
 txt_c2  dta $ff         ; shadow colour, $ff = none
 
@@ -35,7 +39,7 @@ sb_glyph
 sbg_full
         ldx sbg_x
         rts
-sbg_x   dta 0
+sbg_x   = sb_n+1
 
 ; append A as a signed decimal number (-128..127)
 sb_snum cmp #$80
@@ -117,7 +121,7 @@ tl_l    lda (sp),y
         bne tl_l
 tl_d    lda tl_w
         rts
-tl_w    dta 0
+tl_w    = sbg_x+1
 
 ; ---------------------------------------------------------- pr
 ; pr(sp, bx, by, txt_c1, txt_c2)
@@ -220,7 +224,7 @@ tcl_mfull
         lda tc_gen,x
         sta mm_gen,y
         rts
-tc_m    dta 0
+tc_m    = tl_w+1
 memo_flush
         lda #0
         ldx #63
@@ -345,15 +349,15 @@ tcl_nos lda tc_k1
         jsr tc_pass
 tcl_ret ldx tc_bi
         rts
-tc_h    dta 0
-tc_k1   dta 0
-tc_k2   dta 0
-tc_best dta 0
-tc_bi   dta 0
-tc_wd   dta 0
-tc_col  dta 0
-tc_row  dta 0
-tc_x    dta 0
+tc_h    = tc_m+1
+tc_k1   = tc_h+1
+tc_k2   = tc_k1+1
+tc_best = tc_k2+1
+tc_bi   = tc_best+1
+tc_wd   = tc_bi+1
+tc_col  = tc_wd+1
+tc_row  = tc_col+1
+tc_x    = tc_row+1
 
 ; slot tc_bi: dst = VR_TEXT + slot*2048 (+256 for the shadow row)
 tc_dst  lda tc_bi
@@ -452,8 +456,11 @@ tcp_n   ldx tc_g
         cmp #47
         bne tcp_l
 tcp_d   rts
-tc_i    dta 0
-tc_g    dta 0
+tc_i    = tc_x+1
+tc_g    = tc_i+1
+        .if tc_g+1 > $1e70
+        .error "text scratch overflow"
+        .endif
 
 ; string slot addresses
 tcs_lo

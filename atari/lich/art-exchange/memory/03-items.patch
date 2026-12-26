@@ -1,0 +1,151 @@
+--- a/src/items.asm
++++ b/src/items.asm
+@@ -115,8 +115,12 @@
+         jsr enchant_item
+ mi_r    ldx #NEWIT
+         rts
+-mi_id   dta 0
+-mi_tr   dta 0
++; Zeroed by clear_ram. Reserve $1e00..$1e3f above the text keys.
++        .if tc_end > $1e00
++        .error "items scratch overlaps text keys"
++        .endif
++mi_id   = $1e00
++mi_tr   = mi_id+1
+ 
+ ; X = item
+ bless_item
+@@ -140,7 +144,7 @@
+         sec
+         adc bi_v
+ bi_r    rts
+-bi_v    dta 0
++bi_v    = mi_tr+1
+ 
+ curse_item
+         lda #2
+@@ -213,8 +217,8 @@
+ gi_r    ldy gi_s
+         sec
+         rts
+-gi_hide dta 0
+-gi_s    dta 0
++gi_hide = bi_v+1
++gi_s    = gi_hide+1
+ 
+ ; builder += item_name(item Y)
+ sb_item_name
+@@ -240,7 +244,7 @@
+         lda status_hi,x
+         sta sp+1
+         jmp sb_str
+-sin_y   dta 0
++sin_y   = gi_s+1
+ ; builder += name of item Y
+ sb_item_base
+         ldx it_id,y
+@@ -284,7 +288,7 @@
+         cpy #8
+         bne itb_l
+         rts
+-itb_i   dta 0
++itb_i   = sin_y+1
+ invt_lo
+         .rept 8
+         dta <(inv_text+#*48)
+@@ -330,8 +334,8 @@
+         sta pl_wpn
+ ui_ok   sec
+         rts
+-ui_skip dta 0
+-ui_x    dta 0
++ui_skip = itb_i+1
++ui_x    = ui_skip+1
+ 
+ ; discard_item(X = slot, A = skip sound)
+ discard_item
+@@ -351,8 +355,8 @@
+         lda #0
+         sta it_on,x
+ di_r    rts
+-di_skip dta 0
+-di_x    dta 0
++di_skip = ui_x+1
++di_x    = di_skip+1
+ 
+ ; use_item(hero, X = slot)
+ use_item
+@@ -467,7 +471,7 @@
+         sta chp_se
+         lda it_heal,x
+         jmp change_hp
+-ux_s    dta 0
++ux_s    = di_x+1
+ 
+ ; ---------------------------------------------------------- menus
+ show_inventory
+@@ -514,8 +518,8 @@
+         lda w_i
+         sta wn_head,x
+         rts
+-si_y    dta 0
+-si_w    dta 0
++si_y    = ux_s+1
++si_w    = si_y+1
+ 
+ on_inv_select
+         ldx modal_top
+@@ -567,7 +571,7 @@
+         lda #1              ; (the cart never sets this cursor)
+         sta wn_cur,x
+ oi_r    rts
+-oi_s    dta 0
++oi_s    = si_w+1
+ 
+ on_item_select
+         ldx modal_stack
+@@ -640,9 +644,9 @@
+         sta a6
+         jsr move_anim
+ os_r    rts
+-os_s    dta 0
+-os_p    dta a(0)
+-os_turn dta 0
++os_s    = oi_s+1
++os_p    = os_s+1
++os_turn = os_p+2
+ 
+ ; ---------------------------------------------------------- props
+ ; get_depth_item(list at (sp), count A) -> A = item id, 0 = none
+@@ -675,9 +679,9 @@
+ gdi_none
+         lda #0
+         rts
+-gd_n    dta 0
+-gd_y    dta 0
+-gd_pool :32 dta 0
++gd_n    = os_turn+1
++gd_y    = gd_n+1
++gd_pool = gd_y+1
+ 
+ ; interact(hero, a0 = tx, a1 = ty): C=1 when the turn is spent
+ interact
+@@ -1073,9 +1077,12 @@
+         jsr show_alert_str
+         clc
+         rts
+-in_e    dta 0
+-in_it   dta 0
+-an_atk  dta 0
+-an_lo   dta 0
+-an_hi   dta 0
+-in_snd  dta 0
++in_e    = gd_pool+32
++in_it   = in_e+1
++an_atk  = in_it+1
++an_lo   = an_atk+1
++an_hi   = an_lo+1
++in_snd  = an_hi+1
++        .if in_snd+1 > $1e40
++        .error "items scratch overflow"
++        .endif

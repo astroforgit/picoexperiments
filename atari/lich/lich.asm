@@ -141,7 +141,7 @@ nmi_a   = $ea
 ; ------------------------------------------------------------ RAM map
 ; $0400-$07ff particles, floaters
 ; $0800-$17ff tile map 128x32
-; $1800-$1fff text cache keys
+; $1800-$1cff text cache keys, $1d00-$1e7f zeroed scratch of the src modules, $1e80-$1fff free
 ; $a000-$bfff entities (also the XEX staging area while loading)
 ; $c000-$cfff windows, inventory, rooms, globals
 ; $d800-$e7ff fog 128x32, $e800-$f7ff occupancy (first entity per tile)

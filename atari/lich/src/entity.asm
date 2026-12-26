@@ -130,8 +130,12 @@ me_noitem
         jsr ent_add
         clc
         rts
-me_id   dta 0
-me_x    dta 0
+; Zeroed by clear_ram. Reserve $1d00..$1d7f above the text keys.
+        .if tc_end > $1d00
+        .error "entity scratch overlaps text keys"
+        .endif
+me_id   = $1d00
+me_x    = me_id+1
 
 ; add X to the entity list
 ent_add ldy ent_n
@@ -163,7 +167,7 @@ ed_d    ldx ed_x
         lda #0
         sta e_id,x
 ed_r    rts
-ed_x    dta 0
+ed_x    = me_x+1
 
 ; mobs get 4 animation frames
 set_mob_frames
@@ -210,7 +214,7 @@ mp_2    sta e_fl,x
         sta e_mt,x
         clc
 mp_r    rts
-mp_id   dta 0
+mp_id   = ed_x+1
 
 ; make_mob(A = id) at a0, a1 -> X
 make_mob
@@ -239,7 +243,7 @@ mm_enabled
 mm_d    sta e_dir,x
         clc
 mm_r    rts
-mm_x    dta 0
+mm_x    = mp_id+1
 
 ; make_entities: hero start and the entities drawn into the map
 make_entities
@@ -332,7 +336,7 @@ dh_l    lda e_next,y
 dh_un   lda e_next,x
         sta e_next,y
 dh_r    rts
-dh_e    dta 0
+dh_e    = mm_x+1
 
 ; fill the occupancy grid with $ff
 occ_clear
@@ -393,7 +397,7 @@ ge_yes  txa
         rts
 ge_none ldx #$ff
 ge_r    rts
-ge_typ  dta 0
+ge_typ  = dh_e+1
 
 ; ---------------------------------------------------------- walkability
 ; is_walkable_move(Y = tx, X = ty): C=1 walkable
@@ -424,8 +428,8 @@ wm_no   clc
         rts
 wm_yes  sec
         rts
-wm_x    dta 0
-wm_y    dta 0
+wm_x    = ge_typ+1
+wm_y    = wm_x+1
 
 ; is_walkable_los(Y = tx, X = ty): C=1 when sight passes
 walk_los
@@ -568,16 +572,16 @@ ls_yes  sec
         rts
 ls_no   clc
         rts
-ls_sight dta 0
-ls_x    dta 0
-ls_y    dta 0
-ls_dx   dta 0
-ls_dy   dta 0
-ls_sx   dta 0
-ls_sy   dta 0
-ls_err  dta 0
-ls_e2   dta 0
-ls_first dta 0
+ls_sight= wm_y+1
+ls_x    = ls_sight+1
+ls_y    = ls_x+1
+ls_dx   = ls_y+1
+ls_dy   = ls_dx+1
+ls_sx   = ls_dy+1
+ls_sy   = ls_sx+1
+ls_err  = ls_sy+1
+ls_e2   = ls_err+1
+ls_first= ls_e2+1
 
 ; los from entity X to the hero with the entity's sight: C=1 visible
 los_to_pl
@@ -610,7 +614,7 @@ dist_to_pl
         jsr dist2
         ldx dp_x
         rts
-dp_x    dta 0
+dp_x    = ls_first+1
 
 ; C=1 when m_r (dist^2) > A^2
 dist_gt sta tmp
@@ -733,14 +737,14 @@ uf_n    inc uf_tx
         cmp uf_ty
         jpl uf_yl
         rts
-uf_px   dta 0
-uf_py   dta 0
-uf_r    dta 0
-uf_s    dta 0
-uf_tx   dta 0
-uf_ty   dta 0
-uf_old  dta 0
-uf_new  dta 0
+uf_px   = dp_x+1
+uf_py   = uf_px+1
+uf_r    = uf_py+1
+uf_s    = uf_r+1
+uf_tx   = uf_s+1
+uf_ty   = uf_tx+1
+uf_old  = uf_ty+1
+uf_new  = uf_old+1
 
 ; ---------------------------------------------------------- movement
 ; move_anim(X, dx = a4, dy = a5, dist = a6)
@@ -799,7 +803,7 @@ mam_n   lda #0
         sbc a6
 mam_0   rts
 ma_dirs dta 1,$ff
-ma_x    dta 0
+ma_x    = uf_new+1
 
 ; move_entity(X, dx = a4, dy = a5): C=1 when the move (or action) happened
 move_entity
@@ -867,11 +871,11 @@ mv_no   ldx mv_e
 mv_yes  ldx mv_e
         sec
         rts
-mv_e    dta 0
-mv_dx   dta 0
-mv_dy   dta 0
-mv_tx   dta 0
-mv_ty   dta 0
+mv_e    = ma_x+1
+mv_dx   = mv_e+1
+mv_dy   = mv_dx+1
+mv_tx   = mv_dy+1
+mv_ty   = mv_tx+1
 
 ; ---------------------------------------------------------- monster logic
 run_logic
@@ -883,7 +887,7 @@ run_logic
         lda logic_tab+1,y
         sta rl_j+1
         jmp (rl_j)
-rl_j    dta a(0)
+rl_j    = mv_ty+1
 logic_tab
         dta a(rl_none,player_logic,wait_logic,chase_logic,flee_logic,confused_logic,paralyzed_logic,trap_logic)
 rl_none rts
@@ -937,10 +941,10 @@ cl_end  ldx cl_e
         lda #L_CHASE
         sta e_logic,x
 cl_r    rts
-cl_e    dta 0
-cl_n    dta 0
-cl_d    dta 0
-cl_opt  :4 dta 0
+cl_e    = rl_j+2
+cl_n    = cl_e+1
+cl_d    = cl_n+1
+cl_opt  = cl_d+1
 
 paralyzed_logic
         lda e_para,x
@@ -1018,12 +1022,12 @@ fle_c    jsr dist_to_pl
         lda #L_WAIT
         sta e_logic,x
 fl_r    rts
-fle_e    dta 0
-fl_d    dta 0
-fl_dir  dta 0
-fl_tx   dta 0
-fl_ty   dta 0
-fl_bd   dta 0,0
+fle_e   = cl_opt+4
+fl_d    = fle_e+1
+fl_dir  = fl_d+1
+fl_tx   = fl_dir+1
+fl_ty   = fl_tx+1
+fl_bd   = fl_ty+1
 
 chase_logic
         ldy e_id,x
@@ -1402,17 +1406,17 @@ cs_mn   ldy cs_k
         lda #L_WAIT
         sta e_logic,x
 cs_mr   rts
-cs_e    dta 0
-cs_see  dta 0
-cs_perp dta 0
-cs_d2   dta 0,0
-cs_dx   dta 0
-cs_dy   dta 0
-cs_n    dta 0
-cs_i    dta 0
-cs_bd   dta 0,0
-cs_dir  dta 0
-cs_k    dta 0
+cs_e    = fl_bd+2
+cs_see  = cs_e+1
+cs_perp = cs_see+1
+cs_d2   = cs_perp+1
+cs_dx   = cs_d2+2
+cs_dy   = cs_dx+1
+cs_n    = cs_dy+1
+cs_i    = cs_n+1
+cs_bd   = cs_i+1
+cs_dir  = cs_bd+2
+cs_k    = cs_dir+1
 
 ; A*8 -> pt_x (16 bit), keeps X
 times8  sta pt_x
@@ -1507,7 +1511,7 @@ wl_0    jsr dist_to_pl
 wl_1    sta e_logic,x
 wl_r    ldx wl_e
         rts
-wl_e    dta 0
+wl_e    = cs_k+1
 
 ; spikes: hurt the mob standing on them, once
 trap_logic
@@ -1535,7 +1539,7 @@ trap_logic
         jsr sfx
 tl_r    ldx tl_e
         rts
-tl_e    dta 0
+tl_e    = wl_e+1
 
 ; blink (imp, lich): teleport after attacking
 blink   lda e_hp,x
@@ -1589,12 +1593,12 @@ bl_try  lda #7
         sta e_logic,x
         jsr addhash
 bl_r    rts
-bl_e    dta 0
-bl_i    dta 0
-bl_dx   dta 0
-bl_dy   dta 0
-bl_tx   dta 0
-bl_ty   dta 0
+bl_e    = tl_e+1
+bl_i    = bl_e+1
+bl_dx   = bl_i+1
+bl_dy   = bl_dx+1
+bl_tx   = bl_dy+1
+bl_ty   = bl_tx+1
 
 ; ---------------------------------------------------------- status
 update_status
@@ -1791,14 +1795,14 @@ ae_shat sty ae_st
         jsr sfx
 ae_r    sec
         rts
-ae_a    dta 0
-ae_d    dta 0
-ae_st   dta 0
+ae_a    = bl_ty+1
+ae_d    = ae_a+1
+ae_st   = ae_d+1
 
 ; change_entity_hp(de = chp_de, se = chp_se, dmg = A signed): C=1 when dead
-chp_de  dta 0
-chp_se  dta 0           ; entity index, $ff = an item (hit_name already set)
-chp_dmg dta 0
+chp_de  = ae_st+1
+chp_se  = chp_de+1    ; entity index, $ff = an item (hit_name already set)
+chp_dmg = chp_se+1
 change_hp
         sta chp_dmg
         ldx chp_de
@@ -1967,8 +1971,8 @@ ch_ret  ldx chp_de
         rts
 ch_dead sec
         rts
-ch_i    dta 0
-ch_sx   dta 0
+ch_i    = chp_dmg+1
+ch_sx   = ch_i+1
 
 ; A = flr(rnd(A)) and pt_xf/pt_yf get the fraction (for the particle)
 rnd_frac
@@ -2041,7 +2045,7 @@ gx_lu   ldy pl_lvl
         jsr level_up
         jmp gx_lu
 gx_r    rts
-gx_n    dta 0
+gx_n    = ch_sx+1
 
 level_up
         lda #52
@@ -2224,9 +2228,9 @@ ue_an   ; animation
 ue_ret  lda e_mt,x
         cmp #8
         rts
-ue_k    dta 0
-ue_hi   dta 0
-ue_e    dta 0
+ue_k    = gx_n+1
+ue_hi   = ue_k+1
+ue_e    = ue_hi+1
 ; A = dir (-1/0/1): returns 8.8 of dir*odist*ue_k/8 (A = low, ue_hi = high)
 ue_off  stx ue_e
         sta ue_s
@@ -2267,8 +2271,8 @@ uo_pos  lda ue_lo
 uo_zero lda #0
         sta ue_hi
         rts
-ue_s    dta 0
-ue_lo   dta 0
+ue_s    = ue_e+1
+ue_lo   = ue_s+1
 
 ; prop update (altar, chest, anvil, well): sparkles
 update_prop
@@ -2296,18 +2300,18 @@ up_sp   stx up_e
 up_n    jsr update_entity
         clc
         rts
-up_e    dta 0
+up_e    = ue_lo+1
 
 ; ---------------------------------------------------------- particles
-pt_xf   dta 0
-pt_x    dta 0,0
-pt_y    dta 0           ; integer part (fraction from pt_yf)
-pt_yf   dta 0
-pt_dx   dta 0,0
-pt_dy   dta 0,0
-pt_life dta 0
-pt_c    dta 0
-pt_uf   dta 0
+pt_xf   = up_e+1
+pt_x    = pt_xf+1
+pt_y    = pt_x+2    ; integer part (fraction from pt_yf)
+pt_yf   = pt_y+1
+pt_dx   = pt_yf+1
+pt_dy   = pt_dx+2
+pt_life = pt_dy+2
+pt_c    = pt_life+1
+pt_uf   = pt_c+1
 add_particle
         ldx #0
 ap_f    lda pa_life,x
@@ -2420,7 +2424,7 @@ ar_2    adc pt_x+1
         jsr add_particle
         ldx ar_e
         rts
-ar_e    dta 0
+ar_e    = pt_uf+1
 
 update_particles
         ldx #MAXPART-1
@@ -2521,10 +2525,10 @@ sc_p    lda sc_r+1
         lda sc_r
         ldx sc_x
         rts
-sc_x    dta 0
-sc_neg  dta 0
-sc_lo   dta 0
-sc_r    dta 0,0
+sc_x    = ar_e+1
+sc_neg  = sc_x+1
+sc_lo   = sc_neg+1
+sc_r    = sc_lo+1
 
 ; ---------------------------------------------------------- floaters
 ; add_floater(sp = text, X = entity, A = colour, Y = delay or $ff)
@@ -2592,11 +2596,11 @@ af_cd   lda af_d
         adc #2
         sta floater_delay
 af_r    rts
-af_c    dta 0
-af_e    dta 0
-af_d    dta 0
-af_i    dta 0
-af_y    dta 0
+af_c    = sc_r+2
+af_e    = af_c+1
+af_d    = af_e+1
+af_i    = af_d+1
+af_y    = af_i+1
 
 update_floaters
         lda floater_delay
@@ -2692,8 +2696,8 @@ sm_full ldx sm_e
         ora #P_SUMMON_WAIT*16
         sta e_chg,x
         rts
-sm_e    dta 0
-sm_k    dta 0
+sm_e    = af_y+1
+sm_k    = sm_e+1
 
 ; pounce: leap along a free row/column to the tile next to the hero.
 ; C=1 when it leapt
@@ -2787,14 +2791,17 @@ tp_end  lda tp_n
         ldx tp_e
         sec
         rts
-tp_e    dta 0
-tp_dx   dta 0
-tp_dy   dta 0
-tp_x    dta 0
-tp_y    dta 0
-tp_nx   dta 0
-tp_ny   dta 0
-tp_n    dta 0
+tp_e    = sm_k+1
+tp_dx   = tp_e+1
+tp_dy   = tp_dx+1
+tp_x    = tp_dy+1
+tp_y    = tp_x+1
+tp_nx   = tp_y+1
+tp_ny   = tp_nx+1
+tp_n    = tp_ny+1
+        .if tp_n+1 > $1d80
+        .error "entity scratch overflow"
+        .endif
 
 ; curse: the hero forgets the explored map
 forget_map

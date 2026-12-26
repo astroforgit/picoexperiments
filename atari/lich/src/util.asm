@@ -4,8 +4,12 @@
 
 ; rnd16 -> rnd_lo/rnd_hi (also A = rnd_hi).  16-bit xorshift (7,9,8)
 ; mixed with POKEY's RANDOM.
-rnd_lo  dta 0
-rnd_hi  dta 0
+; Zeroed by clear_ram. Reserve $1e70..$1e7f above the text keys.
+        .if tc_end > $1e70
+        .error "util scratch overlaps text keys"
+        .endif
+rnd_lo  = $1e70
+rnd_hi  = rnd_lo+1
 rnd16   lda rng+1
         lsr
         lda rng
@@ -49,11 +53,11 @@ ir_s    asl ir_t
         lda ir_a+1          ; flr(rnd * n), 8-bit random fraction
         ldx ir_x
         rts
-ir_a    dta 0,0
-ir_n    dta 0
-ir_x    dta 0
-ir_y    dta 0
-ir_t    dta 0,0
+ir_a    = rnd_hi+1
+ir_n    = ir_a+2
+ir_x    = ir_n+1
+ir_y    = ir_x+1
+ir_t    = ir_y+1
 
 ; flr(rnd(A/2)) for the loop counts rnd(r.w/2)
 intrnd_half
@@ -81,8 +85,8 @@ chance  sta ch_hi
         rts
 chc_yes sec
         rts
-ch_hi   dta 0
-ch_lo   dta 0
+ch_hi   = ir_t+2
+ch_lo   = ch_hi+1
 
 ; chance with p = A/256 (A = 0..255)
 chance8 ldx #0
@@ -104,7 +108,7 @@ mu_s    ror
         sta m_r+1
         ldx mul_x
         rts
-mul_x   dta 0
+mul_x   = ch_lo+1
 
 ; ptr = TMAP + X*128 (X = ty); Y stays the column
 tile_ofs
@@ -135,7 +139,7 @@ mget    cpy #128
         rts
 mg_out  lda #0
         rts
-mg_x    dta 0
+mg_x    = mul_x+1
 
 ; mset(Y = tx, X = ty, A).  Keeps X, Y.
 mset    cpy #128
@@ -242,7 +246,10 @@ dist2_pts
         tax
         pla
         jmp dist2
-d2_y    dta 0
+d2_y    = mg_x+1
+        .if d2_y+1 > $1e80
+        .error "util scratch overflow"
+        .endif
 
 ; sign of A -> -1/0/1
 ssgn    cmp #0

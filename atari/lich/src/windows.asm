@@ -83,8 +83,12 @@ wn_ok1
         sta win_list,y
         inc nwin
         rts
-wn_nx   dta 0
-wn_ny   dta 0
+; Zeroed by clear_ram. Reserve $1e40..$1e5f above the text keys.
+        .if tc_end > $1e40
+        .error "windows scratch overlaps text keys"
+        .endif
+wn_nx   = $1e40
+wn_ny   = wn_nx+1
 
 ; delete window X
 win_delete
@@ -108,7 +112,7 @@ wd_sh   iny
 wd_e    dec nwin
 wd_r    ldx wd_x
         rts
-wd_x    dta 0
+wd_x    = wn_ny+1
 
 ; add the line at (sp) to window w_i
 win_line
@@ -145,7 +149,7 @@ win_linebuf
         jsr sb_copy
         mwa wlb_p sp
         jmp win_line
-wlb_p   dta a(0)
+wlb_p   = wd_x+1
 
 ; win_finish(A = width or 0): height and width from the lines
 win_finish
@@ -192,8 +196,8 @@ wfi_big  ldx w_i
 wfi_n    inc wfi_i
         jmp wfi_l
 wfi_d    rts
-wfi_w    dta 0
-wfi_i    dta 0
+wfi_w   = wlb_p+2
+wfi_i   = wfi_w+1
 
 ; show_alert with the builder string: A = header sprite (0/1/3/5), X = life
 show_alert_sb
@@ -224,8 +228,8 @@ sa_fin  lda #0
         lda #1
         sta wn_haslife,x
         rts
-sa_hdr  dta 0
-sa_life dta 0
+sa_hdr  = wfi_i+1
+sa_life = sa_hdr+1
 
 ; show_alert with the string at (sp)
 show_alert_str
@@ -421,7 +425,7 @@ dw_3
         bne dw_loop         ; deleted: the next one moved here
         inc dw_i
         jmp dw_loop
-dw_i    dta 0
+dw_i    = sa_life+1
 
 draw_window
         lda wn_dly,x
@@ -844,16 +848,16 @@ dwn_b2  lda #12
         mwa #s_close sp
         jsr text_draw
 dwn_r   rts
-wx      dta a(0)
-wy      dta a(0)
-ww      dta 0
-wh      dta 0
-twy     dta a(0)
-cxw     dta 0
-www     dta 0
-sxw     dta a(0)
-dl_i    dta 0
-dl_p    dta a(0)
+wx      = dw_i+1
+wy      = wx+2
+ww      = wy+2
+wh      = ww+1
+twy     = wh+1
+cxw     = twy+2
+www     = cxw+1
+sxw     = www+1
+dl_i    = sxw+2
+dl_p    = dl_i+1
 
 ; bx = wx + A (A unsigned 0..255, or $fb.. negative via wx_plus_s)
 wx_plus cmp #$f0
@@ -1026,9 +1030,12 @@ scx_4   sta sxw+1
         adc #>524
         sta s_time+1
         rts
-sc_d    dta 0
-sc_s    dta 0,0
-sc_sg   dta 0
+sc_d    = dl_p+2
+sc_s    = sc_d+1
+sc_sg   = sc_s+2
+        .if sc_sg+1 > $1e60
+        .error "windows scratch overflow"
+        .endif
 
 ; The HUD window is drawn into framebuffer 3 ($34000) when a value
 ; changes, and copied to the screen (rows 115..126) every frame.
