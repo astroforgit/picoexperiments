@@ -1652,6 +1652,8 @@ attack_entity
         bne ae_k
         lda #1
         jsr give_xp
+        lda #2
+        jsr q_tick
         ldy ae_d
         ldx e_id,y
         lda m_abil,x

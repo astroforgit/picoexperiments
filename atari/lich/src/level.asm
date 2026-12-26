@@ -14,6 +14,7 @@ RT_TREASURE = 6
 RT_SHRINE = 7
 RT_SMITHY = 8
 RT_POOL = 9
+RT_VAULT = 10           ; locked chamber of a mission
 
 ; dirx/diry for directions 1..8 (index 0 unused)
 dirx    dta 0,-1,1,0,0,-1,1,1,-1
@@ -25,6 +26,10 @@ generate_level
         sta n_pool
         sta dropped
         sta removed
+        sta q_st
+        sta q_kind
+        sta q_key
+        sta q_trait
         sta mobs_placed
         ; mobs_to_place = the floor's monster budget
         ldx pl_depth
@@ -74,180 +79,12 @@ gl_clr  sta TMAP,y
         beq gl_gen
         jsr load_floor
         jmp gl_post
-gl_gen  ; entry room
-        lda #P_ENTRY_RND
-        jsr intrnd
-        clc
-        adc #P_ENTRY_MIN
-        sta u0
-        lda #P_ENTRY_RND
-        jsr intrnd
-        clc
-        adc #P_ENTRY_MIN
-        sta u1
-        lda #RT_ENTRY
-        jsr make_room
-        lda u0
-        sta rm_w,x
-        lda u1
-        sta rm_h,x
-        lda #RT_STORAGE
-        jsr make_room
-        ; for i=#rooms,size-1
-        lda #2
-        sta lp
-gl_more lda lp
-        cmp num_rooms
-        bcs gl_rd
-        lda #>P_STORAGE_CHANCE
-        ldx #<P_STORAGE_CHANCE
-        jsr chance
-        lda #RT_NA
-        bcc gl_na
-        lda #RT_STORAGE
-gl_na   jsr make_room
-        inc lp
-        jmp gl_more
-gl_rd   ; room pool
-        lda #RT_EXIT
-        ldx pl_depth
-        cpx #P_LAST_FLOOR
-        bcc gl_ex
-        lda #RT_BOSS
-gl_ex   jsr pool_add
-        ldx pl_depth
-        lda fl_treasure,x
-        sta lp
-gl_tr   lda lp
-        beq gl_tr_d
-        lda #RT_TREASURE
-        jsr pool_add
-        dec lp
-        jmp gl_tr
-gl_tr_d lda pl_depth
-        cmp #P_SHRINE_FROM
-        bcc gl_sh
-        lda #RT_SHRINE
-        jsr pool_add
-gl_sh   lda pl_depth
-        cmp #P_SMITHY_FROM
-        bcc gl_sm
-        lda #RT_SMITHY
-        jsr pool_add
-gl_sm   lda pl_depth
-        cmp #P_POOL_FROM
-        bcc gl_place
-        lda #RT_POOL
-        jsr pool_add
-        ; place rooms until both lists are empty
-gl_place
-        lda n_rooms
-        bne gl_p1
-        lda n_pool
-        beq gl_placed
-        lda rm_pool
-        pha
-        ldx #0
-        jsr pool_del
-        pla
-        jsr make_room
-gl_p1   lda #0
-        sta lp
-gl_iter lda lp
-        cmp n_rooms
-        bcs gl_place
-        ldx lp
-        lda #0
-        sta pr_drop
-        jsr place_room
-        bcs gl_ok
-        ; not placed: move it (a dropped room was already removed)
-        lda pr_drop
-        bne gl_iter
-        ldx lp
-        ; rnd_elem({1,2,2,2,3,4})
-        jsr rnd16
-        ldy #1
-        cmp #P_MOVE_T1
-        bcc gl_dir
-        iny
-        cmp #P_MOVE_T2
-        bcc gl_dir
-        iny
-        cmp #P_MOVE_T3
-        bcc gl_dir
-        iny
-gl_dir
-        lda rm_x,x
-        clc
-        adc dirx,y
-        sta rm_x,x
-        lda rm_y,x
-        clc
-        adc diry,y
-        sta rm_y,x
-        inc lp
-        jmp gl_iter
-gl_ok   ldx lp
-        jsr room_del
-        jmp gl_iter
-gl_placed
-        ; An empty enabled roster must not loop forever while filling the budget.
-        ldy #2
-gl_check
-        lda m_prop,y
-        bne gl_check_next
-        lda m_enabled,y
-        beq gl_check_next
-        lda m_depth,y
-        cmp pl_depth
-        beq gl_mob1
-        bcc gl_mob1
-gl_check_next
-        iny
-        cpy #NENT+1
-        bne gl_check
-        jmp gl_mob1d
-        ; mobs everywhere
-gl_mob1 lda mobs_to_place
-        cmp mobs_placed
-        bcc gl_mob1d
-        lda #128
-        jsr intrnd
-        tay
-        lda #32
-        jsr intrnd
-        tax
-        lda #0
-        jsr place_mob
-        jmp gl_mob1
-gl_mob1d
-        ldx #P_MIMIC_ID
-        lda m_enabled,x
-        beq gl_mob2d
-        ; mimics: mobs_to_place = mobs_placed + depth - 3
-        ldx pl_depth
-        lda mobs_placed
-        clc
-        adc fl_mimic,x
-        sta mobs_to_place
-gl_mob2 lda mobs_to_place
-        cmp mobs_placed
-        bcc gl_mob2d
-        lda #128
-        jsr intrnd
-        tay
-        lda #32
-        jsr intrnd
-        sta tmp+7
-        ldx #P_MIMIC_ID
-        lda m_code,x
-        ldx tmp+7
-        jsr place_mob
-        jmp gl_mob2
-gl_mob2d
+gl_gen  ldx #OV_ROOMS
+        jsr ovl
 gl_post jsr auto_tile
         jsr make_entities
+        ldx #OV_CAST
+        jsr ovl
         jmp wall_fix
 
 ; A = m_r / tmp (8-bit quotient)
@@ -263,60 +100,6 @@ dv_l    asl m_r
 dv_s    dex
         bne dv_l
         lda m_r
-        rts
-
-; add type A to room_pool
-pool_add
-        ldx n_pool
-        sta rm_pool,x
-        inc n_pool
-        rts
-; delete room_pool entry X
-pool_del
-pd_l    inx
-        cpx n_pool
-        bcs pd_d
-        lda rm_pool,x
-        sta rm_pool-1,x
-        jmp pd_l
-pd_d    dec n_pool
-        rts
-
-; make_room(type A) -> X = new room
-make_room
-        sta tmp+7
-        ldx n_rooms
-        stx tmp+6
-        lda #12
-        sta rm_x,x
-        sta rm_y,x
-        lda #P_ROOM_W_RND
-        jsr intrnd
-        clc
-        adc #P_ROOM_W_MIN
-        sta rm_w,x
-        lda #P_ROOM_H_RND
-        jsr intrnd
-        clc
-        adc #P_ROOM_H_MIN
-        sta rm_h,x
-        lda #0
-        sta rm_oob,x
-        lda tmp+7
-        sta rm_typ,x
-        lda #P_NFLOORW
-        jsr intrnd
-        tay
-        lda floor_weights,y
-        sta rm_flr,x
-        lda tmp+7
-        cmp #RT_BOSS
-        bne mr_1
-        lda #P_BOSS_W
-        sta rm_w,x
-        lda #P_BOSS_H
-        sta rm_h,x
-mr_1    inc n_rooms
         rts
 
 ; delete room X from the room list
@@ -730,7 +513,11 @@ pr_st3  lda u2
         jsr mset
 pr_st4  inc lp2
         jmp pr_st3
-pr_t7   cmp #RT_TREASURE
+pr_t7   cmp #RT_VAULT
+        bne pr_t7b
+        jsr vault_fill
+        jmp pr_doors
+pr_t7b  cmp #RT_TREASURE
         bne pr_t8
         lda u2
         jsr intrnd
@@ -1034,96 +821,6 @@ chance_xa
         tax
         tya
         jmp chance
-
-; doors on the wall a0,a1 .. a2,a3; dc += candidates, one door placed
-door_side
-        lda #0
-        sta nd
-        lda a0
-        cmp a2
-        bne ds_h
-        ; vertical wall: neighbours left/right, door tile T_DOORV
-        lda m_code+8        ; vertical door
-        sta door_tile
-ds_vl   ldy a0
-        iny
-        ldx a1
-        jsr mget
-        jsr is_floor
-        bne ds_vn
-        ldy a0
-        dey
-        ldx a1
-        jsr mget
-        jsr is_floor
-        bne ds_vn
-        ldx nd
-        lda a0
-        sta door_x,x
-        lda a1
-        sta door_y,x
-        inc nd
-ds_vn   lda a1
-        cmp a3
-        beq ds_done
-        inc a1
-        jmp ds_vl
-ds_h    lda m_code+7    ; horizontal door
-        sta door_tile
-ds_hl   ldy a0
-        ldx a1
-        inx
-        jsr mget
-        jsr is_floor
-        bne ds_hn
-        ldy a0
-        ldx a1
-        dex
-        jsr mget
-        jsr is_floor
-        bne ds_hn
-        ldx nd
-        lda a0
-        sta door_x,x
-        lda a1
-        sta door_y,x
-        inc nd
-ds_hn   lda a0
-        cmp a2
-        beq ds_done
-        inc a0
-        jmp ds_hl
-ds_done lda dc
-        clc
-        adc nd
-        sta dc
-        ; place_a_door
-        lda nd
-        beq ds_ret
-        jsr intrnd
-        tax
-        lda door_x,x
-        pha
-        lda door_y,x
-        pha
-        lda #>P_DOOR_CHANCE
-        ldx #<P_DOOR_CHANCE
-        jsr chance
-        lda door_tile
-        bcs ds_t
-        lda #T_FLOOR
-ds_t    sta tmp+7
-        pla
-        tax
-        pla
-        tay
-        lda tmp+7
-        jmp mset
-ds_ret  rts
-nd      dta 0
-door_tile dta 0
-door_x  :16 dta 0
-door_y  :16 dta 0
 
 ; auto_tile(48): walls take the shape of their wall neighbours
 ; (left 2, right 4, up 1, down 8)

@@ -32,7 +32,7 @@ assert JUNK
 
 a = shot.run('60')
 r = a.mem.ram
-assert bytes(a.vram[0x34000:0x37000]) == raw, 'texts in VRAM'
+assert bytes(a.vram[0x34000:0x34000 + len(raw)]) == raw, 'texts in VRAM'
 page = lambda n: raw[0x2000 + n * 512:0x2000 + n * 512 + 384]
 assert bytes(r[L['INV_TEXT']:L['INV_TEXT'] + 384]) == page(4), 'title story'
 shot.step(a, 'f')

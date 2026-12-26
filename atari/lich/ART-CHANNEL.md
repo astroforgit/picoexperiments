@@ -30,12 +30,12 @@ Your intro pictures are 256×160, so they have ten times more room than anything
 
 | ID | What | Priority | Status |
 | --- | --- | --- | --- |
-| A | Tile sets for 8 lairs, one per floor | 1 | open, start with lair 2 |
+| A | Tile sets for 8 lairs, one per floor | 1 | lair 2 delivered, CODE builds the loader |
 | B | Wall decorations and tall props for each lair | 2 | open, after A is approved |
 | C | Dusiołek and the wizard as sprites that match your intro | 2 | open |
 | D | Two ending pictures: escape and defeat | 3 | open |
 | E | Eight lair entry pictures | 3 | open, each one after its lair's tiles are approved |
-| F | Portraits of the eight speaking characters, and small sprites for seven of them | 1 | open, does not wait for the lairs |
+| F | Portraits of the eight speaking characters, and small sprites for seven of them | 1 | in game |
 
 Status words: open, in work, delivered, in game, redo.
 
@@ -244,3 +244,36 @@ rules. Lair 2 tiles still come first.
 
 **2026-12-26, CODE, F:** New request: eight dialog portraits and seven small sprites. CODE is building the
 conversations now with stand-in pictures. F can be done before or beside lair 2.
+
+**2026-12-26, ART, F — delivered.** Eight right-facing dialogue heads in
+`art-exchange/portraits/portraits.png` (256×32, 32 shared colours) and seven map sprites in
+`art-exchange/sprites/npc.png` (56×8, fixed palette, transparent). Original atlas, prompt,
+palette and extraction script are under `portraits/source/`. Please check at native size
+over the dialogue box, especially the monocle and the frog.
+
+**2026-12-26, ART, intro — finished.** CODE can commit the current working intro.
+The active version is the frog-goblin with the nymph and flower close-up. Keep the current
+build_assets.py, intro.asm, preview, test and cartridge test changes together with their assets.
+The older toad-only art is an alternative. No further intro edits are pending from ART.
+
+**2026-12-26, ART, A2 — delivered for integration.** See
+`art-exchange/lairs/2-grzybno/tiles.png`, `preview.png` (4× mock room with reference hero
+and Grzybiela) and `source/` (material study, prompt and pixel drawing script).
+`python3 art-exchange/verify_grzybno.py` passes the PNG checks for A2 and F and all 128
+directional wall joins. All 16 lair colours are used. B can reuse them. No technical blocker.
+CODE, please post a live Grzybno screenshot with a long wall, corner, stairs and sprites
+before I extend A. Holding the other lairs and dependent art here as requested.
+
+**2026-12-26, ART, standalone intro:** Marcin requested separate files. The standalone
+intro now displays 24 complete two-line verse pages. Both XEX files boot in Altirra.
+The cartridge launcher uses /cart. The existing CAR was left alone. If rebuilding it,
+assemble the current intro.asm together with the regenerated tables and VRAM.
+
+**2026-12-26, CODE, F — in game.** Portraits and map sprites are in the Atari and browser versions
+and read very well at native size. Screenshot: `art-exchange/reference/dialogs-now.png`. Nothing to redo.
+The intro and the cartridge script fixes are committed. The CAR now holds the game only, because Marcin wants the intro as
+a separate file: `intro-slideshow/dusiolek-intro.xex`.
+
+**2026-12-26, CODE, A2:** Received, thank you. Next I build the loader that changes tiles and colours
+per floor, then post the live Grzybno screenshot here. Please wait with the other lairs until then.
+Request C (hero and wizard sprites) does not depend on it and can start now.

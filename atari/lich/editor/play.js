@@ -27,6 +27,15 @@ function playSprites(g) {
     ctx.putImageData(img,0,0);cache.set(key,c);return c;
   };
 }
+// The speaking characters: map sprite, and portrait from data/faces.bin.
+function playNpc(rows) {
+  const c=document.createElement('canvas');c.width=c.height=8;const ctx=c.getContext('2d');
+  rows.forEach((r,y)=>[...r].forEach((v,x)=>{if(v!=='0'){ctx.fillStyle=PAL_CSS[parseInt(v,16)];ctx.fillRect(x,y,1,1);}}));return c;
+}
+function playFace(n) {
+  const c=document.createElement('canvas');c.width=c.height=32;const ctx=c.getContext('2d');
+  for(let y=0;y<32;y++)for(let x=0;x<32;x++){ctx.fillStyle='#'+FACES.palette[parseInt(FACES.pictures[n].substr((y*32+x)*2,2),16)];ctx.fillRect(x,y,1,1);}return c;
+}
 function playSound(id) {
   if(!play.sound)return;
   try {
@@ -67,7 +76,10 @@ function playCommand(cmd) {
   if(!g){if(cmd==='select'||cmd==='inventory')playStart();return;}
   if(play.paused){if(cmd==='pause')play.paused=false;playRefresh();return;}
   if(cmd==='pause'){play.paused=true;playRefresh();return;}
-  if(g.modal){if(['select','close','inventory'].includes(cmd)){if(g.introPages&&g.introPage+1<g.introPages.length){g.modal=g.introPages[++g.introPage];}else{g.modal=null;g.introPages=null;}playRefresh();}return;}
+  if(g.modal&&g.answers&&['up','down','select','inventory'].includes(cmd)){
+    if(cmd==='up')g.answer=Math.max(0,g.answer-1);else if(cmd==='down')g.answer=Math.min(2,g.answer+1);else g.pickAnswer();playRefresh();return;
+  }
+  if(g.modal){if(['select','close','inventory'].includes(cmd)){if(g.introPages&&g.introPage+1<g.introPages.length){g.modal=g.introPages[++g.introPage];}else{g.closeModal();g.introPages=null;}playRefresh();}return;}
   if(g.state!=='playing'){if(cmd==='select')playStart();return;}
   if(play.inventory){
     if(cmd==='close'||cmd==='left'){if(play.menu)play.menu=false;else play.inventory=false;}
@@ -120,7 +132,7 @@ function playDraw(now) {
     const frame=e.prop?0:Math.min(3,Math.floor((now-play.moveAt)/(e===h?100:166)));
     let n=e.anim+frame;if(g.state==='won'&&g.has(e,'boss'))n=g.p.boss_dead_sprite;if(e===h&&g.state==='dead')n=g.p.death_sprite+Math.min(3,Math.floor((now-play.moveAt)/250));
     const pal=g.fog[e.y*128+e.x]===1?PLAY_DARK:null;
-    ctx.save();ctx.translate(px+(e.dir===-1?8:0),py);if(e.dir===-1)ctx.scale(-1,1);ctx.drawImage(spr(n,pal),0,0);
+    ctx.save();ctx.translate(px+(e.dir===-1?8:0),py);if(e.dir===-1)ctx.scale(-1,1);ctx.drawImage(e.role==='npc'&&g.mission?playNpc(g.mission.npc.sprite):spr(n,pal),0,0);
     const tall=e.prop?overhangFor(g.g,n):null;if(tall)ctx.drawImage(spr(tall.top,pal),0,-8);
     if(e.weapon&&e.hp>0)ctx.drawImage(spr(e.weapon.spr+frame),1,0);ctx.restore();
     if(e.paralysis)playFont(ctx,'...',px+1,py-6,10);else if(e.confusion)playFont(ctx,'?',px+4,py-6,10);
@@ -142,7 +154,11 @@ function playDraw(now) {
     playWindow(ctx,lines,16,12,96,play.cursor);
     if(play.menu){const it=g.inventory[play.cursor];const command=it?.type===1?(h.weapon===it?'s_unequip':'s_equip'):'s_use';playWindow(ctx,[g.text(command),g.text('s_discard')],35,25+play.cursor*6,70,play.action);}
   }
-  if(g.modal){const lines=g.introPages?[...g.modal,...Array(9-g.modal.length).fill(''),`${g.introPage+1}/${g.introPages.length}  >`]:g.modal;playWindow(ctx,lines,5,12,118);}
+  if(g.modal&&g.face) {
+    const y=g.answers?39:46;playWindow(ctx,g.modal,4,y,120);
+    ctx.fillStyle=PAL_CSS[9];ctx.fillRect(7,y-33,34,34);ctx.drawImage(playFace(g.face-1),8,y-32);
+    if(g.answers)playWindow(ctx,g.answers,4,y+g.modal.length*7+6,120,g.answer);
+  } else if(g.modal){const lines=g.introPages?[...g.modal,...Array(9-g.modal.length).fill(''),`${g.introPage+1}/${g.introPages.length}  >`]:g.modal;playWindow(ctx,lines,5,12,118);}
   if(play.paused)playWindow(ctx,g.g.language==='pl'?['^pauza','','^p: wróć do gry']:['^paused','','^press ^p to resume'],18,46,92);
   if(g.state==='dead')playWindow(ctx,g.g.language==='pl'?['^śmierć','',...wrapPlayText(`^zabójca: ${g.killer}`,25),`piętro ${g.depth}.`,'','^x / ^enter: ponów']:['^you died','',...wrapPlayText(`Killed by ${g.killer}`,25),`on floor ${g.depth}.`,'','^x / ^enter: retry'],14,30,100);
   if(g.state==='won')playWindow(ctx,[...g.g.windows.ml_win,'',g.g.language==='pl'?'^x / ^enter: nowa gra':'^x / ^enter: new run'],4,15,120);
@@ -217,7 +233,7 @@ VIEWS.play=()=>{
   box.append(h('div',{class:'play-tools-row'},playArtPanel()));
   box.append(h('details',{class:'panel play-details'},h('summary',{},'Port fidelity and testing'),
     h('p',{class:'note'},'Gameplay follows the VBXE assembly and original cartridge: room drift and doors, furniture, floor budgets, fog, enemy awareness and pursuit, all 19 abilities, fixed damage, status timing, XP, cursed and enchanted items, altar, anvil, well, traps, floor transitions and victory. Custom maps, sprites, stats, texts and rules use the editor data snapshot.'),
-    h('p',{class:'note'},'Differences: seeded browser RNG replaces POKEY entropy, so layouts and random outcomes are not byte-identical. Browser animation, camera, sound timbres and modal timing approximate VBXE. Sound uses the cartridge notes with browser oscillators; music is omitted as in the Atari port. Gates/levers retain the source’s blocking behavior.'),
+    h('p',{class:'note'},'Differences: seeded browser RNG replaces POKEY entropy, so layouts and random outcomes are not byte-identical. Browser animation, camera, sound timbres and modal timing approximate VBXE. Sound uses the cartridge notes with browser oscillators; music is omitted as in the Atari port. Levers retain the source’s blocking behavior; gates open with the key of the floor’s mission.'),
     h('button',{disabled:!play.game,onclick:()=>{
       const f=clone(play.game.rawFloor);f.name=`Playtest floor ${play.game.depth} seed ${play.game.seed}`;
       G.floors.push(f);curFloor=G.floors.length-1;G.floor_plan[play.game.depth-1]=curFloor;changed('Starting layout saved and assigned to its floor.');tab='floors';render();

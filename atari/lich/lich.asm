@@ -51,9 +51,9 @@ VB_BANK = $5f
 ; $0c000 font masks (glyph g at +g*4, stride 512)   $0d000/$0d400/$0d800 XDLs
 ; $0e000 / $0f000 alternating blitter lists
 ; $34000 intro pages (4K), $35000 junk item lines, $36000 window pages (8 of 512)
-; ($37980-$37fff is the off-screen HUD)
+; $37000 character sprites (8 plain, 8 dark; stride 128); ($37980-$37fff is the off-screen HUD)
 ; $10000 sprite sheet, $14000 lit (14->1), $18000 dark (dpal), $1c000 flash (lpal)
-; $20000 text cache, 32 slots of 256x8
+; $20000 text cache, 28 slots of 256x8; $2e000 eight portraits of 32x32, stride 256
 ; $40000 level map baked with fog, 1024x256
 VR_TITLE = $08000
 VR_FONT  = $0c000
@@ -67,7 +67,7 @@ MAXENT  = 224
 MAXPART = 48
 MAXFLT  = 12
 MAXWIN  = 8
-NSLOT   = 32            ; text cache slots
+NSLOT   = 28            ; text cache slots
 SLOTLEN = 48            ; glyphs stored per slot (incl. terminator)
 
 ; ------------------------------------------------------------ zero page
@@ -483,6 +483,8 @@ hz_done
         jsr sound_init
         jsr make_squares
         jsr vbxe_setup
+        ldx #OV_INIT
+        jsr ovl
         lda #1
         sta prev_bank           ; framebuffer 1 is shown, 0 is drawn next
         lda #$40
@@ -758,7 +760,16 @@ stage_pages
         jsr memac_on
         mwa #$a000 ptr
         lda #$36
-        ldx #16
+        ldx #24
+        jsr upload_pages
+        jmp memac_off
+stage_faces
+        jsr detect_vbxe
+        bcc si_done
+        jsr memac_on
+        mwa #$a000 ptr
+        lda #$2e
+        ldx #32
         jsr upload_pages
         jmp memac_off
         icl 'gen/tables.asm'
@@ -793,8 +804,12 @@ code_end
         ins 'data/intro.bin',0,8192
         ini stage_intro
         org $a000
-        ins 'data/intro.bin',8192,4096
+        ins 'data/intro.bin',8192,6144
         ini stage_pages
+        org $a000
+        ins 'data/faces.bin'
+        ini stage_faces
+        icl 'src/quest.asm'
         org $bdc0
         icl 'src/scenery.asm'
         icl 'src/intro.asm'

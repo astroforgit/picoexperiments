@@ -362,6 +362,9 @@ mnl_r2  sta num_rooms
         lda pl_depth
         cmp #2
         bcc mnl_r
+        ldx #OV_MAGE
+        cmp #P_LAST_FLOOR
+        jeq ovl
         jsr sb_clear
         mwa #s_floor sp
         jsr sb_str

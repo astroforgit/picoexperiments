@@ -1079,6 +1079,21 @@
       "container": "shelves",
       "decor": true,
       "role": "demijohn"
+    },
+    {
+      "name": "ktoś",
+      "anim": 150,
+      "code": 101,
+      "col": 7,
+      "prop": true,
+      "hp": 1,
+      "atk": 0,
+      "range": 0,
+      "sight": 0,
+      "depth": 0,
+      "itemchance": 0,
+      "abilities": [],
+      "role": "npc"
     }
   ],
   "items": [
@@ -1943,14 +1958,14 @@
     ]
   ],
   "sheet": [
-    "00000000111111155550115055501150d66666ddd000000000000000000000000001100000066000000000000000000004444440000000004444444404999940",
-    "000000001555555d0000000000000000444444444000000000000000000000000001100000066000000000000000000042222224044444404444444404724440",
-    "00d00d001555555d50555055505550556644444460000000d0000006d666d6660001100000066000000000000000000042222224499999422222222204724440",
-    "000660001555555d00000000000000004444446440000000d0000006d666d66600011000000dd0000000000000000000a111111a499999422415111204444440",
-    "000660001555555d1555555d000000004444464d400000005000000d5ddd5ddd0000000000066000002dd50000466d0022222222222aa2222222222204444440",
-    "00d00d001555555d1555555d00000000664444d4600000005000000d55dd5ddd00000000000660001225dd5d244d6624444aa442444aa4422140000204999940",
-    "000000001555555d1555555d0000000044444444400000005000000d555d5ddd00000000000660000205004d040d009444444442444444422145511204000040",
-    "000000005dddddd65dddddd6000000006666666d600000005000000d55555ddd00055000000dd000100020002000400022222222222222222222222201000010",
+    "00000000111111155550115055501150d66666ddd000000000000000555555550001100000055000000000000000000004444440000000004444444404999940",
+    "000000001555555d00000000000000004444444440000000000000005a55a55a0001100000655600000000000000000042222224044444404444444404724440",
+    "00d00d001555555d50555055505550556644444460000000d0000006666666660001100000055000000000000000000042222224499999422222222204724440",
+    "000660001555555d00000000000000004444446440000000d0000006505aa50500011000005aa5000000000000000000a111111a499999422415111204444440",
+    "000660001555555d1555555d000000004444464d400000005000000d505aa50500000000005aa500002dd50000466d0022222222222aa2222222222204444440",
+    "00d00d001555555d1555555d00000000664444d4600000005000000d6666666600000000000550001225dd5d244d6624444aa442444aa4422140000204999940",
+    "000000001555555d1555555d0000000044444444400000005000000d5050050500000000006556000205004d040d009444444442444444422145511204000040",
+    "000000005dddddd65dddddd6000000006666666d600000005000000d505005050005500000055000100020002000400022222222222222222222222201000010",
     "ddddddddd600000004444440000900000009900000000000000000000000000000000000000000000000000000cccc0000000000009999000000000000000000",
     "d111111dd600000004999940009a9000009449000000000000000000000000000d6666d000000000000000000001100000000000000420000000000000004000",
     "d5d1111dd65d0000042764400907090009422490006dddd0006dddd0000000006d6666d678666687000000000cccccd000000000049944200400000000004000",
@@ -2473,7 +2488,10 @@
     "fx_monster_1": "^z niczego|wylazło coś.",
     "fx_monster_2": "^coś się zalęgło.|^na ciebie.",
     "fx_food_1": "^nicość, a zjadliwa.|^bierzesz do wora.",
-    "fx_food_2": "^z byleczego jest coś|do zeżarcia."
+    "fx_food_2": "^z byleczego jest coś|do zeżarcia.",
+    "s_q_ready": "^zrobione! ^wracaj po klucz.",
+    "s_q_locked": "^krata ani drgnie bez klucza.",
+    "s_q_wrong": "^to nie rym, to złamanie!"
   },
   "windows": {
     "ml_intro": [
@@ -2576,6 +2594,119 @@
     "ml_submenu": [
       "użyj",
       "wyrzuć"
+    ],
+    "ml_npc1_ask": [
+      "^kluczydło:",
+      "^stoją gary, stoją dzbany,",
+      "nocą brzęczą mi przez ściany.",
+      "^potłucz trzy, a w cichej celi",
+      "klucz się z tobą rozweseli."
+    ],
+    "ml_npc1_thx": [
+      "^kluczydło:",
+      "^cisza taka się zrobiła,",
+      "że aż sama się zdziwiła.",
+      "^masz tu klucz. ^on zna zawiasy,",
+      "co pamięta lepsze czasy."
+    ],
+    "ml_npc2_ask": [
+      "^grzybiela:",
+      "^mam ja w kącie zbiór nicości:",
+      "trzy niebyty, pół zazdrości.",
+      "^przynieś mi coś bez pożytku,",
+      "bo go brak w moim dobytku."
+    ],
+    "ml_npc2_thx": [
+      "^grzybiela:",
+      "^ach, jak pięknie nic nie znaczy!",
+      "^postawię to na rozpaczy.",
+      "^masz tu klucz, choć grzybem trąci:",
+      "zamek skrzypnie i się zmąci."
+    ],
+    "ml_npc3_ask": [
+      "^topiołka:",
+      "^utopiłam się w niedzielę,",
+      "od tej pory jem niewiele.",
+      "^daj mi strawy, choć nadgniłej,",
+      "niech zapomnę o mogile."
+    ],
+    "ml_npc3_thx": [
+      "^topiołka:",
+      "^mniam! ^aż żaba mi zazdrości:",
+      "tyle smaku, mało kości.",
+      "^klucz wyłowię ci spod mułu,",
+      "noś go czule i bez bólu."
+    ],
+    "ml_npc4_ask": [
+      "^gnatosław:",
+      "^brak mi zęba, brak mi rymu:",
+      "\"^nim ci w tańcu wyschnie dusza,",
+      "niech cię w trumnie śmiech...\""
+    ],
+    "ml_npc4_thx": [
+      "^gnatosław:",
+      "^porusza! ^aż mi zadrżało",
+      "miejsce, gdzie bywało ciało.",
+      "^klucz masz za rym, a w podzięce",
+      "mogę podać ci dwie ręce."
+    ],
+    "ml_npc4_opt": [
+      "pociesza",
+      "porusza",
+      "podnosi"
+    ],
+    "ml_npc5_ask": [
+      "^żużelek:",
+      "^żar mi stygnie od hałasu:",
+      "łażą stwory bez nawiasu.",
+      "^ucisz trzy, a w popielniku",
+      "znajdę klucz ci, mój płomyku."
+    ],
+    "ml_npc5_thx": [
+      "^żużelek:",
+      "^śpi już popiół, śpi i sadza,",
+      "nikt mi żaru nie rozsadza.",
+      "^bierz klucz, póki jeszcze parzy:",
+      "zimny kłamie, ciepły marzy."
+    ],
+    "ml_npc6_ask": [
+      "^korzeniucha:",
+      "^stoją stwory mi na palcach,",
+      "depczą, jakby grały walca.",
+      "^strąć mi cztery, mój ty drobny,",
+      "klucz wyrośnie ci nadobny."
+    ],
+    "ml_npc6_thx": [
+      "^korzeniucha:",
+      "^lekko w palcach, lekko w korze,",
+      "zakwitnę, uchowaj ^boże!",
+      "^zerwij klucz, póki zielony:",
+      "sam otworzy się, szalony."
+    ],
+    "ml_npc7_ask": [
+      "^mgławiec:",
+      "^jestem, lecz się nie upieram.",
+      "\"^mgła do mgły się uśmiecha,",
+      "a z uśmiechu tylko...\""
+    ],
+    "ml_npc7_thx": [
+      "^mgławiec:",
+      "^echa! ^echa... ^echa... ^właśnie.",
+      "^to, co znikło, już nie zgaśnie.",
+      "^klucz jest z mgły, a zamek z wiary:",
+      "wejdą w siebie jak dwie mary."
+    ],
+    "ml_npc7_opt": [
+      "mgiełka",
+      "echa",
+      "cisza"
+    ],
+    "ml_npc8_ask": [
+      "^czarnoksiężnik:",
+      "^przylazł bezwstydnik do pana!",
+      "^morda brudna, rzyć zszargana.",
+      "^miałeś uczyć się kultury?",
+      "^więc ci złoję resztę skóry!"
     ]
   },
   "floors": [],
@@ -2777,5 +2908,143 @@
   "language": "pl",
   "door_trap_art_revision": "minifantasy-door-traps-v1",
   "polish_item_names_revision": 1,
-  "dusiolek_revision": 2
+  "dusiolek_revision": 3,
+  "npcs": [
+    {
+      "floor": 1,
+      "wants": "smash",
+      "count": 3,
+      "gift": "heal",
+      "answer": 0,
+      "sprite": [
+        "00555000",
+        "056fff00",
+        "06f1f1f0",
+        "056fff4f",
+        "99166f00",
+        "99445440",
+        "09454540",
+        "09950550"
+      ]
+    },
+    {
+      "floor": 2,
+      "wants": "junk",
+      "count": 1,
+      "gift": "maxhp",
+      "answer": 0,
+      "sprite": [
+        "00dd6000",
+        "0d6eddd0",
+        "dddddd6d",
+        "02dfff20",
+        "06f1f1f0",
+        "06ff4f60",
+        "0d22d2d0",
+        "02222dd0"
+      ]
+    },
+    {
+      "floor": 3,
+      "wants": "food",
+      "count": 1,
+      "gift": "xp",
+      "answer": 0,
+      "sprite": [
+        "03b3b000",
+        "3b6b3300",
+        "3c6c6b30",
+        "36161630",
+        "3c666c30",
+        "b3dccd00",
+        "33d3c3d0",
+        "033ddd30"
+      ]
+    },
+    {
+      "floor": 4,
+      "wants": "rhyme",
+      "count": 1,
+      "gift": "maxhp",
+      "answer": 2,
+      "sprite": [
+        "08806660",
+        "0e8f7776",
+        "00476161",
+        "0066ff66",
+        "00206760",
+        "08266600",
+        "0282f620",
+        "022d2d20"
+      ]
+    },
+    {
+      "floor": 5,
+      "wants": "slay",
+      "count": 3,
+      "gift": "xp",
+      "answer": 0,
+      "sprite": [
+        "09000900",
+        "04969400",
+        "02555520",
+        "05a15a10",
+        "0d5555d0",
+        "05dd5dd0",
+        "02494200",
+        "05505500"
+      ]
+    },
+    {
+      "floor": 6,
+      "wants": "slay",
+      "count": 4,
+      "gift": "maxhp",
+      "answer": 0,
+      "sprite": [
+        "0b404300",
+        "343443b0",
+        "04499400",
+        "4a14a140",
+        "454f5440",
+        "044f4400",
+        "04f44340",
+        "44044040"
+      ]
+    },
+    {
+      "floor": 7,
+      "wants": "rhyme",
+      "count": 1,
+      "gift": "heal",
+      "answer": 2,
+      "sprite": [
+        "00555500",
+        "0051d100",
+        "05555550",
+        "0d69d660",
+        "069d6660",
+        "0d67777d",
+        "06cdd6d0",
+        "0dc6d0c0"
+      ]
+    },
+    {
+      "floor": 8,
+      "wants": "",
+      "count": 0,
+      "gift": "",
+      "answer": 0,
+      "sprite": [
+        "00000000",
+        "00000000",
+        "00000000",
+        "00000000",
+        "00000000",
+        "00000000",
+        "00000000",
+        "00000000"
+      ]
+    }
+  ]
 }

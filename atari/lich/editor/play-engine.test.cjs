@@ -114,8 +114,8 @@ test('disabled roster excludes procedural, custom-map, pot and summoned enemies'
 });
 
 test('additive bestiary preserves original definitions and has unique new slots and codes',()=>{
- const g=data();assert.equal(g.monsters.length,60);
- assert.equal(new Set(g.monsters.map(m=>m.code)).size,60);
+ const g=data();assert.equal(g.monsters.length,61);
+ assert.equal(new Set(g.monsters.map(m=>m.code)).size,61);
  const added=g.monsters.filter(m=>m.catalog_key);assert.equal(added.length,30);
  assert.equal(new Set(added.flatMap(m=>[m.anim,m.anim+1,m.anim+2,m.anim+3])).size,120);
  assert.ok(added.every(m=>m.anim>=256&&m.anim+3<384&&!m.abilities.includes('boss')));
@@ -142,4 +142,30 @@ test('containers: every kind breaks into walkable debris, all kinds are generate
   p.interact(6,5);assert.equal(e.anim,anim-1);assert.equal(p.walkable(6,5),true);assert.equal(p.inventory[0].found,g.monsters[id-1].container);}
  const seen=new Set();for(let seed=1;seed<=40;seed++)for(const e of new Game(g,{seed,depth:4}).entities)if(e.container)seen.add(e.id);
  assert.deepEqual([...seen].sort((a,b)=>a-b),kinds);
+});
+
+test('missions: every wish can be granted, the key opens the chamber, its chest is blessed',()=>{
+ const g=data(),npc=g.monsters.findIndex(m=>m.role==='npc')+1;
+ for(let depth=1;depth<=7;depth++)for(let seed=1;seed<=12;seed++){
+  const run=new Game(g,{seed,depth}),m=run.mission;if(!m){assert.ok(!mob(run,npc));continue;}
+  const gate=run.entities.find(e=>e.id===10||e.id===12),who=mob(run,npc);assert.ok(gate,'gate');
+  run.interact(gate.x,gate.y);assert.ok(gate.hp>0,'locked');
+  run.inventory.fill(null);run.interact(who.x,who.y);assert.equal(m.state,'asked');assert.ok(run.modal);assert.equal(run.act(0),false);
+  if(m.npc.wants==='rhyme'){run.answer=m.npc.answer%3;run.pickAnswer();assert.equal(m.state,'asked');assert.equal(run.hero.confusion,4);
+   assert.equal(run.interact(who.x,who.y),true);assert.equal(run.modal,null);run.hero.confusion=0;
+   run.interact(who.x,who.y);run.answer=m.npc.answer-1;run.pickAnswer();
+  } else {
+   run.closeModal();const type={junk:2,food:0}[m.npc.wants];
+   if(type!==undefined)run.giveItem(run.makeItem(g.items.findIndex(i=>i.type===type)+1),true);
+   else for(let i=0;i<m.npc.count;i++){assert.equal(m.state,'asked');
+    const e=m.npc.wants==='smash'?run.entities.find(e=>e.container&&!e.used):run.entities.find(e=>e!==run.hero&&!e.prop&&e.hp>0);
+    if(m.npc.wants==='slay')e.hp=1;run.inventory.fill(null);run.interact(e.x,e.y);}
+   run.interact(who.x,who.y);
+  }
+  assert.equal(m.state,'paid');run.closeModal();run.inventory.fill(null);
+  assert.equal(run.interact(gate.x,gate.y),true);assert.ok(gate.hp<=0);
+  const chest=run.entities.filter(e=>e.id===5&&!e.used).sort((a,b)=>Math.hypot(a.x-gate.x,a.y-gate.y)-Math.hypot(b.x-gate.x,b.y-gate.y))[0];
+  run.interact(chest.x,chest.y);const it=run.inventory.find(Boolean);assert.equal(it.trait,3);assert.equal(it.identified,true);
+ }
+ const last=new Game(g,{seed:2,depth:8});assert.equal(last.mission,null);assert.equal(last.face,8);last.closeModal();assert.equal(last.modal,null);
 });

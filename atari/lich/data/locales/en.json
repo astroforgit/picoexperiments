@@ -77,7 +77,10 @@
     "fx_monster_1": "^something crawled|out of nothing.",
     "fx_monster_2": "^something hatched.|^at you.",
     "fx_food_1": "^nothing, but edible.|^into the sack.",
-    "fx_food_2": "^something to eat|out of whatever."
+    "fx_food_2": "^something to eat|out of whatever.",
+    "s_q_ready": "^done! ^go back for the key.",
+    "s_q_locked": "^the grate wants its key.",
+    "s_q_wrong": "^no rhyme! ^a fracture!"
   },
   "windows": {
     "ml_intro": [
@@ -144,6 +147,119 @@
     "ml_submenu": [
       "use",
       "discard"
+    ],
+    "ml_npc1_ask": [
+      "^gaoler ^keybert:",
+      "^pots and jugs in every hall,",
+      "all night humming through the wall.",
+      "^break me three, and in the hush",
+      "you will hear a key go blush."
+    ],
+    "ml_npc1_thx": [
+      "^gaoler ^keybert:",
+      "^now the silence is so deep",
+      "it has sung itself to sleep.",
+      "^take the key. ^it knows its door",
+      "from the better days before."
+    ],
+    "ml_npc2_ask": [
+      "^granny ^toadstool:",
+      "^nothings are my only treasure:",
+      "one non-being, half a pleasure.",
+      "^bring me something of no use,",
+      "something idle, odd or loose."
+    ],
+    "ml_npc2_thx": [
+      "^granny ^toadstool:",
+      "^oh, how sweetly it means nought!",
+      "^it shall stand beside my thought.",
+      "^here, a key. ^it smells of mould:",
+      "locks will do as they are told."
+    ],
+    "ml_npc3_ask": [
+      "^drownella:",
+      "^i was drowned on ^sunday night,",
+      "since that day i had no bite.",
+      "^bring me food, however foul,",
+      "hear my empty stomach growl."
+    ],
+    "ml_npc3_thx": [
+      "^drownella:",
+      "^yum! ^my frog is green with greed:",
+      "all that taste, and not a weed.",
+      "^from the mud i fish a key,",
+      "wear it well and think of me."
+    ],
+    "ml_npc4_ask": [
+      "^bonislav:",
+      "^lost a tooth and lost a rhyme:",
+      "\"^ere your soul is dry as dust,",
+      "dance in coffins, if you...\""
+    ],
+    "ml_npc4_thx": [
+      "^bonislav:",
+      "^must! ^i felt a tremble, there",
+      "where a body was, now air.",
+      "^take the key, and if you please",
+      "both my hands and both my knees."
+    ],
+    "ml_npc4_opt": [
+      "can",
+      "must",
+      "like"
+    ],
+    "ml_npc5_ask": [
+      "^cinderkin:",
+      "^all this noise will cool my coal:",
+      "creatures stomp from hole to hole.",
+      "^hush me three, and in the ash",
+      "i shall find a key to flash."
+    ],
+    "ml_npc5_thx": [
+      "^cinderkin:",
+      "^now the soot and embers slumber,",
+      "lost to every name and number.",
+      "^take the key while it is hot:",
+      "warm ones dream and cold do not."
+    ],
+    "ml_npc6_ask": [
+      "^mother ^rootle:",
+      "^creatures stand upon my toes,",
+      "waltzing there in heavy rows.",
+      "^knock off four, my tiny one,",
+      "and a key will sprout for fun."
+    ],
+    "ml_npc6_thx": [
+      "^mother ^rootle:",
+      "^light my toes and light my bark,",
+      "i may blossom in the dark.",
+      "^pick the key while it is green:",
+      "maddest key you have ever seen."
+    ],
+    "ml_npc7_ask": [
+      "^mistopher:",
+      "^i exist, but not too much.",
+      "\"^mist to mist in mist will go,",
+      "of the smile remains an...\""
+    ],
+    "ml_npc7_thx": [
+      "^mistopher:",
+      "^echo! ^echo... ^echo... ^so.",
+      "^what is gone has nowhere to go.",
+      "^key of mist and lock of faith:",
+      "each to other but a wraith."
+    ],
+    "ml_npc7_opt": [
+      "inkling",
+      "echo",
+      "eel"
+    ],
+    "ml_npc8_ask": [
+      "^the ^wizard:",
+      "^look what crawled up to my chair!",
+      "^filthy snout and backside bare.",
+      "^did you learn no manners, toad?",
+      "^then i tan you for the road!"
     ]
   },
   "monsters": [
@@ -206,7 +322,8 @@
     "crate",
     "basket",
     "sack",
-    "demijohn"
+    "demijohn",
+    "someone"
   ],
   "items": [
     "apple",

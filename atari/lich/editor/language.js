@@ -22,7 +22,7 @@ if(!G.language)setGameLanguage('pl',true);
 // Older saves: add the junk items and their texts, and give creatures, event
 // windows, hero and logo their Dusiołek versions unless they were edited.
 function upgradeToDusiolek(game){
- if(game.dusiolek_revision>=2)return false;
+ if(game.dusiolek_revision>=3)return false;
  const pack=GAME_LANGUAGES[game.language]||GAME_LANGUAGES.pl,old=GAME_LANGUAGES.pl.previous,same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
  for(const [key,text] of Object.entries(pack.texts))if(!(key in game.texts))game.texts[key]=text;
  if(!game.items.some(it=>it.type===2)){
@@ -34,10 +34,12 @@ function upgradeToDusiolek(game){
   old.monsters.forEach((name,i)=>{if(game.monsters[i]?.name===name)game.monsters[i].name=pack.monsters[i];});
   for(const [key,lines] of Object.entries(old.windows))if(same(game.windows[key],lines))game.windows[key]=clone(pack.windows[key]);
  }
+ // Missions: verses of the speaking characters (their rules come with newGame).
+ for(const [key,lines] of Object.entries(pack.windows))if(!(key in game.windows))game.windows[key]=clone(lines);
  // Containers: mark the old pots, add the new kinds where ids and codes are free.
  for(const i of [3,17,20])if(game.monsters[i]&&!game.monsters[i].container){game.monsters[i].container='pot';if(i!==20)game.monsters[i].decor=true;}
  DEFAULT_GAME.monsters.forEach((m,i)=>{
-  if(i<25||!m.container||game.monsters.length>=META.maxEntities||game.monsters.some(o=>o.code===m.code||o.anim===m.anim))return;
+  if(i<25||!(m.container||m.role==='npc')||game.monsters.length>=META.maxEntities||game.monsters.some(o=>o.code===m.code||o.anim===m.anim))return;
   game.monsters.push({...clone(m),name:pack.monsters[i]||m.name});
  });
  // Hero frames and logo: replace only tiles that still show the previous art.
@@ -46,6 +48,6 @@ function upgradeToDusiolek(game){
   if(!same(cut(game.sheet),before))continue;
   cut(DEFAULT_GAME.sheet).forEach((row,r)=>{const line=game.sheet[y+r];game.sheet[y+r]=line.slice(0,x)+row+line.slice(x+8);});
  }
- game.dusiolek_revision=2;return true;
+ game.dusiolek_revision=3;return true;
 }
 if(upgradeToDusiolek(G)){loadSheets();save();render();}

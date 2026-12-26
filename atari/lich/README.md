@@ -5,21 +5,20 @@ of the wizard's dungeon. The rules and the engine are the port described below.
 
 ## 1 MB cartridge
 
-`Dusiolek.car` is an AtariMax MaxFlash 8 Mbit image (CART type 42, 128 banks of 8K). It plays
-the illustrated intro (`intro-slideshow/`) and then starts the game. Fire shows the next
-picture; START or Esc goes straight to the game. The poem pages before floor 1 are left out
-there (`intro_show`), because the slideshow has told them; `lich.xex` still has them. It needs a 64K XL/XE and VBXE with 512 KB.
+`Dusiolek.car` is an AtariMax MaxFlash 8 Mbit image (CART type 42, 128 banks of 8K) with the game
+only. The illustrated intro is a separate program, `intro-slideshow/dusiolek-intro.xex`. The
+cartridge needs a 64K XL/XE and VBXE with 512 KB.
 
 ```sh
-./cartridge/build.sh                # data, game, slideshow and Dusiolek.car (+ .rom without header)
+./cartridge/build.sh                # data, game and Dusiolek.car (+ .rom without header)
 ./cartridge/run.sh                  # play it in Altirra
-python3 cartridge/test_cart.py      # headless: slideshow, skip, memory image, game, no VBXE
+python3 cartridge/test_cart.py      # headless: loader, memory image, game, no VBXE
 python3 cartridge/altirra.py OUT    # muted Altirra run with screenshots
 ```
 
 The loader (`cartridge/cart.asm`) sits in banks 0 and 127 and runs from `$0500`. It copies the
 memory image that the XEX loader produces, so `lich.xex` and the cartridge run the same game.
-About 350 KB of the cartridge are free. The cartridge is off while a program runs.
+About 840 KB of the cartridge are free. The cartridge is off while a program runs.
 
 ## Shared art channel
 
@@ -46,6 +45,21 @@ sprite. `tools/test_containers.py [shot.png]` breaks every kind in a test room.
 The hero, the title logo, the containers and the banners ("Znikłeś!", "Wolność!" and the tags
 of the item alerts) are drawn by `tools/make_dusiolek_art.py`. Browser sessions saved
 earlier get the junk, names, windows and artwork once; anything edited by hand is kept.
+
+## Missions
+
+On floors 1 to 7 somebody asks Dusiołek for a favour in verse (`npcs` in `data/game.json`):
+smash pots, bring junk or food, silence monsters, or pick the missing rhyme. The reward is a small
+gift and the key of that floor's locked chamber, whose first find is blessed. The stairs never
+need the key. On floor 8 the wizard mocks the hero. Bumping into a character talks and takes no
+turn; a wrong rhyme makes the hero dizzy.
+
+- Verses: windows `ml_npc<n>_ask`, `_thx` and `_opt` in the editor's Texts tab (5 lines, 113 pixels wide).
+- Rules, stand-in sprites and first texts: `tools/make_quests.py`. It overwrites edited verses.
+- Portraits: `art-exchange/portraits/portraits.png`, 8 pictures of 32×32 with 32 shared colours.
+- Native code: `src/quest.asm` and the room generator run in the RAM under the VBXE window
+  (`$9000-$9FFF`); call them with `ovl`, and never use the window from there.
+- `python3 tools/test_quests.py` checks generated floors and plays every mission.
 
 ## The original game
 

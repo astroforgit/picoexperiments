@@ -414,10 +414,20 @@ spr_draw
         lda #1
         sta bsrc+2          ; VR_SHEET = $10000
         bne sd_size
-sd_pg2  ldx spr_var
+sd_pg2  cmp #2
+        bne sd_pg2b
+        ldx spr_var         ; characters: $37000, dark copies 8 tiles on
+        lda bsrc
+        ora pg3_lo,x
+        sta bsrc
+        lda bsrc+1
+        ora #$70
+        bne sd_pg2c
+pg3_lo  dta 0,0,64,0
+sd_pg2b ldx spr_var
         lda pg2_hi,x
         ora bsrc+1
-        sta bsrc+1
+sd_pg2c sta bsrc+1
         lda #3
         sta bsrc+2
 sd_size lda spr_tw

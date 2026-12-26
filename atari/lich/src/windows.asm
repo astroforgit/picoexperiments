@@ -49,6 +49,11 @@ wn_old  ldx win_list,y
 wn_drop jsr win_delete
         jmp wn_f
 wn_ok   stx w_i
+        cpx talk_w
+        bne wn_ok1
+        lda #$ff
+        sta talk_w
+wn_ok1
         lda #1
         sta wn_on,x
         lda wn_nx
@@ -325,7 +330,12 @@ uw_sel  cmp #5
         bne uw_s2
         jsr on_inv_select
         jmp uw_clamp
-uw_s2   cmp #2
+uw_s2   cmp #3
+        bne uw_s3
+        ldx #OV_PICK
+        jsr ovl
+        jmp uw_clamp
+uw_s3   cmp #2
         bne uw_clamp
         jsr on_item_select
 uw_clamp
@@ -689,7 +699,61 @@ dwn_8   ldx w_i
         lda wn_hud,x
         beq dwn_9
         jsr draw_hud
-dwn_9   ; life countdown / shrink, or the close hint
+dwn_9   ldx w_i
+        cpx talk_w
+        bne dwn_9b
+        lda wn_haslife,x
+        bne dwn_9b
+        ; the portrait stands on the box
+        sta a1
+        sta a3
+        sta bx+1
+        sta by+1
+        sta bw+1
+        sta bh+1
+        sta bxor
+        sta bmode
+        lda #7
+        sta a0
+        lda wn_yh,x
+        sec
+        sbc #33
+        sta a2
+        lda #33
+        sta a4
+        sta a5
+        lda #9
+        sta a6
+        jsr rect_draw
+        lda #0              ; (rect_draw leaves its own values)
+        sta bx+1
+        sta by+1
+        sta bw+1
+        sta bh+1
+        sta bxor
+        sta bmode
+        lda #8
+        sta bx
+        sta bssy            ; 256 bytes per row
+        lda a2
+        clc
+        adc #1
+        sta by
+        lda #32
+        sta bw
+        sta bh
+        lda talk_face
+        sta bsrc
+        lda #$e0            ; portraits at $2e000
+        sta bsrc+1
+        lda #2
+        sta bsrc+2
+        lda #1
+        sta bssx
+        lda #$ff
+        sta band
+        jsr blit_fb
+dwn_9b  ; life countdown / shrink, or the close hint
         ldx w_i
         lda wn_haslife,x
         beq dwn_btn

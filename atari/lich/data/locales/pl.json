@@ -77,7 +77,10 @@
     "fx_monster_1": "^z niczego|wylazło coś.",
     "fx_monster_2": "^coś się zalęgło.|^na ciebie.",
     "fx_food_1": "^nicość, a zjadliwa.|^bierzesz do wora.",
-    "fx_food_2": "^z byleczego jest coś|do zeżarcia."
+    "fx_food_2": "^z byleczego jest coś|do zeżarcia.",
+    "s_q_ready": "^zrobione! ^wracaj po klucz.",
+    "s_q_locked": "^krata ani drgnie bez klucza.",
+    "s_q_wrong": "^to nie rym, to złamanie!"
   },
   "windows": {
     "ml_intro": [
@@ -180,6 +183,119 @@
     "ml_submenu": [
       "użyj",
       "wyrzuć"
+    ],
+    "ml_npc1_ask": [
+      "^kluczydło:",
+      "^stoją gary, stoją dzbany,",
+      "nocą brzęczą mi przez ściany.",
+      "^potłucz trzy, a w cichej celi",
+      "klucz się z tobą rozweseli."
+    ],
+    "ml_npc1_thx": [
+      "^kluczydło:",
+      "^cisza taka się zrobiła,",
+      "że aż sama się zdziwiła.",
+      "^masz tu klucz. ^on zna zawiasy,",
+      "co pamięta lepsze czasy."
+    ],
+    "ml_npc2_ask": [
+      "^grzybiela:",
+      "^mam ja w kącie zbiór nicości:",
+      "trzy niebyty, pół zazdrości.",
+      "^przynieś mi coś bez pożytku,",
+      "bo go brak w moim dobytku."
+    ],
+    "ml_npc2_thx": [
+      "^grzybiela:",
+      "^ach, jak pięknie nic nie znaczy!",
+      "^postawię to na rozpaczy.",
+      "^masz tu klucz, choć grzybem trąci:",
+      "zamek skrzypnie i się zmąci."
+    ],
+    "ml_npc3_ask": [
+      "^topiołka:",
+      "^utopiłam się w niedzielę,",
+      "od tej pory jem niewiele.",
+      "^daj mi strawy, choć nadgniłej,",
+      "niech zapomnę o mogile."
+    ],
+    "ml_npc3_thx": [
+      "^topiołka:",
+      "^mniam! ^aż żaba mi zazdrości:",
+      "tyle smaku, mało kości.",
+      "^klucz wyłowię ci spod mułu,",
+      "noś go czule i bez bólu."
+    ],
+    "ml_npc4_ask": [
+      "^gnatosław:",
+      "^brak mi zęba, brak mi rymu:",
+      "\"^nim ci w tańcu wyschnie dusza,",
+      "niech cię w trumnie śmiech...\""
+    ],
+    "ml_npc4_thx": [
+      "^gnatosław:",
+      "^porusza! ^aż mi zadrżało",
+      "miejsce, gdzie bywało ciało.",
+      "^klucz masz za rym, a w podzięce",
+      "mogę podać ci dwie ręce."
+    ],
+    "ml_npc4_opt": [
+      "pociesza",
+      "porusza",
+      "podnosi"
+    ],
+    "ml_npc5_ask": [
+      "^żużelek:",
+      "^żar mi stygnie od hałasu:",
+      "łażą stwory bez nawiasu.",
+      "^ucisz trzy, a w popielniku",
+      "znajdę klucz ci, mój płomyku."
+    ],
+    "ml_npc5_thx": [
+      "^żużelek:",
+      "^śpi już popiół, śpi i sadza,",
+      "nikt mi żaru nie rozsadza.",
+      "^bierz klucz, póki jeszcze parzy:",
+      "zimny kłamie, ciepły marzy."
+    ],
+    "ml_npc6_ask": [
+      "^korzeniucha:",
+      "^stoją stwory mi na palcach,",
+      "depczą, jakby grały walca.",
+      "^strąć mi cztery, mój ty drobny,",
+      "klucz wyrośnie ci nadobny."
+    ],
+    "ml_npc6_thx": [
+      "^korzeniucha:",
+      "^lekko w palcach, lekko w korze,",
+      "zakwitnę, uchowaj ^boże!",
+      "^zerwij klucz, póki zielony:",
+      "sam otworzy się, szalony."
+    ],
+    "ml_npc7_ask": [
+      "^mgławiec:",
+      "^jestem, lecz się nie upieram.",
+      "\"^mgła do mgły się uśmiecha,",
+      "a z uśmiechu tylko...\""
+    ],
+    "ml_npc7_thx": [
+      "^mgławiec:",
+      "^echa! ^echa... ^echa... ^właśnie.",
+      "^to, co znikło, już nie zgaśnie.",
+      "^klucz jest z mgły, a zamek z wiary:",
+      "wejdą w siebie jak dwie mary."
+    ],
+    "ml_npc7_opt": [
+      "mgiełka",
+      "echa",
+      "cisza"
+    ],
+    "ml_npc8_ask": [
+      "^czarnoksiężnik:",
+      "^przylazł bezwstydnik do pana!",
+      "^morda brudna, rzyć zszargana.",
+      "^miałeś uczyć się kultury?",
+      "^więc ci złoję resztę skóry!"
     ]
   },
   "monsters": [
@@ -242,7 +358,8 @@
     "pudłoń",
     "kobiałka",
     "worzysko",
-    "gąsiorek"
+    "gąsiorek",
+    "ktoś"
   ],
   "items": [
     "brukiew",
@@ -971,6 +1088,26 @@
         "00000000",
         "00000000",
         "00000000"
+      ],
+      "7": [
+        "00000000",
+        "00000000",
+        "d666d666",
+        "d666d666",
+        "5ddd5ddd",
+        "55dd5ddd",
+        "555d5ddd",
+        "55555ddd"
+      ],
+      "9": [
+        "00066000",
+        "00066000",
+        "00066000",
+        "000dd000",
+        "00066000",
+        "00066000",
+        "00066000",
+        "000dd000"
       ]
     }
   }

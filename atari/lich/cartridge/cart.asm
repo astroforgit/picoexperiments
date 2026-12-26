@@ -2,9 +2,8 @@
 ; $a000, selected by an access to $d500+bank, switched off by $d580).
 ; Banks 0 and 127 hold this code, so either power-up bank works.
 ;
-; The resident loader at $0500 copies the slideshow into VBXE memory and
-; starts it; the slideshow jumps to $0503, which loads the game the same
-; way.  Neither program is changed by the cartridge at run time.
+; The resident loader at $0500 copies the game into VBXE memory and RAM and
+; starts it.  The illustrated intro is a program of its own (intro-slideshow).
 vb      = $80
 run_p   = $82               ; run tables
 cnt     = $84
@@ -30,10 +29,8 @@ bt_1    lda resident_l,x
 
 resident_l
         org r:$0500
-        jmp load_intro
-        jmp load_game
 
-load_intro
+check_vbxe
         lda #0
         sta vb
         lda #$d6
@@ -54,14 +51,6 @@ load_intro
         jsr $e456
         jmp *
 li_ok   jsr quiet
-        ldx #intro_runs-runs
-        jsr vram_runs
-        ldx #intro_pages-runs
-        jsr page_runs
-        jmp go
-
-load_game
-        jsr quiet
         ldx #game_runs-runs
         jsr vram_runs
         ldx #game_pages-runs

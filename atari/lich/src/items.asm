@@ -704,6 +704,15 @@ in_2    stx in_e
         and #F_USED
         bne in_no
         lda e_id,x
+        ldx #OV_BUMP
+        cmp #ID_NPC
+        jeq ovl
+        ldx #OV_GATE
+        cmp #10
+        jeq ovl
+        cmp #12
+        jeq ovl
+        ldx in_e
         cmp #ID_ANVIL
         jne in_well
         ; ---- anvil
@@ -977,11 +986,14 @@ in_p4   jsr make_mob
 in_junk lda inv_n               ; junk never blocks a full backpack
         cmp #8
         bcs in_p3
+        lda q_kind          ; somebody collects it: always some
+        cmp #3
+        beq in_j1
         lda #>P_JUNK_CHANCE
         ldx #<P_JUNK_CHANCE
         jsr chance
         bcc in_p3
-        mwa #list_junk sp
+in_j1   mwa #list_junk sp
         lda #list_junk_n
         jsr get_depth_item
         jmp in_got
@@ -1000,9 +1012,14 @@ in_got  sta in_it
         clc
         rts
 in_give lda in_it
-        ldx #0
+        ldx q_trait
         jsr make_item
-        lda #0
+        lda q_trait
+        beq in_g1
+        lda #1              ; (known to be blessed)
+        sta q_trait
+        sta it_idf+NEWIT
+in_g1   lda #0
         jsr give_item
 in_used ldx in_e
         lda e_fl,x
@@ -1019,6 +1036,8 @@ in_used ldx in_e
         lda e_fl,x
         ora #F_WALK
         sta e_fl,x
+        lda #1
+        jsr q_tick
 in_yes2 sec
         rts
 in_modal

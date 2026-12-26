@@ -14,6 +14,8 @@ class Random {
   chance(p) { return this.next() < p; }
   pick(a) { return a[this.int(a.length)]; }
 }
+const npcId=g=>g.monsters.findIndex(m=>m.role==='npc')+1;
+const missionOf=(g,depth)=>npcId(g)?(g.npcs||[]).find(c=>c.floor===depth):null;
 function generate(g, depth, rng) {
   const assigned = g.floors[g.floor_plan[depth-1]];
   if (assigned) return copy(assigned);
@@ -30,6 +32,7 @@ function generate(g, depth, rng) {
     const r={type,x:12,y:12,w:p.room_w_min+rng.int(p.room_w_rnd),h:p.room_h_min+rng.int(p.room_h_rnd),oob:0,style:rng.pick(g.floor_weights)};
     if(w!==undefined) {r.w=w;r.h=h;}
     if(type==='boss') {r.w=p.boss_w;r.h=p.boss_h;}
+    if(type==='vault') r.w=r.h=5;
     if(r.w<3 || r.h<3 || r.w>126 || r.h>30) throw new Error('Room dimensions must fit inside 128×32.');
     rooms.push(r); return r;
   };
@@ -79,13 +82,15 @@ function generate(g, depth, rng) {
     else if(type==='storage') {
       for(let i=rng.int(w);i>0;i--) set(...position(r),pot());
       for(let i=1;i<=w-2;i++) if(rng.chance(p.shelf_chance)) set(x+i,y+1,code(6));
+    } else if(type==='vault') {
+      set(cx,cy,code(5));for(const [dx,dy] of [[-1,-1],[1,-1],[-1,1],[1,1]]) set(cx+dx,cy+dy,pot());
     } else if(type==='treasure') {
       for(let i=1+rng.int(w);i>0;i--) set(...position(r),code(13)); set(cx,cy,code(5));
     } else if(w>=6&&h>=6) {
       for(let i=0;i<Math.floor((w-2)/5);i++) piece(p.piece_step*(depth-1)+rng.int(p.piece_rnd),x+1+rng.int(2)+i*4,y+2+rng.int(Math.max(0,h-7)));
     }
     const before=placed;
-    if(type!=='entry') for(let i=0;i<perRoom;i++) placeMob(...position(r));
+    if(type!=='entry'&&type!=='vault') for(let i=0;i<perRoom;i++) placeMob(...position(r));
     let doors=0;
     for(const [x1,y1,x2,y2] of [[x+w-1,y,x+w-1,y+h-1],[x,y,x,y+h-1],[x,y+h-1,x+w-1,y+h-1],[x,y,x+w-1,y]]) {
       const sx=x1===x2?0:1,sy=1-sx,options=[];
@@ -94,7 +99,7 @@ function generate(g, depth, rng) {
         if(floorTile(at(xx+sy,yy+sx))&&floorTile(at(xx-sy,yy-sx))) options.push([xx,yy]);
       }
       doors+=options.length;
-      if(options.length) set(...rng.pick(options),rng.chance(p.door_chance)?code(sx===1?7:8):1);
+      if(options.length) set(...rng.pick(options),type==='vault'?code(sx===1?10:12):rng.chance(p.door_chance)?code(sx===1?7:8):1);
     }
     if(!doors&&type!=='entry') {
       let i=0;for(let yy=y;yy<y+h;yy++) for(let xx=x;xx<x+w;xx++) set(xx,yy,bg[i++]);
@@ -104,13 +109,24 @@ function generate(g, depth, rng) {
   }
   const weights=g.move_weights, total=weights.reduce((a,b)=>a+b,0);
   if(!total) throw new Error('At least one room movement weight must be positive.');
-  while(rooms.length||pool.length) {
+  const settle=()=>{while(rooms.length||pool.length) {
     if(++operations>250000) throw new Error('Generator could not place all rooms. Try another seed or smaller room counts/sizes.');
     if(!rooms.length) make(pool.shift());
     for(let i=0;i<rooms.length;) {
       const r=rooms[i]; if(place(r)) rooms.splice(i,1);
       else {let v=rng.next()*total,d=0;while(d<3&&v>=weights[d]) v-=weights[d++];r.x+=DIR[d][0];r.y+=DIR[d][1];i++;}
     }
+  }};
+  settle();
+  // Mission: the character on a tile with floor all around, three more pots, and the locked chamber.
+  const who=missionOf(g,depth);
+  if(who?.wants) for(let tries=0;tries<2048;tries++) {
+    const x=1+rng.int(126),y=1+rng.int(30);let open=true;
+    for(let dy=-1;dy<2;dy++) for(let dx=-1;dx<2;dx++) open=open&&floorTile(at(x+dx,y+dy));
+    if(!open) continue;
+    set(x,y,code(npcId(g)));
+    for(let i=0;i<3;) if(onFloor(rng.int(128),rng.int(32),pot())) i++;
+    pool.push('vault');settle();break;
   }
   function fill(target,c) {
     let attempts=0;
@@ -174,7 +190,38 @@ class Game {
       else if(v>=32&&v<=42&&(v&3)!==3)this.map[i]=v|3;
     }
     this.updateFog();this.say(`${this.text('s_floor','Floor ')}${this.depth}`);
+    const who=this.g.npcs?.length?missionOf(this.g,this.depth):null,there=this.entities.some(e=>e.id===npcId(this.g));
+    const npc=there?who?.wants?who:this.g.npcs?.[0]:null;
+    this.mission=npc?{npc,n:this.g.npcs.indexOf(npc)+1,state:'new',left:npc.count,key:false,blessed:0}:null;
+    if(who&&!who.wants)this.talk(this.g.npcs.indexOf(who)+1,'ask');
   }
+  // Missions (src/quest.asm): verses with a portrait, a rhyme has three answers.
+  talk(n,part) {
+    const lines=this.g.windows[`ml_npc${n}_${part}`];if(!lines?.length)return;
+    this.modal=lines;this.face=n;const answers=this.g.windows[`ml_npc${n}_opt`];
+    this.answers=part==='ask'&&this.g.npcs[n-1].wants==='rhyme'?answers:null;this.answer=0;
+  }
+  closeModal() {this.modal=null;this.face=0;this.answers=null;}
+  tick(kind) {
+    const m=this.mission;if(!m||m.npc.wants!==kind||m.left<1)return;
+    if(--m.left===0&&m.state==='asked')this.say(this.text('s_q_ready'));
+  }
+  meet() {
+    const m=this.mission;if(!m)return;
+    const first=m.state==='new',wants=m.npc.wants;if(first)m.state='asked';
+    if(m.state==='paid'){this.talk(m.n,'thx');return;}
+    if(wants==='smash'||wants==='slay'){if(!first&&m.left===0){this.pay();return;}}
+    else if(wants==='junk'||wants==='food') {
+      const it=first?null:this.inventory.find(i=>i&&i.type===(wants==='junk'?2:0));
+      if(it){this.discard(it);this.pay();return;}
+    }
+    this.talk(m.n,'ask');
+  }
+  pickAnswer() {
+    const m=this.mission,right=this.answer+1===m.npc.answer;this.closeModal();
+    if(right)this.pay();else {this.hero.confusion=4;this.say(this.text('s_q_wrong'));}
+  }
+  pay() {const m=this.mission;m.state='paid';m.key=true;this.talk(m.n,'thx');if(m.npc.gift)this.runEffect(m.npc.gift);}
   updateFog() {
     const sight=this.blind?this.p.blind_sight:this.hero.sight;
     for(let i=0;i<4096;i++)if(this.fog[i]===0)this.fog[i]=1;
@@ -203,7 +250,7 @@ class Game {
     const killed=this.hp(d,-this.damage(a),a);
     this.say(`${a.name} → ${d.name}: ${this.damage(a)} damage.`);
     if(killed&&a===this.hero) {
-      this.gainXp(1);
+      this.gainXp(1);this.tick('slay');
       if(this.has(d,'treasure')) {
         const pool=this.g.items.map((it,i)=>({it,id:i+1})).filter(v=>v.it.found==='pot');
         const item=this.makeItem(this.rng.pick(pool)?.id,3);if(item){item.identified=true;this.giveItem(item);}
@@ -333,8 +380,11 @@ class Game {
   }
   // Junk (type 2) is used up; one of its four effects happens (src/fluff.asm).
   useJunk(it) {
-    const h=this.hero;this.discard(it);
-    const fx=it.fx?.length?it.fx:['nothing'];let effect=this.rng.pick(fx);
+    this.discard(it);this.runEffect(this.rng.pick(it.fx?.length?it.fx:['nothing']),it);
+  }
+  // One effect; without a junk item it is a gift and says nothing.
+  runEffect(effect,it=null) {
+    const h=this.hero;
     const run={
       nothing:()=>true,heal:()=>this.hp(h,3,it),hurt:()=>this.hp(h,-1,it),poison:()=>{h.poison+=3;},dizzy:()=>{h.confusion=4;},
       freeze:()=>{h.paralysis=3;},blind:()=>{this.blind=this.p.blind_turns;},forget:()=>{this.fog.fill(2);this.updateFog();},
@@ -345,6 +395,7 @@ class Game {
       food:()=>{const id=this.lootId('pot');if(!id)return false;this.giveItem(this.makeItem(id),true);return true;},
     }[effect];
     if(!run||run()===false)effect='nothing';
+    if(!it)return;
     const line=effect==='nothing'?it.line||'...':this.text(`fx_${effect}_${1+this.rng.int(2)}`,effect);
     this.say(line.replace('|',' '));
   }
@@ -353,6 +404,11 @@ class Game {
     const mob=this.entity(x,y,true);if(mob)return this.attack(this.hero,mob);
     const e=this.entity(x,y);if(!e||e.used)return false;
     const h=this.hero;
+    if(e.role==='npc'){if(h.confusion>0)return true;this.meet();return false;}
+    if(e.id===10||e.id===12) {
+      if(!this.mission?.key){this.say(this.text('s_q_locked'));return false;}
+      e.hp=0;if(!this.mission.blessed)this.mission.blessed=3;return true;
+    }
     if([9,20,25].includes(e.id)) {
       if(!this.tried.has(e.id)){this.tried.add(e.id);this.modal=this.g.windows[e.id===9?'ml_altar':e.id===20?'ml_anvil':'ml_well'];return false;}
       if(e.id===9){const it=this.rng.pick(this.inventory.filter(v=>v&&!v.identified));if(!it){this.say(this.text('s_a_noident'));return false;}it.identified=true;this.say(this.itemName(it));}
@@ -369,11 +425,14 @@ class Game {
       const found=e.id===5?'chest':e.id===6?'shelves':box;let id;
       if(e.id===5||e.hasitem){const pool=this.g.items.map((it,i)=>({it,id:i+1})).filter(v=>v.it.found===found&&v.it.depth<=this.depth);id=this.rng.pick(pool)?.id;}
       else if(e.id!==6&&this.rng.chance(this.p.pot_mob_chance)&&this.entities.length<224){const id=this.rng.chance(this.p.pot_mob_a_chance)?this.p.pot_mob_a:this.p.pot_mob_b;if(this.g.monsters[id-1]?.enabled!==false)this.entities.push(this.makeEntity(id,x,y));}
-      else if(this.inventory.includes(null)&&this.rng.chance(this.p.junk_chance??0))id=this.lootId('junk');
-      if(id&&!this.giveItem(this.makeItem(id)))return false;
-      e.used=true;e.anim--;if(box)e.walkable=true;return true;
+      else if(this.inventory.includes(null)&&(this.mission?.npc.wants==='junk'||this.rng.chance(this.p.junk_chance??0)))id=this.lootId('junk');
+      if(id) {
+        const m=this.mission,it=m?.blessed===3?this.makeItem(id,3):this.makeItem(id);if(m?.blessed===3)it.identified=true;
+        if(!this.giveItem(it))return false;if(m?.blessed===3)m.blessed=1;
+      }
+      e.used=true;e.anim--;if(box){e.walkable=true;this.tick('smash');}return true;
     }
-    // Gates and levers retain the original port's blocking behavior.
+    // Levers retain the original port's blocking behavior.
     return true;
   }
 }

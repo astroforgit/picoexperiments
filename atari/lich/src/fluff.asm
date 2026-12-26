@@ -112,6 +112,51 @@ fla_n   inc jk_i
         sta wn_dly,x
         rts
 
+; run routine X (OV_...) of src/quest.asm with the VBXE window closed
+OV_ROOMS = 0
+OV_CAST = 3
+OV_BUMP = 6
+OV_GATE = 9
+OV_PICK = 12
+OV_MAGE = 15
+OV_INIT = 18
+ovl     stx ov_j+1
+        ldy #VB_BANK
+        lda #0
+        sta (vb),y
+ov_j    jsr $9000
+        php
+        jsr fl_bank
+        plp
+        rts
+
+; one pot broken (A = 1) or monster killed (A = 2)
+q_tick  cmp q_kind
+        bne qt_r
+        lda q_cnt
+        beq qt_r
+        dec q_cnt
+        bne qt_r
+        lda q_st
+        cmp #2
+        bne qt_r
+        mwa #s_q_ready sp
+        lda #0
+        ldx #70
+        jsr show_alert_str
+        lda #40
+        ldx w_i
+        sta wn_dly,x
+qt_r    rts
+q_st    dta 0
+q_kind  dta 0               ; 1 pots, 2 monsters, 3 junk, 4 food, 5 a rhyme
+q_cnt   dta 0
+q_npc   dta 0
+q_key   dta 0               ; the hero holds this floor's key
+q_trait dta 0               ; 3: the next found item is blessed
+talk_w  dta $ff             ; window with a portrait on top
+talk_face dta 0
+
 ; use the junk in slot X: it is gone, and one of its four effects happens
 junk_use
         ldy it_id,x
