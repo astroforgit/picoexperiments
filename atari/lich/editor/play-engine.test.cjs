@@ -1,6 +1,6 @@
 const test=require('node:test');
 const assert=require('node:assert/strict');
-const {Game,Random,generate}=require('./play-engine.js');
+const {Game,Random,generate,DIR}=require('./play-engine.js');
 const fs=require('node:fs'),path=require('node:path');
 const data=()=>JSON.parse(fs.readFileSync(path.join(__dirname,'../data/game.json')));
 function fixture(placements=[],edit=()=>{}){
@@ -11,14 +11,20 @@ function fixture(placements=[],edit=()=>{}){
  g.floors=[{name:'test',tiles:raw.map(r=>r.map(v=>v.toString(16).padStart(2,'0')).join(''))}];g.floor_plan=Array(15).fill(0);
  return new Game(g,{seed:42});
 }
+const LAST=data().params.last_floor;
+// the gate of chamber k (0 or 1)
+const gateOf=(run,k)=>run.entities.find(e=>(e.id===10||e.id===12)&&Math.max(Math.abs(e.x-run.vaults[k][0]),Math.abs(e.y-run.vaults[k][1]))<=2);
+// a floor whose character has a mission, and the talk with it
+const meeting=(g,depth,seed=1)=>{for(;;seed++){const run=new Game(g,{seed,depth});if(!run.mission)continue;
+ const who=run.entities.find(e=>e.role==='npc'&&!e.visitor);return {run,who,m:run.mission,talk:()=>{run.closeModal();run.hero.confusion=0;run.interact(who.x,who.y);}};}};
 const mob=(g,id)=>g.entities.find(e=>e.id===id);
-test('all eight generated floors: repeatable, bounded, populated, source data unchanged',()=>{
+test('all generated floors: repeatable, bounded, populated, source data unchanged',()=>{
  const g=data(),before=JSON.stringify(g);
- for(let seed=1;seed<=30;seed++)for(let depth=1;depth<=8;depth++){
+ for(let seed=1;seed<=30;seed++)for(let depth=1;depth<=LAST;depth++){
    const run=new Game(g,{seed,depth});assert.equal(run.state,'playing');assert.ok(run.entities.length<=224);
    assert.equal(run.entities.filter(e=>e===run.hero).length,1);
-   if(depth===8&&seed!==19)assert.ok(mob(run,g.params.boss_id));
-   else if(depth<8)assert.ok(run.map.includes(g.params.tile_exit));
+   if(depth===LAST)assert.ok(mob(run,g.params.boss_id));
+   else assert.ok(run.map.includes(g.params.tile_exit));
  }
  assert.deepEqual(generate(g,5,new Random(42)),generate(g,5,new Random(42)));
  assert.equal(JSON.stringify(g),before);
@@ -78,7 +84,7 @@ test('zero-HP enemies cannot attack after poison; death ends player input',()=>{
  g.hero.poison=10;g.hero.hp=1;g.act(4);assert.equal(g.state,'dead');const t=g.turn;assert.equal(g.act(4),false);assert.equal(g.turn,t);
 });
 test('XP levels restore health; cursed weapons wear and break',()=>{
- const g=fixture([[3,6,5]]);g.hero.xp=4;g.hero.hp=2;mob(g,3).hp=1;g.act(1);assert.equal(g.hero.level,2);assert.equal(g.hero.hp,9);
+ const g=fixture([[3,6,5]]);g.hero.xp=g.g.xp_req[2]-1;g.hero.hp=2;mob(g,3).hp=1;g.act(1);assert.equal(g.hero.level,2);assert.equal(g.hero.hp,9);
  const w=fixture([[3,6,5]]);w.inventory[0].trait=2;w.itemAction(0,'equip');w.act(1);assert.equal(w.hero.weapon,null);assert.equal(w.inventory[0],null);
 });
 test('invalid room settings fail rather than hang',()=>{
@@ -114,12 +120,12 @@ test('disabled roster excludes procedural, custom-map, pot and summoned enemies'
 });
 
 test('additive bestiary preserves original definitions and has unique new slots and codes',()=>{
- const g=data();assert.equal(g.monsters.length,62);
- assert.equal(new Set(g.monsters.map(m=>m.code)).size,62);
+ const g=data();assert.equal(g.monsters.length,64);
+ assert.equal(new Set(g.monsters.map(m=>m.code)).size,64);
  const added=g.monsters.filter(m=>m.catalog_key);assert.equal(added.length,30);
  assert.equal(new Set(added.flatMap(m=>[m.anim,m.anim+1,m.anim+2,m.anim+3])).size,120);
  assert.ok(added.every(m=>m.anim>=256&&m.anim+3<384&&!m.abilities.includes('boss')));
- const seen=new Set();for(let depth=1;depth<=8;depth++)for(let seed=1;seed<=15;seed++){
+ const seen=new Set();for(let depth=1;depth<=LAST;depth++)for(let seed=1;seed<=15;seed++){
    const run=new Game(g,{depth,seed});run.entities.forEach(e=>seen.add(e.id));
  }
  added.forEach(m=>assert.ok(seen.has(g.monsters.indexOf(m)+1),m.name+' must be spawnable'));
@@ -148,7 +154,7 @@ test('missions: every wish can be granted, the key opens the chamber, its chest 
  const g=data(),npc=g.monsters.findIndex(m=>m.role==='npc')+1;
  for(let depth=1;depth<=7;depth++)for(let seed=1;seed<=12;seed++){
   const run=new Game(g,{seed,depth}),m=run.mission;if(!m){assert.ok(!mob(run,npc));continue;}
-  const gate=run.entities.find(e=>e.id===10||e.id===12),who=run.entities.find(e=>e.id===npc&&!e.visitor);assert.ok(gate,'gate');
+  const gate=gateOf(run,0),who=run.entities.find(e=>e.id===npc&&!e.visitor);assert.ok(gate,'gate');
   run.interact(gate.x,gate.y);assert.ok(gate.hp>0,'locked');
   run.inventory.fill(null);run.interact(who.x,who.y);assert.equal(m.state,'asked');assert.ok(run.modal);assert.equal(run.act(0),false);
   if(m.npc.wants==='rhyme'){run.answer=m.npc.answer%3;run.pickAnswer();assert.equal(m.state,'asked');assert.equal(run.hero.confusion,4);
@@ -176,12 +182,12 @@ test('missions: every wish can be granted, the key opens the chamber, its chest 
   if(pot){run.interact(pot.x,pot.y);assert.equal(m.blessed,blessed,'only a chest holds the reward');run.inventory.fill(null);}
   run.interact(chest.x,chest.y);const it=run.inventory.find(Boolean);assert.equal(it.trait,3);assert.equal(it.identified,true);
  }
- const last=new Game(g,{seed:2,depth:8});assert.equal(last.mission,null);assert.equal(last.face,8);last.closeModal();assert.equal(last.modal,null);
+ const last=new Game(g,{seed:2,depth:LAST});assert.equal(last.mission,null);assert.equal(last.face,8);last.closeModal();assert.equal(last.modal,null);
 });
 
 test('visitors: one trade each, the weapon in use is safe, only a name costs a turn',()=>{
  const g=data(),item=(run,id,known=true)=>{const it=run.makeItem(id);it.identified=known;run.giveItem(it,true);return it;};
- let met=0;g.visitors.forEach((c,i)=>{for(let seed=1;seed<=12;seed++){
+ let met=0;g.visitors.slice(0,3).forEach((c,i)=>{for(let seed=1;seed<=12;seed++){
   const run=new Game(g,{seed,depth:c.floor}),who=run.entities.find(e=>e.visitor);if(!who)continue;met++;assert.ok(run.mission);assert.equal(run.entities.filter(e=>e.role==='npc').length,2);
   const talk=()=>{run.closeModal();return run.interact(who.x,who.y);};
   run.inventory.fill(null);run.hero.weapon=null;
@@ -205,7 +211,7 @@ test('junk that heals or hurts says so; Półszept finds a deal in any order of 
 });
 test('every floor can be finished: stairs or boss, chamber and mission are in reach',()=>{
  const {audit}=require('../tools/reachability.cjs'),g=data(),allowed=['noMission','visitor','noEmpty'];
- for(let depth=1;depth<=8;depth++)for(let seed=1;seed<=(depth<7?40:200);seed++)
+ for(let depth=1;depth<=LAST;depth++)for(let seed=1;seed<=(depth<LAST?40:200);seed++)
   assert.deepEqual(audit(new Game(g,{depth,seed})).filter(n=>!allowed.includes(n)),[],`floor ${depth}, seed ${seed}`);
 });
 test('SPACE: the monsters in sight in turn, without mimics in disguise and the unseen; a line per ability',()=>{
@@ -219,4 +225,60 @@ test('SPACE: the monsters in sight in turn, without mimics in disguise and the u
  mimic.logic='chase';ghost.x=h.x-1;run.fog[ghost.y*128+ghost.x]=0;assert.equal(run.visibleMonsters().length,4);
  assert.deepEqual(run.monsterLines(low).slice(2),low.abilities.map(a=>g.texts['ab_'+a]));
  assert.deepEqual(run.monsterLines(top),[top.name,`${g.texts.s_look_hp}6/6${g.texts.s_look_atk}${top.atk}`,g.texts.ab_none]);
+});
+test('the step counter: in time to the gate and back, more steps after a failure',()=>{
+ const g=data(),{run,m,talk}=meeting(g,8),gate=gateOf(run,0);
+ talk();assert.deepEqual(run.modal,g.windows.ml_npc9_ask);assert.equal(run.face,12);const steps=m.left;run.closeModal();
+ for(let i=0;i<steps;i++)run.errands();
+ assert.equal(m.race,0);talk();assert.equal(m.left,Math.min(250,steps+25));
+ talk();assert.equal(m.state,'asked','without the gate there is no reward');
+ run.closeModal();run.interact(gate.x,gate.y);assert.equal(m.race,2);assert.ok(gate.hp>0);talk();
+ assert.equal(m.state,'paid');run.closeModal();run.interact(gate.x,gate.y);assert.ok(gate.hp<=0);
+});
+test('riddles of the two heads and of the lost name: another one after a wrong answer',()=>{
+ const g=data();for(const [depth,kind] of [[9,'heads'],[11,'names']])for(let riddle=0;riddle<3;riddle++){
+  const {run,m,talk}=meeting(g,depth);m.riddle=riddle;talk();
+  assert.deepEqual(run.modal,g.windows[`ml_${kind}${riddle+1}`]);assert.deepEqual(run.answers,g.windows[`ml_${kind}_opt`]);
+  const right=m.npc.riddles[riddle]-1,count=run.entities.length;run.answer=(right+1)%3;run.pickAnswer();
+  assert.equal(m.state,'asked');assert.equal(m.riddle,(riddle+1)%3);
+  if(kind==='heads')assert.equal(run.entities.length,count+1);else assert.equal(run.hero.confusion,4);
+  talk();run.answer=m.npc.riddles[m.riddle]-1;run.pickAnswer();assert.equal(m.state,'paid');
+  assert.equal(run.carried===true,kind==='names');assert.equal(!!m.key,kind==='heads');
+ }
+});
+test('the thief runs away from the hero and pays when he is caught',()=>{
+ const g=data(),{run,who,m,talk}=meeting(g,10);talk();run.closeModal();
+ const thief=run.entities.find(e=>e.role==='thief');assert.deepEqual([thief.x,thief.y],[who.x,who.y]);assert.ok(!run.entities.includes(who));
+ run.errands();assert.equal(m.state,'asked');thief.hp=0;run.errands();assert.equal(m.state,'paid');assert.ok(m.key);
+});
+test('the knight takes a spare weapon for the second key, never the one in use',()=>{
+ const g=data();let run,who;for(let seed=1;!who;seed++){run=new Game(g,{seed,depth:5});who=run.entities.find(e=>e.visitor);}
+ run.inventory.fill(null);run.hero.weapon=null;const id=g.items.findIndex(i=>i.type===1)+1,sword=run.makeItem(id);run.giveItem(sword,true);run.hero.weapon=sword;
+ const talk=()=>{run.closeModal();run.interact(who.x,who.y);};
+ talk();talk();assert.equal(run.visitor.state,'asked');assert.ok(run.inventory.includes(sword));
+ run.hero.weapon=null;talk();assert.equal(run.visitor.state,'paid');assert.ok(!run.inventory.includes(sword));
+ const [first,second]=[gateOf(run,0),gateOf(run,1)];run.closeModal();
+ run.interact(first.x,first.y);assert.ok(first.hp>0,'the first chamber has another key');run.interact(second.x,second.y);assert.ok(second.hp<=0);
+});
+test('the moth follows to the stairs and gives health, or dies on the way',()=>{
+ const g=data();for(const lost of [false,true]){
+  let run,who;for(let seed=1;!who;seed++){run=new Game(g,{seed,depth:7});who=run.entities.find(e=>e.visitor);}
+  const h=run.hero;run.interact(who.x,who.y);run.closeModal();run.entities=run.entities.filter(e=>e===h||e===who);
+  const most=h.maxHp;if(lost){who.hp=0;assert.equal(run.moth(),undefined);}
+  const exit=run.map.indexOf(g.params.tile_exit);h.x=exit&127;h.y=exit>>7;if(!lost){who.x=h.x;who.y=h.y-1;}
+  run.finishTurn();assert.equal(run.depth,8);assert.equal(h.maxHp,most+(lost?0:2));
+  assert.deepEqual(run.modal,lost?null:g.windows.ml_vis5_thx);
+ }
+});
+test('stairs back up: the floor above as it was, with the key of the lost name for its second chamber',()=>{
+ const g=data();let run;for(let seed=1;;seed++){run=new Game(g,{seed,depth:10});if(run.mission&&run.vaults.length===2)break;}
+ const h=run.hero,above={map:run.map,fog:run.fog,mission:run.mission,others:run.entities.filter(e=>e!==h)};
+ const exit=run.map.indexOf(g.params.tile_exit);h.x=exit&127;h.y=exit>>7;run.finishTurn();assert.equal(run.depth,11);
+ run.entities=[h];run.carried=true;const [x,y]=[h.x,h.y];
+ run.finishTurn();assert.ok(!run.modal,'the stairs stay quiet where the hero arrived');
+ const step=DIR.find(([dx,dy])=>run.walkable(x+dx,y+dy));h.x+=step[0];h.y+=step[1];run.finishTurn();h.x=x;h.y=y;run.finishTurn();
+ assert.equal(run.asking,'stairs');run.answer=1;run.pickAnswer();
+ assert.equal(run.depth,10);assert.equal(run.map,above.map);assert.equal(run.fog,above.fog);assert.equal(run.mission,above.mission);
+ assert.deepEqual(run.entities.filter(e=>e!==h),above.others);assert.equal(run.mission.key2,true);assert.equal(run.carried,false);
+ const gate=gateOf(run,1);run.closeModal();run.interact(gate.x,gate.y);assert.ok(gate.hp<=0);
 });

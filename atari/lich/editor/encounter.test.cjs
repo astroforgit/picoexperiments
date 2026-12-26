@@ -13,7 +13,7 @@ test('fixed damage, first strike, XP and no mutation', () => {
   assert.equal(JSON.stringify(g), original);
 });
 test('kills level up and refill HP using the real XP table', () => {
-  const r = lab.simulate(game(), Array(5).fill(2), { mode: 'sequence' });
+  const r = lab.simulate(game(), Array(game().xp_req[2]).fill(2), { mode: 'sequence' });
   assert.equal(r.outcome, 'victory'); assert.equal(r.level, 2); assert.equal(r.hp, 9);
 });
 test('groups retaliate together; sequential fights do not', () => {
@@ -35,16 +35,16 @@ test('seeds are reproducible and zero damage cannot loop forever', () => {
   assert.equal(lab.simulate(g, [2]).outcome, 'turn limit');
 });
 test('designs have starts, exits or bosses and reproducible legal enemy placements', () => {
-  const g = game();
-  for (let d = 1; d <= 8; d++) {
+  const g = game(), last = g.params.last_floor;
+  for (let d = 1; d <= last; d++) {
     const f = lab.sampleFloor(g, d, 42);
     assert.deepEqual(f, lab.sampleFloor(g, d, 42));
     assert.equal(f.tiles.length, 32); assert.ok(f.tiles.every(r => r.length === 256));
     const codes = f.tiles.flatMap(row => row.match(/../g).map(n => parseInt(n, 16)));
     assert.equal(codes.filter(n => n === g.params.tile_start).length, 1);
-    if (d < 8) assert.equal(codes.filter(n => n === g.params.tile_exit).length, 1);
+    if (d < last) assert.equal(codes.filter(n => n === g.params.tile_exit).length, 1);
     else assert.ok(lab.roster(g, f).some(e => e.id === g.params.boss_id));
-    assert.equal(lab.roster(g, f).length, g.budget[d - 1] + 1 + Math.max(0, g.mimic_offset[d - 1] + 1) + (d === 8 ? 1 : 0));
+    assert.equal(lab.roster(g, f).length, g.budget[d - 1] + 1 + Math.max(0, g.mimic_offset[d - 1] + 1) + (d === last ? 1 : 0));
   }
   assert.notDeepEqual(lab.sampleFloor(g, 4, 1), lab.sampleFloor(g, 4, 2));
 });

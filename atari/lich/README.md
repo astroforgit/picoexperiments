@@ -35,20 +35,23 @@ font Ravie. The browser version shows the same file.
 The balance of the original game is the measure. `node tools/balance.cjs 200 [game.json ...]` lets a robot play
 whole games on the browser engine and prints, per floor, how many robots arrive and die, the monsters, the
 containers and the loot. Compare the current game with the original (`python3 tools/lichdata.py`
-builds it as `default_game()`). On 2026-12-26, in
-the same 200 games, the original gave 4 % wins and this game 4 %; the floors in between are a little kinder (30 % of
-the robots reach floor 6, 18 % in the original).
+builds it as `default_game()`). On 2026-12-26,
+in the same 300 games, the robot won 7 % of the original and 10 % of this game; half of the robots are dead by floor 4
+in the original and by floor 5 here.
+
+There are more floors than steps of difficulty: `floor_level` gives the level of each floor (floors 2 and 3 are
+both level 2, and so on), and that level decides which monsters and things appear and how large the floor is. `budget`,
+`treasure_rooms` and `mimic_offset` still go by the floor. `xp_req` is stretched, so the hero does not outgrow the longer way.
 
 What keeps it level: the locked chamber replaces one treasure room, `vault_guards` strong monsters (of this
 floor or the next) guard its chest, only a mission that asks for broken pots or junk adds pots, and `junk_chance`
-is 0.15. The monster budgets
-of floors 4 and 5 are 5 and 4 higher than in the original. Whoever adds loot must add or strengthen monsters, and run the robot again.
+is 0.15. Whoever adds loot must add or strengthen monsters, and run the robot again.
 
 ## Entry pictures
 
 The cartridge shows a painting with the floor's name while the floor is made. `tools/make_entries.py` turns
 `art-exchange/entries/`, the monsters and the things into `data/entries.bin` (and `editor/entry-pictures.js` for the browser);
-`cartridge/make_cart.py` stores it in banks 100 to 120 and sets `cart_on`. `entry_show` in `src/late.asm` copies the
+`cartridge/make_cart.py` stores it from bank 98 on (`ENTRY_BANK`) and sets `cart_on`. `entry_show` in `src/late.asm` copies the
 picture to the map's VRAM while the screen is black and borrows the title's palette. The plain XEX has no room for the
 pictures and goes straight to the floor. Two more pictures (`art-exchange/endings/`) close the game after the last box: death and
 victory (`ending`).
@@ -56,7 +59,7 @@ victory (`ending`).
 ## Pictures of things
 
 The cartridge also holds a 32x32 picture of each of the 29 things (`art-exchange/items/items.png`), in the banks after
-the palettes. `item_box` in `src/late.asm` shows the chosen one below the backpack and a found one beside its message.
+the palettes. The monsters of the SPACE window and the portraits of the later characters are kept the same way. `item_box` in `src/late.asm` shows the chosen one below the backpack and a found one beside its message.
 Only one is in VRAM at a time ($0CC00). The browser shows them below the backpack.
 
 ## Lairs
@@ -66,7 +69,8 @@ its own. The build takes `tiles.png`, `decor.png` and `props.png` from
 `art-exchange/lairs/<floor>-<name>/` (layout: `tools/lairs.py`); a floor without a folder uses the standard
 bricks of the sprite sheet, and the parameter `lair_art` set to 0 turns all lairs off. The packed sets wait in
 free corners of VRAM (`tools/make_data.py` places them, `data/lair2.bin` holds the second part), which leaves
-less room for hand-made floors with every lair. `src/lair.asm` unpacks the set of a new floor. Lit tiles use
+less room for hand-made floors with every lair. The sets of floors 8 to 11 are in the cartridge only (`LAIR_ROM`);
+the plain XEX borrows other lairs there (`lair_alt`). `src/lair.asm` unpacks the set of a new floor. Lit tiles use
 palette entries 17 to 31, explored ones 161 to 175. `tools/test_scenery.py` checks every tile and colour.
 
 `src/lair.asm` and the title code (`src/late.asm`) are loaded over the loading routines
@@ -86,8 +90,11 @@ deliveries through `art-exchange/`.
 On floors 2, 4 and 6 a second character stands somewhere (`visitors` in `data/game.json`) and trades once:
 Łatacz Dziur gives a niedoguzik for food, Półszept names an unknown thing for food and a turn, Bezczaszek gives
 a turnip for a spare rondel. The first talk never takes anything, and the weapon in use is safe. The code is
-`visit` in `src/quest.asm`, the verses are at VRAM `$35a00`, the pictures at `$2b000`. `tools/make_visitors.py`
-wrote them into the data once.
+`visit` in `src/quest.asm`, the pictures are at VRAM `$2b000`. `tools/make_visitors.py` wrote them into the data once.
+
+Two more came with the twelve floors: on floor 5 Szczerbiec takes any weapon the hero is not using and gives the key of
+the second chamber; on floor 7 Ćmokliwa walks behind the hero, and if she is within two steps when he takes the stairs
+down, his maximum health grows by 2. A hunting monster beside her hurts her.
 
 Anvil, well, altar, death and victory show a picture from `art-exchange/events/events.png` (VRAM `$2c000`, palette
 entries 176 to 207) on top of their box. Only the first chest opened after the gate holds the blessed weapon.
@@ -115,21 +122,36 @@ earlier get the junk, names, windows and artwork once; anything edited by hand i
 
 ## Missions
 
-On floors 1 to 7 somebody asks Dusiołek for a favour in verse (`npcs` in `data/game.json`):
+On every floor but the last somebody asks Dusiołek for a favour in verse (`npcs` in `data/game.json`):
 bring back a speck of fluff, bring junk or food, silence monsters, or pick the missing rhyme. The reward is a small
 gift and the key of that floor's locked chamber, whose first find is blessed. The stairs never
-need the key. On floor 8 the wizard mocks the hero. Bumping into a character talks and takes no
+need the key. On floor 12 the wizard mocks the hero. Bumping into a character talks and takes no
 turn; a wrong rhyme makes the hero dizzy.
 
 On floor 1 (`wants: "fetch"`) the monster with the role `fetch`, the kurzołak, appears somewhere out of sight while
 Kluczydło speaks, never in the locked chamber. It drops the item with `found: "fetch"`, the paproch. When the bag is full or the paproch is lost, another talk brings the
 monster back, and so it gives no experience. The older wish `smash` (break pots) still works for edited games.
 
+The later floors (`tools/make_people.py` holds their rules, verses and the numbers of the twelve floors):
+
+| Floor | Who | `wants` | What to do |
+| --- | --- | --- | --- |
+| 8 | Licznik Kroków | `race` | touch the gate and come back before the steps run out; each failure adds 25 |
+| 9 | Dwugłowiec | `heads` | say which head tells the truth; a wrong answer lets a monster out |
+| 10 | Złodziejaszek | `thief` | he runs off with the key: catch him |
+| 11 | Zapominajło | `names` | find his name on one of three gravestones; his key opens the second chamber of floor 10 |
+
+Floors 5 and 10 (`second_vaults`) have two locked chambers, each with a key of its own.
+
+The stairs the hero came down by lead back up (a menu asks first). Only the floor left last is remembered: its map, fog,
+entities and mission are swapped with VRAM `$25000-$28fff` (`src/floors.asm`), so it is found as it was left.
+
 - Verses: windows `ml_npc<n>_ask`, `_thx` and `_opt` in the editor's Texts tab (5 lines, 113 pixels wide).
 - Rules, stand-in sprites and first texts: `tools/make_quests.py`. It overwrites edited verses.
 - Portraits: `art-exchange/portraits/portraits.png`, 8 pictures of 32×32 with 32 shared colours.
-- Native code: `src/quest.asm` and the room generator run in the RAM under the VBXE window
-  (`$9000-$9FFF`); call them with `ovl`, and never use the window from there.
+- Native code: `src/quest.asm` and the room generator (`src/rooms.asm`) run in the RAM under the VBXE window
+  (`$9000-$9FFF`), the later characters (`src/people.asm`) in VRAM bank `$29` at the same addresses. Call both with
+  `ovl`, and never use the window from there. The verses are in VRAM from `$2a000`, the rest from `$35a00`.
 - `python3 tools/test_quests.py` checks generated floors and plays every mission.
 
 ## The original game
@@ -137,9 +159,9 @@ monster back, and so it gives no experience. The older wish `smash` (break pots)
 This is an Atari XL/XE + VBXE port of *Curse of the Lich King* (v1.2) by Johan Peitz, with
 audio by Gruber. The source is the PICO-8 cartridge `[RPG]/Curse of the Lich King.p8.png`.
 
-The whole game is ported: the title screen, the procedurally generated floors 1 to 8,
+The whole game is ported: the title screen, the procedurally generated floors (eight in the original, twelve here),
 monsters and their AI, fog of war, props, items, the backpack, the altar, anvil and well,
-the floor 8 boss, death and victory. POKEY plays the sound effects. The music is not
+the boss of the last floor, death and victory. POKEY plays the sound effects. The music is not
 played (see *Sound*).
 
 It needs an Atari XL/XE (64K) with a VBXE FX core at `$D600` or `$D700`.
@@ -286,7 +308,7 @@ one Porklike creature and five original fantasy designs. Crocolike sprites use
 individual shaded green, bone, violet, cyan, amber and brown palettes; all four
 animation frames are retained. Names match their source cartridges.
 
-HP, attack and first floors are adapted to Lich King's eight-floor scale, rather
+HP, attack and first floors are adapted to Lich King's eight levels of difficulty, rather
 than copied literally (Crocolike Death is not an instant-kill enemy). Supported
 specials use Lich abilities: curse, stun, poison, slow, flee, vampire and theft.
 BulbaRogue's ghost/fast/spawn behavior is approximated with the supported combat
@@ -545,9 +567,9 @@ library carts).
   `src/game.asm` translate the Lua closely. The game runs at the original 30 ticks per
   second: PAL paces 3 ticks per 5 frames, NTSC 1 tick every 2 frames. Distances are
   compared as squares, so no square roots are needed.
-- **Speed.** Every screen holds 30 ticks per second, except while walking on floor 8 with
+- **Speed.** Every screen holds 30 ticks per second, except while walking on the largest floors with
   about 190 entities, which runs at about 85% of that. Generating a floor takes about 0.7 s
-  on floor 1 and 2 s on floor 8, behind the fade to black.
+  on floor 1 and 2 s on the last floor, behind the fade to black.
 
 ### Differences from the cartridge
 

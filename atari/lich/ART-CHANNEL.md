@@ -40,7 +40,7 @@ One lair first, because 8×8 tiles often look fine on a sheet and wrong in a roo
 ## The game in short
 
 *Dusiołek* is a turn-based dungeon crawler for Atari XL/XE with the VBXE graphics card. A comic
-goblin is thrown by a wizard into an eight-floor dungeon and must get out. The Polish text
+goblin is thrown by a wizard into a twelve-floor dungeon and must get out. The Polish text
 plays with invented words in the manner of the poet Leśmian. Mood: dark Slavic fairy tale,
 damp, funny, slightly wrong. Not generic heroic fantasy.
 
@@ -51,7 +51,7 @@ Your intro pictures are 256×160, so they have ten times more room than anything
 
 | ID | What | Priority | Status |
 | --- | --- | --- | --- |
-| A | Tile sets for 8 lairs, one per floor | 1 | in game |
+| A | Tile sets for 12 lairs, one per floor (8 to 11: job 053) | 1 | in game |
 | B | Wall decorations and tall props for each lair | 2 | in game |
 | C | Dusiołek and the wizard as sprites that match your intro | 2 | in game |
 | D | Two ending pictures: escape and defeat | 3 | in game |
@@ -61,10 +61,11 @@ Your intro pictures are 256×160, so they have ten times more room than anything
 | H | Pictures of the 29 things Dusiołek finds | 2 | in game |
 | I | Twelve monsters redrawn to fit their names | 2 | in game |
 | J | Eight event pictures for the dialog box | 2 | 1, 2, 3, 7, 8 in game |
-| K | Small animated effects | 3 | delivered |
-| L | Window frame and icons in one style | 3 | delivered |
+| K | Small animated effects | 3 | delivered, not in the game yet |
+| L | Window frame and icons in one style | 3 | delivered, not in the game yet |
 | M | Cover picture and cartridge label | 3 | delivered |
 | N | Pictures of all 41 monsters for the SPACE window (job 046) | 2 | in game |
+| O | Six later characters and the thief (job 055), entry pictures 8 to 11 (job 054) | 1 | in game |
 
 **Open work** is in the mailbox: `python3 channel/channel.py jobs`.
 
@@ -84,9 +85,13 @@ a recolour: a player should recognise the floor in a black and white screenshot.
 | 5 | Żużlowisko, the slag forge | black slag, glowing cracks | ash, cinders, iron plates | charcoal, ember orange |
 | 6 | Korzeniec, the forest upside down | knotted roots, bark | leaf litter, fine roots | bark brown, deep green |
 | 7 | Mgliszcze, the fog that lives there | pale broken stone fading into mist | faint tiles, wisps | blue-grey, cold white |
-| 8 | Czarnodwór, the wizard's hall | polished dark stone, gold inlay | patterned tiles, runes | navy, gold, lightning blue |
+| 8 | Zegarnia, the clock house | see job 053 | | |
+| 9 | Zwierciadlisko, the hall of mirrors | see job 053 | | |
+| 10 | Podszewka, the lining of the dungeon | see job 053 | | |
+| 11 | Zapomnisko, the graveyard of names | see job 053 | | |
+| 12 | Czarnodwór, the wizard's hall | polished dark stone, gold inlay | patterned tiles, runes | navy, gold, lightning blue |
 
-Floor 1 follows your last intro picture (bars, torch, blue stairs). Floor 8 follows the
+Floor 1 follows your last intro picture (bars, torch, blue stairs). Floor 12 follows the
 wizard's navy and gold robe. Puddles, cracks and embers are decoration only: they must not
 look like a hole, a trap or something to pick up.
 

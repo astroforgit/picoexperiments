@@ -40,9 +40,9 @@ function playLairSprites(g,depth,base) {
   };
 }
 // The speaking characters: map sprite, and portrait from data/faces.bin.
-function playNpc(rows) {
+function playNpc(rows,pal) {
   const c=document.createElement('canvas');c.width=c.height=8;const ctx=c.getContext('2d');
-  rows.forEach((r,y)=>[...r].forEach((v,x)=>{if(v!=='0'){ctx.fillStyle=PAL_CSS[parseInt(v,16)];ctx.fillRect(x,y,1,1);}}));return c;
+  rows.forEach((r,y)=>[...r].forEach((v,x)=>{if(v!=='0'){const n=parseInt(v,16);ctx.fillStyle=PAL_CSS[pal?pal[n]:n];ctx.fillRect(x,y,1,1);}}));return c;
 }
 function playFace(n) {
   const c=document.createElement('canvas');c.width=c.height=32;const ctx=c.getContext('2d');
@@ -118,9 +118,10 @@ function playCommand(cmd) {
 // After the last box: the picture of the ending, until Enter starts a new run.
 const entryPictures=ENTRY_PICTURES.map(src=>{const im=new Image();im.src=src;return im;});
 const itemPictures=new Image();itemPictures.src=ITEM_PICTURES;
+const laterFaces=new Image();laterFaces.src=LATER_FACES;
 const monsterPictures=new Image();monsterPictures.src=MONSTER_PICTURES;
 function playEntry(now){
-  const g=play.game;if(play.endingFor===g&&g.state!=='playing')return entryPictures[g.state==='won'?9:8];
+  const g=play.game;if(play.endingFor===g&&g.state!=='playing')return entryPictures[g.g.params.last_floor+(g.state==='won'?1:0)];
   if(play.entryFor!==g||play.entryDepth!==g.depth){play.entryFor=g;play.entryDepth=g.depth;play.entryUntil=now+1800;}
   return g.state==='playing'&&g.g.params.lair_art&&now<play.entryUntil?entryPictures[g.depth-1]:null;
 }
@@ -166,7 +167,7 @@ function playDraw(now) {
     const frame=e.prop?0:Math.min(3,Math.floor((now-play.moveAt)/(e===h?100:166)));
     let n=e.anim+frame;if(g.state==='won'&&g.has(e,'boss'))n=g.p.boss_dead_sprite;if(e===h&&g.state==='dead')n=g.p.death_sprite+Math.min(3,Math.floor((now-play.moveAt)/250));
     const pal=e===play.look&&Math.floor(now/267)%2?PLAY_FLASH:g.fog[e.y*128+e.x]===1?PLAY_DARK:null;
-    ctx.save();ctx.translate(px+(e.dir===-1?8:0),py);if(e.dir===-1)ctx.scale(-1,1);ctx.drawImage(e.role==='npc'&&(e.visitor||g.mission)?playNpc(e.visitor?g.g.visitors[g.visitor.n-1].sprite:g.mission.npc.sprite):spr(n,pal),0,0);
+    ctx.save();ctx.translate(px+(e.dir===-1?8:0),py);if(e.dir===-1)ctx.scale(-1,1);const drawn=e.role==='npc'&&(e.visitor?g.g.visitors[g.visitor.n-1].sprite:g.mission?.npc.sprite)||e!==h&&g.g.monsters[e.id-1]?.sprites?.[frame];ctx.drawImage(drawn?playNpc(drawn,pal):spr(n,pal),0,0);
     const tall=e.prop?overhangFor(g.g,n):null;if(tall)ctx.drawImage(spr(tall.top,pal),0,-8);
     if(e.weapon&&e.hp>0)ctx.drawImage(spr(e.weapon.spr+frame),1,0);ctx.restore();
     if(e.paralysis)playFont(ctx,'...',px+1,py-6,10);else if(e.confusion)playFont(ctx,'?',px+4,py-6,10);
@@ -197,8 +198,9 @@ function playDraw(now) {
   } else if(now<play.nobodyUntil&&!play.inventory&&!g.modal){const line=g.text('s_look_none'),w=playTextWidth(line)+7;playWindow(ctx,[line],63-(w>>1),24,w);}
   if(g.modal&&g.face) {
     const y=g.answers?39:46;playWindow(ctx,g.modal,4,y,120);
-    ctx.fillStyle=PAL_CSS[9];ctx.fillRect(7,y-33,34,34);ctx.drawImage(playFace(g.face-1),8,y-32);
+    ctx.fillStyle=PAL_CSS[9];ctx.fillRect(7,y-33,34,34);if(g.face>11)ctx.drawImage(laterFaces,(g.face-12)*32,0,32,32,8,y-32,32,32);else ctx.drawImage(playFace(g.face-1),8,y-32);
     if(g.answers)playWindow(ctx,g.answers,4,y+g.modal.length*7+6,120,g.answer);
+  } else if(g.modal&&g.answers){playWindow(ctx,g.modal,4,46,120);playWindow(ctx,g.answers,4,46+g.modal.length*7+6,120,g.answer);
   } else if(g.modal){const lines=g.introPages?[...g.modal,...Array(9-g.modal.length).fill(''),`${g.introPage+1}/${g.introPages.length}  >`]:g.modal;playWindow(ctx,lines,5,g.picture?42:12,118);if(g.picture)playPicture(ctx,g.picture,42);}
   if(play.paused)playWindow(ctx,g.g.language==='pl'?['^pauza','','^p: wróć do gry']:['^paused','','^press ^p to resume'],18,46,92);
   if(g.state==='dead')playWindow(ctx,g.g.language==='pl'?['^śmierć','',...wrapPlayText(`^zabójca: ${g.killer}`,25),`piętro ${g.depth}.`,'','^x / ^enter: ponów']:['^you died','',...wrapPlayText(`Killed by ${g.killer}`,25),`on floor ${g.depth}.`,'','^x / ^enter: retry'],14,38,100);if(g.state==='dead')playPicture(ctx,7,38);
@@ -212,8 +214,8 @@ function playRefresh() {
   const {summary,bag,log,message}=play.panels,g=play.game;
   if(!g){summary.textContent='A JavaScript port using the current game data.';bag.replaceChildren();log.replaceChildren();message.textContent='Press Enter or click Embark.';return;}
   const h=g.hero;summary.replaceChildren(...[['Floor',g.depth],['HP',`${h.hp} / ${h.maxHp}`],['Attack',g.damage(h)],['Level',h.level],['XP',`${h.xp} / ${g.g.xp_req[h.level+1]??'max'}`],['Turns',g.turn]].map(([k,v])=>hElementStat(g.g.language==='pl'?({Floor:'Piętro',Attack:'Atak',Level:'Poziom',Turns:'Tury'}[k]||k):k,v)));
-  message.textContent=play.paused?'Paused.':play.look?'Space: next monster. Any other key closes.':g.modal&&g.answers?'↑↓ choose the rhyme, Enter confirms.':g.modal?'Press Enter to continue reading.':play.inventory?'Backpack: ↑↓ select, Enter use/equip, C close.':g.state==='dead'?'You died. Press Enter to retry this seed.':g.state==='won'?'Victory! Press Enter for a new run.':'Arrow keys / WASD move and interact. X opens backpack, Space shows the monsters in sight.';
-  if(g.g.language==='pl')message.textContent=play.paused?'Pauza.':play.look?'Spacja: następny potwór. Inny klawisz zamyka.':g.modal&&g.answers?'↑↓ wybierz rym, Enter zatwierdza.':g.modal?'Naciśnij Enter, aby czytać dalej.':play.inventory?'Plecak: ↑↓ wybór, Enter użyj/załóż, C zamknij.':g.state==='dead'?'Śmierć. Enter: spróbuj ponownie.':g.state==='won'?'Zwycięstwo! Enter: nowa gra.':'Strzałki / WASD: ruch i interakcja. X: plecak, spacja: potwory w zasięgu wzroku.';
+  message.textContent=play.paused?'Paused.':play.look?'Space: next monster. Any other key closes.':g.modal&&g.answers?'↑↓ choose, Enter confirms.':g.modal?'Press Enter to continue reading.':play.inventory?'Backpack: ↑↓ select, Enter use/equip, C close.':g.state==='dead'?'You died. Press Enter to retry this seed.':g.state==='won'?'Victory! Press Enter for a new run.':'Arrow keys / WASD move and interact. X opens backpack, Space shows the monsters in sight.';
+  if(g.g.language==='pl')message.textContent=play.paused?'Pauza.':play.look?'Spacja: następny potwór. Inny klawisz zamyka.':g.modal&&g.answers?'↑↓ wybierz, Enter zatwierdza.':g.modal?'Naciśnij Enter, aby czytać dalej.':play.inventory?'Plecak: ↑↓ wybór, Enter użyj/załóż, C zamknij.':g.state==='dead'?'Śmierć. Enter: spróbuj ponownie.':g.state==='won'?'Zwycięstwo! Enter: nowa gra.':'Strzałki / WASD: ruch i interakcja. X: plecak, spacja: potwory w zasięgu wzroku.';
   bag.replaceChildren(...g.inventory.map((it,i)=>{
     const row=hElementRow(it,i,g);return row;
   }));
@@ -269,7 +271,7 @@ VIEWS.play=()=>{
   play.panels={summary,bag,log,message};
   const pad=h('div',{class:'play-pad'});
   for(const [label,cmd] of [['↑','up'],['←','left'],['↓','down'],['→','right'],['X · backpack / select','select'],['Space · monsters','look'],['C · close','close'],['Wait · .','wait']])pad.append(h('button',{onclick:()=>{playCommand(cmd);play.canvas?.focus();}},label));
-  const view=h('div',{class:'play-display'},canvas,message,pad,h('p',{class:'note'},'Move into enemies to attack and into props to interact. Collect supplies, equip weapons, descend eight floors and defeat Raq’zul. Waiting with “.” is an editor convenience.'));
+  const view=h('div',{class:'play-display'},canvas,message,pad,h('p',{class:'note'},`Move into enemies to attack and into props to interact. Collect supplies, equip weapons, do the characters’ errands and descend ${G.params.last_floor} floors to the wizard. Stairs lead back to the floor above. Waiting with “.” is an editor convenience.`));
   const side=h('aside',{class:'play-sidebar panel'},summary,h('h3',{},G.language==='pl'?'Plecak':'Backpack'),bag,h('h3',{},G.language==='pl'?'Ostatnie zdarzenia':'Recent events'),log);
   box.append(h('div',{class:'play-layout'},view,side));
   box.append(h('div',{class:'play-tools-row'},playArtPanel()));

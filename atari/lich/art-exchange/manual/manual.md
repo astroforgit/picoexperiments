@@ -1,5 +1,5 @@
 # Dusiołek
-*A pocket guide to the eight floors of Curse of the Lich King*
+*A pocket guide to the twelve floors of Curse of the Lich King*
 
 ## How you came to be downstairs
 
@@ -7,7 +7,7 @@ In the Polish tale a goblin called Dusiołek climbed out of a ditch and laid han
 
 In the English telling, the Lich King Raq'zul is draining the life out of the world to prolong his own. You volunteered to stop him. Your predecessors have yet to send up so much as a postcard.
 
-Either way, reach the eighth floor and defeat its master.
+Either way, reach the twelfth floor and defeat its master.
 
 ## Before you set out
 
@@ -77,19 +77,38 @@ Read the explanation on first contact. Approach again to perform the action.
 5. **Żużlowisko** glows with the last of Cinderkin’s patience.
 6. **Korzeniec** is so thick with roots that Mother Rootle can feel every footfall.
 7. **Mgliszcze** is home to Mistopher, as far as anyone can tell.
-8. **Czarnodwór** is where the landlord finally takes a personal interest in you.
+8. **Zegarnia** is all clockwork. The Step Counter knows exactly how much you have left.
+9. **Zwierciadlisko** shows you twice. Twohead sees nothing unusual in that.
+10. **Podszewka** is the lining of the dungeon, and the Little Thief knows every hole in it.
+11. **Zapomnisko** remembers only that Forgetfulson has forgotten something.
+12. **Czarnodwór** is where the landlord finally takes a personal interest in you.
 
 ## Favours and visitors
 
-On the first seven floors look for someone with a request in verse. Listen, do the job and return. A second conversation can take the requested food or junk straight out of your bag. For a missing rhyme, choose with up and down and confirm with FIRE. A wrong answer makes you dizzy.
+On every floor but the last look for someone with a request in verse. Listen, do the job and return. A second conversation can take the requested food or junk straight out of your bag. For a missing rhyme, choose with up and down and confirm with FIRE. A wrong answer makes you dizzy.
 
-The key opens the gate on that floor. Expect guards. The first chest you open after unlocking the gate gives you a holy weapon. The stairs need no key. Stepping onto them takes you straight down.
+The key opens the gate on that floor. Expect guards. The first chest you open after unlocking the gate gives you a holy weapon. The stairs need no key.
 
-Three visitors may also offer a single trade each. The first conversation costs nothing.
+Further down the requests grow stranger.
+
+- The **Step Counter** wants you to touch the gate and return before your steps run out. Fail, and the next attempt allows more.
+- **Twohead** asks which head tells the truth. A wrong answer lets something out.
+- The **Little Thief** has the key in his boot and runs. Catch him.
+- **Forgetfulson** has lost his name. It is on one of three gravestones. His key fits the second gate on the floor above.
+
+## Going back up
+
+Stepping onto the stairs down takes you straight there. The stairs you arrived by also lead back: step off them, step on again and choose **I go up**. You will find the floor as you left it, but the dungeon remembers only one floor, the last you left. Floors five and ten have two locked chambers, each with a key of its own.
+
+## Visitors
+
+Five visitors may also turn up. The first conversation costs nothing.
 
 - On floor two, **Mister Patch** offers an unbutton for food.
 - On four, **Halfwhisper** identifies a mysterious object for food and a turn. Bring separate payment.
 - On six, **Sir Nohead** offers an apple for a spare sword. The sword in your hand is safe.
+- On five, **Sir Gapsword** gives the key of the second gate for a weapon you are not using.
+- On seven, **Mothilda** follows you. Bring her alive to the stairs down and your maximum health grows.
 
 ## Five pieces of advice
 
@@ -101,7 +120,7 @@ Three visitors may also offer a single trade each. The first conversation costs 
 
 ## The way out
 
-At zero health you learn what killed you and where. Dismiss the message and start again from the title. Defeat Raq'zul on the eighth floor to win. On your way home, send a postcard.
+At zero health you learn what killed you and where. Dismiss the message and start again from the title. Defeat Raq'zul on the twelfth floor to win. On your way home, send a postcard.
 
 ## Credits
 

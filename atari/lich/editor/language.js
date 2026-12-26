@@ -22,7 +22,7 @@ if(!G.language)setGameLanguage('pl',true);
 // Older saves: add the junk items and their texts, and give creatures, event
 // windows, hero and logo their Dusiołek versions unless they were edited.
 function upgradeToDusiolek(game){
- if(game.dusiolek_revision>=14)return false;
+ if(game.dusiolek_revision>=15)return false;
  const pack=GAME_LANGUAGES[game.language]||GAME_LANGUAGES.pl,old=GAME_LANGUAGES.pl.previous,same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
  for(const [key,text] of Object.entries(pack.texts))if(!(key in game.texts))game.texts[key]=text;
  if(!game.items.some(it=>it.type===2)){
@@ -39,7 +39,7 @@ function upgradeToDusiolek(game){
  // Containers: mark the old pots, add the new kinds where ids and codes are free.
  for(const i of [3,17,20])if(game.monsters[i]&&!game.monsters[i].container){game.monsters[i].container='pot';if(i!==20)game.monsters[i].decor=true;}
  DEFAULT_GAME.monsters.forEach((m,i)=>{
-  if(i<25||!(m.container||m.role==='npc'||m.role==='fetch')||game.monsters.length>=META.maxEntities||game.monsters.some(o=>o.code===m.code||o.anim===m.anim))return;
+  if(i<25||!(m.container||m.role==='npc'||['fetch','thief','grave'].includes(m.role))||game.monsters.length>=META.maxEntities||game.monsters.some(o=>o.code===m.code||o.anim===m.anim))return;
   game.monsters.push({...clone(m),name:pack.monsters[i]||m.name});
  });
  // Hero frames and logo: replace only tiles that still show the previous art.
@@ -90,6 +90,17 @@ function upgradeToDusiolek(game){
  // Larger floors with as many boxes as before; the kurzołak roams the whole floor.
  if(Object.entries(old.size).every(([key,v])=>game.params[key]===v))for(const key of Object.keys(old.size))game.params[key]=DEFAULT_GAME.params[key];
  if(same(game.windows.ml_npc1_ask,old.gaoler))game.windows.ml_npc1_ask=clone(pack.windows.ml_npc1_ask);
- game.dusiolek_revision=14;return true;
+ // Twelve floors instead of eight: later characters and visitors, a gentler climb and a second chamber.
+ if(game.params.last_floor===8&&game.npcs?.length===8){
+  game.params.last_floor=DEFAULT_GAME.params.last_floor;
+  if(game.npcs[7].floor===8)game.npcs[7].floor=game.params.last_floor;
+  game.npcs.push(...clone(DEFAULT_GAME.npcs.slice(8)));
+  for(const c of DEFAULT_GAME.visitors.slice(3))if(!game.visitors.some(o=>o.floor===c.floor))game.visitors.push(clone(c));
+  for(const key of ['floor_level','second_vaults'])game[key]=clone(DEFAULT_GAME[key]);
+  for(const [key,before] of Object.entries(old.floors8))if(same(game[key],before))game[key]=clone(DEFAULT_GAME[key]);
+ }else if(game.npcs?.length<9){game.floor_level=game.floor_level.map((_,i)=>i+1);game.second_vaults=[];}
+ if(Array.from({length:8},(_,r)=>game.sheet[72+r].slice(80,88)).every(row=>row==='00000000'))   // the gravestone
+  for(let r=0;r<8;r++)game.sheet[72+r]=game.sheet[72+r].slice(0,80)+DEFAULT_GAME.sheet[72+r].slice(80,88)+game.sheet[72+r].slice(88);
+ game.dusiolek_revision=15;return true;
 }
 if(upgradeToDusiolek(G)){loadSheets();save();render();}

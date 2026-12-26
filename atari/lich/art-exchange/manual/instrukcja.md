@@ -5,7 +5,7 @@
 
 Dusiołek wylazł z rowu i rzucił się na kobietę nad strumykiem. Chciał ją poddusić. Kobieta była żoną czarnoksiężnika, a czarnoksiężnik był akurat w lesie i miał przy sobie piorun. Tak się skończyła przechadzka, a zaczęła nauka dobrych manier.
 
-Masz wyprowadzić Dusiołka z lochu. Droga na powierzchnię wiedzie najpierw przez osiem pięterek w dół, aż do samego maga. Tak tu urządzono schody, zapewne ze złośliwości.
+Masz wyprowadzić Dusiołka z lochu. Droga na powierzchnię wiedzie najpierw przez dwanaście pięterek w dół, aż do samego maga. Tak tu urządzono schody, zapewne ze złośliwości.
 
 ## Zanim zapadnie ciemność
 
@@ -68,7 +68,7 @@ Przy pierwszym spotkaniu przeczytaj wskazówkę. Podejdź do urządzenia ponowni
 - **Kowadło Bajdały** potrzebuje zwyczajnej założonej broni i przeklętego pokarmu. Pokarm przepada, broń zyskuje przydomek i moc albo pęka. Próba kosztuje turę.
 - **Kałuża Bezdennica** zmywa klątwę z założonej broni za turę. Po udanym zanurzeniu ta kałuża już ci nie posłuży.
 
-## Osiem pięterek w dół
+## Dwanaście pięterek w dół
 
 1. **Rdzokrata** brzęczy żelazem, a Kluczydło opłakuje jedyny paproch. Zżarł go kurzołak i zaszył się gdzieś na piętrze.
 2. **Grzybno** pachnie mokrym kapeluszem i kolekcją Grzybieli.
@@ -77,19 +77,38 @@ Przy pierwszym spotkaniu przeczytaj wskazówkę. Podejdź do urządzenia ponowni
 5. **Żużlowisko** żarzy się pod stopami i szumi Żużelkowi w uszach.
 6. **Korzeniec** ma tyle palców, że trudno ominąć wszystkie odciski Korzeniuchy.
 7. **Mgliszcze** zasnuwa drogę i połowę myśli Mgławca.
-8. **Czarnodwór** to ostatni adres, pod którym można złożyć reklamację na piorun.
+8. **Zegarnia** tyka, a Licznik Kroków liczy, ile ci jeszcze zostało.
+9. **Zwierciadlisko** pokazuje cię dwa razy. Dwugłowiec twierdzi, że to nic wielkiego.
+10. **Podszewka** leży po wewnętrznej stronie lochu. Złodziejaszek zna w niej każdą dziurę.
+11. **Zapomnisko** pamięta tylko tyle, że Zapominajło o czymś zapomniał.
+12. **Czarnodwór** to ostatni adres, pod którym można złożyć reklamację na piorun.
 
 ## Komu co przyobiecałeś
 
-Na pierwszych siedmiu pięterkach wypatruj mieszkańca, który mówi wierszem. Podejdź, przeczytaj prośbę, spełnij ją i wróć. Jeśli ktoś chce jedzenia albo rupiecia, ponowne spotkanie może od razu zabrać odpowiednią rzecz z wora. Przy zagadce wybierz zakończenie wiersza górą lub dołem, a potem potwierdź. Chybiony rym przyprawia o zawrót głowy.
+Na każdym pięterku oprócz ostatniego wypatruj mieszkańca, który mówi wierszem. Podejdź, przeczytaj prośbę, spełnij ją i wróć. Jeśli ktoś chce jedzenia albo rupiecia, ponowne spotkanie może od razu zabrać odpowiednią rzecz z wora. Przy zagadce wybierz zakończenie wiersza górą lub dołem, a potem potwierdź. Chybiony rym przyprawia o zawrót głowy.
 
-Klucz otwiera kratę na bieżącym pięterku. Za nią spodziewaj się straży. Pierwsza skrzynia otwarta po odryglowaniu kraty daje broń z łaską. Do schodów nie potrzebujesz klucza. Wejście na nie od razu kończy pobyt na pięterku.
+Klucz otwiera kratę na bieżącym pięterku. Za nią spodziewaj się straży. Pierwsza skrzynia otwarta po odryglowaniu kraty daje broń z łaską. Do schodów nie potrzebujesz klucza.
 
-Możesz też spotkać trzech gości. Pierwsza rozmowa jest zapoznawcza. Każdy handluje tylko raz.
+Im głębiej, tym dziwniejsze prośby.
+
+- **Licznik Kroków** każe dotknąć kraty i wrócić, zanim skończą się kroki. Gdy nie zdążysz, przy następnej próbie dostaniesz ich więcej.
+- **Dwugłowiec** pyta, która głowa mówi prawdę. Po złej odpowiedzi coś z niego wyłazi.
+- **Złodziejaszek** ma klucz w bucie i ucieka. Trzeba go złapać.
+- **Zapominajło** nie wie, jak się nazywa. Jego imię stoi na jednym z trzech nagrobków. Klucz, który daje, pasuje do drugiej kraty piętro wyżej.
+
+## Schodami z powrotem
+
+Zejście na schody od razu zabiera cię niżej. Schody, którymi przyszedłeś, prowadzą też z powrotem: odejdź od nich, wejdź na nie jeszcze raz i wybierz **idę w górę**. Pięterko będzie takie, jakie zostawiłeś. Loch pamięta jednak tylko jedno, to opuszczone ostatnio. Na piątym i dziesiątym pięterku są po dwie zamknięte komnaty, każda z własnym kluczem.
+
+## Goście
+
+Możesz też spotkać pięcioro gości. Pierwsza rozmowa jest zapoznawcza. Każdy handluje tylko raz.
 
 - Na drugim **Łatacz Dziur** da niedoguzik za jedzenie.
 - Na czwartym **Półszept** rozpozna rzecz za strawę i turę. Przygotuj osobno zapłatę i zagadkę.
 - Na szóstym **Bezczaszek** zamieni wolny rondel na brukiew. Rondla z łapy nie zdejmie.
+- Na piątym **Szczerbiec** da klucz do drugiej kraty za broń, której akurat nie używasz.
+- Na siódmym **Ćmokliwa** pójdzie za tobą. Doprowadź ją żywą do schodów w dół, a przybędzie ci zdrowia.
 
 ## Pięć rad na dożycie jutra
 
@@ -101,7 +120,7 @@ Możesz też spotkać trzech gości. Pierwsza rozmowa jest zapoznawcza. Każdy h
 
 ## Jak się kończy niewola
 
-Gdy zdrowie spadnie do zera, przeczytasz, kto cię zgładził i gdzie. Zamknij wiadomość, wróć do tytułu i zacznij od początku. Zwyciężysz, pokonując czarnoksiężnika na ósmym pięterku. Wówczas możesz wyjść na rosę. Tym razem trzymaj łapy przy sobie.
+Gdy zdrowie spadnie do zera, przeczytasz, kto cię zgładził i gdzie. Zamknij wiadomość, wróć do tytułu i zacznij od początku. Zwyciężysz, pokonując czarnoksiężnika na dwunastym pięterku. Wówczas możesz wyjść na rosę. Tym razem trzymaj łapy przy sobie.
 
 ## Kto to uczynił
 
