@@ -346,30 +346,45 @@ if all(lair_of[1:P['last_floor'] + 1]):      # nobody needs the standard set
 if len(sets) > 8:
     fail('at most 8 different lairs')
 fl += bytes(LD.FLOOR_BYTES - len(fl))
-lair_at = []
+# free places: $36800 (window pages), the floors area from its end, half a page of
+# character sprites, and walls 48..63 of the plain and flash sheets, which nobody shows
+room = {0x36800: bytearray(1536), 0x3e000: fl, 0x37400: bytearray(1024),
+        0x10c00: bytearray(1024), 0x1cc00: bytearray(1024)}
+
+
+def put(where, at, data):
+    area = room[where]
+    if at < 0 or any(area[at:at + len(data)]):
+        fail('the hand-made floors and the lairs do not fit together')
+    area[at:at + len(data)] = data
+    return where + at
+
+
+X, B = LR.EXTRA_BYTES, LR.BYTES
+main_at = [(0x36800, 0)] + [(0x3e000, LD.FLOOR_BYTES - i * B) for i in range(1, 8)]
+extra_at = [(0x36800, B), (0x37400, 0), (0x37400, X), (0x10c00, 0), (0x10c00, X), (0x1cc00, 0), (0x1cc00, X),
+            (0x3e000, LD.FLOOR_BYTES - 7 * B - X)]
+lair_at, lair2_at = [], []
 for i, lair in enumerate(sets):
-    data = LR.packed(lair)
-    if i == 0:
-        lair_first = data                    # goes into intro.bin
-        lair_at.append(0x36800)
-    else:
-        at = LD.FLOOR_BYTES - i * LR.BYTES
-        if any(fl[at:at + LR.BYTES]) or at < 0:
-            fail('the hand-made floors and the lair tiles do not fit together')
-        fl[at:at + LR.BYTES] = data
-        lair_at.append(0x3e000 + at)
-    stage += bytes(v for c in range(3) for p in lair['lit'][1:] + lair['dark'][1:] for v in [p[c]]) + bytes(6)
+    lair_at.append(put(*main_at[i], LR.packed(lair, LR.TILES)))
+    lair2_at.append(put(*extra_at[i], LR.packed(lair, LR.EXTRAS)))
+    stage += bytes(p[c] for c in range(3) for p in lair['lit'][1:] + lair['dark'][1:]) + bytes(6)
 if len(stage) > 0x2000:
     fail('font, display lists and lair colours exceed 8K')
 (HERE / 'data' / 'stage.bin').write_bytes(stage + bytes(0x2000 - len(stage)))     # VRAM $0C000..$0DFFF
 (HERE / 'data' / 'floors.bin').write_bytes(bytes(fl))
 out.append(f"STORY_LINES = {len(game['windows']['ml_story'])}")
-out.append(f'LAIR_TILES = {len(LR.TILES)}')
-out.append(dta('lair_tile', LR.TILES))
+(HERE / 'data' / 'lair2.bin').write_bytes(bytes(room[0x10c00] + room[0x1cc00]))
+spots = LR.targets()
+out.append(f'LAIR_SPOTS = {len(spots)}')
+out.append(f'LAIR_MAIN = {len(LR.TILES)}')
+out.append(dta('lair_tile', [n & 255 for n, _ in spots]))
+out.append(dta('lair_page', [(n >> 8) + (128 if again else 0) for n, again in spots]))
 out.append(dta('lair_of', lair_of))
-out.append(dta('lair_lo', [a & 255 for a in lair_at]))
-out.append(dta('lair_hi', [0x90 + (a >> 8 & 15) for a in lair_at]))
-out.append(dta('lair_bank', [a >> 12 for a in lair_at]))
+for name, at in (('lair', lair_at), ('lair2', lair2_at)):
+    out.append(dta(name + '_lo', [a & 255 for a in at]))
+    out.append(dta(name + '_hi', [0x90 + (a >> 8 & 15) for a in at]))
+    out.append(dta(name + '_bank', [a >> 12 for a in at]))
 out.append(dta('lair_pal_lo', [i * 96 & 255 for i in range(len(sets))]))
 out.append(dta('lair_pal_hi', [0x9c + (i * 96 >> 8) for i in range(len(sets))]))
 out.append(dta('floor_lo', [o & 255 for o in offs] or [0]))
@@ -430,7 +445,7 @@ for i, text in enumerate(fluff):
         put_text(0x1000 + i * 64 + row * 32, line, 'junk line', 112)
 # VRAM $36000: the other windows, one 512-byte page each like the intro
 PAGES = {'ml_anvil': 0, 'ml_well': 1, 'ml_altar': 2, 'ml_win': 3, 'ml_story': 7}     # 4 to 6: a lair
-intro_bin[0x2800:0x2800 + LR.BYTES] = lair_first
+intro_bin[0x2800:0x2e00] = room[0x36800]
 for label, page in PAGES.items():
     lines = game['windows'][label]
     if len(lines) > 12:
@@ -519,6 +534,9 @@ qo.append(dta('port_pal', [v for p in face_pal for v in p]))
     'pictures': [''.join('%02x' % (faces[y * 256 + n * 32 + x] & 31) for y in range(32) for x in range(32)) for n in range(8)]}))
 (HERE / 'gen/quests.asm').write_text('\n'.join(qo + texts))
 (HERE / 'data/faces.bin').write_bytes(bytes(faces))
+if set(intro_bin[0x3400:0x3800]) != {255}:
+    fail('the character sprites need their second half page')
+intro_bin[0x3400:0x3800] = room[0x37400]
 (HERE / 'data/intro.bin').write_bytes(intro_bin)
 (HERE / 'gen/intro.asm').write_text(
     f'INTRO_PAGES = {len(intro_pages)}\n' + ''.join(f'PG_{l[3:].upper()} = {i}\n' for l, i in PAGES.items()))

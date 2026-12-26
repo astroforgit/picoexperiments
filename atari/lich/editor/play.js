@@ -34,7 +34,8 @@ function playLairSprites(g,depth,base) {
     const tile=lair.tiles[n];if(!tile)return base(n,pal);
     const colours=pal===PLAY_DARK?'dark':'lit',key=n+colours;if(cache.has(key))return cache.get(key);
     const c=document.createElement('canvas');c.width=c.height=8;const ctx=c.getContext('2d'),img=ctx.createImageData(8,8);
-    [...tile].forEach((v,k)=>img.data.set([...lair[colours][parseInt(v,16)],255],k*4));
+    const cutout=n>63||n===19||n===20;     // props and decorations have a transparent background
+    [...tile].forEach((v,k)=>img.data.set([...lair[colours][parseInt(v,16)],v==='0'&&cutout?0:255],k*4));
     ctx.putImageData(img,0,0);cache.set(key,c);return c;
   };
 }
@@ -129,7 +130,7 @@ function playDraw(now) {
   for(let y=Math.max(0,Math.floor(oy/8));y<Math.min(32,Math.ceil((oy+128)/8));y++)for(let x=Math.max(0,Math.floor(ox/8));x<Math.min(128,Math.ceil((ox+128)/8));x++) {
     const i=y*128+x;if(g.fog[i]!==2&&g.map[i])drawTerrainTile(ctx,g.map[i],x*8-ox,y*8-oy,8,spr,g.fog[i]===1?PLAY_DARK:LIT);
   }
-  drawWallDecorations(ctx,g.map,g.g,1,ox,oy,g.fog);
+  drawWallDecorations(ctx,g.map,g.g,1,ox,oy,g.fog,g.g.params.lair_art&&LAIRS[g.depth]?(n,seen)=>spr(n,seen?PLAY_DARK:LIT):null);
   const drawObjects=g.entities.map(e=>({e,foot:e.oldY+(e.y-e.oldY)*progress}));
   for(let y=Math.max(0,Math.floor(oy/8));y<Math.min(32,Math.ceil((oy+136)/8));y++)for(let x=Math.max(0,Math.floor(ox/8));x<Math.min(128,Math.ceil((ox+128)/8));x++){
     const n=g.map[y*128+x],p=overhangFor(g.g,n);

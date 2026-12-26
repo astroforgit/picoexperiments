@@ -228,6 +228,30 @@ stage_pages
         ldx #24
         jsr upload_pages
         jmp memac_off
+; decorations and props of five lairs: 1K each to $10c00 and $1cc00
+stage_lair2
+        jsr detect_vbxe
+        bcc si_done
+        jsr memac_on
+        mwa #$a000 ptr
+        lda #$10
+        jsr sl2_1k
+        lda #$1c
+        jsr sl2_1k
+        jmp memac_off
+sl2_1k  jsr set_bank
+        mwa #MEMW+$c00 ptr2
+        ldx #4
+        ldy #0
+sl2_l   lda (ptr),y
+        sta (ptr2),y
+        iny
+        bne sl2_l
+        inc ptr+1
+        inc ptr2+1
+        dex
+        bne sl2_l
+        rts
 stage_title1
         lda #$08
         bne stage_title

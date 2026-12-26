@@ -1,0 +1,149 @@
+[
+  {
+    "where": "texts",
+    "key": "s_a_carry",
+    "old": "^wór jest pełny...",
+    "new": "^wór aż stęka!",
+    "why": "Ciężar słychać w skardze samego worka."
+  },
+  {
+    "where": "texts",
+    "key": "s_a_dizzy",
+    "old": "^kręci ci się w głowie...",
+    "new": "^łeb ci tańczy kołomyję!",
+    "why": "Zawrotom głowy przybywa ludowego rytmu."
+  },
+  {
+    "where": "texts",
+    "key": "s_a_glup",
+    "old": "^gulp! ^nie możesz się ruszyć!",
+    "new": "^łyk! ^i wrosłeś w ziemię!",
+    "why": "Krótki łyk i nagłe zakorzenienie tłumaczą bezruch."
+  },
+  {
+    "where": "texts",
+    "key": "s_a_rotten",
+    "old": "^fuj... ^zepsute!",
+    "new": "^fe! ^już łazi!",
+    "why": "Robactwo można sobie dopowiedzieć."
+  },
+  {
+    "where": "texts",
+    "key": "s_a_stuck",
+    "old": ": nijak nie da się zdjąć!",
+    "new": ": przyrosło do łapy!",
+    "why": "Klątwa staje się częścią ciała."
+  },
+  {
+    "where": "texts",
+    "key": "s_a_noident",
+    "old": "^brak rzeczy do zbadania...",
+    "new": "^wór nie ma tajemnic.",
+    "why": "Wór wie już wszystko o swojej zawartości."
+  },
+  {
+    "where": "texts",
+    "key": "s_q_wrong",
+    "old": "^to nie rym, to złamanie!",
+    "new": "^rym ci się potknął!",
+    "why": "Kulawy wiersz dostaje własne nogi."
+  },
+  {
+    "where": "texts",
+    "key": "s_q_locked",
+    "old": "^krata ani drgnie bez klucza.",
+    "new": "^krata łaknie klucza.",
+    "why": "Głodna krata podpowiada, czym ją nakarmić."
+  },
+  {
+    "where": "texts",
+    "key": "fx_freeze_1",
+    "old": "^znieruchomiałeś|aż po ogon.",
+    "new": "^zastygłeś|aż po głos.",
+    "why": "Mróz dosięga nawet żabiego głosu."
+  },
+  {
+    "where": "texts",
+    "key": "fx_blind_1",
+    "old": "^oślepło ci w oczach.",
+    "new": "^noc wlazła ci w łeb.",
+    "why": "Noc zachowuje się jak natrętny owad."
+  },
+  {
+    "where": "texts",
+    "key": "fx_xp_1",
+    "old": "^zmądrzałeś znienacka.",
+    "new": "^rozum cię dopadł!",
+    "why": "W lochu nawet rozum poluje."
+  },
+  {
+    "where": "texts",
+    "key": "fx_monster_1",
+    "old": "^z niczego|wylazło coś.",
+    "new": "^nic się|oszczeniło.",
+    "why": "Nicość rodzi potwora jak suka szczenię."
+  },
+  {
+    "where": "texts",
+    "key": "fx_food_2",
+    "old": "^z byleczego jest coś|do zeżarcia.",
+    "new": "^byle co do gęby|samo lezie.",
+    "why": "Jedzenie samo podejmuje wyprawę."
+  },
+  {
+    "where": "lines",
+    "key": 15,
+    "old": "^byleco jest.|^i na tym koniec.",
+    "new": "^byleco jest.|^byle jak.",
+    "why": "Dwa znaczenia słowa byle spinają nazwę i puentę."
+  },
+  {
+    "where": "lines",
+    "key": 16,
+    "old": "^nicostka znikła.|^nic po niej nie zostało.",
+    "new": "^nicostka znika.|^zostało po niej pół nic.",
+    "why": "Nawet nic można przepołowić."
+  },
+  {
+    "where": "lines",
+    "key": 19,
+    "old": "^mgłotka się rozmgliła.",
+    "new": "^mgłotkę licho zwiało.",
+    "why": "Podmiana czasownika w utartym przekleństwie."
+  },
+  {
+    "where": "lines",
+    "key": 21,
+    "old": "^szeptucha szepnęła:|a idźże ty...",
+    "new": "^szeptucha szepce:|sza, słyszę!",
+    "why": "Szeptucha ucisza własny głos."
+  },
+  {
+    "where": "lines",
+    "key": 22,
+    "old": "^zaśniedź zaśniedziała|jeszcze bardziej.",
+    "new": "^zaśniedź obrosła|drugą zaśniedzią.",
+    "why": "Śniedź obrasta samą siebie."
+  },
+  {
+    "where": "lines",
+    "key": 24,
+    "old": "^niedoguzik nie dopiął|niczego.",
+    "new": "^niedoguzik dopiął|swego.",
+    "why": "Guzikowi wreszcie udało się coś dopiąć."
+  },
+  {
+    "where": "lines",
+    "key": 26,
+    "old": "^zagrzechotało pustką.",
+    "new": "^pustka ma grzechotkę.",
+    "why": "Pustka dostaje dziecięcą zabawkę."
+  },
+  {
+    "where": "lines",
+    "key": 27,
+    "old": "^ogończyk merdnął|i po merdaniu.",
+    "new": "^ogończyk szuka|reszty ciała.",
+    "why": "Sam ogon tęskni za resztą stworzenia."
+  }
+]

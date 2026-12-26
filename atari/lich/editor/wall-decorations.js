@@ -13,11 +13,12 @@ function wallDecorations(tiles,game){
  }
  return result;
 }
-function drawWallDecorations(ctx,tiles,game,scale=1,ox=0,oy=0,fog=null){
+function drawWallDecorations(ctx,tiles,game,scale=1,ox=0,oy=0,fog=null,lairTile=null){
  for(const d of wallDecorations(tiles,game)){
   const visibility=fog?.[d.y*128+d.x];if(visibility===2)continue;
   const px=d.x*8-ox,py=d.y*8-oy;
   if((px+8)*scale<0||px*scale>=ctx.canvas.width||(py+15)*scale<0||py*scale>=ctx.canvas.height)continue;
+  if(lairTile){const n=d.type==='torch'?380:382;for(let k=0;k<2;k++)ctx.drawImage(lairTile(n+k,visibility===1),px*scale,(py+k*8)*scale,8*scale,8*scale);continue;}
   const rows=WALL_DECOR_ART[d.type];
   for(let y=0;y<rows.length;y++)for(let x=0;x<8;x++){
    const n=parseInt(rows[y][x],16);if(!n)continue;

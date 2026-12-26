@@ -41,17 +41,25 @@ is 0.15. Whoever adds loot must add or strengthen monsters, and run the robot ag
 
 ## Lairs
 
-A floor can have its own walls, floors and stairs with 15 colours of its own. The build takes
-`art-exchange/lairs/<floor>-<name>/tiles.png` (see `tools/lairs.py` for the layout); floors without one
-use the standard bricks of the sprite sheet. The parameter `lair_art` set to 0 turns all lairs off. Packed
-tiles wait in VRAM at `$36800` and at the end of the hand-made floors area, which leaves less room for
-hand-made floors with every lair. `src/lair.asm` unpacks the set of a new floor. Lit tiles use palette
-entries 17 to 31, explored ones 161 to 175. `tools/test_scenery.py` checks every tile and colour.
+Every floor has its own walls, floor, stairs, two wall decorations and four tall props, with 15 colours of
+its own. The build takes `tiles.png`, `decor.png` and `props.png` from
+`art-exchange/lairs/<floor>-<name>/` (layout: `tools/lairs.py`); a floor without a folder uses the standard
+bricks of the sprite sheet, and the parameter `lair_art` set to 0 turns all lairs off. The packed sets wait in
+free corners of VRAM (`tools/make_data.py` places them, `data/lair2.bin` holds the second part), which leaves
+less room for hand-made floors with every lair. `src/lair.asm` unpacks the set of a new floor. Lit tiles use
+palette entries 17 to 31, explored ones 161 to 175. `tools/test_scenery.py` checks every tile and colour.
 
-## Shared art channel
+`src/lair.asm` and the title code (`src/late.asm`) are loaded over the loading routines
+(`src/stage.asm`), which are not needed any more by then. This keeps the main program below `$9000`.
 
-`ART-CHANNEL.md` holds the art requests for the assistant with the image tool, the file formats
-and a shared log. Deliveries go to `art-exchange/`.
+`tools/import_sprites.py` puts the hero, the wizard and the monsters of `art-exchange/sprites/` into
+`data/game.json`; run it before `cartridge/build.sh` and `tools/make_editor_assets.py`.
+
+## The other assistant
+
+`ART-CHANNEL.md` holds the file formats and rules for the second assistant, who draws the pictures and also
+reviews and writes texts. Messages go through the mailbox `channel/` (`python3 channel/channel.py --help`),
+deliveries through `art-exchange/`.
 
 ## Junk items
 
