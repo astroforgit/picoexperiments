@@ -1,11 +1,130 @@
 ; Game code loaded last, over the loading routines of src/stage.asm.
         icl 'lair.asm'
+; ---------------------------------------------------------- entry pictures
+; Only the cartridge has them: cartridge/make_cart.py sets cart_on.  While the
+; screen is black the picture of the floor goes to the map's VRAM and into the
+; back buffer, with its colours in place of the title's.  The floor is made
+; while it is shown.  $a000-$bfff is the cartridge then: nothing may use entities.
+ENTRY_BANK = 100                ; two banks per floor, then the palettes
+cart_on dta 0
+entry_show
+        lda cart_on
+        jeq en_r
+        lda pl_depth
+        sec
+        sbc #1
+        asl
+        adc #ENTRY_BANK
+        sta en_b
+        lda #0
+        sta ptr
+        sta ptr2
+        lda #$a0
+        sta ptr+1
+        lda #^VR_MAP*16
+        sta en_v
+en_4k   lda en_v
+        jsr set_bank
+        lda #>MEMW
+        sta ptr2+1
+        ldx en_b
+        sta $d500,x
+        ldy #0
+en_c    lda (ptr),y
+        sta (ptr2),y
+        iny
+        bne en_c
+        inc ptr+1
+        inc ptr2+1
+        lda ptr2+1
+        cmp #$a0
+        bne en_c
+        inc en_v
+        lda ptr+1
+        cmp #$c0
+        bne en_4k
+        lda #$a0
+        sta ptr+1
+        inc en_b
+        lda en_v
+        cmp #^VR_MAP*16+4
+        bne en_4k
+        lda pl_depth
+        jsr entry_pal
+        jsr clip_reset
+        lda #^VR_MAP
+        ldx #0
+        stx state               ; the title's colours
+        jsr pic_bg
+        jsr bcb_flush
+        jsr present
+en_in   jsr flip
+        lda fade_p
+        sec
+        sbc #20
+        bcs en_f
+        lda #0
+en_f    sta fade_p
+        jsr update_fade
+        lda fade_p
+        bne en_in
+en_r    rts
+; the floor is ready: show the picture a moment longer, or until a button
+entry_end
+        lda cart_on
+        beq en_r
+        jsr bcb_flush
+        lda #25
+        sta en_v
+        lda #$ff
+        sta next_btn
+en_w    jsr flip
+        jsr read_buttons
+        lda next_btn
+        bmi en_n
+        cmp #4
+        bcs en_x
+        lda #$ff
+        sta next_btn
+en_n    dec en_v
+        bne en_w
+en_x    lda #$ff
+        sta next_btn
+        jsr fadeout
+        inc state
+        rts
+; palette A (0 title, 1..8 floors) -> title_pal
+entry_pal
+        ldx cart_on
+        beq en_r
+        asl
+        adc #$a0
+        sta ptr+1
+        lda #0
+        sta ptr
+        tay
+        sta $d500+ENTRY_BANK+16
+ep_1    lda (ptr),y
+        sta title_pal,y
+        iny
+        bne ep_1
+        inc ptr+1
+ep_2    lda (ptr),y
+        sta title_pal+256,y
+        iny
+        cpy #32
+        bne ep_2
+        sta $d580
+        jmp fl_bank
+en_b    dta 0
+en_v    dta 0
 ; ---------------------------------------------------------- title
 STORY_Y0 = 86                   ; the story scrolls between these rows
 STORY_Y1 = 108
 title_init
         lda #0
         sta story_s
+        jsr entry_pal           ; (a floor's picture may have used its colours)
         lda #PG_STORY           ; it stays in the inventory text RAM
         ldx #$36
         jmp page_load

@@ -739,17 +739,16 @@ clear_map
 ; ---------------------------------------------------------- title
 ; the title picture (data/title.bin, loaded with the game) to the screen
 title_bg
+        lda #^VR_TITLE
+        ldx #>VR_TITLE
+pic_bg  sta bsrc+2              ; the picture at bank A, page X fills the screen
+        stx bsrc+1
         lda #0
         sta bx
         sta bx+1
         sta by
         sta by+1
         sta bsrc
-        sta bsrc+1
-        lda #>VR_TITLE
-        sta bsrc+1
-        lda #^VR_TITLE
-        sta bsrc+2
         lda #128
         sta bw
         sta bh

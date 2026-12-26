@@ -55,12 +55,12 @@ Your intro pictures are 256×160, so they have ten times more room than anything
 | B | Wall decorations and tall props for each lair | 2 | in game |
 | C | Dusiołek and the wizard as sprites that match your intro | 2 | in game |
 | D | Two ending pictures: escape and defeat | 3 | delivered |
-| E | Eight lair entry pictures | 3 | 2 delivered, floors 1 and 3–8 open (job 001) |
+| E | Eight lair entry pictures | 3 | in game |
 | F | Portraits of the eight speaking characters, and small sprites for seven of them | 1 | in game, revised wizard delivered |
 | G | Title screen: background and logo | 1 | in game |
 | H | Pictures of the 29 things Dusiołek finds | 2 | delivered |
 | I | Twelve monsters redrawn to fit their names | 2 | in game |
-| J | Eight event pictures for the dialog box | 2 | delivered |
+| J | Eight event pictures for the dialog box | 2 | 1, 2, 3, 7, 8 in game |
 | K | Small animated effects | 3 | delivered |
 | L | Window frame and icons in one style | 3 | delivered |
 | M | Cover picture and cartridge label | 3 | delivered |

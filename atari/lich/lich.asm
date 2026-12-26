@@ -507,11 +507,13 @@ main_loop
         jsr game_update
         jsr game_draw
         jsr bcb_kick            ; the blitter draws while the next tick runs
+        jsr present
+        jmp main_loop
+
         ; three framebuffers: wait until the previous frame is on screen,
         ; then queue this one; the next is drawn into the third buffer
-wait_present
-        lda present_req
-        bne wait_present
+present lda present_req
+        bne present
         lda back_bank
         ora #$80
         sta present_req
@@ -523,7 +525,7 @@ wait_present
         ldx back_bank
         stx prev_bank
         sta back_bank
-        jmp main_loop
+        rts
 
 ; wait for the next 30 Hz tick without drawing (PICO-8 flip())
 flip    lda ticks

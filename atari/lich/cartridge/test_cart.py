@@ -112,7 +112,8 @@ a.step = step
 print(f'ok game loaded in {frames} frames')
 ram, vr, rset, vset = loaded_game()
 bad = [i for i in range(0x2000, 0x10000) if rset[i] and hit[0][0][i] != ram[i]
-       and not 0xa000 <= i < 0xbdc0 and not 0xd000 <= i < 0xd800 and i < 0xfffa]
+       and i != game['CART_ON'] and not 0xa000 <= i < 0xbdc0 and not 0xd000 <= i < 0xd800 and i < 0xfffa]
+assert hit[0][0][game['CART_ON']] == 1
 assert not bad, [hex(i) for i in bad[:8]]
 assert not [i for i in range(1 << 19) if vset[i] and hit[0][1][i] != vr[i]][:4]
 a.set_input(trig=1)
@@ -124,11 +125,24 @@ if SHOTS and PART == 'bank0':
     a.screenshot(ROOT / 'shots/cart_title.png', scale=2)
 shot.step(a, 'f')
 until(a, lambda: a.mem.ram[game['STATE']] == 1)
-a.run_frames(60)
+# the picture of floor 1 with its own colours, then the floor
+entries = (ROOT / 'data/entries.bin').read_bytes()
+pal = lambda n: entries[16 * 8192 + n * 512:][:288]
+title_pal = lambda: bytes(a.mem.ram[game['TITLE_PAL']:game['TITLE_PAL'] + 288])
+until(a, lambda: a.mem.ram[game['STATE']] == 0 and a.mem.ram[game['FADE_K']] == 0)
+shown = {0: 0x00000, 1: 0x04000, 2: 0x30000}[a.mem.ram[game['PREV_BANK']]]
+assert bytes(a.vram[shown:shown + 0x4000]) == entries[:0x4000] and title_pal() == pal(1), 'the entry picture'
+if SHOTS and PART == 'bank0':
+    a.screenshot(ROOT / 'shots/cart_entry.png', scale=2)
+until(a, lambda: a.mem.ram[game['STATE']] == 1 and a.mem.ram[game['FADE_K']] == 0)
+print('ok entry picture')
 for _ in range(12):                             # the poem before floor 1
     if a.mem.ram[game['MODAL_TOP']] != 255:
         shot.step(a, 'f')
         a.run_frames(30)
 assert a.mem.ram[game['MODAL_TOP']] == 255
 assert a.mem.bank >= 128
+a.mem.ram[game['NEXT_STATE']], a.mem.ram[game['CHANGE_STATE']] = 0, 1
+a.run_frames(20)
+assert a.mem.ram[game['STATE']] == 0 and title_pal() == pal(0) and a.mem.bank >= 128, 'the title has its colours back'
 print('ok playing', PART)

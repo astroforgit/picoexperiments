@@ -86,6 +86,7 @@ function playAfterAction(oldTurn) {
 function playCommand(cmd) {
   const g=play.game;
   if(!g){if(cmd==='select'||cmd==='inventory')playStart();return;}
+  if(!play.paused&&playEntry(performance.now())){play.entryUntil=0;return;}
   if(play.paused){if(cmd==='pause')play.paused=false;playRefresh();return;}
   if(cmd==='pause'){play.paused=true;playRefresh();return;}
   if(g.modal&&g.answers&&['up','down','select','inventory'].includes(cmd)){
@@ -107,6 +108,12 @@ function playCommand(cmd) {
   if(cmd==='inventory'||cmd==='select'){play.inventory=true;play.menu=false;play.cursor=0;playSound(36);playRefresh();return;}
   const direction=['left','right','up','down','wait'].indexOf(cmd);if(direction>=0){const before=g.turn;try{g.act(direction);}catch(e){play.paused=true;status(`Play paused: ${e.message}`,true);}playAfterAction(before);}
 }
+// The picture of a new floor, until a key is pressed or 1.8 seconds have passed.
+const entryPictures=ENTRY_PICTURES.map(src=>{const im=new Image();im.src=src;return im;});
+function playEntry(now){
+  const g=play.game;if(play.entryFor!==g||play.entryDepth!==g.depth){play.entryFor=g;play.entryDepth=g.depth;play.entryUntil=now+1800;}
+  return g.state==='playing'&&g.g.params.lair_art&&now<play.entryUntil?entryPictures[g.depth-1]:null;
+}
 const titlePicture=new Image();titlePicture.src=TITLE_PICTURE;
 function playDraw(now) {
   const c=play.canvas;if(!c?.isConnected)return;const ctx=c.getContext('2d');ctx.imageSmoothingEnabled=false;ctx.fillStyle='#000';ctx.fillRect(0,0,128,128);
@@ -119,6 +126,7 @@ function playDraw(now) {
     const line=(text,y,color)=>playFont(ctx,text,(128-playTextWidth(text))>>1,y,color,1);
     line(G.texts.s_embark,112,[7,10,9,10][Math.floor(now/533)%4]);line(G.texts.s_credit1,121,9);return;
   }
+  const entry=playEntry(now);if(entry?.complete){ctx.drawImage(entry,0,0);return;}
   const h=g.hero,progress=Math.min(1,Math.max(0,(now-play.moveAt)/240));
   if(play.lairFor!==play.sprites||play.lairDepth!==g.depth){play.lairFor=play.sprites;play.lairDepth=g.depth;play.lairSprites=playLairSprites(g.g,g.depth,play.sprites);}
   const spr=play.lairSprites;

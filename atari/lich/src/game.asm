@@ -186,7 +186,10 @@ mnl_fog sta FOG,x
         rts
 
 make_new_level
-        jsr load_lair
+        jsr entry_show
+        jsr mnl_go
+        jmp entry_end
+mnl_go  jsr load_lair
         lda #0
         sta phase
         sta floater_delay

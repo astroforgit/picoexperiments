@@ -18,7 +18,7 @@ python3 cartridge/altirra.py OUT    # muted Altirra run with screenshots
 
 The loader (`cartridge/cart.asm`) sits in banks 0 and 127 and runs from `$0500`. It copies the
 memory image that the XEX loader produces, so `lich.xex` and the cartridge run the same game.
-About 820 KB of the cartridge are free. The cartridge is off while a program runs.
+About 670 KB of the cartridge are free. The cartridge is off while a program runs.
 
 ## Title screen
 
@@ -33,11 +33,22 @@ font Ravie. The browser version shows the same file.
 The balance of the original game is the measure. `node tools/balance.cjs 200 [game.json ...]` lets a robot play
 whole games on the browser engine and prints, per floor, how many robots arrive and die, the monsters, the
 containers and the loot. Compare the current game with the original (`python3 tools/lichdata.py`
-builds it as `default_game()`). On 2026-12-26 the original gave 6.8 % wins and this game 5.6 %.
+builds it as `default_game()`). On 2026-12-26, in
+the same 200 games, the original gave 4 % wins and this game 4 %; the floors in between are a little kinder (30 % of
+the robots reach floor 6, 18 % in the original).
 
 What keeps it level: the locked chamber replaces one treasure room, `vault_guards` strong monsters (of this
 floor or the next) guard its chest, only the mission that asks for broken pots adds pots, and `junk_chance`
-is 0.15. Whoever adds loot must add or strengthen monsters, and run the robot again.
+is 0.15. The monster budgets
+of floors 4 and 5 are 5 and 4 higher than in the original. Whoever adds loot must add or strengthen monsters, and run the robot again.
+
+## Entry pictures
+
+The cartridge shows a painting with the floor's name while the floor is made. `tools/make_entries.py` turns
+`art-exchange/entries/` into `data/entries.bin` (and `editor/entry-pictures.js` for the browser);
+`cartridge/make_cart.py` stores it in banks 100 to 116 and sets `cart_on`. `entry_show` in `src/late.asm` copies the
+picture to the map's VRAM while the screen is black and borrows the title's palette. The plain XEX has no room for the
+pictures and goes straight to the floor.
 
 ## Lairs
 

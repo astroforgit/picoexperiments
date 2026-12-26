@@ -38,7 +38,7 @@ PAGES = range(8)
 wait = lambda n: f'gcr ${n * FRAME:X}'
 pic = lambda s: f'.autotest_saveimage "{wdir}\\{s}.png"'
 press = f'e {L["NEXT_BTN"]:04X} 05'
-cmds = [f'.logopen "{wdir}\\debug.log"', wait(900), pic('title'), press, wait(200)]
+cmds = [f'.logopen "{wdir}\\debug.log"', wait(900), pic('title'), press, wait(130), pic('entry'), wait(270)]
 for _ in range(len(PAGES)):             # the poem before floor 1
     cmds += [press, wait(30)]
 cmds += [wait(60), pic('game'), press, wait(30), pic('backpack'), 'r', '.logclose', '.autotest_exit']
@@ -50,7 +50,7 @@ quoted = ','.join("'" + x.replace("'", "''") + "'" for x in args)
     f'$p=Start-Process -FilePath "$env:USERPROFILE\\OneDrive\\Desktop\\atari\\emulator\\Altirra64.exe" -ArgumentList @({quoted}) -PassThru\n'
     "if(!$p.WaitForExit(90000)){$p.Kill(); 'timeout'}\n")
 print(run('powershell.exe', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', wdir + '\\run.ps1'))
-for name in ('title.png', 'game.png', 'backpack.png', 'debug.log'):
+for name in ('title.png', 'entry.png', 'game.png', 'backpack.png', 'debug.log'):
     if (ldir / name).exists():
         (out / name).write_bytes((ldir / name).read_bytes())
         (ldir / name).unlink()

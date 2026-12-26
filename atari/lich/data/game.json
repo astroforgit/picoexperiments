@@ -1563,8 +1563,8 @@
     5,
     12,
     21,
-    32,
-    45,
+    37,
+    49,
     60,
     77,
     96,
@@ -2961,7 +2961,7 @@
   "language": "pl",
   "door_trap_art_revision": "minifantasy-door-traps-v1",
   "polish_item_names_revision": 1,
-  "dusiolek_revision": 8,
+  "dusiolek_revision": 9,
   "npcs": [
     {
       "floor": 1,

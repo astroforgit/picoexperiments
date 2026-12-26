@@ -50,7 +50,7 @@ def main():
     if not intro[-1].endswith('"'):
         intro[-1] += '"'
     pl['windows']['ml_intro'] = game['windows']['ml_intro'] = intro
-    game['dusiolek_revision'] = 8
+    game['dusiolek_revision'] = max(8, game.get('dusiolek_revision', 0))
     for path, data in ((LD.HERE / 'data/game.json', game), *((LD.HERE / f'data/locales/{k}.json', p) for k, p in packs.items())):
         path.write_text(json.dumps(data, indent=2, ensure_ascii='\\u' in path.read_text()) + '\n')
     print(len(VISITORS), 'visitors,', sum(len(old[k]) for k in ('texts', 'lines')), 'new wordings')
