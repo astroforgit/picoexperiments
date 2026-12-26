@@ -55,7 +55,8 @@ VB_BANK = $5f
 ; $34000 intro pages (4K), $35000 junk item lines, $35a00 more verses, $36000 window pages (8 of 512)
 ; $37000 character sprites (8 plain, 8 dark; stride 128); ($37980-$37fff is the off-screen HUD)
 ; $10000 sprite sheet, $14000 lit (14->1), $18000 dark (dpal), $1c000 flash (lpal)
-; $20000 text cache, 18 slots of 256x8; $29000 the floor left last (src/floors.asm); $2a000 verses; $2b000 three visitors (32x32, stride 128; their map
+; $20000 text cache, 18 slots of 128x8, two side by side (stride 256); $24800 more verses; $25000 the floor
+; left last (src/floors.asm); $29000 code of the characters (src/people.asm); $2a000 verses; $2b000 three visitors (32x32, stride 128; their map
 ; sprites at x 96, dark ones 8 rows below); $2c000 eight event pictures, $2e000 eight portraits
 ; (32x32, stride 256); $0df00 colours of both, palette entries 32..63 and 176..207
 ; $40000 level map baked with fog, 1024x256
@@ -197,6 +198,51 @@ mm_c1   = mm_hi+64
 mm_c2   = mm_c1+64
 mm_slot = mm_c2+64
 mm_gen  = mm_slot+64
+; what belongs to the floor: swapped with it (src/floors.asm)
+FV      = $1bd0
+ent_n   = FV        ; entities in ent_list
+alloc_e = FV+1      ; next entity slot to try
+q_st    = FV+2      ; mission: 0 none, 1 not met, 2 asked, 3 paid, $80 no room for one
+q_kind  = FV+3      ; 1 pots, 2 monsters, 3 junk, 4 food, 5 a rhyme, 6 a thing a monster has,
+                    ; 7 a race, 8 two heads, 9 a thief, 10 a lost name
+q_cnt   = FV+4
+q_npc   = FV+5
+q_key   = FV+6      ; the hero holds the key of the first chamber
+q_key2  = FV+7      ; and of the second
+q_trait = FV+8      ; 3: the next found item is blessed
+q_open  = FV+9      ; chambers opened: 1, 2
+q_var   = FV+10     ; which riddle
+q_race  = FV+11     ; 1 to the gate, 2 back
+q_pat   = FV+12     ; more steps after every failure
+vis_n   = FV+13     ; visitor on this floor (1..5), where and how far
+vis_x   = FV+14
+vis_y   = FV+15
+vis_st  = FV+16     ; 0 not met, 1 asked, $80 paid
+v_n     = FV+17     ; locked chambers and their middles
+v_x     = FV+18
+v_y     = FV+20
+gv_x    = FV+22     ; gravestones 1..3
+gv_y    = FV+25
+st_x    = FV+28     ; the stairs the hero has just come by
+st_y    = FV+29
+tr_x    = FV+30     ; where the hero stood a turn ago
+tr_y    = FV+31
+FV_END  = FV+32
+; not swapped
+mem_depth = FV_END  ; depth of the remembered floor, 0 none
+q_carry = mem_depth+1   ; key for the second chamber of the floor above
+q_moth  = q_carry+1     ; the moth has reached the stairs
+q_ask   = q_moth+1      ; whose answers: 0 the character's, 1 the stairs
+go_up   = q_ask+1
+fl_lev  = go_up+1       ; how hard this floor is (1..8)
+cf_new  = fl_lev+1
+cf_i    = cf_new+1
+cf_t    = cf_i+1
+hero_buf = cf_t+1       ; 33 bytes
+ov_cur  = hero_buf+33   ; window of the running overlay, 0 none
+        .if tc_end > FV || ov_cur >= $1d00
+        .error "floor variables overlap"
+        .endif
         .if tc_end > $2000
         .error "text cache keys overflow"
         .endif
@@ -317,7 +363,6 @@ G       = inv_text+8*48       ; globals
         .error "globals overflow"
         .endif
 
-ent_n   = G+0       ; entities in ent_list
 pl      = G+1       ; player entity index
 pl_depth = G+2
 pl_win  = G+3
@@ -374,7 +419,6 @@ snd_add = G+62
 mus_req = G+63
 sfx_q   = G+64      ; 2 bytes
 sfx_qn  = G+66
-alloc_e = G+67      ; next entity slot to try
 pot_rest = G+68     ; 2 bytes
 wpn_slot_tmp = G+70
 pl_hitc_seen = G+71
@@ -747,6 +791,7 @@ nv_len  = *-nv_text
         icl 'src/text.asm'
         icl 'src/util.asm'
         icl 'src/level.asm'
+        icl 'src/floors.asm'
         icl 'src/entity.asm'
         icl 'src/items.asm'
         icl 'src/fluff.asm'
@@ -796,6 +841,10 @@ stage_end
         org $a000
         ins 'data/events.bin'
         ini stage_events
+        icl 'src/people.asm'            ; at $a000, runs in the window
+        org $b800
+        ins 'data/verses.bin'
+        ini stage_people
         org $a000
         ins 'data/visitors.bin'
         ini stage_visitors

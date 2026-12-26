@@ -85,6 +85,13 @@ if wall_decor:
             for dy,row in enumerate(rows[part*8:part*8+8]):sheet2[y+dy]=sheet2[y+dy][:x]+row+sheet2[y+dy][x+8:]
 if len(sheet) != 128 or len(sheet2) != LD.SHEET2_ROWS:
     fail('sheet must have 128 rows, sheet2 64 rows')
+for n, who in ((171, 'npcs:9'), (176, 'visitors:3'), (177, 'visitors:4')):     # three of the later characters
+    kind, i = who.split(':')
+    if len(game.get(kind, [])) > int(i):
+        sheet = list(sheet)
+        for y, row in enumerate(game[kind][int(i)]['sprite']):
+            at = n // 16 * 8 + y
+            sheet[at] = sheet[at][:n % 16 * 8] + row + sheet[at][n % 16 * 8 + 8:]
 (HERE / 'data' / 'gfx.bin').write_bytes(LD.rows_to_packed(sheet))
 (HERE / 'data' / 'gfx2.bin').write_bytes(LD.rows_to_packed(sheet2))
 
@@ -143,6 +150,8 @@ prm.append(f'NITEM = {NITEM}')
 ID_FETCH = next((i for i, m in enumerate(mons, 1) if m.get('role') == 'fetch'), 0)
 ITEM_FETCH = next((i for i, it in enumerate(items, 1) if it['found'] == 'fetch'), 0)
 prm.append(f'ID_FETCH = {ID_FETCH or 255}\nITEM_FETCH = {ITEM_FETCH or 255}')
+ID_THIEF, ID_GRAVE = (next((i for i, m in enumerate(mons, 1) if m.get('role') == role), 0) for role in ('thief', 'grave'))
+prm.append(f'ID_THIEF = {ID_THIEF or 255}\nID_GRAVE = {ID_GRAVE or 255}')
 # room drift: rnd_hi thresholds for left / right / up / down
 mw = game['move_weights']
 tot = sum(mw)
@@ -186,8 +195,9 @@ for i, a in enumerate(anim[1:], 1):
         fail(f'monster {i}: sprite {a} out of range')
     if a >= 256 and (a & 255) > 124:
         fail(f'monster {i}: second-page sprite {a} leaves no room for 4 frames')
-out.append(dta('m_anim', [a & 255 for a in anim]))
-out.append(dta('m_page', [a >> 8 for a in anim]))
+# (the thief's four frames stand beside the visitors)
+out.append(dta('m_anim', [4 if i and i == ID_THIEF else a & 255 for i, a in enumerate(anim)]))
+out.append(dta('m_page', [3 if i and i == ID_THIEF else a >> 8 for i, a in enumerate(anim)]))
 out.append(dta('m_col', col('col')))
 # m_prop: 0 monster, 1 prop, 2 container with food, 3 container with drinks.
 # Breaking a container steps its sprite back by one, so that must be the wreck.
@@ -250,6 +260,7 @@ def per_floor(key):
 
 
 out.append(dta('fl_budget', per_floor('budget')))
+out.append(dta('fl_level', [1] + (list(game.get('floor_level', [])) + list(range(1, 16))[len(game.get('floor_level', [])):])[:LD.MAXFLOORS]))
 out.append(dta('fl_mimic', per_floor('mimic_offset')))
 out.append(dta('fl_treasure', per_floor('treasure_rooms')))
 out.append(dta('floor_weights', game['floor_weights']))
@@ -335,15 +346,21 @@ PAL16 = [(0, 0, 0), (29, 43, 83), (126, 37, 83), (0, 135, 81), (171, 82, 54), (9
 lairs = LR.drawn() if P['lair_art'] else {}
 sets = [LR.standard(game, PAL16, lit, dpal)]
 lair_of = [0] * (LD.MAXFLOORS + 1)
-for floor, lair in lairs.items():
-    if floor <= LD.MAXFLOORS:
-        lair_of[floor] = len(sets)
-        sets.append(lair)
-if all(lair_of[1:P['last_floor'] + 1]):      # nobody needs the standard set
+# Eight sets fit into VRAM.  Those of the later floors (but the last) wait in the cartridge
+# (data/lairs.bin); without it these floors borrow the lair of an earlier one.
+early = sorted(f for f in lairs if f <= 7 or f == P['last_floor'])
+late = sorted(f for f in lairs if f not in early and f < P['last_floor'])
+for floor in early:
+    lair_of[floor] = len(sets)
+    sets.append(lairs[floor])
+if all(lair_of[f] or f in late for f in range(1, P['last_floor'] + 1)):      # nobody needs the standard set
     sets.pop(0)
     lair_of = [max(0, v - 1) for v in lair_of]
-if len(sets) > 8:
-    fail('at most 8 different lairs')
+if len(sets) > 8 or len(late) > 4:
+    fail('at most 8 different lairs in memory and 4 in the cartridge')
+lair_alt = list(lair_of)
+for n, floor in enumerate(late):
+    lair_of[floor], lair_alt[floor] = 8 + n, lair_of[(4, 7, 2, 6)[n]]
 fl += bytes(LD.FLOOR_BYTES - len(fl))
 # free places: $36800 (window pages), the floors area from its end, half a page of
 # character sprites, and walls 48..63 of the plain and flash sheets, which nobody shows
@@ -371,6 +388,15 @@ for i, lair in enumerate(sets):
 if len(stage) > 0x1f00:
     fail('font, display lists and lair colours exceed 7.75K')
 (HERE / 'data' / 'floors.bin').write_bytes(bytes(fl))
+# a set in the cartridge: 2K with tiles, decorations and props, colours; copied to VRAM $40000
+rom_sets = b''
+for floor in late:
+    lair = lairs[floor]
+    one = LR.packed(lair, LR.TILES) + LR.packed(lair, LR.EXTRAS) + bytes(p[c] for c in range(3) for p in lair['lit'][1:] + lair['dark'][1:])
+    rom_sets += one + bytes(2048 - len(one))
+(HERE / 'data' / 'lairs.bin').write_bytes(rom_sets + bytes(8192 - len(rom_sets)))
+lair_at += [0x40000] * (8 - len(lair_at) + 4)
+lair2_at += [0x40000 + B] * (8 - len(lair2_at) + 4)
 out.append(f"STORY_LINES = {len(game['windows']['ml_story'])}")
 (HERE / 'data' / 'lair2.bin').write_bytes(bytes(room[0x10c00] + room[0x1cc00]))
 spots = LR.targets()
@@ -379,12 +405,13 @@ out.append(f'LAIR_MAIN = {len(LR.TILES)}')
 out.append(dta('lair_tile', [n & 255 for n, _ in spots]))
 out.append(dta('lair_page', [(n >> 8) + (128 if again else 0) for n, again in spots]))
 out.append(dta('lair_of', lair_of))
+out.append(dta('lair_alt', lair_alt))
 for name, at in (('lair', lair_at), ('lair2', lair2_at)):
     out.append(dta(name + '_lo', [a & 255 for a in at]))
     out.append(dta(name + '_hi', [0x90 + (a >> 8 & 15) for a in at]))
     out.append(dta(name + '_bank', [a >> 12 for a in at]))
-out.append(dta('lair_pal_lo', [i * 96 & 255 for i in range(len(sets))]))
-out.append(dta('lair_pal_hi', [0x9c + (i * 96 >> 8) for i in range(len(sets))]))
+out.append(dta('lair_pal_lo', [i * 96 & 255 for i in range(8)] + [B + X & 255] * 4))
+out.append(dta('lair_pal_hi', [0x9c + (i * 96 >> 8) for i in range(8)] + [0x90 + (B + X >> 8)] * 4))
 out.append(dta('floor_lo', [o & 255 for o in offs] or [0]))
 out.append(dta('floor_hi', [o >> 8 for o in offs] or [0]))
 plan = list(game['floor_plan'])[:LD.MAXFLOORS]
@@ -460,9 +487,9 @@ for label, page in PAGES.items():
 # gen/quests.asm: rules and packed verses for the RAM under the VBXE window;
 # VRAM $37000 the map sprites, data/faces.bin the portraits (VRAM $2e000).
 npcs = game.get('npcs', []) if ID_NPC else []
-if len(npcs) > 8:
-    fail('at most 8 speaking characters')
-KINDS = ['', 'smash', 'slay', 'junk', 'food', 'rhyme', 'fetch']
+if len(npcs) > 12:
+    fail('at most 12 speaking characters')
+KINDS = ['', 'smash', 'slay', 'junk', 'food', 'rhyme', 'fetch', 'race', 'heads', 'thief', 'names']
 qo = ['; generated by tools/make_data.py - do not edit\n']
 floor_of = [0] * (LD.MAXFLOORS + 1)
 for i, c in enumerate(npcs, 1):
@@ -473,12 +500,21 @@ for i, c in enumerate(npcs, 1):
     if not 1 <= c['floor'] <= LD.MAXFLOORS or floor_of[c['floor']]:
         fail(f'character {i}: each needs a floor of its own')
     floor_of[c['floor']] = i
+po = list(qo)          # gen/people.asm: the tables of src/people.asm
 qo.append(dta('npc_of', floor_of))
 qo.append(dta('npc_kind', [0] + [KINDS.index(c['wants']) for c in npcs]))
 qo.append(dta('npc_goal', [0] + [c['count'] for c in npcs]))
-qo.append(dta('npc_gift', [0] + [LD.JUNK_EFFECTS.index(c['gift']) if c['gift'] else 0 for c in npcs]))
-qo.append(dta('npc_ans', [0] + [c.get('answer', 0) for c in npcs]))
-# Verses: VRAM $2a000 and $35a00 (src/fluff.asm, verse_page): page 2n of character n
+po.append(dta('npc_gift', [0] + [LD.JUNK_EFFECTS.index(c['gift']) if c['gift'] else 0 for c in npcs]))
+po.append(dta('npc_ans', [0] + [c.get('answer', 0) for c in npcs]))
+po.append(f"NPC_MAGE = {next((i for i, c in enumerate(npcs, 1) if not c['wants']), 0)}")
+po.append(f"RACE_STEPS = {next((c['count'] for c in npcs if c['wants'] == 'race'), 20)}")
+po.append(dta('rid_ans', [v for kind in ('heads', 'names') for v in next((c['riddles'] for c in npcs if c['wants'] == kind), [1, 1, 1])]))
+qo.append(dta('v2_of', [0] + [int(f in game.get('second_vaults', [])) for f in range(1, LD.MAXFLOORS + 1)]))
+# where their map sprites are: 1 to 12 characters, 13 to 17 visitors
+SPRITE_AT = [(2, i) for i in range(8)] + [(2, 7), (0, 171), (3, 4), (3, 3), (3, 0), (3, 1), (3, 2), (0, 176), (0, 177)]
+qo.append(dta('who_pg', [0] + [p for p, _ in SPRITE_AT]))
+qo.append(dta('who_fb', [0] + [f for _, f in SPRITE_AT]))
+# Verses: VRAM $2a000, $35a00 and $24800 (src/fluff.asm, verse_page): page 2n of character n
 # asks, 2n + 1 thanks, then the visitors'.
 pages = [bytes([0, 255])] * 2
 
@@ -505,11 +541,11 @@ for i, c in enumerate(npcs, 1):
         verse(game['windows'].get(f'ml_npc{i}_{part}', []), f'ml_npc{i}_{part}', more)
 # Visitors trade once: pictures at VRAM $2b000 (tools/make_visitors.py)
 visitors = game.get('visitors', []) if npcs else []
-if len(visitors) > 3:
-    fail('at most 3 visitors')
+if len(visitors) > 5:
+    fail('at most 5 visitors')
 vis_of = [0] * (LD.MAXFLOORS + 1)
 vis_pic = bytearray(4096)
-qo.append(f'VP_VISITORS = {len(pages)}')
+po.append(f'VP_VISITORS = {len(pages)}')
 for i, c in enumerate(visitors, 1):
     if not 1 <= c['floor'] <= LD.MAXFLOORS or not floor_of[c['floor']] or npcs[floor_of[c['floor']] - 1]['wants'] == '':
         fail(f'visitor {i}: comes only to a floor with a mission')
@@ -521,19 +557,26 @@ for i, c in enumerate(visitors, 1):
             fail(f'visitor {i}: verse too long')
         verse(game['windows'][f'ml_vis{i}_{part}'], f'ml_vis{i}_{part}')
 qo.append(dta('vis_of', vis_of))
-qo.append(dta('vis_gift', [0] + [c['gives'] for c in visitors] + [0] * (3 - len(visitors))))
-qo.append('VIS_PAN = 15\n')
+po.append(dta('vis_gift', [0] + [c['gives'] for c in visitors] + [0] * (5 - len(visitors))))
+po.append('VIS_PAN = 15\n')
+for label, name in (('VP_HEADS', 'heads'), ('VP_NAMES', 'names'), ('VP_GRAVES', 'grave')):
+    po.append(f'{label} = {len(pages)}')
+    more = game['windows'].get(f'ml_{name}_opt', [])
+    for k in (1, 2, 3):
+        verse(game['windows'].get(f'ml_{name}{k}', []), f'ml_{name}{k}', more)
+po.append(f'VP_STAIRS = {len(pages)}')
+verse(game['windows'].get('ml_stairs', []), 'ml_stairs', game['windows'].get('ml_stairs_opt', []))
 table, verses, more_verses = bytearray(), bytearray(2 * len(pages)), bytearray()
+rest = bytearray()
 for page in pages:
-    if len(verses) + len(page) <= 4096:
-        at = 0x9000 + len(verses)
-        verses += page
+    for area, base, size in ((verses, 0x9000, 4096), (more_verses, 0xaa00, 1536), (rest, 0xb800, 2048)):
+        if len(area) + len(page) <= size:
+            at = base + len(area)
+            area += page
+            break
     else:
-        at = 0xaa00 + len(more_verses)
-        more_verses += page
+        fail('the verses exceed 7.5K')
     table += bytes([at & 255, at >> 8])
-if len(more_verses) > 1536:
-    fail('the verses exceed 5.5K')
 verses[:len(table)] = table
 verses += bytes(4096 - len(verses))
 intro_bin[0x1a00:0x1a00 + len(more_verses)] = more_verses
@@ -541,7 +584,11 @@ DARK = LD.explodeval("0,0,1,5,1,1,13,6,4,4,9,3,13,5,1,1")
 faces = bytearray(8192)
 face_pal = PAL16 + [(0, 0, 0)] * 16
 art = HERE / 'art-exchange/portraits/portraits.png'
-for i, c in enumerate(npcs):
+def pixels(sprite):
+    return ((x, y, int(ch, 16)) for y, row in enumerate(sprite) for x, ch in enumerate(row))
+
+
+for i, c in enumerate(npcs[:8]):
     for y, row in enumerate(c['sprite']):
         for x, ch in enumerate(row):
             v = int(ch, 16)
@@ -560,7 +607,7 @@ if art.exists():
         fail(f'portraits.png has {len(face_pal)} colours, at most 32')
     faces = bytes(32 + face_pal.index(p) for p in im.getdata())
     face_pal += [(0, 0, 0)] * (32 - len(face_pal))
-elif game.get('npcs') and len(npcs) == 8 and not any(int(c, 16) for r in npcs[7]['sprite'] for c in r):
+elif game.get('npcs') and len(npcs) >= 8 and not any(int(c, 16) for r in npcs[7]['sprite'] for c in r):
     n = 248                             # the wizard borrows his monster sprite
     for y in range(32):
         for x in range(32):
@@ -575,13 +622,22 @@ if visitors:
     for y in range(32):
         for x in range(96):
             vis_pic[y * 128 + x] = 32 + face_pal.index(im.getpixel((x, y)))
-    for i, c in enumerate(visitors):
+    for i, c in enumerate(visitors[:3]):
         for y, row in enumerate(c['sprite']):
             for x, ch in enumerate(row):
                 v = int(ch, 16)
                 vis_pic[y * 128 + 96 + i * 8 + x] = v
                 vis_pic[(y + 8) * 128 + 96 + i * 8 + x] = (DARK[v] or 16) if v else 0
+if len(npcs) == 12:                     # the later characters, in what was left free
+    for x, y, v in pixels(npcs[8]['sprite']):
+        intro_bin[0x3000 + y * 128 + 56 + x], intro_bin[0x3040 + y * 128 + 56 + x] = v, (DARK[v] or 16) if v else 0
+    where = [(3, 0, npcs[11]['sprite'])] + [(n, 16, f) for n, f in enumerate(mons[ID_THIEF - 1]['sprites'] if ID_THIEF else [])]
+    for n, top, sprite in where:
+        for x, y, v in pixels(sprite):
+            vis_pic[(top + y) * 128 + 96 + n * 8 + x] = v
+            vis_pic[(top + 8 + y) * 128 + 96 + n * 8 + x] = (DARK[v] or 16) if v else 0
 (HERE / 'data/visitors.bin').write_bytes(verses + vis_pic)
+(HERE / 'data/verses.bin').write_bytes(rest + bytes(2048 - len(rest)))
 from PIL import Image
 im = Image.open(HERE / 'art-exchange/events/events.png').convert('RGB')
 event_pal = sorted(set(im.getdata()))
@@ -599,6 +655,8 @@ stage += bytes(0x1f00 - len(stage)) + bytes(v for p in face_pal + event_pal for 
     'event_palette': ['%02x%02x%02x' % p for p in event_pal],
     'events': [''.join('%02x' % events[y * 256 + n * 32 + x] for y in range(32) for x in range(32)) for n in range(8)]}))
 (HERE / 'gen/quests.asm').write_text('\n'.join(qo))
+(HERE / 'gen/people.asm').write_text('\n'.join(po) + '\n')
+print(f'verses: {len(verses.rstrip(bytes(1)))} + {len(more_verses)} + {len(rest)} bytes')
 (HERE / 'data/faces.bin').write_bytes(bytes(faces))
 if set(intro_bin[0x3400:0x3800]) != {255}:
     fail('the character sprites need their second half page')
@@ -607,7 +665,7 @@ intro_bin[0x3400:0x3800] = room[0x37400]
 (HERE / 'gen/intro.asm').write_text(
     f'INTRO_PAGES = {len(intro_pages)}\n' + ''.join(f'PG_{l[3:].upper()} = {i}\n' for l, i in PAGES.items()))
 for label, lines in game['windows'].items():
-    if label == 'ml_intro' or label in PAGES or label.startswith(('ml_npc', 'ml_vis')):
+    if label == 'ml_intro' or label in PAGES or label.startswith(('ml_npc', 'ml_vis', 'ml_heads', 'ml_names', 'ml_grave', 'ml_stairs')):
         continue
     if len(lines) > 12:
         fail(f'window {label}: at most 12 lines')

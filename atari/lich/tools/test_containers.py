@@ -80,7 +80,7 @@ for e in boxes:
         for s in range(9):
             r[L['IT_ON'] + s] = 0
         r[L['INV_N']] = 0
-        r[L['PL_DEPTH']] = 4
+        r[L['PL_DEPTH']] = r[L['FL_LEV']] = 4
         interact(e)
         assert r[L['E_FBASE'] + e] == m['anim'] - 1, (m['name'], 'not broken')
         flags = r[L['E_FL'] + e]

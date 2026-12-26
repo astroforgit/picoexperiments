@@ -116,6 +116,10 @@ level_init
         lda #0
         sta pl_win
         sta pl_blind
+        sta mem_depth
+        sta q_carry
+        sta q_moth
+        sta go_up
         sta inv_n
         sta sleep
         sta pl_xp
@@ -191,24 +195,12 @@ make_new_level
         jsr mnl_go
         jmp entry_end
 mnl_go  jsr load_lair
-        lda #0
-        sta phase
-        sta floater_delay
         jsr free_entities
-        jsr occ_clear
-        ldx #MAXPART-1
-        lda #0
-mnl_p   sta pa_life,x
-        dex
-        bpl mnl_p
-        ldx #MAXFLT-1
-mnl_f   sta fl_on,x
-        dex
-        bpl mnl_f
+        jsr mnl_clean
         jsr fog_reset
-        ; rooms = base + per_floor * depth
+        ; rooms = base + per_floor * level
         lda #P_ROOMS_BASE
-        ldx pl_depth
+        jsr level_of
 mnl_r1  clc
         adc #P_ROOMS_PER_FLOOR
         dex
@@ -219,11 +211,16 @@ mnl_r1  clc
 mnl_r2  sta num_rooms
         jsr clear_map
         jsr generate_level
+mnl_here
         ldx pl
         lda e_tx,x
         sta camtx
+        sta st_x
+        sta tr_x
         lda e_ty,x
         sta camty
+        sta st_y
+        sta tr_y
         lda #0
         sta move_cam
         jsr update_fog
@@ -245,6 +242,27 @@ mnl_r2  sta num_rooms
         lda #30
         sta wn_dly,x
 mnl_r   rts
+; nothing moves on the new floor
+mnl_clean
+        jsr occ_clear
+        ldx #MAXPART-1
+        lda #0
+        sta phase
+        sta floater_delay
+mnl_p   sta pa_life,x
+        dex
+        bpl mnl_p
+        ldx #MAXFLT-1
+mnl_f   sta fl_on,x
+        dex
+        bpl mnl_f
+        rts
+; X = fl_lev = the level of difficulty of this floor (keeps A)
+level_of
+        ldy pl_depth
+        ldx fl_level,y
+        stx fl_lev
+        rts
 
 ; iterate the entity list: X = entity, calls (lu_fn) for each
 ; (handles removal of the current entity)
@@ -275,26 +293,51 @@ level_update
         beq lu_go
         dec sleep
         jmp lu_uf
-lu_go   lda phase
+lu_go   lda go_up
+        beq lu_go1
+        lda #53
+        jsr sfx
+        jsr fadeout
+        ldx mem_depth
+        jmp change_floor
+lu_go1  lda phase
         bne lu_p2
         ldx pl
         jsr player_logic
         jmp lu_p3
 lu_p2   cmp #2
-        bne lu_p3
+        jne lu_p3
         ; stairs?
         ldx pl
         ldy e_tx,x
         lda e_ty,x
         tax
+        cpy st_x                ; where the hero has arrived the stairs stay quiet
+        bne lu_st
+        cpx st_y
+        beq lu_win
+lu_st   lda #$ff
+        sta st_x
         jsr mget
-        cmp #16
+        cmp #P_TILE_START
+        beq lu_up
+        cmp #P_TILE_EXIT
         bne lu_win
+        ldx #OV_DOWN
+        jsr ovl
         lda #53
         jsr sfx
         jsr fadeout
-        inc pl_depth
-        jmp make_new_level
+        ldx pl_depth
+        inx
+        jmp change_floor
+lu_up   ldy mem_depth           ; up: only to the floor that is remembered
+        beq lu_win
+        iny
+        cpy pl_depth
+        bne lu_win
+        ldx #OV_STAIRS
+        jsr ovl
 lu_win  lda pl_win
         beq lu_mobs
         jsr win_game
@@ -303,6 +346,8 @@ lu_mobs mwa #lu_mob ee_fn
         jsr ent_each
         mwa #lu_trap ee_fn
         jsr ent_each
+        ldx #OV_TURN
+        jsr ovl
         inc phase
         ldx pl
         lda e_conf,x

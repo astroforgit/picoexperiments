@@ -51,7 +51,7 @@ pm_l    lda m_enabled,y
         lda m_prop,y
         bne pm_n
         lda m_depth,y
-        cmp pl_depth
+        cmp fl_lev
         beq pm_a
         bcs pm_n
 pm_a    lda m_code,y
@@ -276,7 +276,7 @@ pr_d1   ldy tmp+5
         jmp pr_dec
 pr_nodec
         ; spikes from depth 3: chance 0.2 -> 1+rnd(w/2)
-        lda pl_depth
+        lda fl_lev
         cmp #P_SPIKES_FROM
         bcc pr_nosp
         lda #>P_SPIKES_CHANCE
@@ -456,7 +456,7 @@ pr_pc   lda tmp+3
         ; piece step*(depth-1)+intrnd(n) at rx+1+intrnd(2)+ix*4, ry+2+intrnd(h-7)
         lda #P_PIECE_RND
         jsr intrnd
-        ldx pl_depth
+        ldx fl_lev
 pr_ps   dex
         beq pr_ps2
         clc
@@ -605,7 +605,12 @@ pr_ux   ldx lp2
         ldx u7
         lda rm_typ,x
         jsr pool_add
-        lda u6
+        ldx u7
+        lda rm_typ,x
+        cmp #RT_VAULT
+        bne pr_nv
+        dec v_n
+pr_nv   lda u6
         sta mobs_placed
         inc removed
 pr_done sec
@@ -668,7 +673,7 @@ pp_1    clc
         adc #63
         sta pp_np
         ; chance(depth/10): +16
-        ldx pl_depth
+        ldx fl_lev
         lda d10_lo,x
         pha
         lda d10_hi,x

@@ -525,7 +525,7 @@ uw_end  lda #$ff
 ; on_close of the death (1) and victory (2) boxes
 on_close
         clc
-        adc #8                  ; the picture
+        adc #P_LAST_FLOOR       ; the picture after the floors
         pha
         jsr fadeout
         pla
@@ -923,7 +923,14 @@ dwn_9u  sta a0
         sbc #33
         sta a2
         lda talk_face
-        jsr pic_box
+        bpl dwn_9f
+        ldy cart_on             ; only the cartridge has these portraits
+        beq dwn_9b
+        and #$7f
+        ora #96
+        jsr pic_load
+        lda #24
+dwn_9f  jsr pic_box
 dwn_9b  ; life countdown / shrink, or the close hint
         ldx w_i
         lda wn_haslife,x

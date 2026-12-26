@@ -14,7 +14,7 @@ def png(f,size,alpha=False,limit=None):
 def cell(im,i,w=8,h=8):
  x=i%(im.width//w)*w;y=i//(im.width//w)*h
  return im.crop((x,y,x+w,y+h))
-for f in sorted((root/'lairs').glob('[1-8]-*')):
+for f in sorted((root/'lairs').glob('[0-9]*-*')):
  t=png(f/'tiles.png',(64,40),False,16)
  colors=set(t.getdata())
  for name,size in [('decor',(16,12)),('props',(32,16))]:
@@ -49,8 +49,7 @@ items=png('items/items.png',(192,96),True,31)
 for i in range(32):assert bool(cell(items,i,24,24).getbbox())==(i<30)
 png('title/logo.png',(128,26),True)
 png('title/background.png',(1024,1024))
-for floor in range(1,9):
- name, = (root/'lairs').glob(str(floor)+'-*')
+for name in sorted((root/"lairs").glob("[0-9]*-*")):
  png('entries/'+name.name+'.png',(512,512))
 for ending in ['escape','defeat']:png('endings/'+ending+'.png',(640,400))
 png('cover/cover.png',(1200,1600));png('cover/label.png',(1200,800))
@@ -70,3 +69,15 @@ assert all((r,g,b) in pal for r,g,b,a in wolf.getdata() if a)
 assert len({cell(wolf,i).tobytes() for i in range(4)})==4
 for i in range(4):assert cell(wolf,i).crop((0,7,8,8)).getbbox()
 print('PASS paproch, all other cells unchanged, four kurzołak frames')
+heads=png('portraits/portraits3.png',(192,32))
+for j in range(6):assert cell(heads,j,32,32).getcolors(32)
+p=png('sprites/people.png',(64,8),True)
+run=png('sprites/thief.png',(32,8),True)
+assert set(run.getdata())<=set(cell(p,2).getdata())
+for im in [p,run]:
+ assert all((r,g,b) in pal for r,g,b,a in im.getdata() if a)
+ assert len({cell(im,j).tobytes() for j in range(im.width//8)})==im.width//8
+ for j in range(7 if im==p else 4):assert cell(im,j).crop((0,7,8,8)).getbbox()
+assert not cell(p,7).getbbox()
+png('monsters/thief.png',(32,32),True,31)
+print('PASS six portraits, six sprites, stone, empty slot, four frames and thief')

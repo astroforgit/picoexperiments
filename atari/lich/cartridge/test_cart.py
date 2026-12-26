@@ -3,8 +3,8 @@
 
     python3 cartridge/test_cart.py [--shots]
 
-Three independent parts run at the same time: power-up in bank 0 and in bank
-127, and a machine without VBXE, which gets a message.
+Five independent parts run at the same time: power-up in bank 0 and in bank 127,
+the pictures of floors 8 to 11 in two parts, and a machine without VBXE, which gets a message.
 """
 import json
 from pathlib import Path
@@ -20,7 +20,7 @@ from emu import Atari, Mem, FRAME_CYCLES, load_labels
 from make_cart import loaded_game
 
 if '--part' not in sys.argv:
-    jobs = [subprocess.Popen([sys.executable, __file__, *sys.argv[1:], '--part', k]) for k in ('bank0', 'bank127', 'novbxe')]
+    jobs = [subprocess.Popen([sys.executable, __file__, *sys.argv[1:], '--part', k]) for k in ('bank0', 'bank127', 'late8', 'late10', 'novbxe')]
     if any([j.wait() for j in jobs]):
         raise SystemExit('FAIL')
     print('PASS cartridge')
@@ -128,8 +128,8 @@ shot.step(a, 'f')
 until(a, lambda: a.mem.ram[game['STATE']] == 1)
 # the picture of floor 1 with its own colours, then the floor
 entries = (ROOT / 'data/entries.bin').read_bytes()
-small, entries = entries[:15 * 8192], entries[15 * 8192:]        # small pictures with their colours; the big ones
-pal = lambda n: entries[20 * 8192 + n * 512:][:288]
+small, entries = entries[:20 * 8192], entries[20 * 8192:]        # small pictures with their colours; the big ones
+pal = lambda n: entries[28 * 8192 + n * 512:][:288]
 title_pal = lambda: bytes(a.mem.ram[game['TITLE_PAL']:game['TITLE_PAL'] + 288])
 until(a, lambda: a.mem.ram[game['STATE']] == 0 and a.mem.ram[game['FADE_K']] == 0)
 shown = {0: 0x00000, 1: 0x04000, 2: 0x30000}[a.mem.ram[game['PREV_BANK']]]
@@ -144,6 +144,68 @@ for _ in range(12):                             # the poem before floor 1
         a.run_frames(30)
 assert a.mem.ram[game['MODAL_TOP']] == 255
 assert a.mem.bank >= 128
+if PART.startswith('late'):
+    # by the stairs to floors 8 to 11: entry picture, lair and the character's portrait
+    import lairs as LR
+    r, back = a.mem.ram, 0x0100
+    drawn = LR.drawn()
+    again = {w: n for n, w in LR.SAME.items()}
+    data = json.loads((ROOT / 'data/game.json').read_text())
+    npc = next(i for i, m in enumerate(data['monsters'], 1) if m.get('role') == 'npc')
+    hero = r[game['PL']]
+    for floor in range(int(PART[4:]), int(PART[4:]) + 2):
+        a.run_frames(100)                       # the banner of the floor before goes first
+        spot = r[game['TMAP']:game['TMAP'] + 4096].index(data['params']['tile_exit'])
+        r[game['PL_DEPTH']], r[game['ST_X']] = floor - 1, 255
+        r[game['E_HP'] + hero] = r[game['E_HPMAX'] + hero] = 90
+        r[game['E_TX'] + hero], r[game['E_TY'] + hero] = spot % 128, spot // 128
+        r[game['PHASE']] = 2
+        until(a, lambda: r[game['STATE']] == 0 and r[game['FADE_K']] == 0)
+        shown = {0: 0x00000, 1: 0x04000, 2: 0x30000}[r[game['PREV_BANK']]]
+        assert bytes(a.vram[shown:shown + 0x4000]) == entries[(floor - 1) * 0x4000:][:0x4000] and title_pal() == pal(floor), floor
+        if SHOTS:
+            a.screenshot(ROOT / f'shots/cart_entry{floor}.png', scale=2)
+        until(a, lambda: r[game['STATE']] == 1 and r[game['FADE_K']] == 0, 1500)
+        a.run_frames(60)
+        assert r[game['PL_DEPTH']] == floor
+        if SHOTS:
+            a.screenshot(ROOT / f'shots/cart_floor{floor}.png', scale=3)
+        lair = drawn[floor]
+        colours = [bytes(r[game['LAIR_PAL'] + 30 * c:][:30]) for c in range(3)]
+        assert list(zip(*colours)) == [tuple(p) for p in lair['lit'][1:] + lair['dark'][1:]], (floor, 'colours')
+        for page, add in ((0, 16), (1, 160)):
+            for n, _ in LR.targets():
+                want, k = lair['tiles'][again.get(n, n)], n % 256
+                sheet = ((0x14000, 0x18000), (0x38000, 0x3a000))[n >> 8][page]
+                got = [a.vram[sheet + (k // 16 * 8 + y) * 128 + k % 16 * 8 + x] for y in range(8) for x in range(8)]
+                assert got == [c and c + add for c in want], (floor, n)
+        who = [e for e in r[game['ENT_LIST']:game['ENT_LIST'] + r[game['ENT_N']]] if r[game['E_ID'] + e] == npc]
+        if not who:
+            print('floor', floor, 'has no character this time')
+            continue
+        while a.cpu.pc != game['MAIN_LOOP']:
+            a.step()
+        cpu = a.cpu
+        regs = cpu.pc, cpu.sp, cpu.a, cpu.x, cpu.y, cpu.p
+        r[game['A0']], r[game['A1']] = r[game['E_TX'] + who[0]], r[game['E_TY'] + who[0]]
+        r[0x100 + cpu.sp], r[0x100 + cpu.sp - 1] = (back - 1) >> 8, (back - 1) & 255
+        cpu.sp -= 2
+        cpu.pc = game['INTERACT']
+        while cpu.pc != back:
+            a.step()
+        cpu.pc, cpu.sp, cpu.a, cpu.x, cpu.y, cpu.p = regs
+        a.run_frames(30)
+        assert r[game['MODAL_TOP']] != 255
+        assert bytes(a.vram[0xcc00:0xd000]) == small[(96 + floor - 8) * 1024:][:1024], (floor, 'the portrait')
+        if SHOTS:
+            a.screenshot(ROOT / f'shots/cart_talk{floor}.png', scale=3)
+        for _ in range(6):
+            if r[game['MODAL_TOP']] != 255:
+                shot.step(a, 'f')
+                a.run_frames(30)
+        assert r[game['MODAL_TOP']] == 255
+        print('ok floor', floor)
+    raise SystemExit
 # the backpack shows the picture of the chosen thing
 shot.step(a, 'f')
 a.run_frames(30)
@@ -212,8 +274,8 @@ shot.step(a, 'l')
 a.run_frames(30)
 print('ok look')
 # the end: death or victory box, its picture, then the title with its own colours
-r, end = a.mem.ram, 9 if PART == 'bank0' else 10
-if end == 9:
+r, end = a.mem.ram, 13 if PART == 'bank0' else 14
+if end == 13:
     r[game['E_HP'] + r[game['PL']]] = 0
 else:
     r[game['PL_WIN']] = 1

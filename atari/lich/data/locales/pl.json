@@ -103,7 +103,12 @@
     "s_look_hp": "^zdrowie ",
     "s_look_atk": "  ^cios ",
     "s_look_none": "^ani żywej duszy.",
-    "s_nextlvl": "^n^e^x^t^l^v^l:"
+    "s_nextlvl": "^n^e^x^t^l^v^l:",
+    "s_heads_no": "^zła głowa! ^coś z niej wylazło.",
+    "s_names_no": "^nie moje! ^to obcy nieboszczyk.",
+    "s_moth_no": "^ćmokliwa zgasła jak świeczka.",
+    "s_race_go": "^zostało kroków: ",
+    "s_race_no": "^za późno! ^licznik zgubił rachunek."
   },
   "windows": {
     "ml_intro": [
@@ -361,6 +366,153 @@
       "brukwi zatem mi nie trzeba.",
       "^bierz! ^służyła mi za głowę,",
       "lecz poglądy ma surowe."
+    ],
+    "ml_npc9_ask": [
+      "^licznik ^kroków:",
+      "^liczę kroki, lecz mi z nogi",
+      "zbiegły dwa i nie znam drogi.",
+      "^dotknij kraty, wróć w podskoku,",
+      "zanim zgubię się w pół kroku."
+    ],
+    "ml_npc9_thx": [
+      "^licznik ^kroków:",
+      "^zdążył! ^suma się zgodziła,",
+      "aż mi stopa się przyśniła.",
+      "^klucz policzon, jeden, cały.",
+      "^idź, by kroki się nie bały."
+    ],
+    "ml_npc10_thx": [
+      "^dwugłowiec:",
+      "^zgadł nas! ^jedna z głów pobladła,",
+      "druga z wrażenia usiadła.",
+      "^klucz trzymała trzecia głowa,",
+      "której nie ma, więc się chowa."
+    ],
+    "ml_heads1": [
+      "^dwugłowiec:",
+      "^dwie mam głowy, jedną szyję.",
+      "^zgadnij, która prawdą żyje!",
+      "^lewa: \"^obie łżemy z nudy.\"",
+      "^prawa: \"^lewa łże, mój rudy!\""
+    ],
+    "ml_heads2": [
+      "^dwugłowiec:",
+      "^dwie mam głowy, jedną szyję.",
+      "^zgadnij, która prawdą żyje!",
+      "^lewa: \"^prawa nie łże, biedna.\"",
+      "^prawa: \"^łże dokładnie jedna.\""
+    ],
+    "ml_heads3": [
+      "^dwugłowiec:",
+      "^dwie mam głowy, jedną szyję.",
+      "^zgadnij, która prawdą żyje!",
+      "^lewa: \"^któraś z nas tu kłamie.\"",
+      "^prawa: \"^ona! ^serce łamie.\""
+    ],
+    "ml_heads_opt": [
+      "wierzę lewej",
+      "wierzę prawej",
+      "żadnej nie wierzę"
+    ],
+    "ml_npc11_ask": [
+      "^złodziejaszek:",
+      "^klucz do kraty? ^mam go w bucie,",
+      "bo go wziąłem na wyczucie.",
+      "^gonić trzeba mnie z mozołem:",
+      "kto mnie złapie, ten sokołem!"
+    ],
+    "ml_npc11_thx": [
+      "^złodziejaszek:",
+      "^złapan! ^wstyd mi aż po pięty.",
+      "^klucz był zresztą też ściągnięty.",
+      "^weź go, nim go znów ukradnę:",
+      "ręce mam na wszystko ładne."
+    ],
+    "ml_names1": [
+      "^zapominajło:",
+      "^mam ja imię na kamieniu,",
+      "lecz kto ja? ^ni śladu w cieniu.",
+      "^wiem, że w nosie mnie świerzbiło,",
+      "potem huk, i mnie nie było."
+    ],
+    "ml_names2": [
+      "^zapominajło:",
+      "^mam ja imię na kamieniu,",
+      "lecz kto ja? ^ni śladu w cieniu.",
+      "^wiem, że było tam włochato,",
+      "szedłem zimę, szedłem lato."
+    ],
+    "ml_names3": [
+      "^zapominajło:",
+      "^mam ja imię na kamieniu,",
+      "lecz kto ja? ^ni śladu w cieniu.",
+      "^wiem, że w brzuchu mi tykało",
+      "i dwunastą wydzwaniało."
+    ],
+    "ml_names_opt": [
+      "^bzdurzysław",
+      "^mgliwoj",
+      "^pstrokacy"
+    ],
+    "ml_npc12_thx": [
+      "^zapominajło:",
+      "^to ja! ^witaj, mój imienniku,",
+      "com cię zgubił na śmietniku.",
+      "^klucz jest z góry. ^wróć schodami,",
+      "tam z drugimi czeka drzwiami."
+    ],
+    "ml_grave1": [
+      "^tu śpi ^bzdurzysław:",
+      "^kichnął raz, lecz tak od serca,",
+      "że go szuka pół kobierca."
+    ],
+    "ml_grave2": [
+      "^tu śpi ^mgliwoj:",
+      "^zgubił się we własnej brodzie",
+      "i do dzisiaj po niej chodzi."
+    ],
+    "ml_grave3": [
+      "^tu śpi ^pstrokacy:",
+      "^połknął zegar po kolacji.",
+      "^bił do rana. ^nie miał racji."
+    ],
+    "ml_vis4_ask": [
+      "^szczerbiec:",
+      "^rycerz jestem, lecz bez zęba,",
+      "miecz mi zjadła własna gęba.",
+      "^daj mi broń, co nie w robocie,",
+      "a klucz oddam ci w kłopocie."
+    ],
+    "ml_vis4_thx": [
+      "^szczerbiec:",
+      "^och, jak leży! ^och, jak błyska!",
+      "^ugryzę nią wroga z bliska.",
+      "^oto klucz do drugiej kraty:",
+      "skarb tam siedzi, choć bez szaty."
+    ],
+    "ml_vis5_ask": [
+      "^ćmokliwa:",
+      "^ćma ja jestem, ćma bez świecy,",
+      "mrok mi usiadł wprost na plecy.",
+      "^zaprowadź mnie w schodów stronę,",
+      "a dam ci, co nieskończone."
+    ],
+    "ml_vis5_thx": [
+      "^ćmokliwa:",
+      "^cmok! ^już świeci mi na dole",
+      "jak latarnia w czarnej szkole.",
+      "^masz ode mnie ciut żywota:",
+      "niech ci w piersi się kołota."
+    ],
+    "ml_stairs": [
+      "^schody w górę:",
+      "^kto tu wchodzi, ten się zmniejsza.",
+      "^góra była, lecz nie dzisiejsza."
+    ],
+    "ml_stairs_opt": [
+      "zostaję",
+      "idę w górę",
+      "siadam na stopniu"
     ]
   },
   "monsters": [
@@ -425,7 +577,9 @@
     "worzysko",
     "gąsiorek",
     "ktoś",
-    "kurzołak"
+    "kurzołak",
+    "złodziejaszek",
+    "nagrobek"
   ],
   "items": [
     "brukiew",

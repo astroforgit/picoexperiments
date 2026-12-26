@@ -1,19 +1,14 @@
 ; ------------------------------------------------------------------
-; Missions: characters who speak in verse, their gifts and the locked
-; chamber.  This code and its texts live in the RAM hidden under the VBXE
+; Missions, first part: placing the characters and their locked chambers
+; (what they do is in people.asm).  This code lives in the RAM hidden under the VBXE
 ; window ($9000-$9fff), so they run with the window closed: call them with
 ; X = OV_... and jsr ovl.  Nothing called from here may touch the window
 ; (no blits, no set_bank).  The room generator lives here for its size.
 ;
-; q_st: 0 none, 1 not met, 2 asked, 3 paid, $80 no room for a mission
 ; ------------------------------------------------------------------
         org $9000
 ov_tab  jmp gl_gen_ov
         jmp quest_cast
-        jmp quest_bump
-        jmp quest_gate
-        jmp quest_pick
-        jmp quest_mage
         jmp quest_junk
         jmp auto_tile
         jmp wall_fix
@@ -23,18 +18,27 @@ ov_tab  jmp gl_gen_ov
 ; pots, if pots are to be broken), and ask for the locked chamber (C=1).
 quest_room
         lda q_st
+        beq qr_1
+        cmp #1                  ; some floors have a second chamber
         jne qr_no
         ldx pl_depth
+        lda v2_of,x
+        jeq qr_no
+        lda v_n
+        cmp #2
+        jcs qr_no
+        jcc qr_v1
+qr_1    ldx pl_depth
         lda npc_of,x
         jeq qr_no
         sta q_npc
         tax
         lda npc_kind,x
-        beq qr_fail
+        jeq qr_fail
         pha
         jsr find_open
         pla
-        bcc qr_fail
+        jcc qr_fail
         sta q_kind
         lda m_code+ID_NPC
         jsr mset
@@ -43,6 +47,9 @@ quest_room
         sta q_cnt
         lda #1
         sta q_st
+        lda #3
+        jsr intrnd
+        sta q_var
         lda #3
         sta q_i
         lda q_kind              ; who wants pots broken or junk brings some pots
@@ -67,16 +74,36 @@ qr_pot  lda #128            ; any floor tile: pots can always be broken
         bne qr_pot
 qr_v    ldx pl_depth            ; a visitor stands somewhere open too
         lda vis_of,x
-        beq qr_v1
+        beq qr_g0
         pha
         jsr find_open
         pla
-        bcc qr_v1
+        bcc qr_g0
         sta vis_n
         sty vis_x
         stx vis_y
         lda m_code+ID_NPC
         jsr mset
+qr_g0   lda q_kind              ; three gravestones instead of a chamber
+        cmp #10
+        bne qr_v1
+        lda #2
+        sta q_i
+qr_g    jsr find_open
+        bcc qr_g1
+        tya
+        ldy q_i
+        sta gv_x,y
+        txa
+        sta gv_y,y
+        lda gv_x,y
+        tay
+        lda m_code+ID_GRAVE
+        jsr mset
+qr_g1   dec q_i
+        bpl qr_g
+        clc
+        rts
 qr_v1   lda #RT_VAULT
         jsr pool_add
         sec
@@ -137,6 +164,12 @@ q_i     = q_t+2
 ; the chamber: a chest in the middle, and guards in the corners.  They are
 ; monsters of this floor or the next one, so the treasure has its price.
 vault_fill
+        ldx v_n
+        lda rcx
+        sta v_x,x
+        lda rcy
+        sta v_y,x
+        inc v_n
         lda m_code+5
         jsr rset
         ldx #0
@@ -147,7 +180,7 @@ vf_l    lda m_enabled,y
         bne vf_n
         lda m_depth,y
         sec
-        sbc pl_depth
+        sbc fl_lev
         cmp #2                  ; 0 or 1 floors deeper
         bcs vf_n
         lda m_code,y
@@ -220,12 +253,10 @@ qc_l    cpy ent_n
         sty q_i
         jsr is_vis
         bne qc_f
-        ldy vis_n
-        dey
-        tya
-        sta e_fbase,x
-        lda #3
-        bne qc_pg
+        lda vis_n
+        clc
+        adc #12
+        bne qc_who
 qc_f    lda q_st
         bne qc_pic
         ldy pl_depth
@@ -241,12 +272,12 @@ qc_1    sta q_npc
         sta q_cnt
         lda #1
         sta q_st
-qc_pic  ldy q_npc
-        dey
-        tya
+qc_pic  lda q_npc
+qc_who  tay                     ; 1..12 characters, 13..17 visitors
+        lda who_fb,y
         sta e_fbase,x
-        lda #2
-qc_pg   sta e_pg,x
+        lda who_pg,y
+        sta e_pg,x
 qc_nx   ldy q_i
         bne qc_l
 qc_r    rts
@@ -261,374 +292,6 @@ is_vis  lda vis_n
         cmp vis_y
 iv_r    rts
 iv_no   lda #1
-        rts
-
-; ---------------------------------------------------------- talking
-; the hero bumps into the character; talking takes no turn (C=0)
-quest_bump
-        ldx pl              ; staggering into somebody is no conversation
-        lda e_conf,x
-        beq qb_go
-        sec
-        rts
-qb_go   ldx in_e
-        jsr is_vis
-        jeq visit
-        lda q_st
-        jeq qb_r
-        cmp #3
-        jeq qb_thx
-        cmp #2
-        beq qb_2
-        lda #2
-        sta q_st
-        lda q_kind          ; (pots and monsters may be done already)
-        cmp #6
-        beq qb_mob
-        cmp #3
-        bcs qb_ask
-qb_2    lda q_kind
-        cmp #3
-        bcs qb_f
-        lda q_cnt
-        beq quest_pay
-        bne qb_ask
-qb_f    cmp #5
-        beq qb_ask
-        bcs qb_fet
-        ldy #0              ; junk (3, type 2) or food (4, type 0)
-        cmp #3
-        bne qb_ty
-        ldy #2
-qb_ty   sty q_c
-        ldx #0
-qb_l    lda it_on,x
-        beq qb_n
-        lda it_type,x
-        cmp q_c
-        beq qb_take
-qb_n    inx
-        cpx #8
-        bne qb_l
-        jmp qb_ask
-qb_fet  ldx #7                  ; the thing that a monster has swallowed
-qb_fl   lda it_on,x
-        beq qb_fn
-        lda it_id,x
-        cmp #ITEM_FETCH
-        beq qb_take
-qb_fn   dex
-        bpl qb_fl
-qb_mob  ldy ent_n               ; no such monster lives here: it comes
-qb_ml   dey
-        bmi qb_new
-        ldx ent_list,y
-        lda e_id,x
-        cmp #ID_FETCH
-        bne qb_ml
-        lda e_hp,x
-        beq qb_ml
-        bpl qb_ask
-        bmi qb_ml
-qb_new  jsr let_loose
-qb_ask  lda q_npc
-        asl
-        jsr talk
-        jmp qb_r
-qb_take lda #1
-        jsr discard_item
-quest_pay
-        lda #3
-        sta q_st
-        lda #1
-        sta q_key
-        lda #45
-        jsr sfx
-        jsr qb_thx
-        ldy q_npc
-        ldx npc_gift,y
-        beq qb_r
-        jsr fx_run
-        jmp qb_r
-qb_thx  lda q_npc
-        asl
-        ora #1
-        jsr talk
-qb_r    clc
-        rts
-
-; monster ID_FETCH appears
-let_loose
-        lda #4                  ; anywhere out of sight, but not in the locked
-        sta q_t+1               ; chamber (its middle is rcx, rcy: it was built last)
-        lda #0
-        sta q_t
-qbn_l   lda #128
-        jsr intrnd
-        sta a0
-        lda #32
-        jsr intrnd
-        sta a1
-        sec
-        sbc rcy
-        clc
-        adc #2
-        cmp #5
-        bcs qbn_o
-        lda a0
-        sbc rcx                 ; (C = 0: one less)
-        clc
-        adc #3
-        cmp #5
-        bcc qbn_n
-qbn_o   ldy a0
-        ldx a1
-        jsr fog_get
-        tay                     ; (the flags are those of X)
-        beq qbn_n
-        ldy a0
-        jsr mget
-        jsr is_floor
-        bne qbn_n
-        jsr walk_move
-        lda #ID_FETCH
-        sta fxm_id
-        bcc qbn_n
-        jsr fxm_ok
-        jmp qbn_s
-qbn_n   inc q_t
-        bne qbn_l
-        dec q_t+1
-        bne qbn_l
-        lda #ID_FETCH           ; no such place: beside the hero
-        jsr fx_mob
-qbn_s   lda #57
-        jmp sfx
-
-; Visitors trade once: the first gives junk for food, the second names an
-; unknown thing for food and a turn (C=1), the third gives a turnip for a
-; pan that is not in use.
-visit   lda vis_st
-        bmi vi_thx
-        bne vi_try
-        inc vis_st
-vi_ask  lda #0
-        dta $2c
-vi_thx  lda #1
-        jsr vi_talk
-        clc
-        rts
-vi_try  ldx #$ff
-        stx q_c
-        ldx #7
-        ldy vis_n
-        cpy #2
-        bcc vi_f
-        beq vi_u
-vi_pan  lda it_on,x
-        beq vi_pn
-        lda it_id,x
-        cmp #VIS_PAN
-        bne vi_pn
-        lda it_eq,x
-        beq vi_take
-vi_pn   dex
-        bpl vi_pan
-        bmi vi_ask
-vi_u    lda it_on,x             ; something unknown...
-        beq vi_un
-        lda it_idf,x
-        bne vi_un
-        stx q_c
-        lda it_type,x           ; (better no food: that may be needed to pay)
-        bne vi_uf
-vi_un   dex
-        bpl vi_u
-        ldx q_c
-        bmi vi_ask
-vi_uf   ldx #7
-vi_f    lda it_on,x             ; ...and other food
-        beq vi_fn
-        lda it_type,x
-        bne vi_fn
-        cpx q_c
-        bne vi_take
-vi_fn   dex
-        bpl vi_f
-        bmi vi_ask
-vi_take lda #1
-        jsr discard_item
-        lda #$80
-        sta vis_st
-        ldy vis_n
-        lda vis_gift,y
-        beq vi_name
-        ldx #0
-        jsr make_item
-        lda #1
-        jsr give_item
-        sty q_c
-vi_name ldx q_c
-        lda #1
-        sta it_idf,x
-        lda #45
-        jsr sfx
-        lda #1
-        jsr vi_talk
-        jsr sb_clear
-        ldy q_c
-        jsr sb_item_name
-        ldy vis_n
-        lda vis_hdr,y
-        ldx #100
-        jsr show_alert_sb
-        ldx w_i                 ; below the verses
-        lda #101
-        sta wn_yh,x
-        lda vis_n
-        cmp #2
-        beq vi_r
-        clc
-vi_r    rts
-vis_hdr dta 0,5,3,5
-vi_talk ldx q_c
-        stx vi_c
-        sta q_c
-        lda vis_n
-        asl
-        adc q_c
-        adc #VP_VISITORS-2
-        jsr verse_page
-        lda vis_n
-        clc
-        adc #15
-        sta q_pic
-        jsr tk_go
-        lda vi_c
-        sta q_c
-        rts
-vi_c    dta 0
-q_pic   dta 0
-
-; the last floor starts with the wizard's greeting
-quest_mage
-        ldx pl_depth
-        lda npc_of,x
-        jeq qb_r
-        ldy q_st
-        bpl qm_1
-        ldy #0
-qm_1    cpy #0
-        jne qb_r
-        sta q_npc
-        tay
-        lda npc_kind,y
-        jne qb_r
-        jeq qb_ask
-
-; talk(A = page: character*2, +1 for the thanks): show the page (row count,
-; rows ending in $ff) from the inventory text RAM with the portrait on top; a rhyme adds a menu of three answers below
-talk    jsr verse_page
-        ldx q_npc
-        dex
-        stx q_pic
-tk_go   mwa #(inv_text+1) sp
-        ldx #46
-        lda inv_text            ; bit 7: three answers follow
-        bpl tk_y
-        ldx #39
-tk_y    lda #4
-        jsr win_new
-        lda inv_text
-        and #$7f
-        jsr tk_rows
-        ldx w_i
-        stx talk_w
-        lda q_pic
-        sta talk_face
-        lda inv_text
-        bmi tk_opt
-        lda #0
-        jmp add_modal           ; nothing special when it closes
-tk_opt
-        stx q_i
-        lda wn_yh,x
-        sec                 ; one row of air
-        adc wn_hh,x
-        tax
-        lda #4
-        jsr win_new
-        lda #3
-        jsr tk_rows
-        lda #0
-        jsr add_modal
-        ldx w_i
-        lda #3
-        sta wn_sel,x
-        lda #1
-        sta wn_cur,x
-        lda q_i
-        sta wn_head,x
-        rts
-; add A rows from sp on to window w_i and finish it; sp -> the next row
-tk_rows sta q_r
-tk_l    jsr win_line
-        ldy #0
-tk_e    lda (sp),y
-        iny
-        cmp #$ff
-        bne tk_e
-        tya
-        clc
-        adc sp
-        sta sp
-        bcc tk_n
-        inc sp+1
-tk_n    dec q_r
-        bne tk_l
-        lda #120
-        jmp win_finish
-
-; an answer was chosen
-quest_pick
-        ldx modal_top
-        lda wn_cur,x
-        pha
-        jsr close_modal_top
-        pla
-        ldy q_npc
-        cmp npc_ans,y
-        jeq quest_pay
-        ldx pl
-        lda #4
-        sta e_conf,x
-        lda #44
-        jsr sfx
-        mwa #s_q_wrong sp
-qp_say  lda #0
-        ldx #70
-        jmp show_alert_str
-
-; a gate in the way: X = in_e
-quest_gate
-        lda q_key
-        beq qg_no
-        ldx in_e
-        jsr delhash
-        jsr ent_del
-        lda #61
-        jsr sfx
-        lda q_trait
-        bne qg_y
-        lda #3              ; what is found first in there is blessed
-        sta q_trait
-qg_y    sec
-        rts
-qg_no   lda #37
-        jsr sfx
-        mwa #s_q_locked sp
-        jsr qp_say
-        clc
         rts
 
 ; ---------------------------------------------------------- rooms
@@ -683,17 +346,17 @@ gl_tr   lda lp
         jsr pool_add
         dec lp
         jmp gl_tr
-gl_tr_d lda pl_depth
+gl_tr_d lda fl_lev
         cmp #P_SHRINE_FROM
         bcc gl_sh
         lda #RT_SHRINE
         jsr pool_add
-gl_sh   lda pl_depth
+gl_sh   lda fl_lev
         cmp #P_SMITHY_FROM
         bcc gl_sm
         lda #RT_SMITHY
         jsr pool_add
-gl_sm   lda pl_depth
+gl_sm   lda fl_lev
         cmp #P_POOL_FROM
         bcc gl_place
         lda #RT_POOL
@@ -761,7 +424,7 @@ gl_check
         lda m_enabled,y
         beq gl_check_next
         lda m_depth,y
-        cmp pl_depth
+        cmp fl_lev
         beq gl_mob1
         bcc gl_mob1
 gl_check_next
@@ -977,4 +640,4 @@ door_y  = door_x+16
         .if * > $a000
         .error "missions overflow the RAM under the window"
         .endif
-        .print "missions end at ", *
+        .print "rooms end at ", *

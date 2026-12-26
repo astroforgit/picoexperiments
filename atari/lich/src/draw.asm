@@ -426,11 +426,16 @@ sd_pg2  cmp #2
         bne sd_pg2c
 pg3_lo  dta 0,0,64,0
 sd_vis  ldx spr_var         ; visitors: $2b060, dark copies 8 rows down
+        lda bsrc                ; 4..7 (the thief) 16 rows further down
+        and #$20
+        lsr
+        lsr
+        ora pg4_hi,x
+        sta bsrc+1
         lda bsrc
+        and #$18
         ora #$60
         sta bsrc
-        lda pg4_hi,x
-        sta bsrc+1
         lda #2
         bne sd_bank
 pg4_hi  dta $b0,$b0,$b4,$b0

@@ -142,13 +142,18 @@ text_draw
 td_1    sta bh
         lda #0
         sta bh+1
-        sta bsrc
         sta bxor
         txa
+        lsr
+        php
         asl
         asl
         asl
         sta bsrc+1
+        lda #0
+        plp
+        ror                     ; odd slots are 128 pixels further
+        sta bsrc
         lda #^VR_TEXT
         sta bsrc+2
         lda #1
@@ -324,11 +329,13 @@ tcl_cp  lda (sp),y
         lda tc_wd
         clc
         adc glyph_k,x
+        cmp #126                ; no wider than a slot
+        bcs tcl_cpw
         sta tc_wd
         iny
         cpy #47
         bne tcl_cp
-        lda #$ff
+tcl_cpw lda #$ff
         sta (ptr2),y
 tcl_cpd ldx tc_bi
         lda tc_wd
@@ -359,8 +366,9 @@ tc_col  = tc_wd+1
 tc_row  = tc_col+1
 tc_x    = tc_row+1
 
-; slot tc_bi: dst = VR_TEXT + slot*2048 (+256 for the shadow row)
+; slot tc_bi: dst = VR_TEXT + slot/2*2048 (+128, +256 for the shadow row)
 tc_dst  lda tc_bi
+        lsr
         asl
         asl
         asl
@@ -369,6 +377,11 @@ tc_dst  lda tc_bi
         sta bi_dst+1
         lda #^VR_TEXT
         sta bi_dst+2
+        lda tc_bi
+        lsr
+        lda #0
+        ror
+        sta bi_dst
         rts
 
 tc_clear
@@ -376,7 +389,6 @@ tc_clear
         sta tc_row
         jsr tc_dst
         lda #0
-        sta bi_dst
         sta band
         sta bxor
         sta bssx
@@ -427,6 +439,7 @@ tcp_l   ldx tc_bi
         sta bsrc+2
         jsr tc_dst
         lda tc_x
+        ora bi_dst
         sta bi_dst
         lda #3
         sta bw

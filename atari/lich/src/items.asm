@@ -54,7 +54,7 @@ mi_a    ldx #NEWIT
         ; identified = depth <= 2 or chance(0.2)
         lda #1
         sta it_idf,x
-        lda pl_depth
+        lda fl_lev
         cmp #P_IDENT_UPTO+1
         bcc mi_id1
         lda #>P_IDENT_CHANCE
@@ -71,7 +71,7 @@ mi_id1  ; trait
         ldx #<P_BLESS_CHANCE
         jsr chance
         bcc mi_c1
-        lda pl_depth
+        lda fl_lev
         cmp #P_BLESS_FROM
         bcc mi_c1
         lda #3
@@ -81,7 +81,7 @@ mi_c1   lda #>P_CURSE_CHANCE
         ldx #<P_CURSE_CHANCE
         jsr chance
         bcc mi_tr1
-        lda pl_depth
+        lda fl_lev
         cmp #P_CURSE_FROM
         bcc mi_tr1
         lda #2
@@ -96,7 +96,7 @@ mi_cu   cmp #2
         bne mi_en
         jsr curse_item
 mi_en   ; enchanted weapons below floor 3
-        lda pl_depth
+        lda fl_lev
         cmp #P_ENCHANT_FROM
         bcc mi_r
         lda it_type+NEWIT
@@ -666,7 +666,7 @@ gdi_l   lda (sp),y
         sty gd_y
         tay
         lda i_depth,y
-        cmp pl_depth
+        cmp fl_lev
         beq gdi_a
         bcs gdi_n
 gdi_a   tya
@@ -716,6 +716,8 @@ in_2    stx in_e
         lda e_id,x
         ldx #OV_BUMP
         cmp #ID_NPC
+        jeq ovl
+        cmp #ID_GRAVE
         jeq ovl
         ldx #OV_GATE
         cmp #10

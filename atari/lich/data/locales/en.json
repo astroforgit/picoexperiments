@@ -103,7 +103,12 @@
     "s_look_hp": "^health ",
     "s_look_atk": "  ^hit ",
     "s_look_none": "^not a living soul.",
-    "s_nextlvl": "^n^e^x^t^l^v^l:"
+    "s_nextlvl": "^n^e^x^t^l^v^l:",
+    "s_heads_no": "^wrong head! ^something crept out.",
+    "s_names_no": "^not mine! ^some other late fellow.",
+    "s_moth_no": "^mothilda went out like a candle.",
+    "s_race_go": "^steps left: ",
+    "s_race_no": "^too late! ^the counter lost count."
   },
   "windows": {
     "ml_intro": [
@@ -325,6 +330,153 @@
       "^i shall wear a blade instead.",
       "^mind the pips and mind the skin,",
       "all my thoughts are still within."
+    ],
+    "ml_npc9_ask": [
+      "^step ^counter:",
+      "^i count steps, but two have fled",
+      "from my foot into my head.",
+      "^touch the grate and hurry back",
+      "ere the sum slips through a crack."
+    ],
+    "ml_npc9_thx": [
+      "^step ^counter:",
+      "^just in time! ^the sum is sound,",
+      "every foot has touched the ground.",
+      "^here: one key, and counted twice.",
+      "^walk it gently, walk it nice."
+    ],
+    "ml_npc10_thx": [
+      "^twohead:",
+      "^guessed! ^one head has lost its hue,",
+      "and the other sat down too.",
+      "^our third head had kept the key:",
+      "there is none, so none could see."
+    ],
+    "ml_heads1": [
+      "^twohead:",
+      "^two my heads and one my throat.",
+      "^whose the word that stays afloat?",
+      "^left: \"^we both of us are lying.\"",
+      "^right: \"^the left one lies, no denying.\""
+    ],
+    "ml_heads2": [
+      "^twohead:",
+      "^two my heads and one my throat.",
+      "^whose the word that stays afloat?",
+      "^left: \"^the right one tells no lie.\"",
+      "^right: \"^one of us lies: she or i.\""
+    ],
+    "ml_heads3": [
+      "^twohead:",
+      "^two my heads and one my throat.",
+      "^whose the word that stays afloat?",
+      "^left: \"^someone here will lie.\"",
+      "^right: \"^she does, and never i.\""
+    ],
+    "ml_heads_opt": [
+      "i trust the left",
+      "i trust the right",
+      "i trust neither"
+    ],
+    "ml_npc11_ask": [
+      "^little ^thief:",
+      "^key? ^it wandered in my boot,",
+      "as it was so sweet and cute.",
+      "^chase me, chase me, out of breath:",
+      "he who grabs me, wins to death!"
+    ],
+    "ml_npc11_thx": [
+      "^little ^thief:",
+      "^caught! ^my ears are red with shame.",
+      "^stolen thing from where it came.",
+      "^take it, ere i steal it back:",
+      "pretty things go in my sack."
+    ],
+    "ml_names1": [
+      "^forgetfulson:",
+      "^on some stone my name is laid,",
+      "whose am i? ^i am a shade.",
+      "^something tickled in my nose,",
+      "then a bang, and off i goes."
+    ],
+    "ml_names2": [
+      "^forgetfulson:",
+      "^on some stone my name is laid,",
+      "whose am i? ^i am a shade.",
+      "^it was hairy, dark and deep,",
+      "there i walked and fell asleep."
+    ],
+    "ml_names3": [
+      "^forgetfulson:",
+      "^on some stone my name is laid,",
+      "whose am i? ^i am a shade.",
+      "^something ticked beneath my vest,",
+      "striking twelve, i had no rest."
+    ],
+    "ml_names_opt": [
+      "^nonsenslaw",
+      "^fogbert",
+      "^speckleton"
+    ],
+    "ml_npc12_thx": [
+      "^forgetfulson:",
+      "^that is me! ^good day, my name,",
+      "lost and never quite the same.",
+      "^this key is from upstairs. ^go back:",
+      "there a second grate stands black."
+    ],
+    "ml_grave1": [
+      "^here lies ^nonsenslaw:",
+      "^sneezed but once, with all his heart,",
+      "and is still not found in part."
+    ],
+    "ml_grave2": [
+      "^here lies ^fogbert:",
+      "^in his own beard lost his way,",
+      "and he walks there to this day."
+    ],
+    "ml_grave3": [
+      "^here lies ^speckleton:",
+      "^ate a clock when supper ended.",
+      "^struck till dawn. ^was not mended."
+    ],
+    "ml_vis4_ask": [
+      "^sir ^gapsword:",
+      "^i am a knight without a tooth,",
+      "ate my sword in hungry youth.",
+      "^give me arms you do not wield,",
+      "and my key shall be your shield."
+    ],
+    "ml_vis4_thx": [
+      "^sir ^gapsword:",
+      "^how it fits, and how it gleams!",
+      "^i shall bite the foe in dreams.",
+      "^take the second grating key:",
+      "treasure sits there, bare and free."
+    ],
+    "ml_vis5_ask": [
+      "^mothilda:",
+      "^i am a moth without a light,",
+      "on my back there sits the night.",
+      "^lead me to the stairway, pray,",
+      "and i give what will not stay."
+    ],
+    "ml_vis5_thx": [
+      "^mothilda:",
+      "^smack! ^a light is burning here,",
+      "like a lamp in schools of fear.",
+      "^take a little life from me:",
+      "may it flutter, warm and free."
+    ],
+    "ml_stairs": [
+      "^the stairs up:",
+      "^who goes up grows somewhat small.",
+      "^up was there, but not at all."
+    ],
+    "ml_stairs_opt": [
+      "i stay",
+      "i go up",
+      "i sit on a step"
     ]
   },
   "monsters": [
@@ -389,7 +541,9 @@
     "sack",
     "demijohn",
     "someone",
-    "a dustwolf"
+    "a dustwolf",
+    "little thief",
+    "gravestone"
   ],
   "items": [
     "apple",

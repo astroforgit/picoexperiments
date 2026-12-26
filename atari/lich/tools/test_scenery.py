@@ -44,8 +44,10 @@ a.call(L['INDEX_OVERHANGS']);bases={int(k)for k,v in g['overhangs'].items()if v[
 for y in range(32):assert bool(r[0xfa80+y])==any(n in bases for n in r[L['TMAP']+128*y:L['TMAP']+128*(y+1)])
 print('PASS native lit/dark scenery backgrounds, torch/banner bake pixels, overhang row cache; screenshot saved.')
 # A floor with a lair of its own: every tile in both sheets and all its colours.
-for floor,lair in drawn.items():
- cpu=a.cpu;r[L['PL_DEPTH']]=floor;a.call(L['LOAD_LAIR'])
+of=list(r[L['LAIR_OF']:L['LAIR_OF']+13])
+for floor in drawn:
+ r[L['PL_DEPTH']]=floor;a.call(L['LOAD_LAIR'])
+ lair=drawn[of.index(r[L['LAIR_ALT']+floor],1)]       # floors 8 to 11 borrow a lair without the cartridge
  pal=[bytes(r[L['LAIR_PAL']+30*c:L['LAIR_PAL']+30*c+30]) for c in range(3)]
  assert list(zip(*pal))==[tuple(p) for p in lair['lit'][1:]+lair['dark'][1:]],(floor,'colours')
  again={w:n for n,w in LR.SAME.items()}

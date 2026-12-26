@@ -5,15 +5,23 @@
 ; Each set also has two wall decorations and four tall props.
 load_lair
         ldy pl_depth
+        ldx lair_alt,y
+        lda cart_on
+        beq ll_alt
         ldx lair_of,y
-        cpx lair_now
+ll_alt  cpx lair_now
         bne ll_new
         rts
 ll_new  stx lair_now
         jsr memo_flush
         ; the 90 colour bytes: red, green, blue of 15 lit and 15 dark colours
+        ldx lair_now
         lda #$0d
-        jsr set_bank
+        cpx #8
+        bcc ll_vram
+        jsr ll_rom
+        lda #$40
+ll_vram jsr set_bank
         ldx lair_now
         lda lair_pal_lo,x
         sta ptr
@@ -74,6 +82,34 @@ ll_put2 ldy #0                  ; lit: colours + 16
         cmp #LAIR_SPOTS
         bne ll_tile
         jmp fl_bank
+
+; the sets 8 to 11 wait in the cartridge: 2K to VRAM $40000, where the map comes later
+ll_rom  lda #$40
+        jsr set_bank
+        lda lair_now
+        and #3
+        asl
+        asl
+        asl
+        ora #$a0
+        sta ptr+1
+        lda #>MEMW
+        sta ptr2+1
+        ldy #0
+        sty ptr
+        sty ptr2
+        ldx #8
+        sta $d500+LAIR_ROM
+ll_rc   lda (ptr),y
+        sta (ptr2),y
+        iny
+        bne ll_rc
+        inc ptr+1
+        inc ptr2+1
+        dex
+        bne ll_rc
+        sta $d580
+        rts
 
 ; unpack the tile in inv_text to the lit (Y=0) or dark (Y=1) sheet, adding X to
 ; its colours

@@ -3,7 +3,7 @@
   "version": 1,
   "name": "Dusiołek",
   "params": {
-    "last_floor": 8,
+    "last_floor": 12,
     "rooms_base": 4,
     "rooms_per_floor": 2,
     "room_w_min": 5,
@@ -1112,6 +1112,81 @@
       "abilities": [],
       "enabled": true,
       "role": "fetch"
+    },
+    {
+      "name": "złodziejaszek",
+      "anim": 176,
+      "code": 103,
+      "prop": false,
+      "hp": 8,
+      "atk": 1,
+      "range": 1,
+      "sight": 5,
+      "abilities": [
+        "flee",
+        "slow"
+      ],
+      "role": "thief",
+      "sprites": [
+        [
+          "09949000",
+          "4911110a",
+          "097171aa",
+          "04fff00a",
+          "4e494ffa",
+          "04494400",
+          "04400440",
+          "44000044"
+        ],
+        [
+          "00000000",
+          "09949000",
+          "4911110a",
+          "097171aa",
+          "04fff00a",
+          "4e494ffa",
+          "04494400",
+          "00044000"
+        ],
+        [
+          "00994900",
+          "0491110a",
+          "009717aa",
+          "044fff0a",
+          "4e494ffa",
+          "04494400",
+          "44004400",
+          "00000440"
+        ],
+        [
+          "09949000",
+          "4911110a",
+          "097171aa",
+          "04fff00a",
+          "04494ffa",
+          "4e494400",
+          "00444000",
+          "00440000"
+        ]
+      ],
+      "col": 7,
+      "depth": 99,
+      "itemchance": 0
+    },
+    {
+      "name": "nagrobek",
+      "anim": 154,
+      "code": 104,
+      "prop": true,
+      "hp": 1,
+      "atk": 0,
+      "range": 0,
+      "sight": 0,
+      "abilities": [],
+      "role": "grave",
+      "col": 7,
+      "depth": 99,
+      "itemchance": 0
     }
   ],
   "items": [
@@ -1529,61 +1604,61 @@
   "xp_req": [
     0,
     0,
-    5,
-    17,
-    38,
-    70,
+    6,
+    24,
+    60,
     115,
-    175,
-    252,
-    348,
-    465,
-    605,
-    770,
-    962,
-    1183,
-    1435,
-    1720,
-    2040,
-    2397,
-    2793,
-    3230,
-    3710,
-    4235,
-    4807,
-    5428,
-    6100,
-    6825,
-    7605,
-    8442,
-    9338,
-    10295,
-    11315,
-    12400,
-    13552,
-    14773,
-    16065,
-    17430,
-    18870,
-    20387,
-    21983,
-    23660,
-    25420,
-    27265,
-    29197,
-    31218,
-    33330,
-    35535,
-    37835,
-    40232,
-    42728,
-    45325,
-    48025,
-    50830,
-    53742,
-    56763,
-    59895,
-    63140,
+    190,
+    285,
+    400,
+    540,
+    700,
+    890,
+    1110,
+    1360,
+    1640,
+    1950,
+    2290,
+    2716,
+    3191,
+    3719,
+    4300,
+    4939,
+    5638,
+    6400,
+    7227,
+    8122,
+    9087,
+    10125,
+    11240,
+    12433,
+    13707,
+    15065,
+    16509,
+    18043,
+    19669,
+    21389,
+    23206,
+    25123,
+    27143,
+    29268,
+    31501,
+    33844,
+    36300,
+    38873,
+    41564,
+    44375,
+    47311,
+    50373,
+    53565,
+    56888,
+    60345,
+    63940,
+    65535,
+    65535,
+    65535,
+    65535,
+    65535,
     65535,
     65535,
     65535,
@@ -1594,54 +1669,54 @@
   ],
   "budget": [
     5,
-    12,
-    21,
-    37,
-    49,
-    60,
-    77,
-    96,
-    117,
-    140,
-    165,
-    192,
-    221,
-    252,
-    285
+    11,
+    16,
+    24,
+    34,
+    44,
+    55,
+    64,
+    71,
+    80,
+    92,
+    108,
+    120,
+    132,
+    144
   ],
   "mimic_offset": [
     -2,
     -1,
+    -1,
     0,
     1,
+    1,
+    2,
     2,
     3,
     4,
+    4,
     5,
-    6,
-    7,
-    8,
-    9,
-    10,
-    11,
-    12
+    5,
+    5,
+    5
   ],
   "treasure_rooms": [
     0,
     0,
     0,
+    0,
+    1,
+    1,
     1,
     1,
     2,
     2,
+    2,
     4,
     4,
-    5,
-    5,
-    6,
-    6,
-    7,
-    7
+    4,
+    4
   ],
   "floor_weights": [
     0,
@@ -2065,14 +2140,14 @@
     "000000000000000000000000000000000000000000000000000000000000000000000000000000000000000005111d50d171171d61711716017117106dd11dd6",
     "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000511dd500d1881d00d1881d06d1881d6d171171d",
     "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000555555006600660660006600066066006600660",
-    "00000000000000000000000000000000700700007070770000000000161616661666161610000000000000000700707007088770707007007007888077800000",
-    "00007777000000707000007000000000800700007070707000000000161616611616166110000000000000000700707007000870707007007007000077000000",
-    "00008887000000807070007700770007770700007770770000000000166616161666161610000000000000000777807007077780707007007708777078700000",
-    "00000078077700707780077807887078880700007070700000000000000000000000000000000000000000000888008778088800808778008800888078870000",
-    "00000780078870707700087007777087700700007070700000000000000000000000000000000000000000000808000888000800000888008800080080080000",
-    "00007800070070707870007007888008870800000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
-    "00007777070070707087007708777077780700000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
-    "00008888080080808008008800888088800800000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+    "00000000000000000000000000000000700700007070770000000000161616661666161610000000007777000700707007088770707007007007888077800000",
+    "00007777000000707000007000000000800700007070707000000000161616611616166110000000076666600700707007000870707007007007000077000000",
+    "00008887000000807070007700770007770700007770770000000000166616161666161610000000076d6d600777807007077780707007007708777078700000",
+    "00000078077700707780077807887078880700007070700000000000000000000000000000000000076666600888008778088800808778008800888078870000",
+    "00000780078870707700087007777087700700007070700000000000000000000000000000000000076ddd600808000888000800000888008800080080080000",
+    "00007800070070707870007007888008870800000000000000000000000000000000000000000000076666600000000000000000000000000000000000000000",
+    "00007777070070707087007708777077780700000000000000000000000000000000000000000000d76666d30000000000000000000000000000000000000000",
+    "00008888080080808008008800888088800800000000000000000000000000000000000000000000666666660000000000000000000000000000000000000000",
     "00000000000000700000000000007000070070000700777070700000166611611661161611611666166610000000000011111111111111110000044444400000",
     "00070007000000700000000000008000080070007070070070700000161616661161166616661616166110000000000011111111111111110000049aa9400000",
     "00070007007700700000007700077700770070007770070077000000161616161166166616161616166610000000000011111111111111110000004994000000",
@@ -2549,7 +2624,12 @@
     "s_look_hp": "^zdrowie ",
     "s_look_atk": "  ^cios ",
     "s_look_none": "^ani żywej duszy.",
-    "s_nextlvl": "^n^e^x^t^l^v^l:"
+    "s_nextlvl": "^n^e^x^t^l^v^l:",
+    "s_heads_no": "^zła głowa! ^coś z niej wylazło.",
+    "s_names_no": "^nie moje! ^to obcy nieboszczyk.",
+    "s_moth_no": "^ćmokliwa zgasła jak świeczka.",
+    "s_race_go": "^zostało kroków: ",
+    "s_race_no": "^za późno! ^licznik zgubił rachunek."
   },
   "windows": {
     "ml_intro": [
@@ -2807,6 +2887,153 @@
       "brukwi zatem mi nie trzeba.",
       "^bierz! ^służyła mi za głowę,",
       "lecz poglądy ma surowe."
+    ],
+    "ml_npc9_ask": [
+      "^licznik ^kroków:",
+      "^liczę kroki, lecz mi z nogi",
+      "zbiegły dwa i nie znam drogi.",
+      "^dotknij kraty, wróć w podskoku,",
+      "zanim zgubię się w pół kroku."
+    ],
+    "ml_npc9_thx": [
+      "^licznik ^kroków:",
+      "^zdążył! ^suma się zgodziła,",
+      "aż mi stopa się przyśniła.",
+      "^klucz policzon, jeden, cały.",
+      "^idź, by kroki się nie bały."
+    ],
+    "ml_npc10_thx": [
+      "^dwugłowiec:",
+      "^zgadł nas! ^jedna z głów pobladła,",
+      "druga z wrażenia usiadła.",
+      "^klucz trzymała trzecia głowa,",
+      "której nie ma, więc się chowa."
+    ],
+    "ml_heads1": [
+      "^dwugłowiec:",
+      "^dwie mam głowy, jedną szyję.",
+      "^zgadnij, która prawdą żyje!",
+      "^lewa: \"^obie łżemy z nudy.\"",
+      "^prawa: \"^lewa łże, mój rudy!\""
+    ],
+    "ml_heads2": [
+      "^dwugłowiec:",
+      "^dwie mam głowy, jedną szyję.",
+      "^zgadnij, która prawdą żyje!",
+      "^lewa: \"^prawa nie łże, biedna.\"",
+      "^prawa: \"^łże dokładnie jedna.\""
+    ],
+    "ml_heads3": [
+      "^dwugłowiec:",
+      "^dwie mam głowy, jedną szyję.",
+      "^zgadnij, która prawdą żyje!",
+      "^lewa: \"^któraś z nas tu kłamie.\"",
+      "^prawa: \"^ona! ^serce łamie.\""
+    ],
+    "ml_heads_opt": [
+      "wierzę lewej",
+      "wierzę prawej",
+      "żadnej nie wierzę"
+    ],
+    "ml_npc11_ask": [
+      "^złodziejaszek:",
+      "^klucz do kraty? ^mam go w bucie,",
+      "bo go wziąłem na wyczucie.",
+      "^gonić trzeba mnie z mozołem:",
+      "kto mnie złapie, ten sokołem!"
+    ],
+    "ml_npc11_thx": [
+      "^złodziejaszek:",
+      "^złapan! ^wstyd mi aż po pięty.",
+      "^klucz był zresztą też ściągnięty.",
+      "^weź go, nim go znów ukradnę:",
+      "ręce mam na wszystko ładne."
+    ],
+    "ml_names1": [
+      "^zapominajło:",
+      "^mam ja imię na kamieniu,",
+      "lecz kto ja? ^ni śladu w cieniu.",
+      "^wiem, że w nosie mnie świerzbiło,",
+      "potem huk, i mnie nie było."
+    ],
+    "ml_names2": [
+      "^zapominajło:",
+      "^mam ja imię na kamieniu,",
+      "lecz kto ja? ^ni śladu w cieniu.",
+      "^wiem, że było tam włochato,",
+      "szedłem zimę, szedłem lato."
+    ],
+    "ml_names3": [
+      "^zapominajło:",
+      "^mam ja imię na kamieniu,",
+      "lecz kto ja? ^ni śladu w cieniu.",
+      "^wiem, że w brzuchu mi tykało",
+      "i dwunastą wydzwaniało."
+    ],
+    "ml_names_opt": [
+      "^bzdurzysław",
+      "^mgliwoj",
+      "^pstrokacy"
+    ],
+    "ml_npc12_thx": [
+      "^zapominajło:",
+      "^to ja! ^witaj, mój imienniku,",
+      "com cię zgubił na śmietniku.",
+      "^klucz jest z góry. ^wróć schodami,",
+      "tam z drugimi czeka drzwiami."
+    ],
+    "ml_grave1": [
+      "^tu śpi ^bzdurzysław:",
+      "^kichnął raz, lecz tak od serca,",
+      "że go szuka pół kobierca."
+    ],
+    "ml_grave2": [
+      "^tu śpi ^mgliwoj:",
+      "^zgubił się we własnej brodzie",
+      "i do dzisiaj po niej chodzi."
+    ],
+    "ml_grave3": [
+      "^tu śpi ^pstrokacy:",
+      "^połknął zegar po kolacji.",
+      "^bił do rana. ^nie miał racji."
+    ],
+    "ml_vis4_ask": [
+      "^szczerbiec:",
+      "^rycerz jestem, lecz bez zęba,",
+      "miecz mi zjadła własna gęba.",
+      "^daj mi broń, co nie w robocie,",
+      "a klucz oddam ci w kłopocie."
+    ],
+    "ml_vis4_thx": [
+      "^szczerbiec:",
+      "^och, jak leży! ^och, jak błyska!",
+      "^ugryzę nią wroga z bliska.",
+      "^oto klucz do drugiej kraty:",
+      "skarb tam siedzi, choć bez szaty."
+    ],
+    "ml_vis5_ask": [
+      "^ćmokliwa:",
+      "^ćma ja jestem, ćma bez świecy,",
+      "mrok mi usiadł wprost na plecy.",
+      "^zaprowadź mnie w schodów stronę,",
+      "a dam ci, co nieskończone."
+    ],
+    "ml_vis5_thx": [
+      "^ćmokliwa:",
+      "^cmok! ^już świeci mi na dole",
+      "jak latarnia w czarnej szkole.",
+      "^masz ode mnie ciut żywota:",
+      "niech ci w piersi się kołota."
+    ],
+    "ml_stairs": [
+      "^schody w górę:",
+      "^kto tu wchodzi, ten się zmniejsza.",
+      "^góra była, lecz nie dzisiejsza."
+    ],
+    "ml_stairs_opt": [
+      "zostaję",
+      "idę w górę",
+      "siadam na stopniu"
     ]
   },
   "floors": [],
@@ -3023,7 +3250,7 @@
   "language": "pl",
   "door_trap_art_revision": "minifantasy-door-traps-v1",
   "polish_item_names_revision": 1,
-  "dusiolek_revision": 14,
+  "dusiolek_revision": 15,
   "npcs": [
     {
       "floor": 1,
@@ -3145,7 +3372,7 @@
       ]
     },
     {
-      "floor": 8,
+      "floor": 12,
       "wants": "",
       "count": 0,
       "gift": "",
@@ -3159,6 +3386,86 @@
         "00000000",
         "00000000",
         "00000000"
+      ]
+    },
+    {
+      "floor": 8,
+      "wants": "race",
+      "count": 20,
+      "gift": "xp",
+      "answer": 0,
+      "riddles": [],
+      "sprite": [
+        "00666600",
+        "06717100",
+        "d0666600",
+        "0d9aa9d0",
+        "6d99a960",
+        "006d6000",
+        "00090000",
+        "00aa0000"
+      ]
+    },
+    {
+      "floor": 9,
+      "wants": "heads",
+      "count": 1,
+      "gift": "maxhp",
+      "answer": 0,
+      "riddles": [
+        2,
+        3,
+        1
+      ],
+      "sprite": [
+        "0ff00ff0",
+        "f1ff1f1f",
+        "fff0ffff",
+        "4f40ff7f",
+        "04ffff40",
+        "00828800",
+        "08222800",
+        "04404400"
+      ]
+    },
+    {
+      "floor": 10,
+      "wants": "thief",
+      "count": 1,
+      "gift": "xp",
+      "answer": 0,
+      "riddles": [],
+      "sprite": [
+        "09949000",
+        "4911110a",
+        "097171aa",
+        "04fff00a",
+        "04944ffa",
+        "4e449400",
+        "04944400",
+        "04404400"
+      ]
+    },
+    {
+      "floor": 11,
+      "wants": "names",
+      "count": 1,
+      "gift": "maxhp",
+      "answer": 0,
+      "riddles": [
+        1,
+        2,
+        3
+      ],
+      "sprite": [
+        "00676700",
+        "07676760",
+        "66d6d660",
+        "06776600",
+        "d666d070",
+        "6d6d6777",
+        "06d6d070",
+        "06006600"
       ]
     }
   ],
@@ -3207,6 +3514,57 @@
         "09499400",
         "04404400"
       ]
+    },
+    {
+      "floor": 5,
+      "takes": "weapon",
+      "gives": 0,
+      "sprite": [
+        "088dd000",
+        "80766600",
+        "0ddd6d00",
+        "04f1ff00",
+        "77ff7770",
+        "06ddd609",
+        "6d66dd94",
+        "0dd0dd04"
+      ]
+    },
+    {
+      "floor": 7,
+      "takes": "lead",
+      "gives": 0,
+      "sprite": [
+        "e000000e",
+        "0f0000f0",
+        "00effe00",
+        "0f1ff1f0",
+        "0feffe00",
+        "de2ee2ed",
+        "efe22efe",
+        "0d6006d0"
+      ]
     }
+  ],
+  "floor_level": [
+    1,
+    2,
+    2,
+    3,
+    4,
+    4,
+    5,
+    5,
+    6,
+    7,
+    7,
+    8,
+    8,
+    8,
+    8
+  ],
+  "second_vaults": [
+    5,
+    10
   ]
 }

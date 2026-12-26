@@ -26,13 +26,11 @@ generate_level
         sta n_pool
         sta dropped
         sta removed
-        sta q_st
-        sta q_kind
-        sta q_key
-        sta q_trait
-        sta vis_n
-        sta vis_st
         sta mobs_placed
+        ldx #FV_END-FV-1
+gl_fv   sta FV,x
+        dex
+        bpl gl_fv
         ; mobs_to_place = the floor's monster budget
         ldx pl_depth
         lda fl_budget,x

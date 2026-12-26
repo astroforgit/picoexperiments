@@ -115,14 +115,26 @@ fla_n   inc jk_i
 ; run routine X (OV_...) of src/quest.asm with the VBXE window closed
 OV_ROOMS = 0
 OV_CAST = 3
-OV_BUMP = 6
-OV_GATE = 9
-OV_PICK = 12
-OV_MAGE = 15
-OV_JUNK = 18
-OV_TILE = 21
-OV_FIX = 24
-ovl     stx ov_j+1
+OV_JUNK = 6
+OV_TILE = 9
+OV_FIX = 12
+; or, with bit 7, of src/people.asm: that code runs from VRAM bank $29
+OV_BUMP = $80
+OV_GATE = $83
+OV_PICK = $86
+OV_MAGE = $89
+OV_TURN = $8c
+OV_DOWN = $8f
+OV_KISS = $92
+OV_STAIRS = $95
+ovl     txa
+        and #$7f
+        sta ov_j+1
+        lda #0
+        cpx #$80
+        bcc ovl_1
+        lda #$29|$80
+ovl_1   sta ov_cur
         jsr ov_shut
 ov_j    jsr $9000
         php
@@ -130,9 +142,9 @@ ov_j    jsr $9000
         plp
         rts
 
-; verse page A -> inventory text RAM; called with the window closed, and it is
-; closed again on return.  VRAM $2a000: two bytes per page, its place in the
-; window (from $a000 on: in bank $35, $1000 lower), then the pages.
+; verse page A -> inventory text RAM; called by an overlay, whose window is back
+; on return.  VRAM $2a000: two bytes per page, its place in the window (from
+; $a000 on: in bank $35, from $b000 on: in bank $24), then the pages.
 VERSES  = $2a
 verse_page
         pha
@@ -145,11 +157,15 @@ verse_page
         lda MEMW,y
         sta ptr
         lda MEMW+1,y
+        ldx #$35
         cmp #$a0
         bcc vp_1
-        sbc #$10
-        ldx #$35
-        jsr vp_bank
+        cmp #$b0
+        bcc vp_2
+        ldx #$24
+vp_2    jsr vp_bank
+        and #$0f
+        ora #>MEMW
 vp_1    sta ptr+1
         ldy #0
 vp_l    lda (ptr),y
@@ -157,7 +173,7 @@ vp_l    lda (ptr),y
         iny
         bne vp_l
 ov_shut ldy #VB_BANK
-        lda #0
+        lda ov_cur
         sta (vb),y
         rts
 vp_bank pha                     ; bank X, keeps A
@@ -218,18 +234,8 @@ q_tick  cmp q_kind
         ldx w_i
         sta wn_dly,x
 qt_r    rts
-q_st    dta 0
-q_kind  dta 0               ; 1 pots, 2 monsters, 3 junk, 4 food, 5 a rhyme, 6 a thing a monster has
-q_cnt   dta 0
-q_npc   dta 0
-q_key   dta 0               ; the hero holds this floor's key
-q_trait dta 0               ; 3: the next found item is blessed
 talk_w  dta $ff             ; window with a portrait on top
-talk_face dta 0               ; 0..7 characters, 8..15 events, 16.. visitors
-vis_n   dta 0               ; visitor on this floor (1..3), where and how far
-vis_x   dta 0
-vis_y   dta 0
-vis_st  dta 0               ; 0 not met, 1 asked, $80 paid
+talk_face dta 0             ; 0..7 characters, 8..15 events, 16.. visitors, $80.. small pictures of the cartridge
 
 ; use the junk in slot X: it is gone, and one of its four effects happens
 junk_use

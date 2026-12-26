@@ -270,6 +270,18 @@ stage_title
 stage_events
         lda #$2c
         bne stage_title
+stage_people                    ; code of the characters, then the first verses
+        jsr detect_vbxe
+        jcc si_done
+        jsr memac_on
+        mwa #$a000 ptr
+        lda #$29
+        ldx #16
+        jsr upload_pages
+        lda #$24                ; (its first half is the text cache)
+        ldx #16
+        jsr upload_pages
+        jmp memac_off
 stage_visitors                  ; verses, then the visitors
         lda #$2a
         bne stage_title

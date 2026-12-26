@@ -5,8 +5,8 @@
 ; screen is black the picture of the floor goes to the map's VRAM and into the
 ; back buffer, with its colours in place of the title's.  The floor is made
 ; while it is shown.  $a000-$bfff is the cartridge then: nothing may use entities.
-; Pictures 9 and 10 are the endings: death and victory.
-ENTRY_BANK = 100                ; two banks per picture, then the palettes
+; The two pictures after the last floor are the endings: death and victory.
+ENTRY_BANK = 98                 ; two banks per picture, then the palettes
 cart_on dta 0
 entry_show                      ; A = picture
         ldx cart_on
@@ -92,11 +92,11 @@ en_x    lda #$ff
         jsr fadeout
         inc state
         rts
-; the ending: A = 9 death, 10 victory
+; the ending: A = 13 death, 14 victory
 ending  jsr entry_show
         ldx #250
         bne en_wait
-; palette A (0 title, 1..8 floors, 9 death, 10 victory) -> title_pal
+; palette A (0 title, 1..12 floors, 13 death, 14 victory) -> title_pal
 entry_pal
         ldx cart_on
         beq en_r
@@ -106,7 +106,7 @@ entry_pal
         lda #0
         sta ptr
         tay
-        sta $d500+ENTRY_BANK+20
+        sta $d500+ENTRY_BANK+28
 ep_1    lda (ptr),y
         sta title_pal,y
         iny
@@ -123,9 +123,10 @@ en_b    dta 0
 en_v    dta 0
 ; ---------------------------------------------------------- things and monsters
 ; The cartridge also has a picture of every monster (p = its id) and every thing
-; (p = 64 + id), 32x32 in palette entries 208..239 (tools/make_entries.py).  The
+; (p = 64 + id) and of the later characters (p = 96 to 101), 32x32 in palette entries 208..239 (tools/make_entries.py).  The
 ; one shown is copied to VRAM $0cc00.
-PIC_BANK = ENTRY_BANK-15        ; twelve banks of eight, then three with their colours
+PIC_BANK = ENTRY_BANK-20        ; sixteen banks of eight, then four with their colours
+LAIR_ROM = PIC_BANK-1           ; the lairs of the floors 8 to 11
 ITEM_PICS = 30
 itp_w   = $1e80                 ; zeroed by clear_ram: window with the picture of a thing
 itp_id  = itp_w+1               ; the thing just found
@@ -207,7 +208,7 @@ ib_c    lda (ptr),y
         lsr
         lsr
         tax
-        sta $d500+PIC_BANK+12,x
+        sta $d500+PIC_BANK+16,x
         ldy #VB_PSEL
         lda #1
         sta (vb),y
