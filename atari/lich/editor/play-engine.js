@@ -83,7 +83,10 @@ function generate(g, depth, rng) {
       for(let i=rng.int(w);i>0;i--) set(...position(r),pot());
       for(let i=1;i<=w-2;i++) if(rng.chance(p.shelf_chance)) set(x+i,y+1,code(6));
     } else if(type==='vault') {
-      set(cx,cy,code(5));for(const [dx,dy] of [[-1,-1],[1,-1],[-1,1],[1,1]]) set(cx+dx,cy+dy,pot());
+      set(cx,cy,code(5));
+      // The treasure is guarded: monsters of this floor and the next one stand in the corners.
+      const strong=mobs.length?g.monsters.filter((m,i)=>i&&!m.prop&&m.enabled!==false&&m.depth>=depth&&m.depth<=depth+1):[];
+      [[-1,-1],[1,1],[1,-1],[-1,1]].slice(0,p.vault_guards).forEach(([dx,dy])=>{const c=(rng.pick(strong)||rng.pick(mobs))?.code;if(c)set(cx+dx,cy+dy,c);});
     } else if(type==='treasure') {
       for(let i=1+rng.int(w);i>0;i--) set(...position(r),code(13)); set(cx,cy,code(5));
     } else if(w>=6&&h>=6) {
@@ -125,7 +128,7 @@ function generate(g, depth, rng) {
     for(let dy=-1;dy<2;dy++) for(let dx=-1;dx<2;dx++) open=open&&floorTile(at(x+dx,y+dy));
     if(!open) continue;
     set(x,y,code(npcId(g)));
-    for(let i=0;i<3;) if(onFloor(rng.int(128),rng.int(32),pot())) i++;
+    if(who.wants==='smash')for(let i=0;i<3;) if(onFloor(rng.int(128),rng.int(32),pot())) i++;
     pool.push('vault');settle();break;
   }
   function fill(target,c) {
@@ -399,6 +402,8 @@ class Game {
     const line=effect==='nothing'?it.line||'...':this.text(`fx_${effect}_${1+this.rng.int(2)}`,effect);
     this.say(line.replace('|',' '));
   }
+  // The collector's floor: every empty box holds junk until there is one to give away.
+  wantsJunk() {const m=this.mission;return m?.npc.wants==='junk'&&m.state!=='paid'&&!this.inventory.some(it=>it?.type===2);}
   lootId(found) {return this.rng.pick(this.g.items.map((it,i)=>({it,id:i+1})).filter(v=>v.it.found===found&&v.it.depth<=this.depth))?.id;}
   interact(x,y) {
     const mob=this.entity(x,y,true);if(mob)return this.attack(this.hero,mob);
@@ -425,7 +430,7 @@ class Game {
       const found=e.id===5?'chest':e.id===6?'shelves':box;let id;
       if(e.id===5||e.hasitem){const pool=this.g.items.map((it,i)=>({it,id:i+1})).filter(v=>v.it.found===found&&v.it.depth<=this.depth);id=this.rng.pick(pool)?.id;}
       else if(e.id!==6&&this.rng.chance(this.p.pot_mob_chance)&&this.entities.length<224){const id=this.rng.chance(this.p.pot_mob_a_chance)?this.p.pot_mob_a:this.p.pot_mob_b;if(this.g.monsters[id-1]?.enabled!==false)this.entities.push(this.makeEntity(id,x,y));}
-      else if(this.inventory.includes(null)&&(this.mission?.npc.wants==='junk'||this.rng.chance(this.p.junk_chance??0)))id=this.lootId('junk');
+      else if(this.inventory.includes(null)&&(this.wantsJunk()||this.rng.chance(this.p.junk_chance??0)))id=this.lootId('junk');
       if(id) {
         const m=this.mission,it=m?.blessed===3?this.makeItem(id,3):this.makeItem(id);if(m?.blessed===3)it.identified=true;
         if(!this.giveItem(it))return false;if(m?.blessed===3)m.blessed=1;

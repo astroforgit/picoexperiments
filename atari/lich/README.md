@@ -28,6 +28,17 @@ One 128×128 picture, `data/title.png`, with the logo painted in. It has 96 colo
 `art-exchange/title/background.png` and `logo.png` when they exist, otherwise from the intro art and the
 font Ravie. The browser version shows the same file.
 
+## Balance
+
+The balance of the original game is the measure. `node tools/balance.cjs 200 [game.json ...]` lets a robot play
+whole games on the browser engine and prints, per floor, how many robots arrive and die, the monsters, the
+containers and the loot. Compare the current game with the original (`python3 tools/lichdata.py`
+builds it as `default_game()`). On 2026-12-26 the original gave 6.8 % wins and this game 5.6 %.
+
+What keeps it level: the locked chamber replaces one treasure room, `vault_guards` strong monsters (of this
+floor or the next) guard its chest, only the mission that asks for broken pots adds pots, and `junk_chance`
+is 0.15. Whoever adds loot must add or strengthen monsters, and run the robot again.
+
 ## Lairs
 
 A floor can have its own walls, floors and stairs with 15 colours of its own. The build takes

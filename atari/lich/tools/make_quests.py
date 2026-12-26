@@ -86,7 +86,7 @@ if __name__ == '__main__':
                                   '%x' % PAL.index(im.getpixel((n * 8 + x, y))[:3]) for x in range(8)) for y in range(8)]
     game['npcs'] = [dict(floor=f, wants=w, count=c, gift=g, answer=a, sprite=s)
                     for (_, f, w, c, g, a, _), s in zip(NPCS, sprites)]
-    game['dusiolek_revision'] = 5
+    game['dusiolek_revision'] = 6
     packs = {k: json.loads((DATA / f'locales/{k}.json').read_text()) for k in VERSES}
     for lang, verses in VERSES.items():
         targets = [packs[lang]] + ([game] if lang == game['language'] else [])

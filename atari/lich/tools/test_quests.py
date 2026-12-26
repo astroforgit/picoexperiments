@@ -169,6 +169,10 @@ if FLOOR <= 7:
         gates = [e for e in ents() if v('E_ID', e) in (10, 12)]
         assert gates and all((v('E_TX', e), v('E_TY', e)) in touched or len(gates) > 1 for e in gates)
         assert len(free) > len(shut), 'no chamber behind the gates'
+        guards = [game['monsters'][v('E_ID', e) - 1] for e in ents() if (v('E_TX', e), v('E_TY', e)) in set(free) - set(shut)]
+        guards = [m for m in guards if not m['prop']]
+        assert len(guards) >= game['params']['vault_guards'], 'the treasure is not guarded'
+        assert sum(m['depth'] in (FLOOR, FLOOR + 1) for m in guards) >= game['params']['vault_guards'], 'weak guards'
         exits = [(x, y) for x in range(128) for y in range(32) if tile(x, y) == game['params']['tile_exit']]
         assert len(exits) == 1 and exits[0] in shut, 'the stairs need the key'
         boxes = [e for e in ents() if game['monsters'][v('E_ID', e) - 1].get('container')

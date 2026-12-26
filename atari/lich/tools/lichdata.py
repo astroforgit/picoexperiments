@@ -81,6 +81,7 @@ PARAMS = [
     ('pot_mob_b', 22, 'int', 'Alternative monster from a pot (entity id)'),
     ('pot_mob_a_chance', 0.7, 'chance', 'Chance of the first pot monster'),
     ('junk_chance', 0.3, 'chance', 'Otherwise empty pot, body or shelf holds a junk item'),
+    ('vault_guards', 2, 'int', 'Strong monsters that guard the chest of a mission (0 to 4)'),
     ('lair_art', 1, 'int', 'Floors use their own lair tiles (0: the standard set)'),
     ('bless_chance', 0.1, 'chance', 'Item is blessed'),
     ('bless_from', 4, 'int', 'Blessed items from floor'),

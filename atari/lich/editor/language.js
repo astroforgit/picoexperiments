@@ -22,7 +22,7 @@ if(!G.language)setGameLanguage('pl',true);
 // Older saves: add the junk items and their texts, and give creatures, event
 // windows, hero and logo their Dusiołek versions unless they were edited.
 function upgradeToDusiolek(game){
- if(game.dusiolek_revision>=5)return false;
+ if(game.dusiolek_revision>=6)return false;
  const pack=GAME_LANGUAGES[game.language]||GAME_LANGUAGES.pl,old=GAME_LANGUAGES.pl.previous,same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
  for(const [key,text] of Object.entries(pack.texts))if(!(key in game.texts))game.texts[key]=text;
  if(!game.items.some(it=>it.type===2)){
@@ -51,6 +51,12 @@ function upgradeToDusiolek(game){
  // Title: the author replaces both credits.
  if(['^autor: @^johan^peitz','^created by @^johan^peitz'].includes(game.texts.s_credit1))game.texts.s_credit1=pack.texts.s_credit1;
  delete game.texts.s_credit2;
- game.dusiolek_revision=5;return true;
+ // Balance (tools/balance.cjs): fewer items, the added monsters fitted to the original game.
+ const was=old.balance;
+ for(const [i,stats] of Object.entries(was.monsters)){const m=game.monsters[i],now=DEFAULT_GAME.monsters[i];
+  if(m&&m.anim===now.anim&&same([m.hp,m.atk,m.depth],stats)){m.hp=now.hp;m.atk=now.atk;m.depth=now.depth;}}
+ if(same(game.treasure_rooms,was.treasure_rooms))game.treasure_rooms=clone(DEFAULT_GAME.treasure_rooms);
+ if(game.params.junk_chance===was.junk_chance)game.params.junk_chance=DEFAULT_GAME.params.junk_chance;
+ game.dusiolek_revision=6;return true;
 }
 if(upgradeToDusiolek(G)){loadSheets();save();render();}

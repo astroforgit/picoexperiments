@@ -15,6 +15,7 @@ ov_tab  jmp gl_gen_ov
         jmp quest_pick
         jmp quest_mage
         jmp quest_init
+        jmp quest_junk
 
 ; the palette of the portraits: entries 32..63 of palette 1
 quest_init
@@ -42,8 +43,8 @@ qi_l    ldy #VB_CR
         rts
 
 ; ---------------------------------------------------------- placing
-; All rooms stand: once per floor, put the character somewhere open, three
-; more pots, and ask for the locked chamber (C=1).
+; All rooms stand: once per floor, put the character somewhere open (with three
+; pots, if pots are to be broken), and ask for the locked chamber (C=1).
 quest_room
         lda q_st
         bne qr_no
@@ -68,6 +69,9 @@ quest_room
         sta q_st
         lda #3
         sta q_i
+        lda q_kind              ; only who wants pots broken brings some
+        cmp #1
+        bne qr_v
 qr_pot  lda #128            ; any floor tile: pots can always be broken
         jsr intrnd
         tay
@@ -140,14 +144,40 @@ q_c     dta 0
 q_t     dta 0,0
 q_i     dta 0
 
-; the chamber: a chest in the middle, a pot in each corner
+; the chamber: a chest in the middle, and guards in the corners.  They are
+; monsters of this floor or the next one, so the treasure has its price.
 vault_fill
         lda m_code+5
         jsr rset
-        ldx #3
-vf_l    stx q_i
-        jsr pot_code
-        sta q_c
+        ldx #0
+        ldy #2
+vf_l    lda m_enabled,y
+        beq vf_n
+        lda m_prop,y
+        bne vf_n
+        lda m_depth,y
+        sec
+        sbc pl_depth
+        cmp #2                  ; 0 or 1 floors deeper
+        bcs vf_n
+        lda m_code,y
+        sta pm_list,x
+        inx
+vf_n    iny
+        cpy #NENT+1
+        bne vf_l
+        stx q_c
+        txa
+        beq vf_r
+        lda #P_VAULT_GUARDS
+        sta q_i
+vf_g    dec q_i
+        bmi vf_r
+        lda q_c
+        jsr intrnd
+        tax
+        lda pm_list,x
+        pha
         ldx q_i
         lda rcx
         clc
@@ -157,14 +187,34 @@ vf_l    stx q_i
         clc
         adc vf_dy,x
         tax
-        lda q_c
+        pla
         jsr mset
-        ldx q_i
-        dex
-        bpl vf_l
+        jmp vf_g
+vf_r    rts
+vf_dx   dta $ff,1,1,$ff
+vf_dy   dta $ff,1,$ff,1
+
+; C=1: the collector still waits for junk and the bag holds none, so every
+; empty box has some
+quest_junk
+        lda q_kind
+        cmp #3
+        bne qj_no
+        lda q_st
+        cmp #3
+        beq qj_no
+        ldx #7
+qj_l    lda it_on,x
+        beq qj_n
+        lda it_type,x
+        cmp #2
+        beq qj_no
+qj_n    dex
+        bpl qj_l
+        sec
         rts
-vf_dx   dta $ff,1,$ff,1
-vf_dy   dta $ff,$ff,1,1
+qj_no   clc
+        rts
 
 ; give the character on the map its own picture (a hand-made floor may
 ; hold one too: then the mission starts here, without a chamber)

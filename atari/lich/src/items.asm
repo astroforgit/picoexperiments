@@ -986,9 +986,9 @@ in_p4   jsr make_mob
 in_junk lda inv_n               ; junk never blocks a full backpack
         cmp #8
         bcs in_p3
-        lda q_kind          ; somebody collects it: always some
-        cmp #3
-        beq in_j1
+        ldx #OV_JUNK            ; somebody collects it: always some
+        jsr ovl
+        bcs in_j1
         lda #>P_JUNK_CHANCE
         ldx #<P_JUNK_CHANCE
         jsr chance

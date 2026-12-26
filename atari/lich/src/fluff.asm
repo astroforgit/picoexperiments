@@ -120,6 +120,7 @@ OV_GATE = 9
 OV_PICK = 12
 OV_MAGE = 15
 OV_INIT = 18
+OV_JUNK = 21
 ovl     stx ov_j+1
         ldy #VB_BANK
         lda #0

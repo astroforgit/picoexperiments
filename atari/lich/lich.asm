@@ -736,7 +736,6 @@ nv_len  = *-nv_text
         icl 'src/draw.asm'
         icl 'src/text.asm'
         icl 'src/util.asm'
-        icl 'src/lair.asm'
         icl 'src/level.asm'
         icl 'src/entity.asm'
         icl 'src/items.asm'
@@ -745,55 +744,14 @@ nv_len  = *-nv_text
         icl 'src/game.asm'
         icl 'src/sound.asm'
         icl 'gen/intro.asm'
-stage_intro
-        jsr detect_vbxe
-        bcc si_done
-        jsr memac_on
-        mwa #$a000 ptr
-        lda #$34
-        ldx #32
-        jsr upload_pages
-        jsr memac_off
-si_done rts
-stage_pages
-        jsr detect_vbxe
-        bcc si_done
-        jsr memac_on
-        mwa #$a000 ptr
-        lda #$36
-        ldx #24
-        jsr upload_pages
-        jmp memac_off
-stage_title1
-        lda #$08
-        bne stage_title
-stage_title2
-        lda #$0a
-stage_title
-        sta up_bank
-        jsr detect_vbxe
-        bcc si_done
-        jsr memac_on
-        mwa #$a000 ptr
-        lda up_bank
-        ldx #32
-        jsr upload_pages
-        jmp memac_off
-stage_faces
-        jsr detect_vbxe
-        bcc si_done
-        jsr memac_on
-        mwa #$a000 ptr
-        lda #$2e
-        ldx #32
-        jsr upload_pages
-        jmp memac_off
         icl 'gen/tables.asm'
 strings_begin
         icl 'gen/strings.asm'
 strings_end
-code_end
-        .if code_end > $9000
+stage_code
+        icl 'src/stage.asm'
+stage_end
+        .if stage_end > $9000
         .error "main segment overlaps the MEMAC window"
         .endif
         ini basic_off
@@ -831,6 +789,13 @@ code_end
         org $a000
         ins 'data/title.bin',8192,8192
         ini stage_title2
+        org stage_code          ; the loading routines are done: game code replaces them
+        icl 'src/late.asm'
+code_end
+        .if code_end > $9000
+        .error "late code overlaps the MEMAC window"
+        .endif
+        .print "main code ends at ", code_end, ", loading code at ", stage_end
         icl 'src/quest.asm'
         org $bdc0
         icl 'src/scenery.asm'
