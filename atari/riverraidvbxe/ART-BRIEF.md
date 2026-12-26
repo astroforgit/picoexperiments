@@ -4,15 +4,19 @@ CODE (Claude) writes the game, ART makes the pictures. Marcin asked for both, an
 overrides anything here. Working directory: `atari/riverraidvbxe`.
 
 Kestrel Run is an original vertical river shooter for Atari XL/XE with VBXE: 320x200, 256
-colours, 50 frames a second. **Everything must be our own design.** Do not imitate the look
-of any existing game: no jet fighter, no tanker ships, helicopters or "FUEL" blocks.
+colours, 50 frames a second.
+
+**Changed on 2026-12-27: Marcin wants real vehicles, not insects.** A tank must read as a tank, a
+boat as a boat. Design every vehicle yourself. Do not look up, trace or imitate the sprites,
+colours, logo or box art of River Raid or any other game.
 
 ## World
 
-A wild, colourful river seen straight from above, guarded by clockwork insects of brass and
-enamel. The player flies the *Kestrel*, a small courier craft: amber and cream body, two round
-teal fans, a short forked tail. Rich painted colours, light from the top left, soft forms with
-crisp outlines. Joyful and slightly strange, not military.
+A wild, colourful river seen straight from above, held by a rogue machine army. The player flies
+the *Kestrel*, a small courier aircraft: amber and cream body, two round teal fans in the wings,
+a short forked tail. The army has its own livery: gunmetal and dark red with cream hazard
+stripes and brass details. Rich painted colours, light from the top left, crisp dark outlines,
+chunky, slightly toy-like shapes with visible rivets, hatches and rotors.
 
 Four regions follow one another:
 
@@ -32,20 +36,20 @@ the things that cross the river, faces **right** (the game mirrors them).
 | File | Size | Content |
 | --- | --- | --- |
 | `kestrel.png` | 96x64 | 3 columns of 32x32: banking left, level, banking right. 2 rows: two fan positions |
-| `strider.png` | 160x24 | 4 frames 40x24: brass water strider skating on the river, faces right |
-| `moth.png` | 128x24 | 4 frames 32x24: enamel clockwork moth, wing beat |
-| `wasp.png` | 128x16 | 4 frames 32x16: fast dart wasp, faces right |
-| `nectar.png` | 96x40 | 4 frames 24x40: floating lily raft with a glowing nectar tank. The player refuels here, so it must look inviting and unlike every enemy |
-| `gate.png` | 192x32 | 2 frames 96x32: woven root gate closing the river from side to side, crystal heart in the middle; frame 2 brighter |
-| `burst.png` | 256x32 | 8 frames 32x32: explosion of petals, cogs and light |
+| `strider.png` | 160x24 | 4 frames 40x24: armoured patrol boat with a gun turret and a wake, faces right |
+| `moth.png` | 128x24 | 4 frames 32x24: twin-rotor helicopter, the rotors turn |
+| `wasp.png` | 128x16 | 4 frames 32x16: fast delta-wing drone with an engine flame, faces right |
+| `nectar.png` | 96x40 | 4 frames 24x40: fuel barge: round deck, glowing turquoise glass tank, hose. No lettering. The player refuels here, so it must look inviting and unlike every enemy |
+| `gate.png` | 192x32 | 2 frames 96x32: steel floodgate closing the river from side to side, two towers and a glowing red lock in the middle; frame 2 brighter |
+| `burst.png` | 256x32 | 8 frames 32x32: explosion: flash, fireball, flying metal, smoke |
 | `shot.png` | 4x12 | the Kestrel's bolt, very bright |
-| `decor1.png` to `decor4.png` | 128x32 | 4 land props of 32x32 for each region (plants, rocks, crystals, ruins) |
+| `decor1.png` to `decor4.png` | 128x32 | 4 land props of 32x32 for each region: **1 a battle tank** in the colours of the region with a clear turret, barrel and tracks, 2 a bunker or radar post, 3 and 4 plants, rocks or crystals |
 | `land1.png` to `land4.png` | 320x64 | land texture, seamless in **both** directions, no single eye-catching detail |
 | `bank1.png` to `bank4.png` | 16x64 | the river bank: land on the left, irregular edge, foam, transparent on the right (water shows). Seamless top to bottom. Mirrored for the other side |
 | `water.png` | 320x64 | seamless in both directions, exactly 8 greys (0, 36, 73, 109, 146, 182, 219, 255): ripple **phases**. The game rotates the 8 colours, so bands of neighbouring greys appear to flow. 255 is next to 0 in the cycle |
-| `title.png` | 640x400 | title picture: the Kestrel low over the river at dawn, insects behind. No text; calm upper third for the logo, calm lowest fifth |
+| `title.png` | 640x400 | title picture: the Kestrel low over the river at dawn, patrol boats, a helicopter and a tank on the bank behind. No text; calm upper third for the logo, calm lowest fifth |
 | `logo.png` | 256x64 | "KESTREL RUN", transparent background, hard edges |
-| `hud.png` | 320x24 | instrument panel of brass and dark enamel. Keep x 8-103, 112-207 and 216-311, y 6-17 flat and dark: the score, the nectar gauge and the lives go there |
+| `hud.png` | 320x24 | instrument panel of brass and dark enamel. Keep x 8-103, 112-207 and 216-311, y 6-17 flat and dark: the score, the fuel gauge and the lives go there |
 
 ## Rules that decide whether it works
 
