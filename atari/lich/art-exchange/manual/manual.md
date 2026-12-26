@@ -22,10 +22,13 @@ At the title, press FIRE to embark. Press again to turn each page of the story. 
 | Action | Joystick | Keyboard |
 |---|---|---|
 | Move left, right, up, down | Push in that direction | A, D, W, S or the Atari arrow keys +, *, −, = |
-| Start, open backpack, confirm | FIRE | X, V, M, SPACE or RETURN |
+| Start, open backpack, confirm | FIRE | X, V, M or RETURN |
+| Look at the monsters in sight | — | SPACE |
 | Choose a line | Up or down | W or S |
 | Back out of a menu | Left | C, Z, N or ESC |
 | Advance a story page or dismiss a plain message | FIRE | RETURN or C |
+
+SPACE opens a small window with a monster's portrait, health, attack and tricks, while the creature flashes on the map. Press SPACE again for the next one, or anything else to close it. Looking costs no turn.
 
 Hold a direction to repeat it. If a box offers several answers, FIRE chooses the highlighted one.
 

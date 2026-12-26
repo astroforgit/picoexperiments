@@ -228,6 +228,17 @@ class Game {
     if(deal.gives){it=this.makeItem(deal.gives);this.giveItem(it,true);}
     it.identified=true;this.say(this.itemName(it));show('thx');return v.n===2;
   }
+  // SPACE: the monsters in sight, from the top of the screen down, and the lines about one of them.
+  visibleMonsters() {
+    const h=this.hero,mimic=this.p.mimic_id;
+    return this.entities.filter(e=>e!==h&&!e.prop&&e.hp>0&&this.fog[e.y*128+e.x]===0&&!(e.id===mimic&&e.logic==='wait')
+      &&!(this.has(e,'invisible')&&((e.x-h.x)**2+(e.y-h.y)**2)>2)).sort((a,b)=>a.y-b.y||a.x-b.x||a.uid-b.uid);
+  }
+  nextMonster(last) {const list=this.visibleMonsters();return list[(list.indexOf(last)+1)%list.length]||null;}
+  monsterLines(e) {
+    const tricks=e.abilities.length?e.abilities:['none'];
+    return [e.name,`${this.text('s_look_hp')}${e.hp}/${e.maxHp}${this.text('s_look_atk')}${e.atk}`,...tricks.map(a=>this.text('ab_'+a))];
+  }
   closeModal() {this.modal=null;this.picture=0;this.face=0;this.answers=null;}
   tick(kind) {
     const m=this.mission;if(!m||m.npc.wants!==kind||m.left<1)return;

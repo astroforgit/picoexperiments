@@ -6,6 +6,7 @@
 Three independent parts run at the same time: power-up in bank 0 and in bank
 127, and a machine without VBXE, which gets a message.
 """
+import json
 from pathlib import Path
 import struct
 import subprocess
@@ -127,6 +128,7 @@ shot.step(a, 'f')
 until(a, lambda: a.mem.ram[game['STATE']] == 1)
 # the picture of floor 1 with its own colours, then the floor
 entries = (ROOT / 'data/entries.bin').read_bytes()
+small, entries = entries[:15 * 8192], entries[15 * 8192:]        # small pictures with their colours; the big ones
 pal = lambda n: entries[20 * 8192 + n * 512:][:288]
 title_pal = lambda: bytes(a.mem.ram[game['TITLE_PAL']:game['TITLE_PAL'] + 288])
 until(a, lambda: a.mem.ram[game['STATE']] == 0 and a.mem.ram[game['FADE_K']] == 0)
@@ -147,11 +149,68 @@ shot.step(a, 'f')
 a.run_frames(30)
 thing = a.mem.ram[game['IT_ID']]
 assert 0 < thing < 30 and a.mem.bank >= 128
-assert bytes(a.vram[0xcc00:0xd000]) == entries[21 * 8192 + (thing - 1) * 1024:][:1024], 'the picture of the thing'
+assert bytes(a.vram[0xcc00:0xd000]) == small[(64 + thing) * 1024:][:1024], 'the picture of the thing'
 shot.step(a, 'l')
 a.run_frames(30)
 assert a.mem.ram[game['MODAL_TOP']] == 255
 print('ok thing', thing)
+# SPACE: a window about each monster in sight, in turn; anything else closes it
+r = a.mem.ram
+get = lambda name, i=0: r[game[name] + i]
+hero = get('PL')
+tx, ty = get('E_TX', hero), get('E_TY', hero)
+mobs = [e for e in r[game['ENT_LIST']:game['ENT_LIST'] + get('ENT_N')] if e != hero]
+mobs.sort(key=lambda e: get('E_FL', e) & 2)        # monsters first; props make up the number
+for e in mobs:                                  # away, but for three of them
+    r[game['E_TX'] + e] = 0
+    r[game['FOG'] + get('E_TY', e) * 128] = 2
+lit = [(x, y) for y in range(32) for x in range(1, 128) if get('FOG', y * 128 + x) == 0 and (x, y) != (tx, ty)
+       and get('TMAP', y * 128 + x) == 1 and abs(x - tx) < 7 and abs(y - ty) < 7]
+lit.sort(key=lambda p: -abs(p[0] - tx) - abs(p[1] - ty))
+cast = {mobs[0]: (62, 7, 3), mobs[1]: (24, 45, 45), mobs[2]: (3, 6, 1)}      # kind, max hp, hp
+data = json.loads((ROOT / 'data/game.json').read_text())
+for (e, (kind, most, hp)), (x, y) in zip(cast.items(), (lit[0], lit[len(lit) // 2], lit[1])):
+    for name, v in (('E_TX', x), ('E_TY', y), ('E_ID', kind), ('E_HPMAX', most), ('E_HP', hp), ('E_LOGIC', 6),
+                    ('E_PARA', 99), ('E_FL', 0), ('E_NFR', 4), ('E_FBASE', data['monsters'][kind - 1]['anim'] & 255), ('E_PG', data['monsters'][kind - 1]['anim'] >> 8)):
+        r[game[name] + e] = v
+seen = []
+for n in range(4):
+    shot.step(a, '_')
+    a.run_frames(30)
+    e = get('LOOK_E')
+    assert get('LOOK_W') == get('MODAL_TOP') + 1 and get('NMODAL') == 1 and e in cast
+    kind = cast[e][0]
+    assert bytes(a.vram[0xcc00:0xd000]) == small[kind * 1024:][:1024], 'the picture of the monster'
+    lines = len(data['monsters'][kind - 1]['abilities']) or 1
+    assert r[game['WN_N'] + get('MODAL_TOP')] == 2 + lines
+    seen.append(e)
+    if SHOTS and PART == 'bank0':
+        a.screenshot(ROOT / f'shots/cart_look{n}.png', scale=2)
+assert len(set(seen[:3])) == 3 and seen[3] == seen[0], seen
+turns = get('E_TX', hero), get('E_TY', hero)
+for how in ('f', 'c', 'l', '_l'):
+    if how == '_l':
+        shot.step(a, '_')
+        how = 'l'
+    assert get('LOOK_W')
+    shot.step(a, how)
+    a.run_frames(20)
+    assert get('LOOK_W') == 0 and get('MODAL_TOP') == 255 and (get('E_TX', hero), get('E_TY', hero)) == turns, how
+    shot.step(a, '_')
+    a.run_frames(20)
+shot.step(a, 'f')
+a.run_frames(20)
+for e in cast:
+    r[game['E_HP'] + e] = 0
+shot.step(a, '_')
+a.run_frames(8)
+assert get('LOOK_W') == 0 and get('MODAL_TOP') == 255, 'nobody in sight'
+shot.step(a, 'f')                               # SPACE also confirms in the other windows
+a.run_frames(30)
+assert get('MODAL_TOP') != 255
+shot.step(a, 'l')
+a.run_frames(30)
+print('ok look')
 # the end: death or victory box, its picture, then the title with its own colours
 r, end = a.mem.ram, 9 if PART == 'bank0' else 10
 if end == 9:

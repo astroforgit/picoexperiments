@@ -207,3 +207,15 @@ test('every floor can be finished: stairs or boss, chamber and mission are in re
  for(let depth=1;depth<=8;depth++)for(let seed=1;seed<=(depth<7?40:200);seed++)
   assert.deepEqual(audit(new Game(g,{depth,seed})).filter(n=>!allowed.includes(n)),[],`floor ${depth}, seed ${seed}`);
 });
+test('SPACE: the monsters in sight in turn, without mimics in disguise and the unseen; a line per ability',()=>{
+ const g=data(),run=new Game(g,{seed:3,depth:4}),h=run.hero;run.entities=[h];
+ const put=(id,dx,dy)=>{const e=run.makeEntity(id,h.x+dx,h.y+dy);run.entities.push(e);run.fog[e.y*128+e.x]=0;return e;};
+ assert.equal(run.nextMonster(null),null);
+ const low=put(24,0,2),top=put(3,1,-2),mimic=put(g.params.mimic_id,2,0),dark=put(3,3,0),dead=put(3,-1,0),ghost=put(3,-3,0);
+ run.fog[dark.y*128+dark.x]=1;dead.hp=0;ghost.abilities=['invisible'];
+ assert.deepEqual(run.visibleMonsters(),[top,low]);
+ assert.equal(run.nextMonster(null),top);assert.equal(run.nextMonster(top),low);assert.equal(run.nextMonster(low),top);
+ mimic.logic='chase';ghost.x=h.x-1;run.fog[ghost.y*128+ghost.x]=0;assert.equal(run.visibleMonsters().length,4);
+ assert.deepEqual(run.monsterLines(low).slice(2),low.abilities.map(a=>g.texts['ab_'+a]));
+ assert.deepEqual(run.monsterLines(top),[top.name,`${g.texts.s_look_hp}6/6${g.texts.s_look_atk}${top.atk}`,g.texts.ab_none]);
+});

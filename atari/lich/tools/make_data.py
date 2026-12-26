@@ -215,10 +215,6 @@ out.append(dta('m_item_lo', [min(65535, round(v / 10 * 65536)) & 255 for v in ic
 out.append(dta('m_item_hi', [min(65535, round(v / 10 * 65536)) >> 8 for v in ic]))
 codes = col('code')
 out.append(dta('m_code', codes))
-anim_id = [0] * 256                      # map code -> entity id, the first match wins
-for i in range(NENT, 0, -1):
-    anim_id[codes[i] & 255] = i
-out.append(dta('anim_id', anim_id))
 
 for k in ('type', 'spr', 'atk', 'heal', 'hpmax', 'depth'):
     out.append(dta('i_' + k, [0] + [it[k] for it in items]))
@@ -299,7 +295,6 @@ def psin(t):
 
 s88 = [int(math.floor(psin(i / 256) * 256 + 0.5)) for i in range(256)]
 out.append(dta('sin_lo', [v & 255 for v in s88]))
-out.append(dta('sin_hi', [(v >> 8) & 255 for v in s88]))
 out.append(dta('bob_tab', [int(math.floor(7 + psin(t / 30))) for t in range(30)]))
 
 consts = {
@@ -415,12 +410,12 @@ for i, m in enumerate(mons):
 for i, it in enumerate(items):
     emit(f'itn_{i + 1}', it['name'])
 for label, text in game['texts'].items():
-    if not label.startswith('fx_'):     # (those are in VRAM, see below)
+    if not label.startswith(('fx_', 'ab_')):     # (those are in VRAM, see below)
         emit(label, text)
 # Intro pages live in unused VRAM $34000, leaving main RAM for the game.
 intro = game['windows']['ml_intro']
-if len(intro) > 72:
-    fail('ml_intro: at most 72 lines (8 pages)')
+if len(intro) > 54:
+    fail('ml_intro: at most 54 lines (6 pages)')
 intro_pages = [intro[i:i+9] for i in range(0, len(intro), 9)] or [[]]
 intro_bin = bytearray([255] * 14336)
 
@@ -437,6 +432,10 @@ for page, lines in enumerate(intro_pages):
     for row, line in enumerate(rows):
         put_text(page*512+row*32, line, 'ml_intro', 100)
     intro_bin[page*512+384] = len(rows)
+# VRAM $34C00: what each ability does, one row each, and the row for none (src/look.asm)
+for row, ability in enumerate(LD.ABILITIES + ['none']):
+    put_text(0xc00 + row * 32, game['texts'][f'ab_{ability}'], f'ab_{ability}', 116)
+out.append(f'ABILITIES = {len(LD.ABILITIES)}')
 # VRAM $35000: junk item lines, 64 bytes each ("first|second" row)
 if len(fluff) > 40:
     fail('at most 40 junk lines')       # (the visitors' verses follow)

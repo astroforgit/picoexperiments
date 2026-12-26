@@ -121,14 +121,15 @@ ep_2    lda (ptr),y
         jmp fl_bank
 en_b    dta 0
 en_v    dta 0
-; ---------------------------------------------------------- things
-; The cartridge also has a picture of every thing (tools/make_entries.py, 32x32,
-; palette entries 208..239).  The one shown is copied to VRAM $0cc00.
-ITEM_BANK = ENTRY_BANK+21       ; eight per bank; their colours follow the palettes
+; ---------------------------------------------------------- things and monsters
+; The cartridge also has a picture of every monster (p = its id) and every thing
+; (p = 64 + id), 32x32 in palette entries 208..239 (tools/make_entries.py).  The
+; one shown is copied to VRAM $0cc00.
+PIC_BANK = ENTRY_BANK-15        ; twelve banks of eight, then three with their colours
 ITEM_PICS = 30
 itp_w   = $1e80                 ; zeroed by clear_ram: window with the picture of a thing
 itp_id  = itp_w+1               ; the thing just found
-itp_vr  = itp_id+1              ; the thing in VRAM
+itp_vr  = itp_id+1              ; the picture in VRAM
 ; window X: the backpack shows the chosen thing below it, an alert the found one
 item_box
         lda cart_on
@@ -156,21 +157,28 @@ ib_new  lda wn_life,x
         lda itp_id
 ib_load cmp #ITEM_PICS+1
         bcs ib_r                ; (a thing made in the editor)
+        ora #64
+        jsr pic_load
+        lda #24
+        jmp pic_box
+; picture A -> VRAM $0cc00
+pic_load
         cmp itp_vr
-        beq ib_draw
+        beq pl_have
         sta itp_vr
-        sec
-        sbc #1
-        pha
+        and #31
+        ora #$a0
+        sta ib_p3+2             ; its page of colours
+        lda itp_vr
         lsr
         lsr
         lsr
         clc
-        adc #ITEM_BANK
+        adc #PIC_BANK
         sta en_b
         lda #$0c
         jsr set_bank
-        pla
+        lda itp_vr
         and #7
         asl
         asl
@@ -192,15 +200,23 @@ ib_c    lda (ptr),y
         inc ptr2+1
         dex
         bne ib_c
-        sta $d500+ENTRY_BANK+20
+        lda itp_vr
+        lsr
+        lsr
+        lsr
+        lsr
+        lsr
+        tax
+        sta $d500+PIC_BANK+12,x
         ldy #VB_PSEL
         lda #1
         sta (vb),y
         ldy #VB_CSEL
         lda #208
         sta (vb),y
+        ldx #0
 ib_p    ldy #VB_CR
-ib_p3   lda $a000+11*512,x
+ib_p3   lda $a000,x
         sta (vb),y
         inx
         iny
@@ -210,8 +226,7 @@ ib_p3   lda $a000+11*512,x
         bne ib_p
         sta $d580
         jsr fl_bank
-ib_draw lda #24
-        jmp pic_box
+pl_have rts
 ; ---------------------------------------------------------- title
 STORY_Y0 = 86                   ; the story scrolls between these rows
 STORY_Y1 = 108

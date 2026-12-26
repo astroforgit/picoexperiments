@@ -294,6 +294,126 @@ cm_top  lda #$ff
 cm_set  sta modal_top
 cm_r    rts
 
+; the window about monster look_e (src/look.asm)
+look_show
+        ldy e_id,x
+        sty look_k
+        lda #4
+        ldx #LOOK_TOP
+        jsr win_new
+        ldy look_k
+        lda m_abil,y
+        sta look_ab
+        lda m_abil2,y
+        sta look_ab+1
+        lda m_abil3,y
+        sta look_ab+2
+        lda mname_lo,y
+        sta sp
+        lda mname_hi,y
+        sta sp+1
+        jsr win_line
+        lda cart_on             ; the picture stands on the box
+        beq lsh_1
+        lda look_k
+        jsr pic_load
+        lda #24
+        jsr pic_on
+lsh_1   jsr sb_clear
+        mwa #s_look_hp sp
+        jsr sb_str
+        ldx look_e
+        lda e_hp,x
+        jsr sb_num
+        lda #G_SLASH
+        jsr sb_glyph
+        ldx look_e
+        lda e_hpmax,x
+        jsr sb_num
+        mwa #s_look_atk sp
+        jsr sb_str
+        ldx look_e
+        lda e_atk,x
+        jsr sb_num
+        lda #0
+        sta look_n
+        sta look_k
+        jsr win_linebuf
+lsh_a   lsr look_ab+2
+        ror look_ab+1
+        ror look_ab
+        bcc lsh_n
+        jsr look_row
+lsh_n   inc look_k
+        lda look_k
+        cmp #ABILITIES
+        bne lsh_a
+        lda look_n
+        bne lsh_2
+        jsr look_row            ; row ABILITIES: it has none
+lsh_2   lda #0
+        jsr win_finish
+        lda #0
+        jsr add_modal
+        ldx w_i
+        ldy pl                  ; a monster below the hero: the window stays above
+        lda e_ty,y
+        ldy look_e
+        cmp e_ty,y
+        bcc lsh_3
+        lda #LOOK_END
+        sbc wn_hh,x
+        sta wn_yh,x
+lsh_3   ldy look_e              ; and one to the left of the hero: on the right
+        lda e_tx,y
+        ldy pl
+        cmp e_tx,y
+        lda #7
+        bcs lsh_4
+        lda #125
+        sbc wn_w,x              ; (C = 0)
+        sta wn_x,x
+        lda #124-37
+lsh_4   sta look_px
+        lda #0                  ; (no room for the closing hint)
+        sta wn_btn,x
+        inx
+        stx look_w
+        lda #36
+        jmp sfx
+
+; text row look_k of VRAM $34c00 is a new line of the window
+look_row
+        lda look_n
+        cmp #10
+        bcs lr_r
+        inc look_n
+        jsr page_line           ; sp -> its place in the inventory text RAM
+        lda #$34
+        jsr set_bank
+        lda look_k
+        lsr
+        lsr
+        lsr
+        clc
+        adc #>(MEMW+$c00)
+        sta ptr+1
+        lda look_k
+        asl
+        asl
+        asl
+        asl
+        asl
+        sta ptr
+        ldy #31
+lr_l    lda (ptr),y
+        sta (sp),y
+        dey
+        bpl lr_l
+        jsr fl_bank
+        jmp win_line
+lr_r    rts
+
 ; ---------------------------------------------------------- update
 ; C=1 when no modal window is open
 update_windows
@@ -301,7 +421,23 @@ update_windows
         bpl uw_m
         sec
         rts
-uw_m    ; one-button play: in a menu, left = close; elsewhere fire = close
+uw_m    lda look_w
+        beq uw_nl
+        lda next_btn            ; the monster window: SPACE = the next one
+        jmi uw_end
+        cmp #6
+        beq uw_lk
+        lda #35                 ; anything else closes it
+        jsr sfx
+        jsr look_shut
+        jmp uw_end
+uw_lk   jsr look_next
+        jmp uw_end
+uw_nl   lda next_btn            ; in the other windows SPACE is one more fire button
+        cmp #6
+        bne uw_nf
+        dec next_btn
+uw_nf   ; one-button play: in a menu, left = close; elsewhere fire = close
         lda next_btn
         ldy wn_cur,x
         beq uw_nc
@@ -778,7 +914,10 @@ dwn_9t  cpx talk_w
         lda wn_x,x              ; the portrait stands on the box
         clc
         adc #3
-        sta a0
+        ldy look_w
+        beq dwn_9u
+        lda look_px
+dwn_9u  sta a0
         lda wn_yh,x
         sec
         sbc #33
@@ -975,8 +1114,18 @@ scroll_x
         ldy s_time+1
         lda sin_lo,y
         sta sc_s
-        lda sin_hi,y
-        sta sc_s+1
+        ldx #0                  ; high byte: $ff for 1..127, 1 where 129.. has low 0
+        tya
+        beq scx_h
+        bmi scx_hp
+        dex
+        bne scx_h
+scx_hp  cmp #129
+        bcc scx_h
+        lda sc_s
+        bne scx_h
+        inx
+scx_h   stx sc_s+1
         ; |s|
         lda sc_s+1
         sta sc_sg

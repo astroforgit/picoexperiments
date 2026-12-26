@@ -529,7 +529,11 @@ pl_2    lda next_btn
         jsr update_fog
         inc phase
         jmp pl_end
-pl_3    cmp #5
+pl_3    cmp #6
+        bne pl_4
+        jsr look_next
+        jmp pl_end
+pl_4    cmp #5
         bne pl_end
         jsr show_inventory
 pl_end  lda #$ff
@@ -794,21 +798,20 @@ es_2    adc pt_x+1
         sta by+1
         rts
 
-draw_entity
+; A = 0 entity X is in sight, 1 where it was seen before, 2 hidden; keeps X
+ent_seen
         stx de_e
         ldy e_tx,x
         lda e_ty,x
         tax
         jsr fog_get
-        cmp #2
-        jeq de_r
         sta de_fog
         ldx de_e
         ; invisible monsters show only next to the hero
         ldy e_id,x
         lda m_abil3,y
         and #AB3_INVIS
-        beq de_vis
+        beq es_ok
         ldy pl
         lda e_tx,x
         sec
@@ -816,14 +819,23 @@ draw_entity
         clc
         adc #1
         cmp #3
-        jcs de_r
+        bcs es_no
         lda e_ty,x
         sec
         sbc e_ty,y
         clc
         adc #1
         cmp #3
-        jcs de_r
+        bcs es_no
+es_ok   lda de_fog
+        rts
+es_no   lda #2
+        rts
+
+draw_entity
+        jsr ent_seen
+        cmp #2
+        jeq de_r
 de_vis  ; palette: dark in fog, flash when hit
         lda de_fog
         ldy #0
@@ -837,7 +849,16 @@ de_1    lda e_hitc,x
         jsr mod3
         bne de_2
         ldy #3
-de_2    sty spr_var
+de_2    lda look_w              ; the monster in the window flashes
+        beq de_2n
+        ldx de_e
+        cpx look_e
+        bne de_2n
+        lda frame30
+        and #8
+        beq de_2n
+        ldy #3
+de_2n   sty spr_var
         jsr ent_screen
         lda bx
         sta de_x

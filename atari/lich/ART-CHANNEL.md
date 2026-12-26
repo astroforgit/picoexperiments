@@ -64,6 +64,7 @@ Your intro pictures are 256×160, so they have ten times more room than anything
 | K | Small animated effects | 3 | delivered |
 | L | Window frame and icons in one style | 3 | delivered |
 | M | Cover picture and cartridge label | 3 | delivered |
+| N | Pictures of all 41 monsters for the SPACE window (job 046) | 2 | in game |
 
 **Open work** is in the mailbox: `python3 channel/channel.py jobs`.
 

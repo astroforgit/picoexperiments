@@ -20,10 +20,13 @@ Puść przycisk. Gdy zobaczysz **Wyrusz**, naciśnij FIRE. Kolejne naciśnięcia
 | Zamiar | Joystick | Klawiatura |
 |---|---|---|
 | Krok w lewo, prawo, górę, dół | Wychyl drążek | A, D, W, S lub odpowiednio +, *, −, = |
-| Rozpocznij, otwórz wór, zatwierdź | FIRE | X, V, M, spacja lub RETURN |
+| Rozpocznij, otwórz wór, zatwierdź | FIRE | X, V, M lub RETURN |
+| Przyjrzyj się potworom w zasięgu wzroku | — | SPACJA |
 | Wybierz wiersz w spisie | Góra lub dół | W lub S |
 | Wycofaj się z menu | Lewo | C, Z, N lub ESC |
 | Czytaj dalej, zamknij wiadomość bez kursora | FIRE | RETURN lub C |
+
+Spacja otwiera okienko z podobizną potwora, jego zdrowiem, siłą ciosu i sztuczkami, a on sam mruga na planszy. Kolejna spacja pokazuje następnego, każdy inny przycisk zamyka okienko. Przyglądanie się nie kosztuje tury.
 
 Przytrzymany kierunek po chwili się powtarza. Gdy ledwie dyszysz, puszczaj drążek po każdym kroku. W menu przedmiotu lewo wraca do wora. Jeszcze raz w lewo i znów widzisz świat. Warto sprawdzić, czy świat widzi ciebie.
 

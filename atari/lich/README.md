@@ -47,7 +47,7 @@ of floors 4 and 5 are 5 and 4 higher than in the original. Whoever adds loot mus
 ## Entry pictures
 
 The cartridge shows a painting with the floor's name while the floor is made. `tools/make_entries.py` turns
-`art-exchange/entries/` into `data/entries.bin` (and `editor/entry-pictures.js` for the browser);
+`art-exchange/entries/`, the monsters and the things into `data/entries.bin` (and `editor/entry-pictures.js` for the browser);
 `cartridge/make_cart.py` stores it in banks 100 to 120 and sets `cart_on`. `entry_show` in `src/late.asm` copies the
 picture to the map's VRAM while the screen is black and borrows the title's palette. The plain XEX has no room for the
 pictures and goes straight to the floor. Two more pictures (`art-exchange/endings/`) close the game after the last box: death and
@@ -411,7 +411,8 @@ all wall connections are updated together. Reloading the page ends the
 play session, while editor data still uses its existing local save.
 
 - Arrow keys / WASD: move, bump enemies to attack, bump props to interact.
-- X / Enter / Space: backpack and select; C / Escape: close. Backpack arrows select.
+- X / Enter: backpack and select; C / Escape: close. Backpack arrows select.
+- Space: the monsters in sight, one after another; any other key closes the window.
 - P: pause / resume. On-screen buttons also work on touch screens.
 - Period: wait one turn (an editor convenience). Paralysis advances automatically.
 - Seed, starting floor and hero level provide repeatable test runs. Normal play
@@ -469,10 +470,15 @@ Their numbers (turns, chances, the summoned monster) are parameters in the Rules
 | PICO-8 button | Joystick | Keyboard |
 | --- | --- | --- |
 | Move, menu cursor | joystick 0 | arrow keys (`-` `=` `+` `*`) or W A S D |
-| X: backpack, select, start | fire | X, V, M, SPACE, RETURN |
+| X: backpack, select, start | fire | X, V, M, RETURN |
+| the monsters in sight | — | SPACE |
 | O: close | — | C, Z, N, ESC |
 
 The game is playable with a one-button joystick:
+
+SPACE opens a small window about a monster in sight (`src/look.asm`): picture (cartridge only), name, health,
+attack and one line per ability; the monster flashes on the map. SPACE again shows the next one, any other button
+closes the window. It costs no turn. In menus and message boxes SPACE works like fire.
 
 - Fire also closes a message box that has no cursor.
 - In the backpack and its item menu, pushing left closes the menu.

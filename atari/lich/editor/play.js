@@ -1,6 +1,6 @@
 'use strict';
 const play = { game:null, seed:1, depth:1, level:1, inventory:false, cursor:0, menu:false, action:0, started:0, moveAt:0, camera:null, sound:false, audio:null, canvas:null, ui:null, lastInput:0, paused:false };
-const PLAY_DARK=[0,0,1,5,1,1,13,6,4,4,9,3,13,5,1,1];
+const PLAY_DARK=[0,0,1,5,1,1,13,6,4,4,9,3,13,5,1,1],PLAY_FLASH=[1,5,4,11,9,13,7,7,14,10,7,7,7,6,15,7];
 const playClean=s=>String(s).replace(/\^([a-ząćęłńóśźż])/g,(_,c)=>c.toUpperCase()).replace(/\^\*/g,'★');
 function playFont(ctx,text,x,y,color=7,shadow=null) {
   const x0=x;
@@ -72,7 +72,7 @@ function playStart() {
     const game=new LichPlay.Game(G,{seed:play.seed,depth:play.depth});
     if(play.level>1){const h=game.hero;h.level=play.level;h.xp=game.g.xp_req[h.level]||0;h.atk+=(h.level-1)*game.p.lvl_atk;h.maxHp+=(h.level-1)*game.p.lvl_hp;h.hp=h.maxHp;}
     if(play.depth===1&&play.level===1){game.introPages=[];const lines=game.g.windows.ml_intro;for(let i=0;i<lines.length;i+=9)game.introPages.push(lines.slice(i,i+9));game.introPage=0;game.modal=game.introPages[0];}
-    play.game=game;play.sprites=playSprites(game.g);play.inventory=play.menu=false;play.paused=false;play.camera={x:game.hero.x,y:game.hero.y};play.started=performance.now();play.moveAt=0;
+    play.game=game;play.sprites=playSprites(game.g);play.inventory=play.menu=false;play.look=null;play.paused=false;play.camera={x:game.hero.x,y:game.hero.y};play.started=performance.now();play.moveAt=0;
     playSound(53);render();play.canvas?.focus();status('Artwork stays in sync with the editor. Apply edits & restart to reload rules and level settings.');
   } catch(e){status(`Cannot start: ${e.message}`,true);}
 }
@@ -85,10 +85,16 @@ function playAfterAction(oldTurn) {
 }
 function playCommand(cmd) {
   const g=play.game;
-  if(!g){if(cmd==='select'||cmd==='inventory')playStart();return;}
+  if(!g){if(['select','inventory','look'].includes(cmd))playStart();return;}
   if(!play.paused&&g.state==='playing'&&playEntry(performance.now())){play.entryUntil=0;return;}
   if(play.paused){if(cmd==='pause')play.paused=false;playRefresh();return;}
   if(cmd==='pause'){play.paused=true;playRefresh();return;}
+  if(cmd==='look'&&(play.inventory||g.modal||g.state!=='playing'))cmd='select';
+  if(cmd==='look'){
+    if(g.hero.paralysis||g.hero.confusion)return;
+    play.look=g.nextMonster(play.look);playSound(play.look?36:37);if(!play.look)play.nobodyUntil=performance.now()+1300;playRefresh();return;
+  }
+  if(play.look){play.look=null;playSound(35);playRefresh();return;}
   if(g.modal&&g.answers&&['up','down','select','inventory'].includes(cmd)){
     if(cmd==='up')g.answer=Math.max(0,g.answer-1);else if(cmd==='down')g.answer=Math.min(2,g.answer+1);else g.pickAnswer();playRefresh();return;
   }
@@ -112,6 +118,7 @@ function playCommand(cmd) {
 // After the last box: the picture of the ending, until Enter starts a new run.
 const entryPictures=ENTRY_PICTURES.map(src=>{const im=new Image();im.src=src;return im;});
 const itemPictures=new Image();itemPictures.src=ITEM_PICTURES;
+const monsterPictures=new Image();monsterPictures.src=MONSTER_PICTURES;
 function playEntry(now){
   const g=play.game;if(play.endingFor===g&&g.state!=='playing')return entryPictures[g.state==='won'?9:8];
   if(play.entryFor!==g||play.entryDepth!==g.depth){play.entryFor=g;play.entryDepth=g.depth;play.entryUntil=now+1800;}
@@ -158,7 +165,7 @@ function playDraw(now) {
     if(px < -8||px>128||py < -8||py>128)continue;
     const frame=e.prop?0:Math.min(3,Math.floor((now-play.moveAt)/(e===h?100:166)));
     let n=e.anim+frame;if(g.state==='won'&&g.has(e,'boss'))n=g.p.boss_dead_sprite;if(e===h&&g.state==='dead')n=g.p.death_sprite+Math.min(3,Math.floor((now-play.moveAt)/250));
-    const pal=g.fog[e.y*128+e.x]===1?PLAY_DARK:null;
+    const pal=e===play.look&&Math.floor(now/267)%2?PLAY_FLASH:g.fog[e.y*128+e.x]===1?PLAY_DARK:null;
     ctx.save();ctx.translate(px+(e.dir===-1?8:0),py);if(e.dir===-1)ctx.scale(-1,1);ctx.drawImage(e.role==='npc'&&(e.visitor||g.mission)?playNpc(e.visitor?g.g.visitors[g.visitor.n-1].sprite:g.mission.npc.sprite):spr(n,pal),0,0);
     const tall=e.prop?overhangFor(g.g,n):null;if(tall)ctx.drawImage(spr(tall.top,pal),0,-8);
     if(e.weapon&&e.hp>0)ctx.drawImage(spr(e.weapon.spr+frame),1,0);ctx.restore();
@@ -183,6 +190,11 @@ function playDraw(now) {
     if(thing<=30&&itemPictures.complete){ctx.fillStyle=PAL_CSS[9];ctx.fillRect(16,74,34,34);ctx.drawImage(itemPictures,(thing-1)*32,0,32,32,17,75,32,32);}
     if(play.menu){const it=g.inventory[play.cursor];const command=it?.type===1?(h.weapon===it?'s_unequip':'s_equip'):'s_use';playWindow(ctx,[g.text(command),g.text('s_discard')],35,25+play.cursor*6,70,play.action);}
   }
+  if(play.look){            // the window keeps away from the monster
+    const lines=g.monsterLines(play.look),high=lines.length*7+6,y=play.look.y>h.y?33:114-high,w=Math.max(...lines.map(playTextWidth))+7,right=play.look.x<h.x,id=play.look.id;
+    playWindow(ctx,lines,right?124-w:4,y,w);
+    const px=right?87:7;if(monsterPictures.complete){ctx.fillStyle=PAL_CSS[9];ctx.fillRect(px,y-33,34,34);ctx.drawImage(monsterPictures,id*32,0,32,32,px+1,y-32,32,32);}
+  } else if(now<play.nobodyUntil&&!play.inventory&&!g.modal){const line=g.text('s_look_none'),w=playTextWidth(line)+7;playWindow(ctx,[line],63-(w>>1),24,w);}
   if(g.modal&&g.face) {
     const y=g.answers?39:46;playWindow(ctx,g.modal,4,y,120);
     ctx.fillStyle=PAL_CSS[9];ctx.fillRect(7,y-33,34,34);ctx.drawImage(playFace(g.face-1),8,y-32);
@@ -200,8 +212,8 @@ function playRefresh() {
   const {summary,bag,log,message}=play.panels,g=play.game;
   if(!g){summary.textContent='A JavaScript port using the current game data.';bag.replaceChildren();log.replaceChildren();message.textContent='Press Enter or click Embark.';return;}
   const h=g.hero;summary.replaceChildren(...[['Floor',g.depth],['HP',`${h.hp} / ${h.maxHp}`],['Attack',g.damage(h)],['Level',h.level],['XP',`${h.xp} / ${g.g.xp_req[h.level+1]??'max'}`],['Turns',g.turn]].map(([k,v])=>hElementStat(g.g.language==='pl'?({Floor:'Piętro',Attack:'Atak',Level:'Poziom',Turns:'Tury'}[k]||k):k,v)));
-  message.textContent=play.paused?'Paused.':g.modal&&g.answers?'↑↓ choose the rhyme, Enter confirms.':g.modal?'Press Enter to continue reading.':play.inventory?'Backpack: ↑↓ select, Enter use/equip, C close.':g.state==='dead'?'You died. Press Enter to retry this seed.':g.state==='won'?'Victory! Press Enter for a new run.':'Arrow keys / WASD move and interact. X opens backpack.';
-  if(g.g.language==='pl')message.textContent=play.paused?'Pauza.':g.modal&&g.answers?'↑↓ wybierz rym, Enter zatwierdza.':g.modal?'Naciśnij Enter, aby czytać dalej.':play.inventory?'Plecak: ↑↓ wybór, Enter użyj/załóż, C zamknij.':g.state==='dead'?'Śmierć. Enter: spróbuj ponownie.':g.state==='won'?'Zwycięstwo! Enter: nowa gra.':'Strzałki / WASD: ruch i interakcja. X: plecak.';
+  message.textContent=play.paused?'Paused.':play.look?'Space: next monster. Any other key closes.':g.modal&&g.answers?'↑↓ choose the rhyme, Enter confirms.':g.modal?'Press Enter to continue reading.':play.inventory?'Backpack: ↑↓ select, Enter use/equip, C close.':g.state==='dead'?'You died. Press Enter to retry this seed.':g.state==='won'?'Victory! Press Enter for a new run.':'Arrow keys / WASD move and interact. X opens backpack, Space shows the monsters in sight.';
+  if(g.g.language==='pl')message.textContent=play.paused?'Pauza.':play.look?'Spacja: następny potwór. Inny klawisz zamyka.':g.modal&&g.answers?'↑↓ wybierz rym, Enter zatwierdza.':g.modal?'Naciśnij Enter, aby czytać dalej.':play.inventory?'Plecak: ↑↓ wybór, Enter użyj/załóż, C zamknij.':g.state==='dead'?'Śmierć. Enter: spróbuj ponownie.':g.state==='won'?'Zwycięstwo! Enter: nowa gra.':'Strzałki / WASD: ruch i interakcja. X: plecak, spacja: potwory w zasięgu wzroku.';
   bag.replaceChildren(...g.inventory.map((it,i)=>{
     const row=hElementRow(it,i,g);return row;
   }));
@@ -245,9 +257,9 @@ VIEWS.play=()=>{
     h('label',{class:'chk'},h('input',{type:'checkbox',checked:play.sound,onchange:e=>{play.sound=e.target.checked;if(play.sound)playSound(34);}}),'Sound'),
     h('button',{onclick:()=>play.canvas?.requestFullscreen?.()},'Fullscreen'));
   box.append(controls,h('p',{class:'note','data-art-status':'true'},`Artwork: ${ART_STYLES.find(p=>p.id===G.art_style)?.name||'Mixed / custom'} · Tall props: ${Object.values(G.overhangs||{}).filter(p=>p.enabled).length}. Artwork syncs when you open Play; rule changes need a restart.`));
-  const canvas=h('canvas',{width:128,height:128,class:'px play-screen',tabindex:0,'aria-label':'Playable game. Arrow keys or WASD move, X backpack, C close, P pause.'});play.canvas=canvas;
+  const canvas=h('canvas',{width:128,height:128,class:'px play-screen',tabindex:0,'aria-label':'Playable game. Arrow keys or WASD move, X backpack, Space monsters in sight, C close, P pause.'});play.canvas=canvas;
   canvas.addEventListener('keydown',e=>{
-    const keys={ArrowLeft:'left',a:'left',ArrowRight:'right',d:'right',ArrowUp:'up',w:'up',ArrowDown:'down',s:'down',x:'select',v:'select',m:'select',Enter:'select',' ':'select',c:'close',z:'close',Escape:'close',n:'close',p:'pause','.':'wait'};
+    const keys={ArrowLeft:'left',a:'left',ArrowRight:'right',d:'right',ArrowUp:'up',w:'up',ArrowDown:'down',s:'down',x:'select',v:'select',m:'select',Enter:'select',' ':'look',c:'close',z:'close',Escape:'close',n:'close',p:'pause','.':'wait'};
     const cmd=keys[e.key]||keys[e.key.toLowerCase()];if(!cmd||e.ctrlKey||e.metaKey||e.altKey)return;
     e.preventDefault();if(e.repeat&&(!['left','right','up','down','wait'].includes(cmd)||performance.now()-play.lastInput<135))return;
     playCommand(cmd);
@@ -256,7 +268,7 @@ VIEWS.play=()=>{
   const message=h('p',{class:'note',role:'status'}),summary=h('div',{class:'play-stats'}),bag=h('div'),log=h('div',{class:'play-log',tabindex:0,'aria-label':'Game event log'});
   play.panels={summary,bag,log,message};
   const pad=h('div',{class:'play-pad'});
-  for(const [label,cmd] of [['↑','up'],['←','left'],['↓','down'],['→','right'],['X · backpack / select','select'],['C · close','close'],['Wait · .','wait']])pad.append(h('button',{onclick:()=>{playCommand(cmd);play.canvas?.focus();}},label));
+  for(const [label,cmd] of [['↑','up'],['←','left'],['↓','down'],['→','right'],['X · backpack / select','select'],['Space · monsters','look'],['C · close','close'],['Wait · .','wait']])pad.append(h('button',{onclick:()=>{playCommand(cmd);play.canvas?.focus();}},label));
   const view=h('div',{class:'play-display'},canvas,message,pad,h('p',{class:'note'},'Move into enemies to attack and into props to interact. Collect supplies, equip weapons, descend eight floors and defeat Raq’zul. Waiting with “.” is an editor convenience.'));
   const side=h('aside',{class:'play-sidebar panel'},summary,h('h3',{},G.language==='pl'?'Plecak':'Backpack'),bag,h('h3',{},G.language==='pl'?'Ostatnie zdarzenia':'Recent events'),log);
   box.append(h('div',{class:'play-layout'},view,side));

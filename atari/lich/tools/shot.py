@@ -3,7 +3,7 @@
 
     python3 tools/shot.py [frames] [script]
 script: comma-separated steps "N" (wait N frames), "f" (fire), "u/d/l/r" (tap
-direction), "c" (close key C), "s:name" (screenshot to shots/name.png).
+direction), "c" (close key C), "_" (SPACE), "s:name" (screenshot to shots/name.png).
 """
 import sys
 from pathlib import Path
@@ -27,6 +27,11 @@ def step(a, step):
         a.run_frames(4)
     elif step == 'c':
         a.kbcode, a.skstat = 0x12, 0xFB
+        a.run_frames(4)
+        a.kbcode, a.skstat = 0xFF, 0xFF
+        a.run_frames(4)
+    elif step == '_':
+        a.kbcode, a.skstat = 0x21, 0xFB
         a.run_frames(4)
         a.kbcode, a.skstat = 0xFF, 0xFF
         a.run_frames(4)

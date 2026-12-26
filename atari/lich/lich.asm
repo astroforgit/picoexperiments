@@ -367,7 +367,7 @@ frame30 = G+50      ; 0..29
 last_slot = G+51
 tc_clock = G+52
 in_held = G+53
-in_cnt  = G+54      ; 6 bytes
+in_cnt  = $1e90     ; 7 bytes, zeroed by clear_ram
 in_armed = G+60
 pal_k_shown = G+61
 snd_add = G+62
@@ -456,7 +456,7 @@ vbxe_ok
         sta modal_top
         sta pl_wpn
         sta mus_req
-        lda #$3f
+        lda #$7f
         sta in_armed            ; inputs count after a release
         lda #$ff
         sta pot_rest
@@ -567,6 +567,12 @@ cr_o    sta $d800,y
         inx
         cpx #$fd            ; $fd00-$fff9: sound effects (loaded)
         bne cr_os
+        ldx #NENT               ; map code -> entity id, the first match wins
+an_l    ldy m_code,x
+        txa
+        sta anim_id,y
+        dex
+        bne an_l
         rts
 
 ; ------------------------------------------------------------ NMI
@@ -672,7 +678,7 @@ rb_pk   cmp pot_rest
         sta tmp
         .endif
 rb_np   ; tmp = held mask
-        ldx #5
+        ldx #6
 rb_loop lda tmp
         and bit_tab,x
         bne rb_held
@@ -697,7 +703,7 @@ rb_rep  inc in_cnt,x
         and #3
         bne rb_next
 rb_press
-        lda rb_best             ; buttons are scanned 5..0: the highest wins
+        lda rb_best             ; buttons are scanned 6..0: the highest wins
         bpl rb_next
         stx rb_best
 rb_next dex
@@ -710,16 +716,16 @@ rb_done lda #$ff
         sta rb_best
         rts
 rb_best dta $ff
-bit_tab   dta 1,2,4,8,16,32
-bit_tab_n dta $fe,$fd,$fb,$f7,$ef,$df
+bit_tab   dta 1,2,4,8,16,32,64
+bit_tab_n dta $fe,$fd,$fb,$f7,$ef,$df,$bf
 ; PORTA nibble (inverted: 1 = pressed): up 1, down 2, left 4, right 8
 stick_bits
         dta 0,4,8,12,1,5,9,13,2,6,10,14,3,7,11,15
-; keyboard code -> buttons: A D W S, + * - = (arrows), X V M SPACE RETURN, C Z N ESC
+; keyboard code -> buttons: A D W S, + * - = (arrows), X V M RETURN, C Z N ESC, SPACE
 key_bits
         dta $00,$00,$00,$00,$00,$00,$01,$02,$00,$00,$00,$00,$20,$00,$04,$08
         dta $20,$00,$10,$00,$00,$00,$20,$10,$00,$00,$00,$00,$10,$00,$00,$00
-        dta $00,$20,$00,$10,$00,$20,$00,$00,$00,$00,$00,$00,$00,$00,$04,$00
+        dta $00,$40,$00,$10,$00,$20,$00,$00,$00,$00,$00,$00,$00,$00,$04,$00
         dta $00,$00,$00,$00,$00,$00,$00,$00,$00,$00,$02,$00,$00,$00,$08,$01
 
 ; ------------------------------------------------------------ no VBXE
@@ -813,6 +819,7 @@ code_end
         org $bdc0
         icl 'src/scenery.asm'
         icl 'src/intro.asm'
+        icl 'src/look.asm'
         .if * > $c000
         .error "scenery code overlaps windows"
         .endif
