@@ -215,14 +215,14 @@ up_l1   lda ptr+1
         bne up_loop
         rts
 
-; copy font masks and XDLs (7K) to VRAM $0c000
+; copy font masks, XDLs and lair colours (8K) to VRAM $0c000
 stage_misc
         jsr detect_vbxe
         bcc sx_done
         jsr memac_on
         mwa #$a000 ptr
         lda #$0c
-        ldx #28
+        ldx #32
         jsr upload_pages
         jsr memac_off
 sx_done rts
@@ -349,42 +349,55 @@ af_loop txa
         sta (vb),y
         iny
         sta (vb),y
-        lda state
-        bne af_done
-; Title: the colours of the picture, entries 64.., get darker by the same
-; amount per step, so the shadows close first.
-        ldy #VB_CSEL
-        lda #64
-        sta (vb),y
+        ; the picture of the title or the walls of the lair: these colours get
+        ; darker by the same amount per step, so the shadows close first
         ldx fade_k
         lda title_dark,x
         sta nmi_a
         ldx #0
+        lda state
+        bne af_lair
+        lda #64
+        jsr af_csel
 af_tl   ldy #VB_CR
         lda title_pal,x         ; red, green, blue: 96 of each
-        sec
-        sbc nmi_a
-        bcs af_t1
-        lda #0
-af_t1   sta (vb),y
+        jsr af_put
         lda title_pal+96,x
-        sec
-        sbc nmi_a
-        bcs af_t2
-        lda #0
-af_t2   iny
-        sta (vb),y
+        jsr af_put
         lda title_pal+192,x
-        sec
-        sbc nmi_a
-        bcs af_t3
-        lda #0
-af_t3   iny
-        sta (vb),y
+        jsr af_put
         inx
         cpx #96
         bne af_tl
 af_done rts
+af_lair lda #17                 ; lit, then dark
+        jsr af_csel
+af_ll   ldy #VB_CR
+        lda lair_pal,x
+        jsr af_put
+        lda lair_pal+30,x
+        jsr af_put
+        lda lair_pal+60,x
+        jsr af_put
+        inx
+        cpx #30
+        beq af_done
+        cpx #15
+        bne af_ll
+        lda #161
+        jsr af_csel
+        jmp af_ll
+af_csel ldy #VB_CSEL
+        sta (vb),y
+        rts
+af_put  sec
+        sbc nmi_a
+        bcs af_p1
+        lda #0
+af_p1   sta (vb),y
+        iny
+        rts
+lair_pal .ds 90
 title_dark dta 0,43,86,129,172,215,255
 
 ; ---------------------------------------------------------- blitter list

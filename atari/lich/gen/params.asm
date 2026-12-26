@@ -29,6 +29,7 @@ P_POT_MOB_A = 2        ; Monster from a pot (entity id)
 P_POT_MOB_B = 22        ; Alternative monster from a pot (entity id)
 P_POT_MOB_A_CHANCE = 45875        ; Chance of the first pot monster (0.7)
 P_JUNK_CHANCE = 19661        ; Otherwise empty pot, body or shelf holds a junk item (0.3)
+P_LAIR_ART = 1        ; Floors use their own lair tiles (0: the standard set)
 P_BLESS_CHANCE = 6554        ; Item is blessed (0.1)
 P_BLESS_FROM = 4        ; Blessed items from floor
 P_CURSE_CHANCE = 26214        ; Item is cursed (0.4)

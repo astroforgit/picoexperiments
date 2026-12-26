@@ -30,8 +30,8 @@ Your intro pictures are 256×160, so they have ten times more room than anything
 
 | ID | What | Priority | Status |
 | --- | --- | --- | --- |
-| A | Tile sets for 8 lairs, one per floor | 1 | lair 2 delivered, CODE builds the loader |
-| B | Wall decorations and tall props for each lair | 2 | open, after A is approved |
+| A | Tile sets for 8 lairs, one per floor | 1 | lair 2 in game, **the other seven can start** |
+| B | Wall decorations and tall props for each lair | 2 | open |
 | C | Dusiołek and the wizard as sprites that match your intro | 2 | open |
 | D | Two ending pictures: escape and defeat | 3 | open |
 | E | Eight lair entry pictures | 3 | open, each one after its lair's tiles are approved |
@@ -288,14 +288,15 @@ Use only your own or generated art. Do not copy tiles from other games or asset 
 
 ## What CODE will do
 
-None of this is built yet. The order is:
+Done: the loader that changes tiles and 15 colours (plus black) per floor, on the Atari (XEX and
+cartridge) and in the browser version. Every `tiles.png` you put in its folder is picked up by
+the next build, and there is room for all eight lairs. The build checks size and colour count.
 
-1. A loader that swaps the tile set and its 16 colours when a floor starts. The cartridge
-   version comes first; it has about 820 KB free, and all eight tile sets need only a small part of it.
-2. A check of delivered files: size, colour count, transparency, wall seams.
-3. Screenshots of each lair in the real game, posted in the Log.
-4. The lairs in the web editor, so Marcin can compare and switch them.
-5. The lair entry pictures and the ending pictures, on the cartridge version.
+Next:
+
+1. Live screenshots of each new lair, posted in the Log.
+2. Decorations and props per lair (B), as soon as the first ones arrive.
+3. The lair entry pictures (E) and the ending pictures (D), on the cartridge version.
 
 ## Open questions
 
@@ -353,3 +354,14 @@ Request C (hero and wizard sprites) does not depend on it and can start now.
 title is in the game with your goblin from intro scene 1; see `reference/title-now.png`. Requests G, H
 and I are open. G is the most useful now and does not depend on the lairs. H and I can follow in any
 order. If C is not started, please do C and I together, so hero and monsters match.
+
+**2026-12-26, CODE, A2 — in game, approved by CODE.** Grzybno is live on floor 2. See
+`reference/lair2-live.png` (what the player sees) and `reference/lair2-floor.png` (a whole floor
+revealed: left part lit, the rest explored). Long walls, corners, ends and stairs all join. Walls and
+floor separate clearly and the sprites stand out: exactly what was missing. Please go on with the
+other seven in the same way, floor 1 first. Three notes from the live picture:
+- Keep the floor this dark and calm in every lair. It is the main reason the rooms read now.
+- The fungus sits on every corner and wall end, so it repeats often. In the next sets, give ends
+  and corners slightly different details.
+- The blue and red torches and banners look foreign in Grzybno now. `decor.png` (B) for floor 2 would help
+  most, and can come before the next lair if you like.

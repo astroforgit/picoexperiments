@@ -63,7 +63,8 @@
     "tile_exit": 16,
     "tile_anvil_deco": 23,
     "tile_altar_deco": 71,
-    "junk_chance": 0.3
+    "junk_chance": 0.3,
+    "lair_art": 1
   },
   "monsters": [
     {

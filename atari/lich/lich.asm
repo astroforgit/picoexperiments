@@ -49,6 +49,7 @@ VB_BANK = $5f
 ; $00000 / $04000 / $30000  framebuffers 128x128 (stride 128)
 ; $08000 title picture 128x128, palette entries 64..159
 ; $0c000 font masks (glyph g at +g*4, stride 512)   $0d000/$0d400/$0d800 XDLs
+; $0dc00 colours of the lairs; their packed tiles: $36800 (one), end of $3e000-$3ffff (seven)
 ; $0e000 / $0f000 alternating blitter lists
 ; $34000 intro pages (4K), $35000 junk item lines, $36000 window pages (8 of 512)
 ; $37000 character sprites (8 plain, 8 dark; stride 128); ($37980-$37fff is the off-screen HUD)
@@ -735,6 +736,7 @@ nv_len  = *-nv_text
         icl 'src/draw.asm'
         icl 'src/text.asm'
         icl 'src/util.asm'
+        icl 'src/lair.asm'
         icl 'src/level.asm'
         icl 'src/entity.asm'
         icl 'src/items.asm'

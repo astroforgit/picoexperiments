@@ -26,6 +26,7 @@ import json
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import lichdata as LD
+import lairs as LR
 
 HERE = LD.HERE
 cart = LD.cart_bytes()
@@ -113,7 +114,6 @@ def xdl(base):
 for base in (0x00000, 0x04000, 0x30000):    # three framebuffers
     x = xdl(base)
     stage += x + bytes(0x400 - len(x))
-(HERE / 'data' / 'stage.bin').write_bytes(stage)     # VRAM $0C000..$0DBFF
 
 # ---------------------------------------------------------------- params
 mons = game['monsters']
@@ -328,7 +328,49 @@ for f in game['floors']:
         i += n
 if len(fl) > LD.FLOOR_BYTES:
     fail(f'hand-made floors use {len(fl)} bytes after compression (max {LD.FLOOR_BYTES})')
-(HERE / 'data' / 'floors.bin').write_bytes(bytes(fl) + bytes(LD.FLOOR_BYTES - len(fl)))
+PAL16 = [(0, 0, 0), (29, 43, 83), (126, 37, 83), (0, 135, 81), (171, 82, 54), (95, 87, 79), (194, 195, 199),
+         (255, 241, 232), (255, 0, 77), (255, 163, 0), (255, 255, 39), (0, 231, 88), (41, 173, 255),
+         (131, 118, 156), (255, 119, 168), (255, 204, 170)]
+# Lairs: tile sets of single floors.  VRAM: colours $0DC00 (96 bytes each), tiles
+# $36800 (the first set), then from the end of the hand-made floors downwards.
+lairs = LR.drawn() if P['lair_art'] else {}
+sets = [LR.standard(game, PAL16, lit, dpal)]
+lair_of = [0] * (LD.MAXFLOORS + 1)
+for floor, lair in lairs.items():
+    if floor <= LD.MAXFLOORS:
+        lair_of[floor] = len(sets)
+        sets.append(lair)
+if all(lair_of[1:P['last_floor'] + 1]):      # nobody needs the standard set
+    sets.pop(0)
+    lair_of = [max(0, v - 1) for v in lair_of]
+if len(sets) > 8:
+    fail('at most 8 different lairs')
+fl += bytes(LD.FLOOR_BYTES - len(fl))
+lair_at = []
+for i, lair in enumerate(sets):
+    data = LR.packed(lair)
+    if i == 0:
+        lair_first = data                    # goes into intro.bin
+        lair_at.append(0x36800)
+    else:
+        at = LD.FLOOR_BYTES - i * LR.BYTES
+        if any(fl[at:at + LR.BYTES]) or at < 0:
+            fail('the hand-made floors and the lair tiles do not fit together')
+        fl[at:at + LR.BYTES] = data
+        lair_at.append(0x3e000 + at)
+    stage += bytes(v for c in range(3) for p in lair['lit'][1:] + lair['dark'][1:] for v in [p[c]]) + bytes(6)
+if len(stage) > 0x2000:
+    fail('font, display lists and lair colours exceed 8K')
+(HERE / 'data' / 'stage.bin').write_bytes(stage + bytes(0x2000 - len(stage)))     # VRAM $0C000..$0DFFF
+(HERE / 'data' / 'floors.bin').write_bytes(bytes(fl))
+out.append(f'LAIR_TILES = {len(LR.TILES)}')
+out.append(dta('lair_tile', LR.TILES))
+out.append(dta('lair_of', lair_of))
+out.append(dta('lair_lo', [a & 255 for a in lair_at]))
+out.append(dta('lair_hi', [0x90 + (a >> 8 & 15) for a in lair_at]))
+out.append(dta('lair_bank', [a >> 12 for a in lair_at]))
+out.append(dta('lair_pal_lo', [i * 96 & 255 for i in range(len(sets))]))
+out.append(dta('lair_pal_hi', [0x9c + (i * 96 >> 8) for i in range(len(sets))]))
 out.append(dta('floor_lo', [o & 255 for o in offs] or [0]))
 out.append(dta('floor_hi', [o >> 8 for o in offs] or [0]))
 plan = list(game['floor_plan'])[:LD.MAXFLOORS]
@@ -387,6 +429,7 @@ for i, text in enumerate(fluff):
         put_text(0x1000 + i * 64 + row * 32, line, 'junk line', 112)
 # VRAM $36000: the other windows, one 512-byte page each like the intro
 PAGES = ['ml_anvil', 'ml_well', 'ml_altar', 'ml_win']
+intro_bin[0x2800:0x2800 + LR.BYTES] = lair_first
 for page, label in enumerate(PAGES):
     lines = game['windows'][label]
     if len(lines) > 12:
@@ -440,9 +483,6 @@ for i, c in enumerate(npcs, 1):
         opts.append(int(bool(more)))
         texts.append(dta(refs[-1], packed))
 qo += ['qp_lo dta ' + ','.join('<' + r for r in refs), 'qp_hi dta ' + ','.join('>' + r for r in refs), dta('qp_opt', opts)]
-PAL16 = [(0, 0, 0), (29, 43, 83), (126, 37, 83), (0, 135, 81), (171, 82, 54), (95, 87, 79), (194, 195, 199),
-         (255, 241, 232), (255, 0, 77), (255, 163, 0), (255, 255, 39), (0, 231, 88), (41, 173, 255),
-         (131, 118, 156), (255, 119, 168), (255, 204, 170)]
 DARK = LD.explodeval("0,0,1,5,1,1,13,6,4,4,9,3,13,5,1,1")
 faces = bytearray(8192)
 face_pal = PAL16 + [(0, 0, 0)] * 16

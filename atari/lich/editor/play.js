@@ -27,6 +27,17 @@ function playSprites(g) {
     ctx.putImageData(img,0,0);cache.set(key,c);return c;
   };
 }
+// Walls, floors and stairs of floors that have a lair of their own.
+function playLairSprites(g,depth,base) {
+  const lair=g.params.lair_art?LAIRS[depth]:null;if(!lair)return base;
+  const cache=new Map();return (n,pal)=>{
+    const tile=lair.tiles[n];if(!tile)return base(n,pal);
+    const colours=pal===PLAY_DARK?'dark':'lit',key=n+colours;if(cache.has(key))return cache.get(key);
+    const c=document.createElement('canvas');c.width=c.height=8;const ctx=c.getContext('2d'),img=ctx.createImageData(8,8);
+    [...tile].forEach((v,k)=>img.data.set([...lair[colours][parseInt(v,16)],255],k*4));
+    ctx.putImageData(img,0,0);cache.set(key,c);return c;
+  };
+}
 // The speaking characters: map sprite, and portrait from data/faces.bin.
 function playNpc(rows) {
   const c=document.createElement('canvas');c.width=c.height=8;const ctx=c.getContext('2d');
@@ -104,7 +115,9 @@ function playDraw(now) {
     const line=(text,y,color)=>playFont(ctx,text,(128-playTextWidth(text))>>1,y,color,1);
     line(G.texts.s_embark,112,[7,10,9,10][Math.floor(now/533)%4]);line(G.texts.s_credit1,121,9);return;
   }
-  const h=g.hero,progress=Math.min(1,Math.max(0,(now-play.moveAt)/240)),spr=play.sprites;
+  const h=g.hero,progress=Math.min(1,Math.max(0,(now-play.moveAt)/240));
+  if(play.lairFor!==play.sprites||play.lairDepth!==g.depth){play.lairFor=play.sprites;play.lairDepth=g.depth;play.lairSprites=playLairSprites(g.g,g.depth,play.sprites);}
+  const spr=play.lairSprites;
   const camera=play.camera;
   if(h.x<camera.x-2)camera.x=h.x+2;else if(h.x>camera.x+2)camera.x=h.x-2;
   if(h.y<camera.y-2)camera.y=h.y+2;else if(h.y>camera.y+2)camera.y=h.y-2;

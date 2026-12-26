@@ -226,6 +226,7 @@ mnl_fog sta FOG,x
         rts
 
 make_new_level
+        jsr load_lair
         lda #0
         sta phase
         sta floater_delay

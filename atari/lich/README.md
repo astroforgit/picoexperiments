@@ -28,6 +28,15 @@ One 128×128 picture, `data/title.png`, with the logo painted in. It has 96 colo
 `art-exchange/title/background.png` and `logo.png` when they exist, otherwise from the intro art and the
 font Ravie. The browser version shows the same file.
 
+## Lairs
+
+A floor can have its own walls, floors and stairs with 15 colours of its own. The build takes
+`art-exchange/lairs/<floor>-<name>/tiles.png` (see `tools/lairs.py` for the layout); floors without one
+use the standard bricks of the sprite sheet. The parameter `lair_art` set to 0 turns all lairs off. Packed
+tiles wait in VRAM at `$36800` and at the end of the hand-made floors area, which leaves less room for
+hand-made floors with every lair. `src/lair.asm` unpacks the set of a new floor. Lit tiles use palette
+entries 17 to 31, explored ones 161 to 175. `tools/test_scenery.py` checks every tile and colour.
+
 ## Shared art channel
 
 `ART-CHANNEL.md` holds the art requests for the assistant with the image tool, the file formats
