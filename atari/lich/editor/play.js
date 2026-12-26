@@ -86,14 +86,14 @@ function playAfterAction(oldTurn) {
 function playCommand(cmd) {
   const g=play.game;
   if(!g){if(cmd==='select'||cmd==='inventory')playStart();return;}
-  if(!play.paused&&playEntry(performance.now())){play.entryUntil=0;return;}
+  if(!play.paused&&g.state==='playing'&&playEntry(performance.now())){play.entryUntil=0;return;}
   if(play.paused){if(cmd==='pause')play.paused=false;playRefresh();return;}
   if(cmd==='pause'){play.paused=true;playRefresh();return;}
   if(g.modal&&g.answers&&['up','down','select','inventory'].includes(cmd)){
     if(cmd==='up')g.answer=Math.max(0,g.answer-1);else if(cmd==='down')g.answer=Math.min(2,g.answer+1);else g.pickAnswer();playRefresh();return;
   }
   if(g.modal){if(['select','close','inventory'].includes(cmd)){if(g.introPages&&g.introPage+1<g.introPages.length){g.modal=g.introPages[++g.introPage];}else{g.closeModal();g.introPages=null;}playRefresh();}return;}
-  if(g.state!=='playing'){if(cmd==='select')playStart();return;}
+  if(g.state!=='playing'){if(cmd==='select'){if(play.endingFor===g||!g.g.params.lair_art)playStart();else play.endingFor=g;}return;}
   if(play.inventory){
     if(cmd==='close'||cmd==='left'){if(play.menu)play.menu=false;else play.inventory=false;}
     else if(cmd==='up') {if(play.menu)play.action=Math.max(0,play.action-1);else play.cursor=Math.max(0,play.cursor-1);}
@@ -109,9 +109,11 @@ function playCommand(cmd) {
   const direction=['left','right','up','down','wait'].indexOf(cmd);if(direction>=0){const before=g.turn;try{g.act(direction);}catch(e){play.paused=true;status(`Play paused: ${e.message}`,true);}playAfterAction(before);}
 }
 // The picture of a new floor, until a key is pressed or 1.8 seconds have passed.
+// After the last box: the picture of the ending, until Enter starts a new run.
 const entryPictures=ENTRY_PICTURES.map(src=>{const im=new Image();im.src=src;return im;});
 function playEntry(now){
-  const g=play.game;if(play.entryFor!==g||play.entryDepth!==g.depth){play.entryFor=g;play.entryDepth=g.depth;play.entryUntil=now+1800;}
+  const g=play.game;if(play.endingFor===g&&g.state!=='playing')return entryPictures[g.state==='won'?9:8];
+  if(play.entryFor!==g||play.entryDepth!==g.depth){play.entryFor=g;play.entryDepth=g.depth;play.entryUntil=now+1800;}
   return g.state==='playing'&&g.g.params.lair_art&&now<play.entryUntil?entryPictures[g.depth-1]:null;
 }
 const titlePicture=new Image();titlePicture.src=TITLE_PICTURE;

@@ -5,16 +5,15 @@
 ; screen is black the picture of the floor goes to the map's VRAM and into the
 ; back buffer, with its colours in place of the title's.  The floor is made
 ; while it is shown.  $a000-$bfff is the cartridge then: nothing may use entities.
-ENTRY_BANK = 100                ; two banks per floor, then the palettes
+; Pictures 9 and 10 are the endings: death and victory.
+ENTRY_BANK = 100                ; two banks per picture, then the palettes
 cart_on dta 0
-entry_show
-        lda cart_on
+entry_show                      ; A = picture
+        ldx cart_on
         jeq en_r
-        lda pl_depth
-        sec
-        sbc #1
+        pha
         asl
-        adc #ENTRY_BANK
+        adc #ENTRY_BANK-2
         sta en_b
         lda #0
         sta ptr
@@ -49,7 +48,7 @@ en_c    lda (ptr),y
         lda en_v
         cmp #^VR_MAP*16+4
         bne en_4k
-        lda pl_depth
+        pla
         jsr entry_pal
         jsr clip_reset
         lda #^VR_MAP
@@ -71,11 +70,11 @@ en_f    sta fade_p
 en_r    rts
 ; the floor is ready: show the picture a moment longer, or until a button
 entry_end
-        lda cart_on
+        ldx #25
+en_wait lda cart_on
         beq en_r
+        stx en_v
         jsr bcb_flush
-        lda #25
-        sta en_v
         lda #$ff
         sta next_btn
 en_w    jsr flip
@@ -93,7 +92,11 @@ en_x    lda #$ff
         jsr fadeout
         inc state
         rts
-; palette A (0 title, 1..8 floors) -> title_pal
+; the ending: A = 9 death, 10 victory
+ending  jsr entry_show
+        ldx #250
+        bne en_wait
+; palette A (0 title, 1..8 floors, 9 death, 10 victory) -> title_pal
 entry_pal
         ldx cart_on
         beq en_r
@@ -103,7 +106,7 @@ entry_pal
         lda #0
         sta ptr
         tay
-        sta $d500+ENTRY_BANK+16
+        sta $d500+ENTRY_BANK+20
 ep_1    lda (ptr),y
         sta title_pal,y
         iny

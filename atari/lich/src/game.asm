@@ -186,6 +186,7 @@ mnl_fog sta FOG,x
         rts
 
 make_new_level
+        lda pl_depth
         jsr entry_show
         jsr mnl_go
         jmp entry_end

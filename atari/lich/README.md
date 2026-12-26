@@ -46,9 +46,10 @@ of floors 4 and 5 are 5 and 4 higher than in the original. Whoever adds loot mus
 
 The cartridge shows a painting with the floor's name while the floor is made. `tools/make_entries.py` turns
 `art-exchange/entries/` into `data/entries.bin` (and `editor/entry-pictures.js` for the browser);
-`cartridge/make_cart.py` stores it in banks 100 to 116 and sets `cart_on`. `entry_show` in `src/late.asm` copies the
+`cartridge/make_cart.py` stores it in banks 100 to 120 and sets `cart_on`. `entry_show` in `src/late.asm` copies the
 picture to the map's VRAM while the screen is black and borrows the title's palette. The plain XEX has no room for the
-pictures and goes straight to the floor.
+pictures and goes straight to the floor. Two more pictures (`art-exchange/endings/`) close the game after the last box: death and
+victory (`ending`).
 
 ## Lairs
 

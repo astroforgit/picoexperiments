@@ -127,7 +127,7 @@ shot.step(a, 'f')
 until(a, lambda: a.mem.ram[game['STATE']] == 1)
 # the picture of floor 1 with its own colours, then the floor
 entries = (ROOT / 'data/entries.bin').read_bytes()
-pal = lambda n: entries[16 * 8192 + n * 512:][:288]
+pal = lambda n: entries[20 * 8192 + n * 512:][:288]
 title_pal = lambda: bytes(a.mem.ram[game['TITLE_PAL']:game['TITLE_PAL'] + 288])
 until(a, lambda: a.mem.ram[game['STATE']] == 0 and a.mem.ram[game['FADE_K']] == 0)
 shown = {0: 0x00000, 1: 0x04000, 2: 0x30000}[a.mem.ram[game['PREV_BANK']]]
@@ -142,7 +142,27 @@ for _ in range(12):                             # the poem before floor 1
         a.run_frames(30)
 assert a.mem.ram[game['MODAL_TOP']] == 255
 assert a.mem.bank >= 128
-a.mem.ram[game['NEXT_STATE']], a.mem.ram[game['CHANGE_STATE']] = 0, 1
-a.run_frames(20)
+# the end: death or victory box, its picture, then the title with its own colours
+r, end = a.mem.ram, 9 if PART == 'bank0' else 10
+if end == 9:
+    r[game['E_HP'] + r[game['PL']]] = 0
+else:
+    r[game['PL_WIN']] = 1
+shot.step(a, 'r')
+until(a, lambda: r[game['MODAL_TOP']] != 255)
+a.run_frames(60)
+if SHOTS:
+    a.screenshot(ROOT / f'shots/cart_box{end}.png', scale=2)
+shot.step(a, 'f')
+until(a, lambda: r[game['STATE']] == 0 and r[game['FADE_K']] == 0)
+shown = {0: 0x00000, 1: 0x04000, 2: 0x30000}[r[game['PREV_BANK']]]
+assert bytes(a.vram[shown:shown + 0x4000]) == entries[(end - 1) * 0x4000:][:0x4000] and title_pal() == pal(end), 'the ending'
+if SHOTS:
+    a.screenshot(ROOT / f'shots/cart_end{end}.png', scale=2)
+a.run_frames(100)
+assert title_pal() == pal(end), 'the ending stays'
+shot.step(a, 'f')
+until(a, lambda: title_pal() == pal(0) and r[game['FADE_K']] == 0)
+print('ok ending', end)
 assert a.mem.ram[game['STATE']] == 0 and title_pal() == pal(0) and a.mem.bank >= 128, 'the title has its colours back'
 print('ok playing', PART)

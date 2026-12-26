@@ -380,13 +380,18 @@ uw_end  lda #$ff
 
 ; on_close of the death (1) and victory (2) boxes
 on_close
-        cmp #2
-        bne oc_1
+        clc
+        adc #8                  ; the picture
+        pha
+        jsr fadeout
+        pla
+        jsr ending
         lda #0
         sta pl_win
         lda #$fe
         jsr music
-oc_1    jsr fadeout
+        lda #215                ; the level stays black until the title
+        sta fade_p
         jmp swap_title
 
 ; ---------------------------------------------------------- draw

@@ -54,7 +54,7 @@ Your intro pictures are 256×160, so they have ten times more room than anything
 | A | Tile sets for 8 lairs, one per floor | 1 | in game |
 | B | Wall decorations and tall props for each lair | 2 | in game |
 | C | Dusiołek and the wizard as sprites that match your intro | 2 | in game |
-| D | Two ending pictures: escape and defeat | 3 | delivered |
+| D | Two ending pictures: escape and defeat | 3 | in game |
 | E | Eight lair entry pictures | 3 | in game |
 | F | Portraits of the eight speaking characters, and small sprites for seven of them | 1 | in game, revised wizard delivered |
 | G | Title screen: background and logo | 1 | in game |
