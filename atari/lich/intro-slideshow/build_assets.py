@@ -7,7 +7,7 @@ ROOT=Path(__file__).resolve().parent
 D=ROOT/'data';G=ROOT/'gen';D.mkdir(exist_ok=True);G.mkdir(exist_ok=True)
 W,H,PANEL=256,160,48
 font=json.loads((ROOT/'assets/font.json').read_text())
-images=[ImageOps.fit(Image.open(ROOT/f'assets/scene-{i+1}.png').convert('RGB'),(W,H),method=Image.Resampling.LANCZOS)for i in range(5)]
+images=[ImageOps.fit(Image.open(ROOT/f'assets/poppies/scene-{i+1}.png').convert('RGB'),(W,H),method=Image.Resampling.LANCZOS)for i in range(5)]
 montage=Image.new('RGB',(W,H*5))
 for i,im in enumerate(images):montage.paste(im,(0,i*H))
 shared=montage.quantize(colors=252,method=Image.Quantize.MEDIANCUT)

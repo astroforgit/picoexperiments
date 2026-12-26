@@ -7,7 +7,8 @@ of the wizard's dungeon. The rules and the engine are the port described below.
 
 `Dusiolek.car` is an AtariMax MaxFlash 8 Mbit image (CART type 42, 128 banks of 8K). It plays
 the illustrated intro (`intro-slideshow/`) and then starts the game. Fire shows the next
-picture; START or Esc goes straight to the game. It needs a 64K XL/XE and VBXE with 512 KB.
+picture; START or Esc goes straight to the game. The poem pages before floor 1 are left out
+there (`intro_show`), because the slideshow has told them; `lich.xex` still has them. It needs a 64K XL/XE and VBXE with 512 KB.
 
 ```sh
 ./cartridge/build.sh                # data, game, slideshow and Dusiolek.car (+ .rom without header)
@@ -30,7 +31,15 @@ blind, forget, xp, maxhp, hop, monster, food. "nothing" shows the item's own `li
 one of two texts `fx_<effect>_1/2`; `|` starts the second row. All of it is edited in the Items
 and Texts tabs. `src/fluff.asm` is the native code, `tools/test_junk.py` its test.
 
-The hero and the title logo are drawn by `tools/make_dusiolek_art.py`. Browser sessions saved
+## Containers
+
+Rooms hold clay pots, blue jars, barrels, crates, baskets, sacks and demijohns, each with its
+own broken picture. A prop with `container: "pot"` holds food and one with `"shelves"` drinks;
+`decor: true` lets the generator place it. The broken sprite must be the one before the intact
+sprite. `tools/test_containers.py [shot.png]` breaks every kind in a test room.
+
+The hero, the title logo, the containers and the banners ("Znikłeś!", "Wolność!" and the tags
+of the item alerts) are drawn by `tools/make_dusiolek_art.py`. Browser sessions saved
 earlier get the junk, names, windows and artwork once; anything edited by hand is kept.
 
 ## The original game

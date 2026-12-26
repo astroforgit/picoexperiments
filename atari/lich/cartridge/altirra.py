@@ -38,9 +38,7 @@ wait = lambda n: f'gcr ${n * FRAME:X}'
 pic = lambda s: f'.autotest_saveimage "{wdir}\\{s}.png"'
 press = f'e {L["NEXT_BTN"]:04X} 05'
 cmds = [f'.logopen "{wdir}\\debug.log"', wait(900), pic('intro'), 'r pc 0503', wait(250), pic('title'),
-        press, wait(200), pic('poem')]
-for _ in range(6):
-    cmds += [press, wait(30)]
+        press, wait(200), ]
 cmds += [wait(60), pic('game'), press, wait(30), pic('backpack'), 'r', '.logclose', '.autotest_exit']
 args = ['/nosi', '/w', '/portablealt', f'"{wdir}\\altirra.ini"', '/noautoprofile', '/hardware', '800xl',
         '/memsize', '64K', '/pal', '/nobasic', '/nostereo', '/cart', f'"{wdir}\\game.car"', '/autotest', '/debug']
@@ -50,7 +48,7 @@ quoted = ','.join("'" + x.replace("'", "''") + "'" for x in args)
     f'$p=Start-Process -FilePath "$env:USERPROFILE\\OneDrive\\Desktop\\atari\\emulator\\Altirra64.exe" -ArgumentList @({quoted}) -PassThru\n'
     "if(!$p.WaitForExit(90000)){$p.Kill(); 'timeout'}\n")
 print(run('powershell.exe', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', wdir + '\\run.ps1'))
-for name in ('intro.png', 'title.png', 'poem.png', 'game.png', 'backpack.png', 'debug.log'):
+for name in ('intro.png', 'title.png', 'game.png', 'backpack.png', 'debug.log'):
     if (ldir / name).exists():
         (out / name).write_bytes((ldir / name).read_bytes())
         (ldir / name).unlink()

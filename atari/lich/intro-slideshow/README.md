@@ -7,8 +7,8 @@ appears after its text finishes. After scene five the presentation loops.
 
 - `dusiolek-intro.xex`: standalone executable, requires VBXE with 512 KB VRAM.
 - `index.html`: offline browser preview with the same converted pictures/text.
-- `assets/scene-1.png` … `scene-5.png`: full-resolution illustrations.
-- `assets/prompts.json`: exact generation prompts; generated using the built-in imagegen tool.
+- `assets/poppies/scene-1.png` … `scene-5.png`: full-resolution illustrations.
+- `assets/poppies/atlas.png`: RPG-inspired source sheet. Cell six is an unused portrait. Original artwork remains in `assets/`.
 - `poem.txt`: editable text source. Verse groups are configured in `build_assets.py`.
 - `assets/font.json`: extracted game font, including Polish characters.
 

@@ -181,7 +181,17 @@ for i, a in enumerate(anim[1:], 1):
 out.append(dta('m_anim', [a & 255 for a in anim]))
 out.append(dta('m_page', [a >> 8 for a in anim]))
 out.append(dta('m_col', col('col')))
-out.append(dta('m_prop', col('prop', int)))
+# m_prop: 0 monster, 1 prop, 2 container with food, 3 container with drinks.
+# Breaking a container steps its sprite back by one, so that must be the wreck.
+boxes = [m.get('container') or ('pot' if i in (4, 18, 21) else None) for i, m in enumerate(mons, 1)]
+if any(b not in (None, 'pot', 'shelves') or (b and not m['prop']) for b, m in zip(boxes, mons)):
+    fail("container must be 'pot' or 'shelves', on a prop")
+out.append(dta('m_prop', [0] + [{'pot': 2, 'shelves': 3}.get(b, int(m['prop'])) for b, m in zip(boxes, mons)]))
+decor = [m['code'] for i, m in enumerate(mons, 1) if m.get('decor', i in (4, 18)) and boxes[i - 1]]
+if not decor:
+    fail('at least one container needs decor: true')
+out.append(f'pots_n = {len(decor)}')
+out.append(dta('pots', decor))
 out.append(dta('m_hp', col('hp')))
 out.append(dta('m_atk', col('atk')))
 out.append(dta('m_range', col('range')))
@@ -242,7 +252,6 @@ out.append(dta('floor_weights', game['floor_weights']))
 out.append(dta('pieces', [v for p in game['pieces'] for v in p], 9))
 
 title_map = [cart[0x2000 + y * 128 + 112 + x] for y in range(16) for x in range(16)]
-out.append(dta('title_map', title_map))
 
 dpal = LD.explodeval("0,0,1,5,1,1,13,6,4,4,9,3,13,5,1,1")
 lpal = LD.explodeval("1,5,4,11,9,13,7,7,14,10,7,7,7,6,15,7")
@@ -382,9 +391,10 @@ for page, label in enumerate(PAGES):
     for row, line in enumerate(lines):
         put_text(0x2000 + page * 512 + row * 32, line, label, 120)
     intro_bin[0x2000 + page * 512 + 384] = len(lines)
+intro_bin[0x2000 + 5 * 512:0x2000 + 5 * 512 + 256] = bytes(title_map)     # page 5: only read at the start
 (HERE / 'data/intro.bin').write_bytes(intro_bin)
 (HERE / 'gen/intro.asm').write_text(
-    f'INTRO_PAGES = {len(intro_pages)}\n' + ''.join(f'PG_{l[3:].upper()} = {i}\n' for i, l in enumerate(PAGES)))
+    f'INTRO_PAGES = {len(intro_pages)}\nPG_TITLE = 5\n' + ''.join(f'PG_{l[3:].upper()} = {i}\n' for i, l in enumerate(PAGES)))
 for label, lines in game['windows'].items():
     if label == 'ml_intro' or label in PAGES:
         continue

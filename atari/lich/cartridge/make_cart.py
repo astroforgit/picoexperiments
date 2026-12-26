@@ -16,7 +16,7 @@ import sys
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 sys.path.insert(0, str(ROOT / 'tools'))
-from emu import Atari
+from emu import Atari, load_labels
 
 BANK = 8192
 INTRO = ROOT / 'intro-slideshow'
@@ -48,6 +48,11 @@ def loaded_game():
         assert a.cpu.pc == 0x2000
         runs.append((bytes(a.mem.ram), bytes(a.vram)))
     (r0, v0), (r1, v1) = runs
+    # the slideshow has told the poem already: no second time before floor 1
+    show = load_labels(ROOT / 'lich.lab')['INTRO_SHOW']
+    assert r0[show] == r1[show] == 1
+    r0 = r0[:show] + b'\0' + r0[show + 1:]
+    r1 = r1[:show] + b'\0' + r1[show + 1:]
     return r0, v0, [x == y for x, y in zip(r0, r1)], [x == y for x, y in zip(v0, v1)]
 
 

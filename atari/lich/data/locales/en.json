@@ -201,7 +201,12 @@
     "bads",
     "ssief",
     "manki",
-    "croco"
+    "croco",
+    "barrel",
+    "crate",
+    "basket",
+    "sack",
+    "demijohn"
   ],
   "items": [
     "apple",

@@ -742,9 +742,12 @@ bake_title
         lda #7
         sta tmp
         jsr blit_emit
+        lda #PG_TITLE
+        ldx #$36
+        jsr page_load
         ldx #0
 bt_loop stx lp
-        lda title_map,x
+        lda inv_text,x
         beq bt_next
         sta tmp+1
         ; source raw sheet

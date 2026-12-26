@@ -143,11 +143,9 @@ assert a.mem.ram[game['STATE']] == 0, 'a fire button still held must not start t
 if SHOTS and PART == 'start':
     a.screenshot(ROOT / 'shots/cart_title.png', scale=2)
 shot.step(a, 'f')
-until(a, lambda: a.mem.ram[game['STATE']] == 1 and a.mem.ram[game['INTRO_ACTIVE']] == 1)
-for _ in range(6):
-    shot.step(a, '30')
-    shot.step(a, 'f')
-a.run_frames(30)
+until(a, lambda: a.mem.ram[game['STATE']] == 1)
+a.run_frames(60)
+assert a.mem.ram[game['INTRO_ACTIVE']] == 0, 'the poem is told once'
 assert a.mem.ram[game['MODAL_TOP']] == 255
 assert a.mem.bank >= 128
 print('ok playing', PART)

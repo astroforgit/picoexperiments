@@ -25,6 +25,7 @@ VIEWS.pieces=()=>{
  if(objectArtSelection)box.append(objectPixelEditor());
  const cards=h('div',{class:'object-art-cards'});
  const specs=[[4,'Pot','Intact','Broken'],[18,'Second pot','Intact','Broken'],[5,'Chest','Closed','Open'],[6,'Bookcase / shelves','Unsearched','Searched'],[21,'Corpse','Unsearched','Searched'],[25,'Pool','Full','Depleted'],[13,'Spike trap','Armed','Triggered'],[9,'Altar','Appearance',null],[20,'Anvil','Appearance',null]];
+ G.monsters.forEach((m,i)=>{if(m.container&&![4,18,21].includes(i+1))specs.push([i+1,m.name,'Intact','Broken']);});
  for(const [id,name,before,after] of specs){const m=G.monsters[id-1];if(!m)continue;const states=h('div',{class:'actions'});
   for(const [label,n] of [[before,m.anim],...(after?[[after,m.anim-1]]:[])]){const tile=h('div',{class:'col'},h('strong',{},label),objectArtPreview(n),h('button',{onclick:()=>editObjectSprite(n,`${name}: ${label}`)},`Edit ${label.toLowerCase()} · ${n}`));const top=overhangFor(G,n);if(top)tile.append(h('button',{onclick:()=>editObjectSprite(top.top,`${name}: ${label} upper`)},`Edit upper · ${top.top}`));states.append(tile);}
   cards.append(h('article',{class:'panel'},h('h3',{},name),states));

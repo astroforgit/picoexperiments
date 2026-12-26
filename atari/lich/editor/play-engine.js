@@ -25,7 +25,7 @@ function generate(g, depth, rng) {
   const code=id => g.monsters[id-1]?.code || 0;
   const mobs=g.monsters.filter((m,i)=>i && !m.prop && m.enabled!==false && m.depth<=depth);
   const placeMob=(x,y,c) => { c = c || rng.pick(mobs)?.code; if(c && onFloor(x,y,c)) placed++; };
-  const pot=()=>code(rng.int(2) ? 4 : 18);
+  const pots=g.monsters.filter((m,i)=>m.decor??(i===3||i===17)).map(m=>m.code),pot=()=>rng.pick(pots);
   const make=(type,w,h) => {
     const r={type,x:12,y:12,w:p.room_w_min+rng.int(p.room_w_rnd),h:p.room_h_min+rng.int(p.room_h_rnd),oob:0,style:rng.pick(g.floor_weights)};
     if(w!==undefined) {r.w=w;r.h=h;}
@@ -364,13 +364,14 @@ class Game {
       }return true;
     }
     if(e.id===7||e.id===8){e.hp=0;return true;}
-    if([4,5,6,18,21].includes(e.id)) {
-      const found=e.id===5?'chest':e.id===6?'shelves':'pot';let id;
+    const box=e.container||([4,18,21].includes(e.id)?'pot':null);
+    if(box||e.id===5||e.id===6) {
+      const found=e.id===5?'chest':e.id===6?'shelves':box;let id;
       if(e.id===5||e.hasitem){const pool=this.g.items.map((it,i)=>({it,id:i+1})).filter(v=>v.it.found===found&&v.it.depth<=this.depth);id=this.rng.pick(pool)?.id;}
       else if(e.id!==6&&this.rng.chance(this.p.pot_mob_chance)&&this.entities.length<224){const id=this.rng.chance(this.p.pot_mob_a_chance)?this.p.pot_mob_a:this.p.pot_mob_b;if(this.g.monsters[id-1]?.enabled!==false)this.entities.push(this.makeEntity(id,x,y));}
       else if(this.inventory.includes(null)&&this.rng.chance(this.p.junk_chance??0))id=this.lootId('junk');
       if(id&&!this.giveItem(this.makeItem(id)))return false;
-      e.used=true;e.anim--;if([4,18,21].includes(e.id))e.walkable=true;return true;
+      e.used=true;e.anim--;if(box)e.walkable=true;return true;
     }
     // Gates and levers retain the original port's blocking behavior.
     return true;

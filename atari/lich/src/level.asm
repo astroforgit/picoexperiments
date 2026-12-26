@@ -925,16 +925,13 @@ pr_ux   ldx lp2
 pr_done sec
         rts
 
-; A = map code of a pot: the two pot kinds alternate (rnd)
+; A = map code of a random container (pot, barrel, crate...)
 pot_code
-        lda #2
+        lda #pots_n
         jsr intrnd
         tax
-        lda m_code+18
-        cpx #0
-        beq pc_r
-        lda m_code+4
-pc_r    rts
+        lda pots,x
+        rts
 
 ; rset(A): mset(rcx, rcy, A)
 rset    ldy rcx

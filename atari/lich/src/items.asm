@@ -919,12 +919,10 @@ in_cont ldx in_e
         beq in_chest
         cmp #6
         beq in_shelf
-        cmp #4
-        beq in_pot
-        cmp #18
-        beq in_pot
-        cmp #21
-        beq in_pot
+        tay
+        lda m_prop,y
+        cmp #2
+        bcs in_pot
 in_yes  sec
         rts
 in_chest
@@ -940,11 +938,14 @@ in_shelf
         lda e_fl,x
         and #F_ITEM
         beq in_junk
+in_drink
         mwa #list_drinks sp
         lda #list_drinks_n
         jsr get_depth_item
         jmp in_got
-in_pot  ldy #50
+in_pot  sta an_lo               ; 2 food, 3 drinks
+        tya
+        ldy #50
         cmp #21
         bne in_p1
         ldy #60
@@ -952,6 +953,9 @@ in_p1   sty in_snd
         lda e_fl,x
         and #F_ITEM
         beq in_p2
+        lda an_lo
+        cmp #3
+        beq in_drink
         mwa #list_food sp
         lda #list_food_n
         jsr get_depth_item
@@ -1008,14 +1012,11 @@ in_used ldx in_e
         jsr sfx
         ldx in_e
         dec e_fbase,x
-        lda e_id,x
-        cmp #4
-        beq in_walk
-        cmp #18
-        beq in_walk
-        cmp #21
-        bne in_yes2
-in_walk lda e_fl,x
+        ldy e_id,x
+        lda m_prop,y
+        cmp #2
+        bcc in_yes2
+        lda e_fl,x
         ora #F_WALK
         sta e_fl,x
 in_yes2 sec

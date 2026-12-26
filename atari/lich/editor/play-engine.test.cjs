@@ -114,8 +114,8 @@ test('disabled roster excludes procedural, custom-map, pot and summoned enemies'
 });
 
 test('additive bestiary preserves original definitions and has unique new slots and codes',()=>{
- const g=data();assert.equal(g.monsters.length,55);
- assert.equal(new Set(g.monsters.map(m=>m.code)).size,55);
+ const g=data();assert.equal(g.monsters.length,60);
+ assert.equal(new Set(g.monsters.map(m=>m.code)).size,60);
  const added=g.monsters.filter(m=>m.catalog_key);assert.equal(added.length,30);
  assert.equal(new Set(added.flatMap(m=>[m.anim,m.anim+1,m.anim+2,m.anim+3])).size,120);
  assert.ok(added.every(m=>m.anim>=256&&m.anim+3<384&&!m.abilities.includes('boss')));
@@ -135,4 +135,11 @@ test('junk: every effect, its own line for nothing, and never a blocked backpack
  // an empty pot gives junk; a full backpack just breaks it
  for(const full of [false,true]){const p=fixture([[4,6,5]]);const pot=mob(p,4);pot.hasitem=false;p.inventory.fill(null);if(full)p.inventory=p.inventory.map(()=>p.makeItem(1));
   p.rng.chance=c=>c!==p.p.pot_mob_chance;p.interact(6,5);assert.equal(pot.used,true);assert.equal(p.inventory.filter(i=>i&&i.type===2).length,full?0:1);}
+});
+test('containers: every kind breaks into walkable debris, all kinds are generated',()=>{
+ const g=data(),kinds=g.monsters.map((m,i)=>m.container?i+1:0).filter(Boolean);assert.equal(kinds.length,8);
+ for(const id of kinds){const p=fixture([[id,6,5]]),e=mob(p,id),anim=e.anim;e.hasitem=true;p.depth=4;p.inventory.fill(null);assert.equal(p.walkable(6,5),false);
+  p.interact(6,5);assert.equal(e.anim,anim-1);assert.equal(p.walkable(6,5),true);assert.equal(p.inventory[0].found,g.monsters[id-1].container);}
+ const seen=new Set();for(let seed=1;seed<=40;seed++)for(const e of new Game(g,{seed,depth:4}).entities)if(e.container)seen.add(e.id);
+ assert.deepEqual([...seen].sort((a,b)=>a-b),kinds);
 });
