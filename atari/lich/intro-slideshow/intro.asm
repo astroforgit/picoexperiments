@@ -102,8 +102,20 @@ wait_frame
         jsr advance_scroll
         jmp main_loop
 advance_scroll
-        inc scroll
-        bne check_end
+        ; Change the XDL only between complete verses, never mid-glyph.
+        inc page_ticks
+        lda page_ticks
+        cmp #page_step
+        bcs page_ready
+        rts
+page_ready
+        lda #0
+        sta page_ticks
+        clc
+        lda scroll
+        adc #page_step
+        sta scroll
+        bcc check_end
         inc scroll+1
 check_end
         ldx scene
@@ -128,6 +140,7 @@ scene_start
         lda #0
         sta scroll
         sta scroll+1
+        sta page_ticks
         sta divider
         lda scene
         asl
@@ -155,6 +168,22 @@ scene_start
         rts
 update_scroll
         ldx scene
+        cpx #1
+        bne text_position
+        ; Scene two's XDL image address, in the mapped $7e000 window.
+        lda #<wide_page
+        ldy scroll
+        cpy #flower_tick
+        bcc set_portrait
+        lda #<flower_page
+set_portrait
+        sta $9029
+        lda #>wide_page
+        bcc set_portrait_hi
+        lda #>flower_page
+set_portrait_hi
+        sta $902a
+text_position
         clc
         lda text_mid,x
         adc scroll
@@ -229,6 +258,7 @@ irq     rti
 frame dta 0
 scene dta 0
 scroll dta a(0)
+page_ticks dta 0
 divider dta 0
 scroll_delay dta 6
 paused dta 0

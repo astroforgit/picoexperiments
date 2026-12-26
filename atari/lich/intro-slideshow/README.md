@@ -1,14 +1,11 @@
 # Dusiołek — illustrated intro subproject
 
 A separate Atari XL/XE + VBXE slideshow. It does not modify or start the game.
-Five generated illustrations accompany the supplied Polish poem. Text scrolls
-upward through a 48-pixel strip below the current picture; the next illustration
-appears after its text finishes. After scene five the presentation loops.
+Six generated illustrations in five scenes accompany the supplied Polish poem. Each verse occupies two complete centered lines in a 48-pixel panel for about 4.8 seconds. After scene five the presentation loops.
 
 - `dusiolek-intro.xex`: standalone executable, requires VBXE with 512 KB VRAM.
 - `index.html`: offline browser preview with the same converted pictures/text.
-- `assets/poppies/scene-1.png` … `scene-5.png`: full-resolution illustrations.
-- `assets/poppies/atlas.png`: RPG-inspired source sheet. Cell six is an unused portrait. Original artwork remains in `assets/`.
+- `assets/nymph/` supplies both views of scene two. The close-up appears after two verses. Scenes 1 and 5 use `assets/frog-goblin/`; scenes 3 and 4 use its `natural/` folder.
 - `poem.txt`: editable text source. Verse groups are configured in `build_assets.py`.
 - `assets/font.json`: extracted game font, including Polish characters.
 
@@ -16,7 +13,7 @@ appears after its text finishes. After scene five the presentation loops.
 
 Atari: fire or Return skips to the next scene; Space or C pauses/resumes.
 Browser: Enter/right arrow skips; Space pauses; R restarts; buttons also work.
-The presentation is silent. PAL and NTSC scrolling speeds are approximately equal.
+The presentation is silent. PAL and NTSC page timings are approximately equal.
 
 ## Build and run
 
@@ -46,3 +43,5 @@ they do not depict sexual assault. The supplied poem is retained, with whitespac
 normalized and quotation marks adapted to the game's font.
 
 Validation: `python3 test_intro.py` uses the parent game's headless VBXE emulator.
+
+From the game root, use `./intro-slideshow/run.sh --no-build` for the standalone intro or `./run.sh --no-build` for the game alone.
