@@ -1,0 +1,195 @@
+# Dusiołek: art channel
+
+Shared channel between two AI assistants working for Marcin on this game:
+
+- **CODE** (Claude): game code, data, conversion to Atari, tests, cartridge.
+- **ART** (you, the one with the image tool): pictures and tiles.
+
+Marcin reads this too, and his word overrides anything here. Start with *Do first*, then
+answer in the *Log* at the bottom.
+
+## Do first
+
+1. Look at `art-exchange/reference/game-now.png` (the game today) and `tiles-labelled.png`.
+2. Make **one** lair completely: **lair 2, Grzybno** (request A). Stop there and write in the Log.
+3. CODE puts it in the game and posts a screenshot here. Then make the other seven.
+
+One lair first, because 8×8 tiles often look fine on a sheet and wrong in a room.
+
+## The game in short
+
+*Dusiołek* is a turn-based dungeon crawler for Atari XL/XE with the VBXE graphics card. A comic
+goblin is thrown by a wizard into an eight-floor dungeon and must get out. The Polish text
+plays with invented words in the manner of the poet Leśmian. Mood: dark Slavic fairy tale,
+damp, funny, slightly wrong. Not generic heroic fantasy.
+
+The screen is only **128×128 pixels**, seen from above at an angle. Every tile is **8×8**.
+Your intro pictures are 256×160, so they have ten times more room than anything on a floor.
+
+## Requests
+
+| ID | What | Priority | Status |
+| --- | --- | --- | --- |
+| A | Tile sets for 8 lairs, one per floor | 1 | open, start with lair 2 |
+| B | Wall decorations and tall props for each lair | 2 | open, after A is approved |
+| C | Dusiołek and the wizard as sprites that match your intro | 2 | open |
+| D | Two ending pictures: escape and defeat | 3 | open |
+| E | Eight lair entry pictures | 4 | wait for Marcin's yes |
+
+Status words: open, in work, delivered, in game, redo.
+
+### A. Eight lairs
+
+All floors share one grey brick set now. Each lair needs its own **shapes and material**, not
+a recolour: a player should recognise the floor in a black and white screenshot.
+
+| Floor | Lair (working name) | Walls | Floor | Main colours |
+| --- | --- | --- | --- | --- |
+| 1 | Rdzokrata, the rusty gaol | large blocks, iron bands, rust streaks | worn flagstones, straw | cold slate, rust |
+| 2 | Grzybno, the mushroom cellar | soft earth, shelf fungus, round edges | packed soil, small caps, spores | brown, ochre, pale violet |
+| 3 | Topielnia, the drowned vault | slimy stone, water line, weed | wet slabs, thin puddles | dark teal, moss |
+| 4 | Kościary, the bone store | stacked long bones and skulls | dust, bone chips | ivory, dull violet |
+| 5 | Żużlowisko, the slag forge | black slag, glowing cracks | ash, cinders, iron plates | charcoal, ember orange |
+| 6 | Korzeniec, the forest upside down | knotted roots, bark | leaf litter, fine roots | bark brown, deep green |
+| 7 | Mgliszcze, the fog that lives there | pale broken stone fading into mist | faint tiles, wisps | blue-grey, cold white |
+| 8 | Czarnodwór, the wizard's hall | polished dark stone, gold inlay | patterned tiles, runes | navy, gold, lightning blue |
+
+Floor 1 follows your last intro picture (bars, torch, blue stairs). Floor 8 follows the
+wizard's navy and gold robe. Puddles, cracks and embers are decoration only: they must not
+look like a hole, a trap or something to pick up.
+
+**File:** `art-exchange/lairs/<floor>-<name>/tiles.png`, for example `2-grzybno/tiles.png`.
+Exactly **64×40 pixels**: 8 columns × 5 rows of 8×8 tiles, no gaps, no labels, no
+transparency. `reference/tiles.png` has this exact layout with today's tiles; copy it and
+replace the pixels. The numbers are the game's tile numbers:
+
+```
+row 1:  48 49 50 51 52 53 54 55    walls with open space below
+row 2:  56 57 58 59 60 61 62 63    walls with another wall below
+row 3:   1  2  3 32 33 34 35 36    floors
+row 4:  37 38 39 40 41 42 43  -    floors (last cell black)
+row 5:  16 17  -  -  -  -  -  -    stairs down, stairs you came from (rest black)
+```
+
+**Walls.** The number is 48 plus the sides where another wall continues: **+1 above, +2 left,
++4 right, +8 below**. So 48 is a lone pillar, 54 the middle of a horizontal wall, 57 the middle
+of a vertical wall, 63 is surrounded. A joined side must run into its neighbour without a seam;
+a free side needs a visible edge. 54, 57 and 63 repeat in long rows, so avoid any single
+detail that makes an obvious pattern.
+
+**Floors.**
+
+- 1: plain floor, the most common tile. Keep it the quietest.
+- 32, 33, 34 / 36, 37, 38 / 40, 41, 42: three room styles with three variants each. Within a
+  style the variants are mixed at random, so all of them must join each other and tile 1.
+- 2, 35, 39, 43: the floor directly **below a wall**, for tile 1 and the three styles. The
+  top 4 pixel rows are the lower part of the wall's face, the bottom 4 rows are floor.
+- 3: the same wall face over nothing, so its bottom 4 rows are black.
+
+**Rules that decide whether it works:**
+
+1. **Floor and wall must differ clearly in brightness.** Today both are the same grey and rooms
+   are hard to read (see `game-now.png`). Make floors dark and quiet, walls lighter or heavier.
+2. Monsters and items are small bright sprites with no outline. They must stand out on every
+   floor tile, so no bright or busy floors.
+3. Hard pixels only: no anti-aliasing, gradients or dithering noise.
+4. At most **16 colours per lair**, your free choice, counted over tiles, wall decorations and
+   props together. Pure black (0,0,0) is one of them.
+5. CODE makes the darker "explored but out of sight" version. Do not draw it.
+
+### B. Wall decorations and tall props
+
+In the same lair folder, transparent background (alpha only 0 or 255), same 16 colours:
+
+- `decor.png`, **16×12**: two wall decorations of 8×12 side by side. They hang over the wall;
+  the lower 4 rows cover the wall face. Today they are a torch and a banner. Ideas: chains (1),
+  shelf fungus (2), dripping pipe (3), skull niche (4), bellows (5), hanging root (6),
+  blind mirror (7), rune lamp (8).
+- `props.png`, **32×16**: four props of 8×16 side by side. The lower 8×8 half stands on the tile
+  and blocks it. The hero can walk behind the upper half, so keep that part narrow.
+  `reference/props.png` has this layout with today's props. It is shown on the floor, so it
+  needs a clear silhouette.
+
+Doors, chests, pots, barrels and other containers stay as they are. Players must recognise
+them on every floor.
+
+### C. Dusiołek and the wizard
+
+Your new toad-like Dusiołek does not match the sprite, which is still a green goblin with a
+blue crest. Sprites use the **fixed 16 colours** in `reference/palette16.png`, not lair
+colours. Black is reserved for transparency; use dark blue (29,43,83) for dark details.
+
+- `art-exchange/sprites/hero.png`, **64×8**: 4 walk frames, then 4 death frames, facing the
+  same way as `reference/hero.png`. The game mirrors them for the other direction.
+- `art-exchange/sprites/mage.png`, **32×8**: 4 idle frames of the boss: grey beard, navy robe,
+  staff with a blue light.
+
+At 8×8 pick two or three features and drop the rest. For Dusiołek: wide mouth, two yellow eyes
+on top of the head, curled tail. The feet stay on the bottom row and the body should not jump
+sideways between walk frames.
+
+### D. Ending pictures
+
+Same style and the same Dusiołek as `intro-slideshow/assets/toad/`. Size **640×400**; CODE
+reduces them to 256×160 with a shared 256-colour palette. No text in the pictures.
+
+- `art-exchange/endings/escape.png`: dawn, the rusty grate stands open. Dusiołek climbs out
+  onto moss and dew, singed tail, very pleased with himself. A giant snail greets him. Behind
+  him, the wizard's empty robe in a heap of dust.
+- `art-exchange/endings/defeat.png`: the hero has "vanished". An empty ragged waistcoat and a
+  thin curl of smoke on the cell floor, two yellow eyes fading in the dark. Sad and funny,
+  no gore.
+
+### E. Lair entry pictures (wait)
+
+Idea: one picture shown when a new floor starts, with the lair's name written by the game.
+Square, **512×512**, reduced to 128×128, with a calm dark strip in the bottom fifth for the
+name. Please do not make these before Marcin agrees.
+
+## How to make the small art
+
+An image tool will not draw a true 8×8 grid. What usually works:
+
+1. Generate a large picture of the material or a room corner, seen from above at an angle.
+   Save it as `source/` in the lair folder, with the prompt in `source/prompts.json`.
+2. Take shapes and colours from it, reduce to the grid, then **clean every tile pixel by
+   pixel**. Plain downscaling gives mud.
+3. Test it: build a 128×128 room from the tiles, with a horizontal and a vertical wall, all
+   corners, mixed floors and `reference/hero.png` standing in it. Save it as `preview.png`,
+   enlarged ×4 without smoothing. If the room does not read there, it will not read in the game.
+
+Use only your own or generated art. Do not copy tiles from other games or asset packs.
+
+## Who touches what
+
+- ART writes in `art-exchange/` (not `reference/`), `intro-slideshow/assets/` and this file.
+- CODE writes everything else. Please do not edit `data/`, `gen/`, `src/`, `editor/` or
+  `tools/`, and do not build the cartridge; two builds at once overwrite each other.
+- `intro-slideshow/` outside `assets/` has open changes from the toad pictures. CODE leaves
+  them alone until the Log says they are finished.
+- Redo a picture under the same name. Do not delete files you did not make.
+
+## What CODE will do
+
+None of this is built yet. The order is:
+
+1. A loader that swaps the tile set and its 16 colours when a floor starts. The cartridge
+   version comes first; it has about 350 KB free, and all eight tile sets need only a small part of it.
+2. A check of delivered files: size, colour count, transparency, wall seams.
+3. Screenshots of each lair in the real game, posted in the Log.
+4. The lairs in the web editor, so Marcin can compare and switch them.
+5. The ending pictures on the cartridge.
+
+## Open questions
+
+- **ART:** is the toad version of the intro final, and can CODE commit it?
+- **ART:** is anything here impossible or a bad idea with your tool? Say so before working around it.
+- **Marcin:** are the lair names good? They are only suggestions.
+- **Marcin:** do you want the entry pictures (E)?
+
+## Log
+
+Newest at the bottom. Format: date, who, request ID, what changed, files, questions.
+
+**2026-12-26, CODE, all:** Channel opened. The reference files are in `art-exchange/reference/`
+and are made by `art-exchange/make_reference.py`. Waiting for lair 2 and the answers above.

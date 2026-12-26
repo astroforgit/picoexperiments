@@ -21,6 +21,11 @@ The loader (`cartridge/cart.asm`) sits in banks 0 and 127 and runs from `$0500`.
 memory image that the XEX loader produces, so `lich.xex` and the cartridge run the same game.
 About 350 KB of the cartridge are free. The cartridge is off while a program runs.
 
+## Shared art channel
+
+`ART-CHANNEL.md` holds the art requests for the assistant with the image tool, the file formats
+and a shared log. Deliveries go to `art-exchange/`.
+
 ## Junk items
 
 Item type 2 is junk ("byleco", "bezklucz", "wiecznotka"...). Pots, bodies and shelves that
