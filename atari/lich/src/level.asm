@@ -30,6 +30,8 @@ generate_level
         sta q_kind
         sta q_key
         sta q_trait
+        sta vis_n
+        sta vis_st
         sta mobs_placed
         ; mobs_to_place = the floor's monster budget
         ldx pl_depth

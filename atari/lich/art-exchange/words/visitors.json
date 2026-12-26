@@ -1,0 +1,108 @@
+{
+  "pl": {
+    "latacz": {
+      "name": "łatacz dziur",
+      "ask": [
+        "^łatacz ^dziur:",
+        "^łatam portki, łatam fraki,",
+        "w brzuchu dziurę mam na flaki.",
+        "^daj mi strawy choć odrobinę,",
+        "nim przez dziurę się wywinę!"
+      ],
+      "thx": [
+        "^łatacz ^dziur:",
+        "^brzuch załatany! ^masz, zuchu,",
+        "niedoguzik po mym brzuchu.",
+        "^gdy go przyszyć do kubraka,",
+        "sam odpada, bestia taka!"
+      ]
+    },
+    "polszept": {
+      "name": "półszept",
+      "ask": [
+        "^półszept:",
+        "^pół mam gęby, pół mam ucha,",
+        "pół mnie gada, pół mnie słucha.",
+        "^daj mi strawę, turę czasu,",
+        "nazwę rzecz bez ambarasu."
+      ],
+      "thx": [
+        "^półszept:",
+        "^już ma imię rzecz bez miana.",
+        "^pół je szepcę dziś od rana,",
+        "drugie pół, choć siedzę cicho,",
+        "wyszeptało za mnie licho."
+      ]
+    },
+    "bezczaszek": {
+      "name": "bezczaszek",
+      "ask": [
+        "^bezczaszek:",
+        "^łeb mi z karku wczoraj prysnął,",
+        "pod regałem ząb mi błysnął.",
+        "^daj mi rondel, nim się zmyję,",
+        "bo mi deszcz napada w szyję."
+      ],
+      "thx": [
+        "^bezczaszek:",
+        "^już mi w kark nie pada z nieba,",
+        "brukwi zatem mi nie trzeba.",
+        "^bierz! ^służyła mi za głowę,",
+        "lecz poglądy ma surowe."
+      ]
+    }
+  },
+  "en": {
+    "latacz": {
+      "name": "mister patch",
+      "ask": [
+        "^mister ^patch:",
+        "^i mend a cuff, ^i mend a knee,",
+        "but who will mend the hole in me?",
+        "^a bite of food to plug the gap,",
+        "a little stitch, a little nap."
+      ],
+      "thx": [
+        "^mister ^patch:",
+        "^an unbutton for your coat!",
+        "^sew it snugly at the throat.",
+        "^when it falls, as buttons do,",
+        "the hole will still belong to you."
+      ]
+    },
+    "polszept": {
+      "name": "halfwhisper",
+      "ask": [
+        "^halfwhisper:",
+        "^half a mouth and half an ear,",
+        "half ^i say and half ^i hear.",
+        "^spend one turn and feed me too,",
+        "^i will name one thing for you."
+      ],
+      "thx": [
+        "^halfwhisper:",
+        "^now it has a name to keep.",
+        "^say it softly in your sleep.",
+        "^if it answers, let it be.",
+        "^that is just the rest of me."
+      ]
+    },
+    "bezczaszek": {
+      "name": "sir nohead",
+      "ask": [
+        "^sir ^nohead:",
+        "^rain runs down my hollow neck.",
+        "^all my shirts are now a wreck.",
+        "^give a sword to cut the rain,",
+        "let me wear dry socks again!"
+      ],
+      "thx": [
+        "^sir ^nohead:",
+        "^take this apple, once my head.",
+        "^i shall wear a blade instead.",
+        "^mind the pips and mind the skin,",
+        "all my thoughts are still within."
+      ]
+    }
+  }
+}

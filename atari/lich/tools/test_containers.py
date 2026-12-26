@@ -20,6 +20,9 @@ if '--in' not in sys.argv:
             shutil.copytree(ROOT / d, copy / d)
         for f in ('lich.asm', 'build.sh'):
             shutil.copy(ROOT / f, copy / f)
+        for f in ('portraits/portraits.png', 'portraits/portraits2.png', 'events/events.png'):
+            (copy / 'art-exchange' / f).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy(ROOT / 'art-exchange' / f, copy / 'art-exchange' / f)
         g = json.loads((copy / 'data/game.json').read_text())
         kinds = [i for i, m in enumerate(g['monsters'], 1) if m.get('container') or i == 5]
         rows = [[0] * 128 for _ in range(32)]

@@ -536,8 +536,8 @@ pl_dead lda e_hitc,x
         lda #$ff
         sta e_hitc,x
         ; "", "^killed by X", "on floor N.", ""
-        lda #32
-        ldx #32
+        lda #24
+        ldx #40
         jsr win_new
         mwa #s_none sp
         jsr win_line
@@ -561,6 +561,8 @@ pl_dead lda e_hitc,x
         jsr win_line
         lda #0
         jsr win_finish
+        lda #14
+        jsr pic_on
         lda #1
         jmp add_modal
 pl_dr   rts
@@ -580,8 +582,10 @@ wg_l    stx wg_n
         lda #23
         jsr music
         lda #8
-        ldx #24
+        ldx #38
         jsr win_new
+        lda #15
+        jsr pic_on
         lda #PG_WIN
         jsr page_window
         lda #112

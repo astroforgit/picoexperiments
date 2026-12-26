@@ -30,6 +30,7 @@ FLOOR = PART + 1
 KIND = ['', 'smash', 'slay', 'junk', 'food', 'rhyme']
 NPC = next(i for i, m in enumerate(game['monsters'], 1) if m.get('role') == 'npc')
 
+VISITORS = {c['floor']: (n, c) for n, c in enumerate(game['visitors'], 1)}
 a = shot.run('60,f')
 r = a.mem.ram
 for _ in range(60):                     # the poem opens when the floor is ready
@@ -140,6 +141,65 @@ def rows():
     return out
 
 
+def is_visitor(e):
+    return v('VIS_N') and (v('E_TX', e), v('E_TY', e)) == (v('VIS_X'), v('VIS_Y'))
+
+
+def carry(*things):
+    """Exactly these (item, identified) in the bag, the first slots first."""
+    for s in range(9):
+        r[L['IT_ON'] + s] = 0
+    for s, (n, known) in enumerate(things):
+        for k, val in dict(ON=1, ID=n, TYPE=game['items'][n - 1]['type'], TRAIT=1, STAT=1, IDF=known, EQ=0,
+                           HEAL=game['items'][n - 1]['heal'], HPMAX=0, ATK=1).items():
+            r[L['IT_' + k] + s] = val
+    r[L['INV_N']], r[L['PL_WPN']] = len(things), 255
+
+
+def visit(who, n, visitor):
+    """Trade with visitor n: nothing to give, the wrong things, then the deal."""
+    ask, thx = (page(0x35a00 + (n * 2 - 2 + k) * 256) for k in (0, 1))
+    bag = lambda: [(v('IT_ID', s), v('IT_IDF', s)) for s in range(8) if v('IT_ON', s)]
+    r[L['E_CONF'] + hero] = 0
+    pan = [i['name'] for i in game['items']].index('rondel') + 1
+    wrong = {1: [(16, 1)], 2: [(1, 0)], 3: [(1, 1)]}[n]     # junk; the only food is the unknown thing; food
+    good = {1: [(16, 1), (2, 1)], 2: [(8, 0), (1, 1)], 3: [(pan, 1)]}[n]
+    for bagful in ((), good, wrong):                        # (the first talk never trades)
+        carry(*bagful)
+        if bagful == good:
+            r[L['VIS_ST']] = 0
+        assert bump(who) == 0 and v('VIS_ST') == 1 and rows() == ask, (n, bagful, 'the request')
+        assert bag() == list(bagful)
+        shot.step(a, 'f')
+        a.run_frames(20)
+    if n == 3:                                              # never the weapon in use
+        carry(*good)
+        r[L['IT_EQ']], r[L['PL_WPN']] = 1, 0
+        assert bump(who) == 0 and v('VIS_ST') == 1
+        shot.step(a, 'f')
+        a.run_frames(20)
+    picture(f'visitor{n}')
+    carry(*good)
+    assert bump(who) == (n == 2), 'only a name costs a turn'
+    assert v('VIS_ST') == 0x80 and rows() == thx, 'the thanks'
+    want = {1: [(16, 1), (visitor['gives'], 1)], 2: [(8, 1)], 3: [(visitor['gives'], 1)]}[n]
+    assert sorted(bag()) == sorted(want) and v('INV_N') == len(want), (n, bag(), want)
+    picture(f'visitor{n}thanks')
+    shot.step(a, 'f')
+    a.run_frames(100)
+    before = bag()
+    assert bump(who) == 0 and rows() == thx and bag() == before, 'only one trade'
+    shot.step(a, 'f')
+    a.run_frames(20)
+    assert v('MODAL_TOP') == 255 and v('STATE') == 1
+    print(f'floor {FLOOR}: visitor {n} ok')
+
+
+def page(at):
+    mem = bytes(a.vram[at:at + 256])
+    return mem[1:].split(b'\xff')[:mem[0]]
+
+
 def packed(n, part):
     p = L[f'QP_{n}{part.upper()}']
     mem = bytes(r[p:p + 300])
@@ -160,8 +220,12 @@ if FLOOR <= 7:
             missing += 1
             continue
         ids = [v('E_ID', e) for e in ents()]
-        assert ids.count(NPC) == 1
-        who = next(e for e in ents() if v('E_ID', e) == NPC)
+        guests = [e for e in ents() if v('E_ID', e) == NPC and is_visitor(e)]
+        assert ids.count(NPC) == 1 + len(guests) and len(guests) == (FLOOR in VISITORS)
+        for e in guests:
+            assert v('E_PG', e) == 3 and v('E_FBASE', e) == VISITORS[FLOOR][0] - 1
+            assert (v('E_TX', e), v('E_TY', e)) in reach(False)[1], 'the visitor cannot be reached'
+        who = next(e for e in ents() if v('E_ID', e) == NPC and not is_visitor(e))
         at = v('E_TX', who), v('E_TY', who)
         shut, touched = reach(False)
         free, _ = reach(True)
@@ -177,7 +241,7 @@ if FLOOR <= 7:
         assert len(exits) == 1 and exits[0] in shut, 'the stairs need the key'
         boxes = [e for e in ents() if game['monsters'][v('E_ID', e) - 1].get('container')
                  and (v('E_TX', e), v('E_TY', e)) in shut]
-        assert len(boxes) >= 3, 'too few pots outside the chamber'
+        assert len(boxes) >= (3 if npc['wants'] == 'smash' else 1), 'too few pots outside the chamber'
         if npc['wants'] == 'slay':
             mobs = [e for e in ents() if not game['monsters'][v('E_ID', e) - 1]['prop']
                     and (v('E_TX', e), v('E_TY', e)) in shut]
@@ -186,7 +250,7 @@ if FLOOR <= 7:
     while v('Q_ST') != 1:
         new_floor(FLOOR)
     # ---- play the last floor: walk up to the character
-    who = next(e for e in ents() if v('E_ID', e) == NPC)
+    who = next(e for e in ents() if v('E_ID', e) == NPC and not is_visitor(e))
     assert v('E_FBASE', who) == FLOOR - 1 and v('E_PG', who) == 2
     call('DELHASH', hero)
     r[L['E_TX'] + hero], r[L['E_TY'] + hero] = v('E_TX', who) - 1, v('E_TY', who)
@@ -271,6 +335,9 @@ if FLOOR <= 7:
     assert v('Q_TRAIT') == 1
     a.run_frames(60)
     assert v('STATE') == 1
+    if FLOOR in VISITORS:
+        n, visitor = VISITORS[FLOOR]
+        visit(next(e for e in ents() if is_visitor(e)), n, visitor)
     print(f'floor {FLOOR}: {npc["wants"]} ok, {missing} of 3 floors had no room for a mission')
 else:
     new_floor(8)

@@ -457,10 +457,7 @@ dwn_2   sta wy+1
         lda #0
         sta spr_flip
         sta spr_var
-        lda ww
-        lsr
-        sec
-        sbc #20
+        lda #41             ; right of the picture
         jsr wx_plus
         lda wy
         sec
@@ -701,9 +698,9 @@ dwn_8   ldx w_i
         jsr draw_hud
 dwn_9   ldx w_i
         cpx talk_w
-        bne dwn_9b
+        jne dwn_9b
         lda wn_haslife,x
-        bne dwn_9b
+        jne dwn_9b
         ; the portrait stands on the box
         sta a1
         sta a3
@@ -713,7 +710,9 @@ dwn_9   ldx w_i
         sta bh+1
         sta bxor
         sta bmode
-        lda #7
+        lda wn_x,x
+        clc
+        adc #3
         sta a0
         lda wn_yh,x
         sec
@@ -732,9 +731,11 @@ dwn_9   ldx w_i
         sta bh+1
         sta bxor
         sta bmode
-        lda #8
+        ldx w_i
+        lda wn_x,x
+        clc
+        adc #4
         sta bx
-        sta bssy            ; 256 bytes per row
         lda a2
         clc
         adc #1
@@ -743,9 +744,22 @@ dwn_9   ldx w_i
         sta bw
         sta bh
         lda talk_face
+        pha
+        asl
+        asl
+        asl
+        asl
+        asl
         sta bsrc
-        lda #$e0            ; portraits at $2e000
+        pla
+        lsr
+        lsr
+        lsr
+        tax
+        lda pic_hi,x
         sta bsrc+1
+        lda pic_step,x
+        sta bssy
         lda #2
         sta bsrc+2
         lda #1
@@ -753,6 +767,9 @@ dwn_9   ldx w_i
         lda #$ff
         sta band
         jsr blit_fb
+        jmp dwn_9b
+pic_hi  dta $e0,$c0,$b0         ; $2e000, $2c000, $2b000
+pic_step dta 8,8,7              ; 256 or 128 bytes per row
 dwn_9b  ; life countdown / shrink, or the close hint
         ldx w_i
         lda wn_haslife,x

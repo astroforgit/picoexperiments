@@ -267,13 +267,20 @@ stage_title
         ldx #32
         jsr upload_pages
         jmp memac_off
-stage_faces
+stage_events
+        lda #$2c
+        bne stage_title
+stage_visitors
         jsr detect_vbxe
-        bcc si_done
+        bcc sv_done
         jsr memac_on
         mwa #$a000 ptr
-        lda #$2e
-        ldx #32
+        lda #$2b
+        ldx #16
         jsr upload_pages
         jmp memac_off
+sv_done rts
+stage_faces
+        lda #$2e
+        bne stage_title
         icl '../gen/sheetmaps.asm'

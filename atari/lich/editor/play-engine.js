@@ -121,6 +121,7 @@ function generate(g, depth, rng) {
     }
   }};
   settle();
+  let visitorAt=null;
   // Mission: the character on a tile with floor all around, three more pots, and the locked chamber.
   const who=missionOf(g,depth);
   if(who?.wants) for(let tries=0;tries<2048;tries++) {
@@ -129,6 +130,11 @@ function generate(g, depth, rng) {
     if(!open) continue;
     set(x,y,code(npcId(g)));
     if(who.wants==='smash')for(let i=0;i<3;) if(onFloor(rng.int(128),rng.int(32),pot())) i++;
+    if((g.visitors||[]).some(c=>c.floor===depth))for(let more=0;more<2048&&!visitorAt;more++) {
+      const x=1+rng.int(126),y=1+rng.int(30);let open=true;
+      for(let dy=-1;dy<2;dy++) for(let dx=-1;dx<2;dx++) open=open&&floorTile(at(x+dx,y+dy));
+      if(open){set(x,y,code(npcId(g)));visitorAt=[x,y];}
+    }
     pool.push('vault');settle();break;
   }
   function fill(target,c) {
@@ -138,7 +144,7 @@ function generate(g, depth, rng) {
   }
   if(mobs.length) fill(g.budget[depth-1]||0);
   if(g.monsters[p.mimic_id-1]?.enabled!==false)fill(placed+(g.mimic_offset[depth-1]||0),code(p.mimic_id));
-  return {name:`Generated floor ${depth}`,tiles:Array.from({length:32},(_,y)=>Array.from(map.slice(y*128,y*128+128),n=>n.toString(16).padStart(2,'0')).join(''))};
+  return {visitorAt,name:`Generated floor ${depth}`,tiles:Array.from({length:32},(_,y)=>Array.from(map.slice(y*128,y*128+128),n=>n.toString(16).padStart(2,'0')).join(''))};
 }
 class Game {
   constructor(data, {seed=1,depth=1}={}) {
@@ -193,7 +199,9 @@ class Game {
       else if(v>=32&&v<=42&&(v&3)!==3)this.map[i]=v|3;
     }
     this.updateFog();this.say(`${this.text('s_floor','Floor ')}${this.depth}`);
-    const who=this.g.npcs?.length?missionOf(this.g,this.depth):null,there=this.entities.some(e=>e.id===npcId(this.g));
+    const who=this.g.npcs?.length?missionOf(this.g,this.depth):null,at=raw.visitorAt,guest=at&&this.entities.find(e=>e.x===at[0]&&e.y===at[1]&&e.role==='npc');
+    this.visitor=guest?{n:this.g.visitors.findIndex(c=>c.floor===this.depth)+1,state:'new'}:null;if(guest)guest.visitor=true;
+    const there=this.entities.some(e=>e.id===npcId(this.g)&&!e.visitor);
     const npc=there?who?.wants?who:this.g.npcs?.[0]:null;
     this.mission=npc?{npc,n:this.g.npcs.indexOf(npc)+1,state:'new',left:npc.count,key:false,blessed:0}:null;
     if(who&&!who.wants)this.talk(this.g.npcs.indexOf(who)+1,'ask');
@@ -204,7 +212,23 @@ class Game {
     this.modal=lines;this.face=n;const answers=this.g.windows[`ml_npc${n}_opt`];
     this.answers=part==='ask'&&this.g.npcs[n-1].wants==='rhyme'?answers:null;this.answer=0;
   }
-  closeModal() {this.modal=null;this.face=0;this.answers=null;}
+  // Visitors trade once: junk for food, a name for food and a turn, a turnip for a spare pan.
+  visitorGift() {
+    const v=this.visitor,c=v&&this.g.visitors[v.n-1];if(!v||v.state==='paid')return null;
+    const unknown=v.n===2?this.inventory.findLast(it=>it&&!it.identified):null;if(v.n===2&&!unknown)return null;
+    const pay=v.n===3?this.inventory.findLast(it=>it&&it.id===15&&it!==this.hero.weapon):this.inventory.findLast(it=>it&&it.type===0&&it!==unknown);
+    return pay?{pay,unknown,gives:c.gives}:null;
+  }
+  visit() {
+    const v=this.visitor,show=part=>{this.modal=this.g.windows[`ml_vis${v.n}_${part}`];this.face=8+v.n;this.answers=null;};
+    const deal=v.state==='asked'?this.visitorGift():null;
+    if(v.state==='paid'){show('thx');return false;}
+    v.state='asked';if(!deal){show('ask');return false;}
+    this.discard(deal.pay);v.state='paid';let it=deal.unknown;
+    if(deal.gives){it=this.makeItem(deal.gives);this.giveItem(it,true);}
+    it.identified=true;this.say(this.itemName(it));show('thx');return v.n===2;
+  }
+  closeModal() {this.modal=null;this.picture=0;this.face=0;this.answers=null;}
   tick(kind) {
     const m=this.mission;if(!m||m.npc.wants!==kind||m.left<1)return;
     if(--m.left===0&&m.state==='asked')this.say(this.text('s_q_ready'));
@@ -409,13 +433,13 @@ class Game {
     const mob=this.entity(x,y,true);if(mob)return this.attack(this.hero,mob);
     const e=this.entity(x,y);if(!e||e.used)return false;
     const h=this.hero;
-    if(e.role==='npc'){if(h.confusion>0)return true;this.meet();return false;}
+    if(e.role==='npc'){if(h.confusion>0)return true;if(e.visitor)return this.visit();this.meet();return false;}
     if(e.id===10||e.id===12) {
       if(!this.mission?.key){this.say(this.text('s_q_locked'));return false;}
       e.hp=0;if(!this.mission.blessed)this.mission.blessed=3;return true;
     }
     if([9,20,25].includes(e.id)) {
-      if(!this.tried.has(e.id)){this.tried.add(e.id);this.modal=this.g.windows[e.id===9?'ml_altar':e.id===20?'ml_anvil':'ml_well'];return false;}
+      if(!this.tried.has(e.id)){this.tried.add(e.id);this.modal=this.g.windows[e.id===9?'ml_altar':e.id===20?'ml_anvil':'ml_well'];this.picture=e.id===9?2:e.id===20?3:1;return false;}
       if(e.id===9){const it=this.rng.pick(this.inventory.filter(v=>v&&!v.identified));if(!it){this.say(this.text('s_a_noident'));return false;}it.identified=true;this.say(this.itemName(it));}
       if(e.id===25){if(!h.weapon||h.weapon.trait!==2){this.say(this.text('s_a_dip'));return false;}h.weapon.trait=1;e.used=true;e.anim=21;this.say(h.weapon.name+this.text('s_a_nocurse'));}
       if(e.id===20) {
@@ -432,8 +456,8 @@ class Game {
       else if(e.id!==6&&this.rng.chance(this.p.pot_mob_chance)&&this.entities.length<224){const id=this.rng.chance(this.p.pot_mob_a_chance)?this.p.pot_mob_a:this.p.pot_mob_b;if(this.g.monsters[id-1]?.enabled!==false)this.entities.push(this.makeEntity(id,x,y));}
       else if(this.inventory.includes(null)&&(this.wantsJunk()||this.rng.chance(this.p.junk_chance??0)))id=this.lootId('junk');
       if(id) {
-        const m=this.mission,it=m?.blessed===3?this.makeItem(id,3):this.makeItem(id);if(m?.blessed===3)it.identified=true;
-        if(!this.giveItem(it))return false;if(m?.blessed===3)m.blessed=1;
+        const m=this.mission,reward=e.id===5&&m?.blessed===3,it=reward?this.makeItem(id,3):this.makeItem(id);if(reward)it.identified=true;
+        if(!this.giveItem(it))return false;if(reward)m.blessed=1;
       }
       e.used=true;e.anim--;if(box){e.walkable=true;this.tick('smash');}return true;
     }

@@ -259,6 +259,48 @@
       "  ^now it is your turn. ^defeat",
       " ^raq'zul, break the curse, and",
       "       end the suffering!"
+    ],
+    "ml_vis1_ask": [
+      "^mister ^patch:",
+      "^i mend a cuff, ^i mend a knee,",
+      "but who will mend the hole in me?",
+      "^a bite of food to plug the gap,",
+      "a little stitch, a little nap."
+    ],
+    "ml_vis1_thx": [
+      "^mister ^patch:",
+      "^an unbutton for your coat!",
+      "^sew it snugly at the throat.",
+      "^when it falls, as buttons do,",
+      "the hole will still belong to you."
+    ],
+    "ml_vis2_ask": [
+      "^halfwhisper:",
+      "^half a mouth and half an ear,",
+      "half ^i say and half ^i hear.",
+      "^spend one turn and feed me too,",
+      "^i will name one thing for you."
+    ],
+    "ml_vis2_thx": [
+      "^halfwhisper:",
+      "^now it has a name to keep.",
+      "^say it softly in your sleep.",
+      "^if it answers, let it be.",
+      "^that is just the rest of me."
+    ],
+    "ml_vis3_ask": [
+      "^sir ^nohead:",
+      "^rain runs down my hollow neck.",
+      "^all my shirts are now a wreck.",
+      "^give a sword to cut the rain,",
+      "let me wear dry socks again!"
+    ],
+    "ml_vis3_thx": [
+      "^sir ^nohead:",
+      "^take this apple, once my head.",
+      "^i shall wear a blade instead.",
+      "^mind the pips and mind the skin,",
+      "all my thoughts are still within."
     ]
   },
   "monsters": [

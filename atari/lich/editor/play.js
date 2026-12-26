@@ -46,7 +46,7 @@ function playNpc(rows) {
 }
 function playFace(n) {
   const c=document.createElement('canvas');c.width=c.height=32;const ctx=c.getContext('2d');
-  for(let y=0;y<32;y++)for(let x=0;x<32;x++){ctx.fillStyle='#'+FACES.palette[parseInt(FACES.pictures[n].substr((y*32+x)*2,2),16)];ctx.fillRect(x,y,1,1);}return c;
+  for(let y=0;y<32;y++)for(let x=0;x<32;x++){ctx.fillStyle='#'+(n>99?FACES.event_palette:FACES.palette)[parseInt((n>99?FACES.events[n-100]:FACES.pictures[n]).substr((y*32+x)*2,2),16)];ctx.fillRect(x,y,1,1);}return c;
 }
 function playSound(id) {
   if(!play.sound)return;
@@ -148,7 +148,7 @@ function playDraw(now) {
     const frame=e.prop?0:Math.min(3,Math.floor((now-play.moveAt)/(e===h?100:166)));
     let n=e.anim+frame;if(g.state==='won'&&g.has(e,'boss'))n=g.p.boss_dead_sprite;if(e===h&&g.state==='dead')n=g.p.death_sprite+Math.min(3,Math.floor((now-play.moveAt)/250));
     const pal=g.fog[e.y*128+e.x]===1?PLAY_DARK:null;
-    ctx.save();ctx.translate(px+(e.dir===-1?8:0),py);if(e.dir===-1)ctx.scale(-1,1);ctx.drawImage(e.role==='npc'&&g.mission?playNpc(g.mission.npc.sprite):spr(n,pal),0,0);
+    ctx.save();ctx.translate(px+(e.dir===-1?8:0),py);if(e.dir===-1)ctx.scale(-1,1);ctx.drawImage(e.role==='npc'&&(e.visitor||g.mission)?playNpc(e.visitor?g.g.visitors[g.visitor.n-1].sprite:g.mission.npc.sprite):spr(n,pal),0,0);
     const tall=e.prop?overhangFor(g.g,n):null;if(tall)ctx.drawImage(spr(tall.top,pal),0,-8);
     if(e.weapon&&e.hp>0)ctx.drawImage(spr(e.weapon.spr+frame),1,0);ctx.restore();
     if(e.paralysis)playFont(ctx,'...',px+1,py-6,10);else if(e.confusion)playFont(ctx,'?',px+4,py-6,10);
@@ -174,19 +174,21 @@ function playDraw(now) {
     const y=g.answers?39:46;playWindow(ctx,g.modal,4,y,120);
     ctx.fillStyle=PAL_CSS[9];ctx.fillRect(7,y-33,34,34);ctx.drawImage(playFace(g.face-1),8,y-32);
     if(g.answers)playWindow(ctx,g.answers,4,y+g.modal.length*7+6,120,g.answer);
-  } else if(g.modal){const lines=g.introPages?[...g.modal,...Array(9-g.modal.length).fill(''),`${g.introPage+1}/${g.introPages.length}  >`]:g.modal;playWindow(ctx,lines,5,12,118);}
+  } else if(g.modal){const lines=g.introPages?[...g.modal,...Array(9-g.modal.length).fill(''),`${g.introPage+1}/${g.introPages.length}  >`]:g.modal;playWindow(ctx,lines,5,g.picture?42:12,118);if(g.picture)playPicture(ctx,g.picture,42);}
   if(play.paused)playWindow(ctx,g.g.language==='pl'?['^pauza','','^p: wróć do gry']:['^paused','','^press ^p to resume'],18,46,92);
-  if(g.state==='dead')playWindow(ctx,g.g.language==='pl'?['^śmierć','',...wrapPlayText(`^zabójca: ${g.killer}`,25),`piętro ${g.depth}.`,'','^x / ^enter: ponów']:['^you died','',...wrapPlayText(`Killed by ${g.killer}`,25),`on floor ${g.depth}.`,'','^x / ^enter: retry'],14,30,100);
-  if(g.state==='won')playWindow(ctx,[...g.g.windows.ml_win,'',g.g.language==='pl'?'^x / ^enter: nowa gra':'^x / ^enter: new run'],4,15,120);
+  if(g.state==='dead')playWindow(ctx,g.g.language==='pl'?['^śmierć','',...wrapPlayText(`^zabójca: ${g.killer}`,25),`piętro ${g.depth}.`,'','^x / ^enter: ponów']:['^you died','',...wrapPlayText(`Killed by ${g.killer}`,25),`on floor ${g.depth}.`,'','^x / ^enter: retry'],14,38,100);if(g.state==='dead')playPicture(ctx,7,38);
+  if(g.state==='won')playWindow(ctx,[...g.g.windows.ml_win,'',g.g.language==='pl'?'^x / ^enter: nowa gra':'^x / ^enter: new run'],4,38,120);if(g.state==='won')playPicture(ctx,8,38);
 }
+// Event picture n (1..8, art-exchange/events) standing on a box whose top is at y.
+function playPicture(ctx,n,y){ctx.fillStyle=PAL_CSS[9];ctx.fillRect(7,y-33,34,34);ctx.drawImage(playFace(99+n),8,y-32);}
 function wrapPlayText(s,n) {const lines=[];let line='';for(const word of s.split(' ')){if((line+' '+word).length>n){lines.push(line);line=word;}else line+=(line?' ':'')+word;}if(line)lines.push(line);return lines;}
 function playRefresh() {
   if(!play.ui?.isConnected)return;
   const {summary,bag,log,message}=play.panels,g=play.game;
   if(!g){summary.textContent='A JavaScript port using the current game data.';bag.replaceChildren();log.replaceChildren();message.textContent='Press Enter or click Embark.';return;}
   const h=g.hero;summary.replaceChildren(...[['Floor',g.depth],['HP',`${h.hp} / ${h.maxHp}`],['Attack',g.damage(h)],['Level',h.level],['XP',`${h.xp} / ${g.g.xp_req[h.level+1]??'max'}`],['Turns',g.turn]].map(([k,v])=>hElementStat(g.g.language==='pl'?({Floor:'Piętro',Attack:'Atak',Level:'Poziom',Turns:'Tury'}[k]||k):k,v)));
-  message.textContent=play.paused?'Paused.':g.modal?'Press Enter to continue reading.':play.inventory?'Backpack: ↑↓ select, Enter use/equip, C close.':g.state==='dead'?'You died. Press Enter to retry this seed.':g.state==='won'?'Victory! Press Enter for a new run.':'Arrow keys / WASD move and interact. X opens backpack.';
-  if(g.g.language==='pl')message.textContent=play.paused?'Pauza.':g.modal?'Naciśnij Enter, aby czytać dalej.':play.inventory?'Plecak: ↑↓ wybór, Enter użyj/załóż, C zamknij.':g.state==='dead'?'Śmierć. Enter: spróbuj ponownie.':g.state==='won'?'Zwycięstwo! Enter: nowa gra.':'Strzałki / WASD: ruch i interakcja. X: plecak.';
+  message.textContent=play.paused?'Paused.':g.modal&&g.answers?'↑↓ choose the rhyme, Enter confirms.':g.modal?'Press Enter to continue reading.':play.inventory?'Backpack: ↑↓ select, Enter use/equip, C close.':g.state==='dead'?'You died. Press Enter to retry this seed.':g.state==='won'?'Victory! Press Enter for a new run.':'Arrow keys / WASD move and interact. X opens backpack.';
+  if(g.g.language==='pl')message.textContent=play.paused?'Pauza.':g.modal&&g.answers?'↑↓ wybierz rym, Enter zatwierdza.':g.modal?'Naciśnij Enter, aby czytać dalej.':play.inventory?'Plecak: ↑↓ wybór, Enter użyj/załóż, C zamknij.':g.state==='dead'?'Śmierć. Enter: spróbuj ponownie.':g.state==='won'?'Zwycięstwo! Enter: nowa gra.':'Strzałki / WASD: ruch i interakcja. X: plecak.';
   bag.replaceChildren(...g.inventory.map((it,i)=>{
     const row=hElementRow(it,i,g);return row;
   }));

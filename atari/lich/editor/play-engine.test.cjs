@@ -148,7 +148,7 @@ test('missions: every wish can be granted, the key opens the chamber, its chest 
  const g=data(),npc=g.monsters.findIndex(m=>m.role==='npc')+1;
  for(let depth=1;depth<=7;depth++)for(let seed=1;seed<=12;seed++){
   const run=new Game(g,{seed,depth}),m=run.mission;if(!m){assert.ok(!mob(run,npc));continue;}
-  const gate=run.entities.find(e=>e.id===10||e.id===12),who=mob(run,npc);assert.ok(gate,'gate');
+  const gate=run.entities.find(e=>e.id===10||e.id===12),who=run.entities.find(e=>e.id===npc&&!e.visitor);assert.ok(gate,'gate');
   run.interact(gate.x,gate.y);assert.ok(gate.hp>0,'locked');
   run.inventory.fill(null);run.interact(who.x,who.y);assert.equal(m.state,'asked');assert.ok(run.modal);assert.equal(run.act(0),false);
   if(m.npc.wants==='rhyme'){run.answer=m.npc.answer%3;run.pickAnswer();assert.equal(m.state,'asked');assert.equal(run.hero.confusion,4);
@@ -165,7 +165,26 @@ test('missions: every wish can be granted, the key opens the chamber, its chest 
   assert.equal(m.state,'paid');run.closeModal();run.inventory.fill(null);
   assert.equal(run.interact(gate.x,gate.y),true);assert.ok(gate.hp<=0);
   const chest=run.entities.filter(e=>e.id===5&&!e.used).sort((a,b)=>Math.hypot(a.x-gate.x,a.y-gate.y)-Math.hypot(b.x-gate.x,b.y-gate.y))[0];
+  const blessed=m.blessed;run.inventory.fill(null);const pot=run.entities.find(e=>e.container&&!e.used);
+  if(pot){run.interact(pot.x,pot.y);assert.equal(m.blessed,blessed,'only a chest holds the reward');run.inventory.fill(null);}
   run.interact(chest.x,chest.y);const it=run.inventory.find(Boolean);assert.equal(it.trait,3);assert.equal(it.identified,true);
  }
  const last=new Game(g,{seed:2,depth:8});assert.equal(last.mission,null);assert.equal(last.face,8);last.closeModal();assert.equal(last.modal,null);
+});
+
+test('visitors: one trade each, the weapon in use is safe, only a name costs a turn',()=>{
+ const g=data(),item=(run,id,known=true)=>{const it=run.makeItem(id);it.identified=known;run.giveItem(it,true);return it;};
+ let met=0;g.visitors.forEach((c,i)=>{for(let seed=1;seed<=12;seed++){
+  const run=new Game(g,{seed,depth:c.floor}),who=run.entities.find(e=>e.visitor);if(!who)continue;met++;assert.ok(run.mission);assert.equal(run.entities.filter(e=>e.role==='npc').length,2);
+  const talk=()=>{run.closeModal();return run.interact(who.x,who.y);};
+  run.inventory.fill(null);run.hero.weapon=null;
+  const food=item(run,2),unknown=item(run,8,false),pan=item(run,15);
+  assert.equal(talk(),false);assert.deepEqual(run.modal,g.windows[`ml_vis${i+1}_ask`]);assert.equal(run.face,9+i);
+  assert.equal(run.inventory.filter(Boolean).length,3,'the first talk never trades');
+  if(i===2){run.hero.weapon=pan;assert.equal(talk(),false);assert.ok(run.inventory.includes(pan));run.hero.weapon=null;}
+  assert.equal(talk(),i===1);assert.deepEqual(run.modal,g.windows[`ml_vis${i+1}_thx`]);
+  assert.equal(run.inventory.includes(food),i===2);assert.equal(run.inventory.includes(pan),i!==2);assert.equal(unknown.identified,i===1);
+  if(c.gives)assert.ok(run.inventory.some(it=>it?.id===c.gives));
+  const after=[...run.inventory];assert.equal(talk(),false);assert.deepEqual(run.inventory,after);
+ }});assert.ok(met>=33,`${met} of 36 floors had room for the visitor`);
 });

@@ -14,43 +14,17 @@ ov_tab  jmp gl_gen_ov
         jmp quest_gate
         jmp quest_pick
         jmp quest_mage
-        jmp quest_init
         jmp quest_junk
-
-; the palette of the portraits: entries 32..63 of palette 1
-quest_init
-        ldy #VB_PSEL
-        lda #1
-        sta (vb),y
-        ldy #VB_CSEL
-        lda #32
-        sta (vb),y
-        ldx #0
-qi_l    ldy #VB_CR
-        lda port_pal,x
-        sta (vb),y
-        iny
-        lda port_pal+1,x
-        sta (vb),y
-        iny
-        lda port_pal+2,x
-        sta (vb),y
-        inx
-        inx
-        inx
-        cpx #96
-        bne qi_l
-        rts
 
 ; ---------------------------------------------------------- placing
 ; All rooms stand: once per floor, put the character somewhere open (with three
 ; pots, if pots are to be broken), and ask for the locked chamber (C=1).
 quest_room
         lda q_st
-        bne qr_no
+        jne qr_no
         ldx pl_depth
         lda npc_of,x
-        beq qr_no
+        jeq qr_no
         sta q_npc
         tax
         lda npc_kind,x
@@ -87,7 +61,19 @@ qr_pot  lda #128            ; any floor tile: pots can always be broken
         jsr mset
         dec q_i
         bne qr_pot
-qr_v    lda #RT_VAULT
+qr_v    ldx pl_depth            ; a visitor stands somewhere open too
+        lda vis_of,x
+        beq qr_v1
+        pha
+        jsr find_open
+        pla
+        bcc qr_v1
+        sta vis_n
+        sty vis_x
+        stx vis_y
+        lda m_code+ID_NPC
+        jsr mset
+qr_v1   lda #RT_VAULT
         jsr pool_add
         sec
         rts
@@ -223,12 +209,19 @@ quest_cast
 qc_l    cpy ent_n
         bcs qc_r
         ldx ent_list,y
+        iny
         lda e_id,x
         cmp #ID_NPC
-        beq qc_f
-        iny
         bne qc_l
-qc_r    rts
+        sty q_i
+        jsr is_vis
+        bne qc_f
+        ldy vis_n
+        dey
+        tya
+        sta e_fbase,x
+        lda #3
+        bne qc_pg
 qc_f    lda q_st
         bne qc_pic
         ldy pl_depth
@@ -238,7 +231,7 @@ qc_f    lda q_st
 qc_1    sta q_npc
         tay
         lda npc_kind,y
-        beq qc_r
+        beq qc_nx
         sta q_kind
         lda npc_goal,y
         sta q_cnt
@@ -249,7 +242,21 @@ qc_pic  ldy q_npc
         tya
         sta e_fbase,x
         lda #2
-        sta e_pg,x
+qc_pg   sta e_pg,x
+qc_nx   ldy q_i
+        bne qc_l
+qc_r    rts
+
+; Z=1 when entity X is the visitor
+is_vis  lda vis_n
+        beq iv_no
+        lda e_tx,x
+        cmp vis_x
+        bne iv_r
+        lda e_ty,x
+        cmp vis_y
+iv_r    rts
+iv_no   lda #1
         rts
 
 ; ---------------------------------------------------------- talking
@@ -260,7 +267,10 @@ quest_bump
         beq qb_go
         sec
         rts
-qb_go   lda q_st
+qb_go   ldx in_e
+        jsr is_vis
+        jeq visit
+        lda q_st
         beq qb_r
         cmp #3
         beq qb_thx
@@ -319,21 +329,125 @@ qb_thx  lda q_npc
 qb_r    clc
         rts
 
+; Visitors trade once: the first gives junk for food, the second names an
+; unknown thing for food and a turn (C=1), the third gives a turnip for a
+; pan that is not in use.
+visit   lda vis_st
+        bmi vi_thx
+        bne vi_try
+        inc vis_st
+vi_ask  lda #0
+        dta $2c
+vi_thx  lda #1
+        jsr vi_talk
+        clc
+        rts
+vi_try  ldx #$ff
+        stx q_c
+        ldx #7
+        ldy vis_n
+        cpy #2
+        bcc vi_f
+        beq vi_u
+vi_pan  lda it_on,x
+        beq vi_pn
+        lda it_id,x
+        cmp #VIS_PAN
+        bne vi_pn
+        lda it_eq,x
+        beq vi_take
+vi_pn   dex
+        bpl vi_pan
+        bmi vi_ask
+vi_u    lda it_on,x             ; something unknown...
+        beq vi_un
+        lda it_idf,x
+        beq vi_uf
+vi_un   dex
+        bpl vi_u
+        bmi vi_ask
+vi_uf   stx q_c
+        ldx #7
+vi_f    lda it_on,x             ; ...and other food
+        beq vi_fn
+        lda it_type,x
+        bne vi_fn
+        cpx q_c
+        bne vi_take
+vi_fn   dex
+        bpl vi_f
+        bmi vi_ask
+vi_take lda #1
+        jsr discard_item
+        lda #$80
+        sta vis_st
+        ldy vis_n
+        lda vis_gift,y
+        beq vi_name
+        ldx #0
+        jsr make_item
+        lda #1
+        jsr give_item
+        sty q_c
+vi_name ldx q_c
+        lda #1
+        sta it_idf,x
+        lda #45
+        jsr sfx
+        lda #1
+        jsr vi_talk
+        jsr sb_clear
+        ldy q_c
+        jsr sb_item_name
+        ldy vis_n
+        lda vis_hdr,y
+        ldx #100
+        jsr show_alert_sb
+        ldx w_i                 ; below the verses
+        lda #101
+        sta wn_yh,x
+        lda vis_n
+        cmp #2
+        beq vi_r
+        clc
+vi_r    rts
+vis_hdr dta 0,5,3,5
+vi_talk ldx q_c
+        stx vi_c
+        sta q_c
+        lda vis_n
+        asl
+        adc q_c
+        sbc #1                  ; (C=0: page = 2n + part - 2)
+        jsr vis_page
+        lda vis_n
+        clc
+        adc #15
+        sta q_pic
+        lda #0
+        sta q_c
+        jsr tk_go
+        lda vi_c
+        sta q_c
+        rts
+vi_c    dta 0
+q_pic   dta 0
+
 ; the last floor starts with the wizard's greeting
 quest_mage
         ldx pl_depth
         lda npc_of,x
-        beq qb_r
+        jeq qb_r
         ldy q_st
         bpl qm_1
         ldy #0
 qm_1    cpy #0
-        bne qb_r
+        jne qb_r
         sta q_npc
         tay
         lda npc_kind,y
-        bne qb_r
-        beq qb_ask
+        jne qb_r
+        jeq qb_ask
 
 ; talk(A = page: character*2, +1 for the thanks): copy the packed page (row
 ; count, rows ending in $ff) into the inventory text RAM and show it with
@@ -350,7 +464,10 @@ tk_cp   lda (ptr2),y
         sta inv_text,y
         iny
         bne tk_cp
-        mwa #(inv_text+1) sp
+        ldx q_npc
+        dex
+        stx q_pic
+tk_go   mwa #(inv_text+1) sp
         ldy q_c
         ldx #46
         lda qp_opt,y
@@ -362,14 +479,7 @@ tk_y    lda #4
         jsr tk_rows
         ldx w_i
         stx talk_w
-        lda q_npc
-        sec
-        sbc #1
-        asl
-        asl
-        asl
-        asl
-        asl
+        lda q_pic
         sta talk_face
         ldy q_c
         lda qp_opt,y

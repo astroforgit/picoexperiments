@@ -22,7 +22,7 @@ if(!G.language)setGameLanguage('pl',true);
 // Older saves: add the junk items and their texts, and give creatures, event
 // windows, hero and logo their Dusiołek versions unless they were edited.
 function upgradeToDusiolek(game){
- if(game.dusiolek_revision>=7)return false;
+ if(game.dusiolek_revision>=8)return false;
  const pack=GAME_LANGUAGES[game.language]||GAME_LANGUAGES.pl,old=GAME_LANGUAGES.pl.previous,same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
  for(const [key,text] of Object.entries(pack.texts))if(!(key in game.texts))game.texts[key]=text;
  if(!game.items.some(it=>it.type===2)){
@@ -64,6 +64,13 @@ function upgradeToDusiolek(game){
   for(let r=0;r<8;r++)game[key][y+r]=game[key][y+r].slice(0,x)+DEFAULT_GAME[key][y+r].slice(x,x+8)+game[key][y+r].slice(x+8);
  }
  for(const n of ['85','87'])if(game.overhangs&&!game.overhangs[n])game.overhangs[n]=clone(DEFAULT_GAME.overhangs[n]);
- game.dusiolek_revision=7;return true;
+ // New wordings and the visitors (tools/make_visitors.py).
+ if(game.language==='pl'){
+  for(const [key,text] of Object.entries(old.wording.texts))if(game.texts[key]===text)game.texts[key]=pack.texts[key];
+  for(const [i,line] of Object.entries(old.wording.lines))if(game.items[i]?.line===line)game.items[i].line=pack.lines[i];
+  if(same(game.windows.ml_intro,old.wording.intro))game.windows.ml_intro=clone(pack.windows.ml_intro);
+ }
+ if(!game.visitors)game.visitors=clone(DEFAULT_GAME.visitors);
+ game.dusiolek_revision=8;return true;
 }
 if(upgradeToDusiolek(G)){loadSheets();save();render();}

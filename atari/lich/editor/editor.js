@@ -1041,7 +1041,7 @@ function validate() {
   for (const k of Object.keys(G.texts)) if (!textOk(G.texts[k])) errs.push(`text ${k} cannot be drawn`);
   for (const k of Object.keys(G.windows)) {
     if (G.windows[k].length > (k==='ml_intro'?72:12)) errs.push(`window ${k}: too many lines`);
-    if (/^ml_npc/.test(k) && (G.windows[k].length > (k.endsWith('opt') ? 3 : 5) || G.windows[k].some(l => glyphCount(l) > 45))) errs.push(`window ${k}: at most 5 lines of 45 letters (3 answers)`);
+    if (/^ml_(npc|vis)/.test(k) && (G.windows[k].length > (k.endsWith('opt') ? 3 : 5) || G.windows[k].some(l => glyphCount(l) > 45))) errs.push(`window ${k}: at most 5 lines of 45 letters (3 answers)`);
     G.windows[k].forEach(l => { if (!textOk(l)) errs.push(`window ${k}: "${l}" cannot be drawn`); });
   }
   const bytes = G.floors.reduce((a, f) => a + floorRLE(f), 0);

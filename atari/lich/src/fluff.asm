@@ -119,16 +119,70 @@ OV_BUMP = 6
 OV_GATE = 9
 OV_PICK = 12
 OV_MAGE = 15
-OV_INIT = 18
-OV_JUNK = 21
+OV_JUNK = 18
 ovl     stx ov_j+1
-        ldy #VB_BANK
-        lda #0
-        sta (vb),y
+        jsr ov_shut
 ov_j    jsr $9000
         php
         jsr fl_bank
         plp
+        rts
+
+; verse page A (0..5) of the visitors -> inventory text RAM; called with the
+; window closed, and it is closed again on return
+vis_page
+        pha
+        jsr memo_flush
+        lda #$35
+        jsr set_bank
+        pla
+        clc
+        adc #>(MEMW+$a00)
+        sta ptr+1
+        lda #0
+        sta ptr
+        tay
+vp_l    lda (ptr),y
+        sta inv_text,y
+        iny
+        bne vp_l
+ov_shut ldy #VB_BANK
+        lda #0
+        sta (vb),y
+        rts
+
+; the colours of the portraits (entries 32..63) and event pictures (176..207)
+pics_pal
+        lda #$0d
+        jsr set_bank
+        ldy #VB_PSEL
+        lda #1
+        sta (vb),y
+        ldx #0
+        lda #32
+        jsr pp_col
+        lda #176
+        jsr pp_col
+        jmp fl_bank
+pp_col  ldy #VB_CSEL
+        sta (vb),y
+pp_l    ldy #VB_CR
+pp_3    lda MEMW+$f00,x
+        sta (vb),y
+        inx
+        iny
+        cpy #VB_CR+3
+        bne pp_3
+        cpx #96
+        beq pp_r
+        cpx #192
+        bne pp_l
+pp_r    rts
+
+; picture A (event 8..15) stands on the newest window
+pic_on  sta talk_face
+        ldx w_i
+        stx talk_w
         rts
 
 ; one pot broken (A = 1) or monster killed (A = 2)
@@ -156,7 +210,11 @@ q_npc   dta 0
 q_key   dta 0               ; the hero holds this floor's key
 q_trait dta 0               ; 3: the next found item is blessed
 talk_w  dta $ff             ; window with a portrait on top
-talk_face dta 0
+talk_face dta 0               ; 0..7 characters, 8..15 events, 16.. visitors
+vis_n   dta 0               ; visitor on this floor (1..3), where and how far
+vis_x   dta 0
+vis_y   dta 0
+vis_st  dta 0               ; 0 not met, 1 asked, $80 paid
 
 ; use the junk in slot X: it is gone, and one of its four effects happens
 junk_use

@@ -1011,12 +1011,20 @@ in_got  sta in_it
         jsr sfx
         clc
         rts
-in_give lda in_it
-        ldx q_trait
+in_give ldx #0
+        lda q_trait         ; the first chest after the gate holds a
+        cmp #3              ; blessed weapon that is known as such
+        bne in_g0
+        lda in_snd
+        cmp #49
+        bne in_g0
+        ldx #3
+in_g0   stx an_lo
+        lda in_it
         jsr make_item
-        lda q_trait
+        lda an_lo
         beq in_g1
-        lda #1              ; (known to be blessed)
+        lda #1
         sta q_trait
         sta it_idf+NEWIT
 in_g1   lda #0
@@ -1043,16 +1051,22 @@ in_yes2 sec
 in_modal
         pha
         lda #22
-        ldx #28
+        ldx #42
         jsr win_new
         pla
+        pha
         jsr page_window
         lda #0
         jsr win_finish
         lda #0
         jsr add_modal
+        pla                     ; its picture
+        tax
+        lda in_pic,x
+        jsr pic_on
         clc
         rts
+in_pic  dta 10,8,9              ; anvil, well, altar
 in_alert_no
         lda #0
         ldx #60

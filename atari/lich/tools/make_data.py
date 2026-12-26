@@ -369,9 +369,8 @@ for i, lair in enumerate(sets):
     lair_at.append(put(*main_at[i], LR.packed(lair, LR.TILES)))
     lair2_at.append(put(*extra_at[i], LR.packed(lair, LR.EXTRAS)))
     stage += bytes(p[c] for c in range(3) for p in lair['lit'][1:] + lair['dark'][1:]) + bytes(6)
-if len(stage) > 0x2000:
-    fail('font, display lists and lair colours exceed 8K')
-(HERE / 'data' / 'stage.bin').write_bytes(stage + bytes(0x2000 - len(stage)))     # VRAM $0C000..$0DFFF
+if len(stage) > 0x1f00:
+    fail('font, display lists and lair colours exceed 7.75K')
 (HERE / 'data' / 'floors.bin').write_bytes(bytes(fl))
 out.append(f"STORY_LINES = {len(game['windows']['ml_story'])}")
 (HERE / 'data' / 'lair2.bin').write_bytes(bytes(room[0x10c00] + room[0x1cc00]))
@@ -435,8 +434,8 @@ for page, lines in enumerate(intro_pages):
         put_text(page*512+row*32, line, 'ml_intro', 100)
     intro_bin[page*512+384] = len(rows)
 # VRAM $35000: junk item lines, 64 bytes each ("first|second" row)
-if len(fluff) > 64:
-    fail('too many junk lines')
+if len(fluff) > 40:
+    fail('at most 40 junk lines')       # (the visitors' verses follow)
 for i, text in enumerate(fluff):
     rows = text.split('|')
     if len(rows) > 2:
@@ -498,6 +497,33 @@ for i, c in enumerate(npcs, 1):
         refs.append(f'qp_{i}{part}')
         opts.append(int(bool(more)))
         texts.append(dta(refs[-1], packed))
+# Visitors trade once: verses at VRAM $35a00, pictures at $2b000 (tools/make_visitors.py)
+visitors = game.get('visitors', []) if npcs else []
+if len(visitors) > 3:
+    fail('at most 3 visitors')
+vis_of = [0] * (LD.MAXFLOORS + 1)
+vis_pic = bytearray(4096)
+for i, c in enumerate(visitors, 1):
+    if not 1 <= c['floor'] <= LD.MAXFLOORS or not floor_of[c['floor']] or npcs[floor_of[c['floor']] - 1]['wants'] == '':
+        fail(f'visitor {i}: comes only to a floor with a mission')
+    if c['gives'] and not 1 <= c['gives'] <= NITEM:
+        fail(f'visitor {i}: gives an unknown item')
+    vis_of[c['floor']] = i
+    for k, part in enumerate(('ask', 'thx')):
+        lines = game['windows'][f'ml_vis{i}_{part}']
+        page = [len(lines)]
+        for line in lines:
+            glyphs = enc(line, f'visitor {i}')
+            if len(glyphs) > 45 or sum(GLYPHS[n][2] for n in glyphs) > 113:
+                fail(f'visitor {i}: line too long: {line!r}')
+            page += glyphs + [255]
+        if len(lines) > 5 or len(page) > 256:
+            fail(f'visitor {i}: verse too long')
+        at = 0x1a00 + (i * 2 - 2 + k) * 256
+        intro_bin[at:at + len(page)] = bytes(page)
+qo.append(dta('vis_of', vis_of))
+qo.append(dta('vis_gift', [0] + [c['gives'] for c in visitors] + [0] * (3 - len(visitors))))
+qo.append('VIS_PAN = 15\n')
 qo += ['qp_lo dta ' + ','.join('<' + r for r in refs), 'qp_hi dta ' + ','.join('>' + r for r in refs), dta('qp_opt', opts)]
 DARK = LD.explodeval("0,0,1,5,1,1,13,6,4,4,9,3,13,5,1,1")
 faces = bytearray(8192)
@@ -528,10 +554,38 @@ elif game.get('npcs') and len(npcs) == 8 and not any(int(c, 16) for r in npcs[7]
         for x in range(32):
             v = int(game['sheet'][n // 16 * 8 + y // 4][n % 16 * 8 + x // 4], 16)
             faces[y * 256 + 224 + x] = 32 + (v or 2)
-qo.append(dta('port_pal', [v for p in face_pal for v in p]))
+# the visitors share the colours of the portraits; the event pictures have their own
+if visitors:
+    from PIL import Image
+    im = Image.open(HERE / 'art-exchange/portraits/portraits2.png').convert('RGB')
+    if im.size != (96, 32) or not set(im.getdata()) <= set(face_pal):
+        fail('portraits2.png must be 96x32 in the colours of portraits.png')
+    for y in range(32):
+        for x in range(96):
+            vis_pic[y * 128 + x] = 32 + face_pal.index(im.getpixel((x, y)))
+    for i, c in enumerate(visitors):
+        for y, row in enumerate(c['sprite']):
+            for x, ch in enumerate(row):
+                v = int(ch, 16)
+                vis_pic[y * 128 + 96 + i * 8 + x] = v
+                vis_pic[(y + 8) * 128 + 96 + i * 8 + x] = (DARK[v] or 16) if v else 0
+(HERE / 'data/visitors.bin').write_bytes(vis_pic)
+from PIL import Image
+im = Image.open(HERE / 'art-exchange/events/events.png').convert('RGB')
+event_pal = sorted(set(im.getdata()))
+if im.size != (256, 32) or len(event_pal) > 32:
+    fail('events.png must be 256x32 with at most 32 colours')
+events = bytes(event_pal.index(p) for p in im.getdata())
+(HERE / 'data/events.bin').write_bytes(bytes(176 + v for v in events))
+event_pal += [(0, 0, 0)] * (32 - len(event_pal))
+stage += bytes(0x1f00 - len(stage)) + bytes(v for p in face_pal + event_pal for v in p)      # VRAM $0DF00
+(HERE / 'data/stage.bin').write_bytes(stage + bytes(0x2000 - len(stage)))                    # VRAM $0C000..$0DFFF
 (HERE / 'gen/faces.json').write_text(json.dumps({     # for the browser version
     'palette': ['%02x%02x%02x' % p for p in face_pal],
-    'pictures': [''.join('%02x' % (faces[y * 256 + n * 32 + x] & 31) for y in range(32) for x in range(32)) for n in range(8)]}))
+    'pictures': [''.join('%02x' % (faces[y * 256 + n * 32 + x] & 31) for y in range(32) for x in range(32)) for n in range(8)]
+    + [''.join('%02x' % (vis_pic[y * 128 + n * 32 + x] & 31) for y in range(32) for x in range(32)) for n in range(3)],
+    'event_palette': ['%02x%02x%02x' % p for p in event_pal],
+    'events': [''.join('%02x' % events[y * 256 + n * 32 + x] for y in range(32) for x in range(32)) for n in range(8)]}))
 (HERE / 'gen/quests.asm').write_text('\n'.join(qo + texts))
 (HERE / 'data/faces.bin').write_bytes(bytes(faces))
 if set(intro_bin[0x3400:0x3800]) != {255}:
@@ -541,7 +595,7 @@ intro_bin[0x3400:0x3800] = room[0x37400]
 (HERE / 'gen/intro.asm').write_text(
     f'INTRO_PAGES = {len(intro_pages)}\n' + ''.join(f'PG_{l[3:].upper()} = {i}\n' for l, i in PAGES.items()))
 for label, lines in game['windows'].items():
-    if label == 'ml_intro' or label in PAGES or label.startswith('ml_npc'):
+    if label == 'ml_intro' or label in PAGES or label.startswith(('ml_npc', 'ml_vis')):
         continue
     if len(lines) > 12:
         fail(f'window {label}: at most 12 lines')

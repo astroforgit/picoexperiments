@@ -58,6 +58,7 @@ function play(data,seed,rec) {
     const wanted=e=>{
       if(skip.has(e.uid))return false;
       if(!e.prop)return true;
+      if(e.visitor)return g.visitor.state==='new'||g.visitor.state==='asked'&&!!g.visitorGift()&&(g.visitor.n===3||g.inventory.filter(it=>it?.type===0).length>1);
       if(e.role==='npc')return m&&(m.state==='new'||m.state==='asked'&&(['smash','slay'].includes(m.npc.wants)?m.left===0:m.npc.wants==='rhyme'||g.inventory.some(it=>it&&it.type===(m.npc.wants==='junk'?2:0))));
       if(e.id===10||e.id===12)return !!m?.key;
       return !e.used&&!full&&(e.id===4||e.id===5||e.id===6||e.id===18||e.id===21||!!e.container);

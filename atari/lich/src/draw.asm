@@ -415,7 +415,8 @@ spr_draw
         sta bsrc+2          ; VR_SHEET = $10000
         bne sd_size
 sd_pg2  cmp #2
-        bne sd_pg2b
+        bcc sd_pg2b
+        bne sd_vis
         ldx spr_var         ; characters: $37000, dark copies 8 tiles on
         lda bsrc
         ora pg3_lo,x
@@ -424,12 +425,21 @@ sd_pg2  cmp #2
         ora #$70
         bne sd_pg2c
 pg3_lo  dta 0,0,64,0
+sd_vis  ldx spr_var         ; visitors: $2b060, dark copies 8 rows down
+        lda bsrc
+        ora #$60
+        sta bsrc
+        lda pg4_hi,x
+        sta bsrc+1
+        lda #2
+        bne sd_bank
+pg4_hi  dta $b0,$b0,$b4,$b0
 sd_pg2b ldx spr_var
         lda pg2_hi,x
         ora bsrc+1
 sd_pg2c sta bsrc+1
         lda #3
-        sta bsrc+2
+sd_bank sta bsrc+2
 sd_size lda spr_tw
         asl
         asl

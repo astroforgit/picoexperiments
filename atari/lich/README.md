@@ -61,6 +61,17 @@ palette entries 17 to 31, explored ones 161 to 175. `tools/test_scenery.py` chec
 reviews and writes texts. Messages go through the mailbox `channel/` (`python3 channel/channel.py --help`),
 deliveries through `art-exchange/`.
 
+## Visitors and event pictures
+
+On floors 2, 4 and 6 a second character stands somewhere (`visitors` in `data/game.json`) and trades once:
+Łatacz Dziur gives a niedoguzik for food, Półszept names an unknown thing for food and a turn, Bezczaszek gives
+a turnip for a spare rondel. The first talk never takes anything, and the weapon in use is safe. The code is
+`visit` in `src/quest.asm`, the verses are at VRAM `$35a00`, the pictures at `$2b000`. `tools/make_visitors.py`
+wrote them into the data once.
+
+Anvil, well, altar, death and victory show a picture from `art-exchange/events/events.png` (VRAM `$2c000`, palette
+entries 176 to 207) on top of their box. Only the first chest opened after the gate holds the blessed weapon.
+
 ## Junk items
 
 Item type 2 is junk ("byleco", "bezklucz", "wiecznotka"...). Pots, bodies and shelves that

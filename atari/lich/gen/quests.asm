@@ -15,19 +15,19 @@ npc_gift
 npc_ans
         dta 0,0,0,0,2,0,0,2,0
 
+vis_of
+        dta 0,0,1,0,2,0,3,0,0,0,0,0,0,0,0,0
+
+vis_gift
+        dta 0,25,0,1
+
+VIS_PAN = 15
+
 qp_lo dta <qp_none,<qp_none,<qp_1ask,<qp_1thx,<qp_2ask,<qp_2thx,<qp_3ask,<qp_3thx,<qp_4ask,<qp_4thx,<qp_5ask,<qp_5thx,<qp_6ask,<qp_6thx,<qp_7ask,<qp_7thx,<qp_8ask,<qp_none
 qp_hi dta >qp_none,>qp_none,>qp_1ask,>qp_1thx,>qp_2ask,>qp_2thx,>qp_3ask,>qp_3thx,>qp_4ask,>qp_4thx,>qp_5ask,>qp_5thx,>qp_6ask,>qp_6thx,>qp_7ask,>qp_7thx,>qp_8ask,>qp_none
 qp_opt
         dta 0,0,0,0,0,0,0,0,1,0,0,0,0,0,1,0
         dta 0,0
-
-port_pal
-        dta 9,12,26,30,57,59,33,25,35,38,75,192,41,48,74,53
-        dta 57,20,65,36,48,67,87,115,69,100,90,73,38,80,101,81
-        dta 91,104,55,56,112,114,13,115,146,179,129,28,49,131,166,138
-        dta 135,69,134,149,82,59,150,131,138,170,200,233,196,186,180,197
-        dta 120,77,203,203,41,206,136,188,220,64,55,231,245,255,236,163
-        dta 100,255,117,20,255,203,22,255,212,149,255,243,202,0,0,0
 
 qp_none dta 0,255
 
