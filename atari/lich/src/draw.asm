@@ -540,14 +540,15 @@ md_y1   sec
         rol
         sta bh+1
         ; source = VR_MAP + ty0*8*1024 + tx0*8
+        lda #0
+        sta bsrc+1
         lda tmp+1
         asl
         asl
+        rol bsrc+1
         asl
+        rol bsrc+1
         sta bsrc
-        lda #0
-        rol
-        sta bsrc+1
         ; ty0*8192 = ty0 << 13 : byte1 = (ty0<<5)&255, byte2 = ty0>>3
         lda tmp+3
         asl
@@ -566,14 +567,15 @@ md_y1   sec
         adc #4              ; VR_MAP = $40000
         sta bsrc+2
         ; screen position = tx0*8 - camx
+        lda #0
+        sta bx+1
         lda tmp+1
         asl
         asl
+        rol bx+1
         asl
+        rol bx+1
         sta bx
-        lda #0
-        rol
-        sta bx+1
         lda bx
         sec
         sbc camx
@@ -623,14 +625,15 @@ bake_tile
         lda (ptr),y
         sta tmp+2
         ; destination VR_MAP + a1*8192 + a0*8
+        lda #0
+        sta bi_dst+1
         lda a0
         asl
         asl
+        rol bi_dst+1
         asl
+        rol bi_dst+1
         sta bi_dst
-        lda #0
-        rol
-        sta bi_dst+1
         lda a1
         asl
         asl
