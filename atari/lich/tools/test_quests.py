@@ -158,7 +158,7 @@ def carry(*things):
 
 def visit(who, n, visitor):
     """Trade with visitor n: nothing to give, the wrong things, then the deal."""
-    ask, thx = (page(0x35a00 + (n * 2 - 2 + k) * 256) for k in (0, 1))
+    ask, thx = (pages(L['VP_VISITORS'] + n * 2 - 2 + k) for k in (0, 1))
     bag = lambda: [(v('IT_ID', s), v('IT_IDF', s)) for s in range(8) if v('IT_ON', s)]
     r[L['E_CONF'] + hero] = 0
     pan = [i['name'] for i in game['items']].index('rondel') + 1
@@ -203,20 +203,15 @@ def visit(who, n, visitor):
     print(f'floor {FLOOR}: visitor {n} ok')
 
 
-def page(at):
-    mem = bytes(a.vram[at:at + 256])
-    return mem[1:].split(b'\xff')[:mem[0]]
+def pages(n):
+    """The rows of verse page n in VRAM."""
+    at = int.from_bytes(a.vram[0x2a000 + 2 * n:][:2], 'little')
+    mem = bytes(a.vram[at - 0x9000 + 0x2a000 if at < 0xa000 else at - 0xa000 + 0x35000:][:256])
+    return mem[1:].split(b'\xff')[:(mem[0] & 127) + 3 * (mem[0] >> 7)]
 
 
 def packed(n, part):
-    p = L[f'QP_{n}{part.upper()}']
-    mem = bytes(r[p:p + 300])
-    out, at = [], 1
-    for _ in range(mem[0] + (3 if part == 'ask' and game['npcs'][n - 1]['wants'] == 'rhyme' else 0)):
-        end = mem.index(255, at)
-        out.append(mem[at:end])
-        at = end + 1
-    return out
+    return pages(2 * n + (part == 'thx'))
 
 
 missing = 0

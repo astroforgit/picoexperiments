@@ -478,58 +478,65 @@ qo.append(dta('npc_kind', [0] + [KINDS.index(c['wants']) for c in npcs]))
 qo.append(dta('npc_goal', [0] + [c['count'] for c in npcs]))
 qo.append(dta('npc_gift', [0] + [LD.JUNK_EFFECTS.index(c['gift']) if c['gift'] else 0 for c in npcs]))
 qo.append(dta('npc_ans', [0] + [c.get('answer', 0) for c in npcs]))
-refs, opts, texts = ['qp_none', 'qp_none'], [0, 0], ['qp_none dta 0,255\n']
+# Verses: VRAM $2a000 and $35a00 (src/fluff.asm, verse_page): page 2n of character n
+# asks, 2n + 1 thanks, then the visitors'.
+pages = [bytes([0, 255])] * 2
+
+
+def verse(lines, what, more=()):
+    page = [len(lines) | (128 if more else 0)]
+    if len(lines) > (5 if more else 8):
+        fail(f'{what}: too many lines')
+    for line in [*lines, *more]:
+        glyphs = enc(line, what)
+        if len(glyphs) > 45 or sum(GLYPHS[n][2] for n in glyphs) > 113:
+            fail(f'{what}: line too long: {line!r}')
+        page += glyphs + [255]
+    if len(page) > 256:
+        fail(f'{what}: verse too long')
+    pages.append(bytes(page))
+
+
 for i, c in enumerate(npcs, 1):
     for part in ('ask', 'thx'):
-        lines = game['windows'].get(f'ml_npc{i}_{part}', [])
         more = game['windows'].get(f'ml_npc{i}_opt', []) if part == 'ask' and c['wants'] == 'rhyme' else []
         if c['wants'] == 'rhyme' and part == 'ask' and (len(more) != 3 or not 1 <= c['answer'] <= 3):
             fail(f'character {i}: a rhyme needs three answers')
-        if len(lines) > (5 if more else 8):
-            fail(f'ml_npc{i}_{part}: too many lines')
-        if not lines:
-            refs.append('qp_none')
-            opts.append(0)
-            continue
-        packed = [len(lines)]
-        for line in lines + more:
-            glyphs = enc(line, f'character {i}')
-            if len(glyphs) > 45 or sum(GLYPHS[n][2] for n in glyphs) > 113:
-                fail(f'character {i}: line too long: {line!r}')
-            packed += glyphs + [255]
-        if len(packed) > 256:
-            fail(f'character {i}: verse too long')
-        refs.append(f'qp_{i}{part}')
-        opts.append(int(bool(more)))
-        texts.append(dta(refs[-1], packed))
-# Visitors trade once: verses at VRAM $35a00, pictures at $2b000 (tools/make_visitors.py)
+        verse(game['windows'].get(f'ml_npc{i}_{part}', []), f'ml_npc{i}_{part}', more)
+# Visitors trade once: pictures at VRAM $2b000 (tools/make_visitors.py)
 visitors = game.get('visitors', []) if npcs else []
 if len(visitors) > 3:
     fail('at most 3 visitors')
 vis_of = [0] * (LD.MAXFLOORS + 1)
 vis_pic = bytearray(4096)
+qo.append(f'VP_VISITORS = {len(pages)}')
 for i, c in enumerate(visitors, 1):
     if not 1 <= c['floor'] <= LD.MAXFLOORS or not floor_of[c['floor']] or npcs[floor_of[c['floor']] - 1]['wants'] == '':
         fail(f'visitor {i}: comes only to a floor with a mission')
     if c['gives'] and not 1 <= c['gives'] <= NITEM:
         fail(f'visitor {i}: gives an unknown item')
     vis_of[c['floor']] = i
-    for k, part in enumerate(('ask', 'thx')):
-        lines = game['windows'][f'ml_vis{i}_{part}']
-        page = [len(lines)]
-        for line in lines:
-            glyphs = enc(line, f'visitor {i}')
-            if len(glyphs) > 45 or sum(GLYPHS[n][2] for n in glyphs) > 113:
-                fail(f'visitor {i}: line too long: {line!r}')
-            page += glyphs + [255]
-        if len(lines) > 5 or len(page) > 256:
+    for part in ('ask', 'thx'):
+        if len(game['windows'][f'ml_vis{i}_{part}']) > 5:
             fail(f'visitor {i}: verse too long')
-        at = 0x1a00 + (i * 2 - 2 + k) * 256
-        intro_bin[at:at + len(page)] = bytes(page)
+        verse(game['windows'][f'ml_vis{i}_{part}'], f'ml_vis{i}_{part}')
 qo.append(dta('vis_of', vis_of))
 qo.append(dta('vis_gift', [0] + [c['gives'] for c in visitors] + [0] * (3 - len(visitors))))
 qo.append('VIS_PAN = 15\n')
-qo += ['qp_lo dta ' + ','.join('<' + r for r in refs), 'qp_hi dta ' + ','.join('>' + r for r in refs), dta('qp_opt', opts)]
+table, verses, more_verses = bytearray(), bytearray(2 * len(pages)), bytearray()
+for page in pages:
+    if len(verses) + len(page) <= 4096:
+        at = 0x9000 + len(verses)
+        verses += page
+    else:
+        at = 0xaa00 + len(more_verses)
+        more_verses += page
+    table += bytes([at & 255, at >> 8])
+if len(more_verses) > 1536:
+    fail('the verses exceed 5.5K')
+verses[:len(table)] = table
+verses += bytes(4096 - len(verses))
+intro_bin[0x1a00:0x1a00 + len(more_verses)] = more_verses
 DARK = LD.explodeval("0,0,1,5,1,1,13,6,4,4,9,3,13,5,1,1")
 faces = bytearray(8192)
 face_pal = PAL16 + [(0, 0, 0)] * 16
@@ -574,7 +581,7 @@ if visitors:
                 v = int(ch, 16)
                 vis_pic[y * 128 + 96 + i * 8 + x] = v
                 vis_pic[(y + 8) * 128 + 96 + i * 8 + x] = (DARK[v] or 16) if v else 0
-(HERE / 'data/visitors.bin').write_bytes(vis_pic)
+(HERE / 'data/visitors.bin').write_bytes(verses + vis_pic)
 from PIL import Image
 im = Image.open(HERE / 'art-exchange/events/events.png').convert('RGB')
 event_pal = sorted(set(im.getdata()))
@@ -591,7 +598,7 @@ stage += bytes(0x1f00 - len(stage)) + bytes(v for p in face_pal + event_pal for 
     + [''.join('%02x' % (vis_pic[y * 128 + n * 32 + x] & 31) for y in range(32) for x in range(32)) for n in range(3)],
     'event_palette': ['%02x%02x%02x' % p for p in event_pal],
     'events': [''.join('%02x' % events[y * 256 + n * 32 + x] for y in range(32) for x in range(32)) for n in range(8)]}))
-(HERE / 'gen/quests.asm').write_text('\n'.join(qo + texts))
+(HERE / 'gen/quests.asm').write_text('\n'.join(qo))
 (HERE / 'data/faces.bin').write_bytes(bytes(faces))
 if set(intro_bin[0x3400:0x3800]) != {255}:
     fail('the character sprites need their second half page')

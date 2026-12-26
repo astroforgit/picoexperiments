@@ -52,10 +52,10 @@ VB_BANK = $5f
 ; $0dc00 colours of the lairs; their packed tiles: $36800, $37400, end of $3e000-$3ffff,
 ; and $10c00, $1cc00 (walls of the plain and flash sheets, never shown)
 ; $0e000 / $0f000 alternating blitter lists
-; $34000 intro pages (4K), $35000 junk item lines, $35a00 verses of the visitors (6 of 256), $36000 window pages (8 of 512)
+; $34000 intro pages (4K), $35000 junk item lines, $35a00 more verses, $36000 window pages (8 of 512)
 ; $37000 character sprites (8 plain, 8 dark; stride 128); ($37980-$37fff is the off-screen HUD)
 ; $10000 sprite sheet, $14000 lit (14->1), $18000 dark (dpal), $1c000 flash (lpal)
-; $20000 text cache, 22 slots of 256x8; $2b000 three visitors (32x32, stride 128; their map
+; $20000 text cache, 18 slots of 256x8; $29000 the floor left last (src/floors.asm); $2a000 verses; $2b000 three visitors (32x32, stride 128; their map
 ; sprites at x 96, dark ones 8 rows below); $2c000 eight event pictures, $2e000 eight portraits
 ; (32x32, stride 256); $0df00 colours of both, palette entries 32..63 and 176..207
 ; $40000 level map baked with fog, 1024x256
@@ -71,7 +71,7 @@ MAXENT  = 224
 MAXPART = 48
 MAXFLT  = 12
 MAXWIN  = 8
-NSLOT   = 22            ; text cache slots
+NSLOT   = 18            ; text cache slots
 SLOTLEN = 48            ; glyphs stored per slot (incl. terminator)
 
 ; ------------------------------------------------------------ zero page

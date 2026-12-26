@@ -120,6 +120,8 @@ OV_GATE = 9
 OV_PICK = 12
 OV_MAGE = 15
 OV_JUNK = 18
+OV_TILE = 21
+OV_FIX = 24
 ovl     stx ov_j+1
         jsr ov_shut
 ov_j    jsr $9000
@@ -128,20 +130,28 @@ ov_j    jsr $9000
         plp
         rts
 
-; verse page A (0..5) of the visitors -> inventory text RAM; called with the
-; window closed, and it is closed again on return
-vis_page
+; verse page A -> inventory text RAM; called with the window closed, and it is
+; closed again on return.  VRAM $2a000: two bytes per page, its place in the
+; window (from $a000 on: in bank $35, $1000 lower), then the pages.
+VERSES  = $2a
+verse_page
         pha
         jsr memo_flush
-        lda #$35
-        jsr set_bank
+        ldx #VERSES
+        jsr vp_bank
         pla
-        clc
-        adc #>(MEMW+$a00)
-        sta ptr+1
-        lda #0
-        sta ptr
+        asl
         tay
+        lda MEMW,y
+        sta ptr
+        lda MEMW+1,y
+        cmp #$a0
+        bcc vp_1
+        sbc #$10
+        ldx #$35
+        jsr vp_bank
+vp_1    sta ptr+1
+        ldy #0
 vp_l    lda (ptr),y
         sta inv_text,y
         iny
@@ -149,6 +159,11 @@ vp_l    lda (ptr),y
 ov_shut ldy #VB_BANK
         lda #0
         sta (vb),y
+        rts
+vp_bank pha                     ; bank X, keeps A
+        txa
+        jsr set_bank
+        pla
         rts
 
 ; the colours of the portraits (entries 32..63) and event pictures (176..207)

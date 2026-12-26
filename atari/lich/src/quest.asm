@@ -15,6 +15,8 @@ ov_tab  jmp gl_gen_ov
         jmp quest_pick
         jmp quest_mage
         jmp quest_junk
+        jmp auto_tile
+        jmp wall_fix
 
 ; ---------------------------------------------------------- placing
 ; All rooms stand: once per floor, put the character somewhere open (with three
@@ -495,14 +497,12 @@ vi_talk ldx q_c
         lda vis_n
         asl
         adc q_c
-        sbc #1                  ; (C=0: page = 2n + part - 2)
-        jsr vis_page
+        adc #VP_VISITORS-2
+        jsr verse_page
         lda vis_n
         clc
         adc #15
         sta q_pic
-        lda #0
-        sta q_c
         jsr tk_go
         lda vi_c
         sta q_c
@@ -526,41 +526,31 @@ qm_1    cpy #0
         jne qb_r
         jeq qb_ask
 
-; talk(A = page: character*2, +1 for the thanks): copy the packed page (row
-; count, rows ending in $ff) into the inventory text RAM and show it with
-; the portrait on top; a rhyme adds a menu of three answers below
-talk    sta q_c
-        tay
-        lda qp_lo,y
-        sta ptr2
-        lda qp_hi,y
-        sta ptr2+1
-        jsr memo_flush
-        ldy #0
-tk_cp   lda (ptr2),y
-        sta inv_text,y
-        iny
-        bne tk_cp
+; talk(A = page: character*2, +1 for the thanks): show the page (row count,
+; rows ending in $ff) from the inventory text RAM with the portrait on top; a rhyme adds a menu of three answers below
+talk    jsr verse_page
         ldx q_npc
         dex
         stx q_pic
 tk_go   mwa #(inv_text+1) sp
-        ldy q_c
         ldx #46
-        lda qp_opt,y
-        beq tk_y
+        lda inv_text            ; bit 7: three answers follow
+        bpl tk_y
         ldx #39
 tk_y    lda #4
         jsr win_new
         lda inv_text
+        and #$7f
         jsr tk_rows
         ldx w_i
         stx talk_w
         lda q_pic
         sta talk_face
-        ldy q_c
-        lda qp_opt,y
-        jeq add_modal       ; (A = 0: nothing special when it closes)
+        lda inv_text
+        bmi tk_opt
+        lda #0
+        jmp add_modal           ; nothing special when it closes
+tk_opt
         stx q_i
         lda wn_yh,x
         sec                 ; one row of air
@@ -982,6 +972,7 @@ door_x  = $1ea0                 ; 16 each, low RAM zeroed by clear_ram
 door_y  = door_x+16
 
 
+        icl 'rooms.asm'
         icl '../gen/quests.asm'
         .if * > $a000
         .error "missions overflow the RAM under the window"

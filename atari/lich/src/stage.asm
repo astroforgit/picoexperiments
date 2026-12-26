@@ -270,16 +270,9 @@ stage_title
 stage_events
         lda #$2c
         bne stage_title
-stage_visitors
-        jsr detect_vbxe
-        bcc sv_done
-        jsr memac_on
-        mwa #$a000 ptr
-        lda #$2b
-        ldx #16
-        jsr upload_pages
-        jmp memac_off
-sv_done rts
+stage_visitors                  ; verses, then the visitors
+        lda #$2a
+        bne stage_title
 stage_faces
         lda #$2e
         bne stage_title
