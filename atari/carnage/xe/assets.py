@@ -131,7 +131,7 @@ def build(root,rooms,styles,blocks,desc,planes,rom,tiles):
         for y in range(3):
             for x in range(40):
                 t=(x//3*3+j)%13
-                tile=1 if t==4 else 2 if t%5==1 else 0 if t%3==0 else 3
+                tile=3 if t==4 else 2 if t%5==1 else 1 if t%3==0 else 0
                 table.append(tile*36+y*12+(x%3)*4)
     start=store(1,bytes(table))
     split(1,'wallrow',[start+40*i for i in range(39)])

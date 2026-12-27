@@ -1415,17 +1415,18 @@ texture
  sta themeget+1
  lda themehi,x
  sta themeget+2
- ldx #107
+ ldx #143
 themeget
  lda $ffff,x
  sta wallbytes,x
  dex
- bpl themeget
+ cpx #255
+ bne themeget
  rts
 themeaddr
- :8 dta <(themebank+#*108)
+ :8 dta <(themebank+#*144)
 themehi
- :8 dta >(themebank+#*108)
+ :8 dta >(themebank+#*144)
 themebank ins 'gen/themes.bin'
  .endif
 

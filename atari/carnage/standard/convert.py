@@ -198,6 +198,8 @@ def monster(kind,frame,w,h):
  im=im.crop((frame*w,0,frame*w+w,h));assert im.size==(w,h)
  solid=np.asarray(im)[:,:,3]>0
  return np.where(solid,inks(im),0).astype('uint8'),solid
+# Name of a drawing in ../art/hero, or '' for the marine. HERO=pig ./build.sh tries another one.
+HERO=os.environ.get('HERO','')
 def rompic(a):
  return pack(np.choose(a,[0,3,1,2]))
 walltiles=[icon(k,12,12) for k in range(12,16)]
@@ -207,9 +209,16 @@ for tile in walltiles:
  tile[2,2]=tile[9,9]=0
 sys.path.insert(0,'../xe')
 from themes import panels
-designs=panels(walltiles)
+# Four tiles for each sector, from the most common to the rarest (5, 4, 3 and 1 of 13).
+# Drawings in ../art/walls replace the built-in panels.
+designs=[[t[k] for k in (3,0,2,1)] for t in panels(walltiles)]
+for s in range(8):
+ path=ART/'walls'/('s%d.png'%(s+1))
+ if path.exists():
+  strip=inks(Image.open(path));assert strip.shape==(12,48)
+  designs[s]=[strip[:,12*k:12*k+12] for k in range(4)]
 if xe:
- (root/'themes.bin').write_bytes(bytes(rompic(t)[y*3+x] for theme in designs for t in theme[:3]
+ (root/'themes.bin').write_bytes(bytes(rompic(t)[y*3+x] for theme in designs for t in theme
                  for v in range(0,12,4) for x in range(3) for y in range(v,v+4)))
 for j,(ids,meta) in enumerate(rooms):
  walltiles=designs[meta[123]-1]
@@ -221,7 +230,7 @@ for j,(ids,meta) in enumerate(rooms):
  for y in range(0,96,12):
   for x in range(0,160,12):
    t=(x//12*3+y//12*7+j)%13
-   tile=walltiles[1 if t==4 else 2 if t%5==1 else 0 if t%3==0 else 3]
+   tile=walltiles[3 if t==4 else 2 if t%5==1 else 1 if t%3==0 else 0]
    bg[y:y+12,x:x+12]=tile[:,:min(12,160-x)]
  bg[floor]=0
  edge=wall&(np.roll(floor,1,1)|np.roll(floor,1,0)|np.roll(floor,-1,1)|np.roll(floor,-1,0))
@@ -319,6 +328,11 @@ for n,im in enumerate(sprites):
   if n>=8:ink[6,3:5]=2
   arrow=[(3,0),(6,1),(7,3),(6,6),(4,7),(1,6),(0,4),(1,1)][n%8]
   ink[arrow[1],arrow[0]]=3
+  if HERO:
+   sheet=Image.open(ART/'hero'/(HERO+'.png')).convert('RGBA');assert sheet.size==(64,16)
+   sheet=sheet.crop((n%8*8,n//8*8,n%8*8+8,n//8*8+8))
+   solid=np.asarray(sheet)[:,:,3]>0
+   drawn=np.where(solid,inks(sheet),0).astype('uint8'),solid
  elif n in (34,count-1):
   ink=np.array([[int(v) for v in row] for row in
    ['00222200','02033020','00333300','03300330',
