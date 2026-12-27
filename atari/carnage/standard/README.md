@@ -17,6 +17,8 @@ On the title screen, Left and Right choose the sector and Up and Down choose Eas
 - To use a room code, press OPTION on the title screen, pick a digit with Left and Right, change it with Up and Down and press Fire. Codes also work in the 130XE edition.
 - After losing, Fire uses one of three continues to restart the room. Left returns to the menu.
 
+A loaf beside a door marks the quieter way, a cleaver the harder one with a weapon waiting. If the room is empty, the next wave comes at once. A big monster crossing the room with an escort is a courier: stop it on its way for 1,000 points.
+
 ## Field supplies
 
 Walk over a drop to collect it. Health refills armour. Triple, damage and rapid improve the gun for a while. Plasma and flame add 60 shots each, up to 99, and are stored separately. Flame also burns away enemy shots. There is an extra bomb, a temporary shield, a Killer drone that fires by itself, a megabomb that goes off at once, an extra life and a 2,500-point bonus.
@@ -49,7 +51,7 @@ The boss probe averages eight updates from room entry. Boss art now carries a bl
 
 ## Verification and limits
 
-Run ../test.sh with py65 after building both editions. It runs all checks side by side: verify.py plus the feature, renderer and boss tests shared with the 130XE edition. soak.py feeds random input to chosen rooms. altirra.py takes muted screenshots in the emulator.
+Run ../test.sh with py65 after building both editions. It runs all checks side by side: verify.py plus the feature, renderer and boss tests shared with the 130XE edition. playroom.py lets a bot clear the rooms of own_rooms.py. soak.py feeds random input to chosen rooms. altirra.py takes muted screenshots in the emulator.
 
 verify.py boots the ROM, exercises menu and joystick inputs, weapons, pause and progression to room 1B, then checks all 94 room loads, enemy totals, exit destinations and sprite restoration. It also exercises the item guide, all eight pickups and their animation phases, the boss meter and room-clear sound. The bus rejects access to the VBXE register pages. Altirra testing used a PAL 800XL with 64 KB and expansion devices cleared. No physical hardware test or full playthrough has been performed.
 

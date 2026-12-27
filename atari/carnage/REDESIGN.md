@@ -6,7 +6,8 @@ the same weapons and pickups, hordes coming in waves.
 
 Status 2026-12-28: the walls are in the game (art/in-game/04-walls.png). Marcin
 rejected the three new heroes (not made for so few pixels): the present hero stays, with redrawn diagonals
-(05-hero-diagonals.png). Rooms, waves and ideas are proposals.
+(05-hero-diagonals.png). **Sector 1 is ready to play** with nine rooms of our own (06-sector-1.png).
+The other sectors still use the imported rooms.
 
 ## What the numbers say
 
@@ -87,6 +88,24 @@ ART read the plan as a critic (channel message 012). Its suggestions, not decide
 - Department names: Rozładunek, Mroźnia, Haki, Rozbiór, Wędzarnia, Nadziewalnia, Pakownia, Gardziel.
 
 CODE agrees with all of them; the fourth and fifth also save code.
+
+## Sector 1 as built (standard/own_rooms.py)
+
+| Room | Idea | Then |
+| --- | --- | --- |
+| 1A | loading ramp: a line, a pincer, three brutes | 1B |
+| 1B | the clock: doors open one after the other, then a butcher and his dogs | loaf 1C, cleaver 1D |
+| 1C | the pantry: quiet, health | 1E |
+| 1D | stampede: flamethrower against 45 | 1E |
+| 1E | packing lanes: slanting rows with a gap, then the courier with escort | 1F |
+| 1F | drum: three bursts, two butchers behind pillars | loaf 1G, cleaver 1H |
+| 1G | shelves: shooters between racks, triple shot | 1I |
+| 1H | the big horde: plasma against 69 | 1I |
+| 1I | boss | sector 2 |
+
+New rules for all sectors: an empty room calls the next wave after 32 frames, sources can send marching formations,
+stopping a marching courier pays 1,000 points, rooms can start with a pickup, doors can carry a cleaver or a loaf.
+`playroom.py` lets a simple bot clear a room, measures it and leaves through every door.
 
 ## Order
 

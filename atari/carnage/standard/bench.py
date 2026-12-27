@@ -1,6 +1,7 @@
 """Repeatable NTSC/PAL-independent CPU cycle probes, without ANTIC bus steals."""
 exec(open('verify.py').read().split("until('MENULOOP')")[0])
 until('MENULOOP')
+r[labels['SECTORS']]=3  # an open firing lane
 bus.fire=0;until('INPUT')
 def cost(n):
  start=cpu.processorCycles;call(n);return cpu.processorCycles-start

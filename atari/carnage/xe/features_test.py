@@ -115,7 +115,7 @@ put('GX',20);put('GY',90)
 base=labels['BLASTTIME']
 r[base:base+5]=bytes(5)
 for i in range(8):
- for name,v in [('EX',40+16*i),('EY',90),('LIFE',1),('KIND',8),('HIT',0)]:r[labels[name]+i]=v
+ for name,v in [('EX',40+16*i),('EY',90),('LIFE',1),('KIND',20),('HIT',0)]:r[labels[name]+i]=v
 for i in reversed(range(6)):
  cpu.x=i;cpu.a=5;call('DAMAGE')
 assert all(r[base:base+5]) and len(set(r[labels['BLASTX']:labels['BLASTX']+5]))==5
@@ -126,6 +126,20 @@ assert not any(r[base:base+5])
 put('SLOTS',0);put('PICK',0);put('INV',7)
 r[labels['AGE']:labels['AGE']+24]=bytes(24)
 print('PASS: overlapping explosions',flush=True)
+# An empty floor brings the next source to 32 frames, in order. A living enemy does not.
+put('WAVECOUNT',2)
+for n,v in (('WAVELEFT',(3,3)),('WAVELO',(200,44)),('WAVEHI',(0,1))):r[labels[n]:labels[n]+2]=bytes(v)
+put('SLOTS',1);features();call('HURRY');assert r[labels['WAVELO']]==200
+put('SLOTS',0);features();call('HURRY')
+assert (r[labels['WAVELO']],r[labels['WAVELO']+1],r[labels['WAVEHI']+1])==(32,132,0)
+# The courier pays 1,000 points while it marches, nothing extra afterwards.
+for march,gain in ((100,11),(0,1)):
+ put('SCORE',20);put('LEFT',9);put('SLOTS',2);put('PICK',1)
+ for n,v in (('LIFE',1),('KIND',10),('EMERGE',march),('EX',80),('EY',90)):r[labels[n]]=v
+ r[labels['LIFE']+1]=1
+ cpu.x=0;cpu.a=5;call('DAMAGE');assert val('SCORE')==20+gain,(march,val('SCORE'))
+put('WAVECOUNT',0);put('SLOTS',0);put('PICK',0);r[labels['LIFE']+1]=0
+print('PASS: no waiting in empty rooms, courier bonus',flush=True)
 r[labels['AGE']:labels['AGE']+24]=bytes(24)
 for i in (0,16):
  for name,v in [('BX',48),('BY',94),('VX',0),('VY',0),('AGE',10)]:

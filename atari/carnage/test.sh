@@ -15,6 +15,7 @@ for d in ${1:-standard xe}; do
  start $d features ../xe/features_test.py
  start $d renderer ../xe/renderer_test.py
  start $d boss ../xe/boss_test.py
+ for r in "0 1" "2 3" "4 7" "5" "6"; do start $d "rooms${r// /-}" ../standard/playroom.py $r; done
  for s in 2 4 6 8; do start $d guardians$s ../xe/guardians_test.py $((s-1)) $s; done
 done
 bad=0

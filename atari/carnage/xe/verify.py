@@ -87,6 +87,17 @@ else:
    until(0x0fff)
    assert r[0xd301]==255
  cpu.pc=bus.word(0x2e0)
+sys.path.insert(0,'../standard')
+from own_rooms import COUNTS
+def clearroom():
+ """Let every wave arrive and defeat it, through the real main loop."""
+ for i in range(2500):
+  steps(1);r[labels['HP']]=10
+  for k in range(val('SLOTS')):
+   if r[labels['LIFE']+k]:
+    cpu.x=k;cpu.a=255;call('DAMAGE')
+  if not val('LEFT'):return i
+ raise AssertionError(('waves missing',val('LEFT')))
 until('MENULOOP')
 rom=Path('gen/cart.bin').read_bytes()
 def menu(n):
@@ -100,7 +111,7 @@ for i in range(8):
  bus.joy=15;until('MENULOOP')
  assert val('SECTOR')==(i+1)%8
 bus.fire=0;until('INPUT')
-assert val('ROOM')==0 and val('LEFT')==18
+assert val('ROOM')==0 and val('LEFT')==COUNTS[0]
 def bgcheck(j):
  off=(j+1)*8192
  bg=rom[off:off+3840]
@@ -115,12 +126,13 @@ if '--smoke' not in sys.argv:
  assert val('PX')>40
  bus.cons=6;steps(1);assert val('PAUSED')==1
  bus.cons=7;steps(1);bus.cons=6;steps(1);assert val('PAUSED')==0
- bus.cons=7;bus.fire=0;steps(10);assert any(r[0x89d0:0x89e0])
- bus.joy=15;bus.fire=1;steps(326)
+ r[labels['PX']]=22;bus.cons=7;bus.fire=0;steps(10);assert any(r[0x89d0:0x89e0])
+ bus.joy=15;bus.fire=1
  bus.cons=5;steps(1)
- assert val('BOMBS')==2 and val('LEFT')==0
- bus.cons=7;bus.joy=7
- for i in range(160):
+ assert val('BOMBS')==2
+ bus.cons=7;ticks=clearroom()
+ r[labels['PX']]=130;r[labels['PY']]=100;bus.joy=7
+ for i in range(60):
   steps(1)
   if val('ROOM')==1:break
  assert val('ROOM')==1
@@ -152,6 +164,9 @@ for j in ([0,8,93] if '--smoke' in sys.argv else range(94)):
  for n in r[0x8880:0x88a0]:
   if not n:break
   for a in range(4):routine(n,a)
+ rec=rom[(j+1)*8192+7808:];q=10+6*rec[9]
+ assert val('LEFT')==rec[9]+sum(rec[q+7+12*k] for k in range(rec[q])),j
+ if j in COUNTS:assert val('LEFT')==COUNTS[j]
  total+=val('LEFT')
  assert r[0xb100:0xc000]==bg
  call('SWAP');call('RESTORE')
@@ -164,7 +179,7 @@ for j in ([0,8,93] if '--smoke' in sys.argv else range(94)):
   assert val('ROOM')==r[entry+2]
  if j%15==0 or j in (8,93):print(j,'load + restore cycles',cpu.processorCycles-start,flush=True)
 if '--smoke' not in sys.argv:
- assert total==2844 and sorted(tested)==list(range(35,80))
+ assert sorted(tested)==list(range(35,80))
  if disk:assert sorted(n for n in bus.reads if n>=533)==list(range(533,721))
 print('PASS: room loads, enemy code, exits and both screen buffers',total,flush=True)
 for phase in (2,3):

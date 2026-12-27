@@ -152,6 +152,10 @@ for index,i in enumerate(ids):
 
  assert len(m)==128
  rooms.append((struct.unpack_from('<960H',a,12),bytes(m+row).ljust(256,b'\0')))
+import own_rooms
+for k in own_rooms.ROOMS:
+ head,row=own_rooms.encode(k,shapes)
+ rooms[k]=(rooms[k][0],(head+row).ljust(256,b'\0'))
 table('sectors',[j for j,n in enumerate(names) if n[1]=='a'])
 # Stock XL/XE: one 8 KiB cartridge bank per room. 2 bits per colour clock.
 import numpy as np

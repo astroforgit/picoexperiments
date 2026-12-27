@@ -481,6 +481,26 @@ drive dta 143,143,107,143,127,143,95,107,143,143,107,143,127,143,85,95
  dta 161,161,121,161,143,161,107,121,161,161,121,161,143,127,107,95
 
 roomplus
+ ; A room of our own may offer a pickup from the start.
+ lda entry+6
+ beq nogiven
+ ldx left
+ beq nogiven
+ sta pick
+ lda entry+7
+ and #$f0
+ clc
+ adc #10
+ sta gx
+ lda entry+7
+ asl
+ asl
+ asl
+ asl
+ clc
+ adc #12
+ sta gy
+nogiven
  lda room
  cmp #36
  bne noring
@@ -549,10 +569,97 @@ docknext
 podmount dta 224,0,32
 podheight dta 28,4,28
 
+; Nobody waits in an empty room. Bring the next source forward to
+; 32 frames, which leaves time for its warning lights to flash.
+hurry
+ lda slots
+ bne hurried
+ ldx wavecount
+ beq hurried
+ lda #255
+ sta tmp
+soonest
+ dex
+ lda waveleft,x
+ beq notsooner
+ lda wavehi,x
+ bne notsooner
+ lda wavelo,x
+ cmp tmp
+ bcs notsooner
+ sta tmp
+notsooner
+ cpx #0
+ bne soonest
+ lda tmp
+ sec
+ sbc #32
+ bcc hurried
+ beq hurried
+ sta tmp
+ ldx wavecount
+forward
+ dex
+ lda waveleft,x
+ beq forwarded
+ sec
+ lda wavelo,x
+ sbc tmp
+ sta wavelo,x
+ bcs forwarded
+ dec wavehi,x
+forwarded
+ cpx #0
+ bne forward
+hurried rts
+
+; The top bit of a source's strength marks a formation. Its members
+; cross the room in a straight line before they start to hunt.
+setmarch
+ lda life,x
+ bpl marchset
+ and #127
+ sta life,x
+ lda #220
+ sta emerge,x
+marchset rts
+; Carry set while marching. Then contact and shooting count as usual.
+marching
+ lda emerge,x
+ cmp #12
+ bcc marchset
+ lda tick
+ clc
+ adc enemyphase,x
+ sta delay
+ sec
+ rts
+
 ; A new explosion replaces the newest slot. Keep the one already burning
 ; there. Its place picks the slot, so a bomb lights up the whole room
 ; instead of the last few neighbours.
 keepblast
+ ; Stopping the last delivery on its way pays 1,000 points.
+ lda emerge,x
+ cmp #12
+ bcc nocourier
+ lda kind,x
+ cmp #10
+ bne nocourier
+ clc
+ lda score
+ adc #10
+ cmp #100
+ bcc couriersum
+ sbc #100
+ inc hund
+couriersum
+ sta score
+ lda #12
+ sta notice
+ lda #55
+ sta noticetime
+nocourier
  lda ft
  beq blastkept
  lda fy
@@ -958,6 +1065,7 @@ icontop
  lda #176
 icony
  sta yy
+drawicon
  lda #4
  sta count
 iconrow
@@ -998,6 +1106,60 @@ icons
  dta $3f,$fc,$ea,$ab,$c4,$13,$d1,$47,$c5,$13,$d0,$47,$ea,$ab,$3f,$fc
  dta $3f,$fc,$ea,$ab,$d4,$57,$d5,$57,$c5,$53,$c1,$43,$ea,$ab,$3f,$fc
  dta $3f,$fc,$ea,$ab,$c2,$83,$da,$a7,$c6,$93,$c8,$23,$ea,$ab,$3f,$fc
+; Signs beside the doors: a cleaver for the hard way, a loaf for the quiet one.
+ dta $3f,$f0,$3f,$f0,$3a,$b0,$3f,$f0,$3f,$f0,$00,$14,$00,$05,$00,$05
+ dta $00,$00,$05,$50,$17,$54,$5d,$75,$75,$d5,$55,$55,$2a,$a8,$00,$00
+signs
+ lda entry+5
+ beq signsdone
+ sta oldx
+ ldx #0
+nextsign
+ lda info,x
+ beq signsdone
+ stx oldy
+ lda oldx
+ and #3
+ beq nosign
+ asl
+ asl
+ asl
+ asl
+ clc
+ adc #48
+ sta tmp
+ lda info,x
+ cmp #80
+ bcc signeast
+ sbc #14
+ jmp signx
+signeast
+ adc #6
+signx
+ sta xx
+ lda info+1,x
+ sec
+ sbc #8
+ bcs signhigh
+ lda #0
+signhigh
+ cmp #177
+ bcc signlow
+ lda #176
+signlow
+ sta yy
+ ldx tmp
+ jsr drawicon
+nosign
+ lsr oldx
+ lsr oldx
+ lda oldy
+ clc
+ adc #3
+ tax
+ cpx #9
+ bne nextsign
+signsdone rts
  .ifdef XE_MODE
 paintone dta 0
 painttwo dta 0
@@ -1207,7 +1369,8 @@ coldvent
 effectdone rts
 opening
  lda wcollapse
- bne effectdone
+ jne effectdone
+ jsr signs
  lda #0
  sta sparkink
  ldx #0

@@ -53,6 +53,7 @@ placed
  rts
 
 dispatch
+ jsr hurry
  ldx wavecount
  beq dispatchdone
 checkwave
@@ -112,6 +113,7 @@ deploy
  lda #12
  sta emerge,x
 deployed
+ jsr setmarch
  ldx oldx
  dec waveleft,x
  lda info+7,y
@@ -597,6 +599,8 @@ active
  lda emerge,x
  beq normalai
  jsr leave_tunnel
+ jsr marching
+ jcs contact
  jmp nextmob
 normalai
  lda kind,x
