@@ -1,0 +1,7 @@
+# Original commercial game. Never commit it, supply your own copy.
+ocfull.zip
+# Holds the original game's full background artwork
+/vbxe/
+gen/
+build/
+__pycache__/

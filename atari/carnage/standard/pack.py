@@ -1,0 +1,20 @@
+from pathlib import Path
+import struct
+r=bytearray(Path('gen/cart.bin').read_bytes())
+data=Path('gen/game.xex').read_bytes()
+p=0
+while p<len(data):
+ a=struct.unpack_from('<H',data,p)[0];p+=2
+ if a==65535:continue
+ b=struct.unpack_from('<H',data,p)[0]+1;p+=2
+ chunk=data[p:p+b-a];p+=b-a
+ if a>=0xbf00:
+  for bank in range(128):
+   pos=bank*8192+a-0xa000
+   r[pos:pos+len(chunk)]=chunk
+ else:
+  assert 0x1000<=a<b<=0x3f00
+  pos=125*8192+a-0x1000 if a<0x2000 else 126*8192+a-0x2000
+  r[pos:pos+len(chunk)]=chunk
+assert len(r)==1048576
+Path('carnage-xl.car').write_bytes(struct.pack('>4sIII',b'CART',42,sum(r),0)+r)
