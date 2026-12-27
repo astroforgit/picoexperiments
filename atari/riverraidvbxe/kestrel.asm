@@ -155,7 +155,12 @@ gloop   jsr copy_bg             ; runs while the CPU makes list 2
         beq gl_1
         jsr text_fb
         text s_over,124,90,C_WHITE
-gl_1    jsr blit_run
+gl_1    lda waiting
+        beq gl_2
+        jsr text_fb
+        text s_wait,109,111,C_DARK
+        text s_wait,108,110,C_BLINK
+gl_2    jsr blit_run
         jsr logic
         jsr sound
         jsr blit_wait
@@ -206,6 +211,7 @@ gl_n    lda score,x
         bpl gl_n
         jmp title
 over    dta 0
+s_wait  dta c'MOVE TO START',0
 s_over  dta c'GAME OVER',0
 
 ; ------------------------------------------------------------ flowing water

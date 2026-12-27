@@ -27,7 +27,9 @@ SPRITES = {
     'wasp': (128, 16, 32, 16), 'nectar': (96, 40, 24, 40), 'gate': (192, 32, 96, 32),
     'burst': (256, 32, 32, 32), 'shot': (4, 12, 4, 12),
     'decor1': (128, 32, 32, 32), 'decor2': (128, 32, 32, 32),
-    'decor3': (128, 32, 32, 32), 'decor4': (128, 32, 32, 32), 'logo': (256, 64, 128, 64)}
+    'decor3': (128, 32, 32, 32), 'decor4': (128, 32, 32, 32), 'logo': (256, 64, 128, 64),
+    'tank': (128, 32, 32, 32), 'shell': (8, 5, 8, 5)}
+MADE = ('tank', 'shell')         # made from other pictures
 SHADOWS = ('kestrel', 'moth', 'wasp')
 
 
@@ -61,10 +63,18 @@ def center_bank(im):
 
 def main():
     GEN.mkdir(exist_ok=True)
-    art = {n: picture(n, *v) for n, v in SPRITES.items()}
+    art = {n: picture(n, *v) for n, v in SPRITES.items() if n not in MADE}
     for i in '1234':
         art['land' + i] = picture('land' + i, 320, 64)
         art['bank' + i] = center_bank(picture('bank' + i, 16, 64))
+    # the tanks of the four regions, turned so that the gun points right
+    tanks = Image.new('RGBA', (128, 32))
+    for i in range(4):
+        tanks.paste(art[f'decor{i + 1}'].crop((0, 0, 32, 32)).rotate(-90), (i * 32, 0))
+    art['tank'] = tanks
+    shell = Image.new('RGBA', (8, 5), (255, 96, 40, 255))
+    shell.paste((255, 250, 200, 255), (1, 1, 7, 4))
+    art['shell'] = shell
     art['title'] = picture('title', 320, 200)
     art['hud'] = picture('hud', 320, 24)
     water = np.array(picture('water', 320, 64).convert('L')).astype(int)
@@ -142,7 +152,8 @@ def main():
     vram.append((V_SPR, bytes(spr)))
 
     names = {'KESTREL': 'kestrel', 'STRIDER': 'strider', 'MOTH': 'moth', 'WASP': 'wasp', 'NECTAR': 'nectar',
-             'GATE': 'gate', 'BURST': 'burst', 'SHOT': 'shot', 'DECOR': 'decor1', 'LOGO0': 'logo'}
+             'GATE': 'gate', 'BURST': 'burst', 'SHOT': 'shot', 'DECOR': 'decor1', 'LOGO0': 'logo',
+             'TANK': 'tank', 'SHELL': 'shell'}
     (GEN / 'assets.inc').write_text(''.join(f'I_{k} = {first[v]}\n' for k, v in names.items()))
     ramps = []
     for deep, light in WATER:

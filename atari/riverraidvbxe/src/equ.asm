@@ -73,6 +73,8 @@ T_NECTAR = 4
 T_GATE  = 5
 T_BURST = 6
 T_DECOR = 7
+T_TANK  = 8
+NSHELL  = 3
 
 ; zero page
 VB      = $80

@@ -283,8 +283,28 @@ ds_b    stx obj
 ds_bn   ldx obj
         dex
         bpl ds_b
+        ldx #NSHELL-1
+ds_sh   stx obj
+        lda shy,x
+        beq ds_shn
+        jsr line_y
+        ldy obj
+        lda shx,y
+        ldx #I_SHELL
+        clc
+        jsr unit_x
+        jsr draw_img
+ds_shn  ldx obj
+        dex
+        bpl ds_sh
         lda kstate
         bne ds_x
+        lda waiting
+        bne ds_k
+        lda shield              ; blinks while it is protected
+        and #4
+        bne ds_x
+ds_k
         ; the Kestrel and its shadow
         lda tick
         lsr
@@ -340,7 +360,15 @@ obj_image
         adc #I_DECOR
         tax
         rts
-oi_1    cpy #T_BURST
+oi_1    cpy #T_TANK
+        bne oi_1a
+        lda ovar,x
+        and #3
+        clc
+        adc #I_TANK
+        tax
+        rts
+oi_1a   cpy #T_BURST
         bne oi_2
         lda ovar,x
         lsr

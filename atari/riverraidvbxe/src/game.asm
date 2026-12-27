@@ -21,6 +21,10 @@ ss_c    sta otype,x
         bpl ss_c
         sta by
         sta by+1
+        sta shy
+        sta shy+1
+        sta shy+2
+        sta dy
         sta kstate
         sta kv0
         sta kv1
@@ -29,6 +33,10 @@ ss_c    sta otype,x
         sta spa
         sta fuel0
         sta cool
+        lda #100
+        sta shield
+        lda #2
+        sta waiting
         lda #1
         sta sp1
         sta bankpos
@@ -67,6 +75,28 @@ dbg_trig  dta 1
 logic
         inc tick
         jsr read_input
+        lda waiting             ; the river waits for the player
+        beq lg_go
+        lda joy
+        bne lg_start
+        lda trig
+        beq lg_free
+        lda waiting
+        cmp #1
+        bne lg_wait             ; the button is still down from before
+        beq lg_start
+lg_free lda #1
+        sta waiting
+lg_wait lda #0                  ; only the others move
+        sta dy
+        jmp objects
+lg_start
+        lda #0
+        sta waiting
+lg_go   lda shield
+        beq lg_ns
+        dec shield
+lg_ns   jsr shells
         lda kstate
         beq lg_alive
         dec kstate
@@ -227,7 +257,12 @@ ob_l    lda otype,x
         ldy otype,x
         cpy #T_DECOR
         beq ob_n
-        cpy #T_BURST
+        cpy #T_TANK
+        bne ob_nt
+        jsr tank
+        jsr ob_bolts
+        jmp ob_n
+ob_nt   cpy #T_BURST
         bne ob_live
         inc ovar,x
         lda ovar,x
@@ -343,6 +378,256 @@ om_c2   lda t1
         lda #1
         sta odir,x
 om_x    rts
+
+; ------------------------------------------------------------ tanks
+; A tank drives to the water's edge, stops with its gun over the river and
+; fires.  It leads its target: the shot leaves when shell and Kestrel would
+; meet if the player just flew on.  ovar: region, bit 7 = that shot is gone;
+; oxf: frames until it is loaded (below 128).
+tank    lda oy,x
+        sec
+        sbc #YB
+        clc
+        adc ringtop
+        sta t0                  ; ring row of its top line
+        lda oy,x
+        cmp #YB-16
+        bcs tk_seen
+        lda t0                  ; still above the made rows: wait inland
+        clc
+        adc #31
+        tay
+        lda odir,x
+        bne tk_wr
+        lda XL,y
+        sec
+        sbc #23
+        bne tk_wx
+tk_wr   lda XR,y
+        clc
+        adc #23
+tk_wx   sta ox,x
+        rts
+tk_seen lda t0
+        clc
+        adc #16
+        sta t1
+        clc
+        adc #15
+        sta t2
+        lda odir,x
+        bne tk_right
+        ldy t0                  ; left bank: the innermost of three rows
+        lda XL,y
+        ldy t1
+        cmp XL,y
+        bcc tk_l1
+        lda XL,y
+tk_l1   ldy t2
+        cmp XL,y
+        bcc tk_l2
+        lda XL,y
+tk_l2   sec
+        sbc #9
+        sta t3
+        cmp ox,x
+        beq tk_gun
+        bcc tk_snap
+        lda tick
+        lsr
+        bcc tk_x
+        inc ox,x
+tk_x    rts
+tk_snap sta ox,x
+        jmp tk_gun
+tk_right
+        ldy t0
+        lda XR,y
+        ldy t1
+        cmp XR,y
+        bcs tk_r1
+        lda XR,y
+tk_r1   ldy t2
+        cmp XR,y
+        bcs tk_r2
+        lda XR,y
+tk_r2   clc
+        adc #9
+        sta t3
+        cmp ox,x
+        beq tk_gun
+        bcs tk_snap
+        lda tick
+        lsr
+        bcc tk_x
+        dec ox,x
+        rts
+
+tk_gun  lda oxf,x
+        beq tk_ready
+        dec oxf,x
+tk_ready
+        lda waiting
+        bne tk_x
+        lda ox,x                ; the gun must be on the screen
+        cmp #XB+2
+        bcc tk_x
+        cmp #XB+158
+        bcs tk_x
+        lda oy,x
+        cmp #YB+4
+        bcc tk_x
+        cmp #YB+146
+        bcs tk_x
+        lda ovar,x
+        bmi tk_more
+        lda kx                  ; frames until a shell is there: 2/3 of the way
+        sec
+        sbc ox,x
+        bcs tk_d
+        eor #$ff
+        adc #1
+tk_d    lsr
+        sta t4
+        lsr
+        lsr
+        clc
+        adc t4
+        sta t4
+        lsr                     ; lines the river moves in that time
+        sta t5
+        lsr
+        sta t6
+        lda oy,x
+        clc
+        adc #16
+        ldy sp1
+tk_m    clc
+        adc t4
+        bcs tk_aim
+        dey
+        bne tk_m
+        bit sp0
+        bpl tk_h
+        clc
+        adc t5
+        bcs tk_aim
+tk_h    bit sp0
+        bvc tk_q
+        clc
+        adc t6
+        bcs tk_aim
+tk_q    cmp #YB+KY+12
+        bcc tk_more
+tk_aim  lda ovar,x
+        ora #$80
+        sta ovar,x
+        bne tk_fire
+tk_more lda section             ; from the second river also in between
+        beq tk_no
+        lda oxf,x
+        bne tk_no
+tk_fire ldy #NSHELL-1
+tk_f    lda shy,y
+        beq tk_slot
+        dey
+        bpl tk_f
+tk_no   rts
+tk_slot lda oy,x
+        clc
+        adc #14
+        sta shy,y
+        lda odir,x
+        sta shd,y
+        bne tk_fl
+        lda ox,x
+        clc
+        adc #9
+        bne tk_fx
+tk_fl   lda ox,x
+        sec
+        sbc #9
+tk_fx   sta shx,y
+        lda section             ; loading: 90 frames, later down to 50
+        cmp #10
+        bcc tk_s
+        lda #10
+tk_s    asl
+        asl
+        sta t4
+        lda #90
+        sec
+        sbc t4
+        sta oxf,x
+        lda #14
+        sta snd_boom
+        rts
+
+; shells fly 3 pixels a frame and move down with the river
+shells  ldx #NSHELL-1
+se_l    lda shy,x
+        beq se_n
+        clc
+        adc dy
+        bcs se_off
+        sta shy,x
+        sec
+        sbc #YB
+        clc
+        adc ringtop
+        tay
+        lda tick
+        and #1
+        clc
+        adc #1                  ; 1 or 2 units
+        sta t4
+        lda shd,x
+        bne se_left
+        lda shx,x
+        clc
+        adc t4
+        sta shx,x
+        cmp XR,y                ; the far bank stops it
+        bcs se_off
+        bcc se_isl
+se_left lda shx,x
+        sec
+        sbc t4
+        sta shx,x
+        cmp XL,y
+        bcc se_off
+se_isl  lda IL,y
+        beq se_hit
+        lda shx,x
+        cmp IL,y
+        bcc se_hit
+        cmp IR,y
+        bcc se_off
+se_hit  lda kstate
+        bne se_n
+        lda shy,x
+        cmp #KY+YB+3
+        bcc se_n
+        cmp #KY+YB+27
+        bcs se_n
+        lda shx,x
+        sec
+        sbc kx
+        bcs se_a
+        eor #$ff
+        adc #1
+se_a    cmp #6
+        bcs se_n
+        lda #0
+        sta shy,x
+        jsr crash
+        jmp se_n
+se_off  lda #0
+        sta shy,x
+se_n    dex
+        bmi se_x
+        jmp se_l
+se_x    rts
 
 ; |A - ox| < t3 ?  C=0 yes
 near    sec
@@ -471,6 +756,7 @@ ot_fuel lda #1
 ot_x    rts
 
 crash   lda kstate
+        ora shield
         bne cr_x
         lda #70
         sta kstate
@@ -584,13 +870,13 @@ as_x    cld
 
 ; ------------------------------------------------------------ tables by type
 ;             -  strider moth wasp nectar gate burst decor
-ty_h    dta 0,24,24,16,40,32,32,32
-ty_hw   dta 0,9,7,7,6,24,0,0            ; half width, units
+ty_h    dta 0,24,24,16,40,32,32,32,32
+ty_hw   dta 0,9,7,7,6,24,0,0,7            ; half width, units
 ty_sp   dta 0,$50,$70,$f0,0,0,0,0
 ty_fr   dta 0,3,3,3,3,1,0,0             ; animation frames - 1
 ty_img  dta 0,I_STRIDER,I_MOTH,I_WASP,I_NECTAR,I_GATE,I_BURST,I_DECOR
-ty_lo   dta 0,$40,$70,$50,$20,$00,0,0   ; points
-ty_hi   dta 0,$00,$00,$01,$00,$04,0,0
+ty_lo   dta 0,$40,$70,$50,$20,$00,0,0,$50   ; points
+ty_hi   dta 0,$00,$00,$01,$00,$04,0,0,$02
 
 otype   :NOBJ dta 0
 ox      :NOBJ dta 0
@@ -601,6 +887,11 @@ odir    :NOBJ dta 0
 bx      dta 0,0
 by      dta 0,0
 cool    dta 0
+shield  dta 0
+waiting dta 0
+shx     :NSHELL dta 0
+shy     :NSHELL dta 0
+shd     :NSHELL dta 0
 kstate  dta 0
 bankpos dta 1
 fuel0   dta 0

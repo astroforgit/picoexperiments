@@ -31,6 +31,8 @@ class Robot:
 
     def __call__(self, frame):
         r, L = self.a.mem.ram, self.L
+        if r[L['WAITING']]:
+            return dict(stick=14)
         kx, top = r[L['KX']], r[L['RINGTOP']]
         lo, hi = 0, 255
         for sy in range(100, 176, 6):

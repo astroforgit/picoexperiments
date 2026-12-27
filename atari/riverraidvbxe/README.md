@@ -23,7 +23,11 @@ river and takes three hits; after a crash you start again behind the last gate.
 | Fuel barge | 20 |
 | Floodgate | 400 |
 
-An extra plane comes every 5000 points. Rivers get narrower and busier, fuel rarer. Tanks and bunkers on the banks are scenery. The four
+The river waits until you move or press fire, and the plane is protected (it blinks) for two seconds.
+Tanks drive to the water's edge and fire across the river, timed to meet you: change speed or steer
+away. From river 2 they also fire in between. A tank is worth 250 points if a bolt reaches it.
+
+An extra plane comes every 5000 points. Rivers get narrower and busier, fuel rarer. Bunkers and radar posts are scenery. The four
 regions (fern delta, copper canyon, glass frost, ember marsh) follow one another. A river is made
 from its number, so it is the same every time.
 

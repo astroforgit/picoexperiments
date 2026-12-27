@@ -155,7 +155,23 @@ ns_1    lda #0
         lda #XB+104
         sta tr
         rts
-ns_free cmp #2
+ns_free ldx gsect               ; the first river starts more gently
+        bne ns_calm
+        cmp #7
+        bcc ns_wide
+ns_calm cmp #4
+        bcs ns_isl
+ns_wide
+        lda #XB+26              ; a wide, straight and empty start
+        sta tl
+        lda #XB+134
+        sta tr
+        rts
+ns_isl  ldx gsect               ; the very first island comes later
+        bne ns_isl2
+        cmp #10
+        bcc ns_bend
+ns_isl2 cmp #6
         bcc ns_bend
         cmp #16
         bcs ns_bend
@@ -282,7 +298,17 @@ sd_put  sta ox,x
         asl
         ora t2
         sta ovar,x
-        lda #T_DECOR
+        ldy #T_DECOR
+        lda t2
+        bne sd_type
+        lda gsect
+        and #3
+        sta ovar,x
+        lda t1                  ; on the right bank the gun points left
+        bpl sd_left
+        inc odir,x
+sd_left ldy #T_TANK
+sd_type tya
         sta otype,x
         rts
 
@@ -291,8 +317,13 @@ dec_kind dta 0,2,0,1,0,3,1,2
 
 spawn
         lda segno
-        bne sp_1
-        rts
+        ldx gsect
+        bne sp_0
+        cmp #6
+        bcc sp_calm
+sp_0    cmp #4
+        bcs sp_1
+sp_calm rts
 sp_1    ldx #NOBJ-1
 sp_f    lda otype,x
         beq sp_got
