@@ -15,7 +15,7 @@ function sprite(n,a,b){
 }
 let mirror=s=>s+s.split('').reverse().join('')
 let worm=['.o....','..o.tt','..ttat','.ttttt','ot#oot','tto###','toaaaa','.oa#a#','.o####','toa#a#','otoaaa','.ttooo','..tttt']
-for(let i=0;i<5;i++)worm.push('..t#oo','.ott#o','o..tat',i%2?'o..#tt':'..o#tt')
+for(let i=0;i<5;i++)worm.push('..t#oo',i%2?'..tt#o':'.oot#o',i%2?'...tat':'oo.tat',i%2?'...#tt':'o..#tt')
 worm.push('..ot#o','.o.ttt','...#to','....ot','...ott','...o.a','..o..a','.....a','.....o')
 sprite(3,worm.map(mirror).join(' '))
 // Clamping orange ticks, flapping stingrays and snapping jaws
@@ -79,7 +79,7 @@ sprite(8,'aa...aa aaotoaa .attta. ..oao.. .tooot. ..tot.. ...o...',
 '..o.o.. ..ttt.. aaoaoaa aaoooaa .atota. ..tot.. ...t...')
 sprite(16,'aa.....aa oto...oto ot.ooo.to .toaaaot. ..ot#to.. .t.ooo.t. t.t...t.t t.t...t.t .t.....t.',
 '..a...a.. .aoo.ooa. .ottttto. .tooooot. t.oaaao.t .ttooott. t..ttt..t ..t...t.. .t.....t.')
-sprite(18,'...ttt... .ttot ott. .tooooot. .o#####o. ttoaaaott .ot###to. .tooooot. .t.oto.t. ...tat...',
+sprite(18,'...ttt... .ttotott. .tooooot. .o#####o. ttoaaaott .ot###to. .tooooot. .t.oto.t. ...tat...',
 '.t.....t. .ottttto. t.ooooo.t to#####ot .o#aaa#o. .toaaaot. ..ta#at.. ...aaa... ....o....')
 sprite(41,'..a.. .ooo. at#ta .ooo. ..a..','a...a .tot. .oao. .tot. a...a')
 sprite(54,'o..o .aa. .tt. o..o','.oo. taat taat .oo.')
@@ -120,9 +120,31 @@ beast(35,0,77,35,30)
 beast(47,1,37,67,16)
 beast(36,2,83,38,28)
 beast(50,3,43,44,17)
-beast(42,4,96,44,36)
+beast(42,4,96,44,36,[[26,7,'####tttttttttttttttttttt#### #aaa####tttttttttttt####aaa# #aaaaaoo####tttt####ooaaaaa# .##aaaooaa##tttt##aaooaaa##. ...########tttttt########...']])
 beast(10,6,20,20,0,[[7,7,'aaaaaa aaooaa ao##oa ao##aa aaooaa aaaaaa']])
-beast(25,7,22,22)
+beast(25,7,22,22,0,[[7,6,'######## #aa##aa# t######t to#oo#ot to#oo#ot']])
 beast(29,8,27,27)
 
+// Half masks with a shared centre column on odd-width creatures.
+function mask(n,s,odd=false){
+ let rows=s.split(' ')
+ sprite(n,rows.map(r=>r+[...r].reverse().slice(odd?1:0).join('')).join(' '))
+}
+// Razor boar
+mask(5,'a...... aa..ooo .atoott .toooot ..o#### .ot#aa# oootooo ot#toot .a#t#oo .aat### ..aaata ...oot# ..ttt.. ..tt...')
+// Broad gliding manta
+mask(9,'aa....... .aa....oo .taat.ooo .tttaoooo ..ttot### ..tooo#aa ..toottoo .tot.tt## .ot...taa .t.....ot t......to ........t .......aa')
+// Floating torch skull
+mask(11,'..o..o. ..oo.oo .tooooo .toaaaa .oaaaaa ta####a to#oo#a .aaaa## .toatat ..taaaa ...too# ..oo.oo ..o..ot .....o.')
+// Armoured walker with twin chain guns
+mask(12,'......tt ..ot.ttt .ootttoo .otttttt .tt#ooo# tt##aaa# tttt#### .oo.tttt ttttot#o taat#ooo t##t.ott taat.tt# ....tt#. ...ott.. ..tttt.. ..aaaa..')
+// Spiked shell and cannon
+mask(24,'a......o aa..a.oo .at.aoot .tttoott ..tooooo .to##### .o#aaaaa oo#at### oott##oo tt.t#oaa .o.t#oa# .o.tt#oa .tt.tt## ..o..ttt .aa...ot a.....tt')
+// Bell with hanging hooks
+mask(26,'......aa .....att .....to# ....tttt ...toooo ..tootto .too#### .tooa##a tttttttt ..o.taoo ..o..too .ttt..oo .a....ot .a.a..t. .aaa..a. ..a.....')
+// Three-eyed turret
+mask(28,'...o.... ...oo.tt ..ootttt .tttttoo .t#aa#oa .to##ooo .ottt### oo#taaaa ot.to### .o..taaa .tt.oooo ..ott.tt ..tt..ot .tta..ta aaa....a',true)
+// Floating squid and drill
+mask(27,'....oo ...oot ..tooo .oo### .o#aaa too### .tttoo .o.tot ot.t.t o..o.o ...a..',true)
+mask(30,'a....t at..tt .tttoo .toooo oo#### otaa#a .otttt .o.aaa t..to# ...#ao .....a',true)
 

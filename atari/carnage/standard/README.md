@@ -35,17 +35,17 @@ The cartridge contains a 1 MiB ROM plus the 16-byte header. Banks 1–94 each co
 
 ## Arcade graphics and performance
 
-The new arcade.png sprite sheet was generated for this edition. convert.py turns it into four-colour Atari art at build time. pickups.py holds the supply icons. The desktop image is only a build input. The cartridge contains all graphics.
+The title picture and all 34 monsters are drawn for their exact size (../art, rules in ../ART-BRIEF.md, check with ../art/check_art.py). arcade.png supplies the player and the walls. convert.py turns it into four-colour Atari art at build time. pickups.py holds the supply icons. The desktop image is only a build input. The cartridge contains all graphics.
 
 The 6502 draws bullets directly, keeps a separate erase list for them, precomputes hitbox sizes at spawn, tracks the highest occupied enemy slot and caches HUD fields. The simulation can advance twice when the previous frame took longer than a TV refresh. Run python3 bench.py to measure CPU work in the five main routines. It averages 14 updates after warmup in a scripted horizontal firing lane. The values below are cycles per update, excluding ANTIC bus steals, interrupts and waiting for refresh. They do not measure display FPS.
 
 | Sustained cannon fire | Previous cartridge | Current build |
 |---|---:|---:|
-| 2 enemies | 6,734 | 7,076 |
-| 12 enemies | 19,023 | 19,039 |
-| 24 enemies | 33,895 | 33,719 |
+| 2 enemies | 6,734 | 6,984 |
+| 12 enemies | 19,023 | 18,802 |
+| 24 enemies | 33,895 | 33,246 |
 
-The boss probe averages eight updates from room entry. Boss art now carries a black border that erases its own trail, so drawing takes about half the time: 10,772 instead of 20,378 cycles in 1I and 17,328 instead of 45,326 cycles in 8L. Up to five explosions can be on screen together. Large encounters can still exceed one refresh.
+The boss probe averages eight updates from room entry. Boss art now carries a black border that erases its own trail, so drawing takes about half the time: 10,943 instead of 20,378 cycles in 1I and 17,711 instead of 45,326 cycles in 8L. Up to five explosions can be on screen together. Large encounters can still exceed one refresh.
 
 ## Verification and limits
 

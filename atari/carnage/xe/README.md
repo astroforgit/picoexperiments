@@ -69,7 +69,7 @@ These encounters were designed for the Atari editions. In particular, 3W uses th
 | $8000–$8FFF | Game state, screen change lists, HUD, room metadata and cache flags |
 | $9100, $B100 | Alternating 3,840-byte playfields |
 | $A000 | Clean room bitmap used to restore changed spans |
-| Extended bank 0 | 16,014 bytes of room slots, indexes and compressed menus |
+| Extended bank 0 | 15,628 bytes of room slots, indexes and compressed menus |
 | Extended bank 1 | 14,875-byte address range for graphics, wall tables, menus, music, extra gameplay code and sector patterns |
 | Extended bank 2 | 2,672 bytes of pickup code and data plus up to 12,268 bytes of enemy code |
 | Extended bank 3 | 3,508 bytes of pickup code and data plus up to 12,597 bytes of enemy code |

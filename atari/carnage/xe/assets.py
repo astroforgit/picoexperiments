@@ -89,7 +89,11 @@ def build(root,rooms,styles,blocks,desc,planes,rom,tiles):
         rec=meta[128:]
         p=10+6*rec[9]
         kinds=set(rec[12:p:6])|set(rec[p+3:p+1+12*rec[p]:12])
-        if j==93:kinds.add(37)  # independently destructible gun pods
+        if j==93:
+            # ROOMPLUS turns all three heavy escorts into gun pods before
+            # the first draw, so their own pictures are never needed.
+            assert rec[p]==0 and [k for k in rec[12:p:6]]==[42,29,29,29]
+            kinds=kinds-{29}|{37}
         frames=sorted({n for k in kinds for n in range(styles[0][k],
                              styles[0][k]+styles[1][k]+1)})
         assert len(frames)<32
