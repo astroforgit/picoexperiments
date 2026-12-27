@@ -4,7 +4,8 @@ Goal (Marcin, 2026-12-27): make it our own game with a new hero, new walls, new 
 **The mechanics stay**: eight directions, hold Fire to lock the aim, clear the room, choose an exit,
 the same weapons and pickups, hordes coming in waves.
 
-Status: hero and walls ordered from ART (job 2 in ART-BRIEF.md). Rooms, waves and ideas are proposals.
+Status 2026-12-28: the walls are in the game (art/in-game/04-walls.png). Three heroes are ready and wait for
+Marcin's choice (03-heroes.png, try one with `HERO=pig ./build.sh`). Rooms, waves and ideas are proposals.
 
 ## What the numbers say
 
@@ -75,6 +76,17 @@ from the DOS archive, and the game can be shared as our own.
 
 The first and fourth give the most fun for the least work. Conveyor floors touch the movement, so they come last.
 
+ART read the plan as a critic (channel message 012). Its suggestions, not decided:
+
+- Freeze the chain between waves, so that nobody is punished for a quiet moment. A shrinking bar shows the time left.
+- No bonus for leaving fast. Show a cleaver (harder, a weapon) and a loaf (quieter) on the two exits.
+- Before an instant next wave, flash its door twice for half a second.
+- Instead of conveyor floors: rows of identical enemies with a moving gap to slip through. Needs only delays.
+- Instead of a fleeing ham: a "last delivery", a marked heavy monster crossing the room with escorts.
+- Department names: Rozładunek, Mroźnia, Haki, Rozbiór, Wędzarnia, Nadziewalnia, Pakownia, Gardziel.
+
+CODE agrees with all of them; the fourth and fifth also save code.
+
 ## Order
 
 1. Hero and walls, as soon as ART delivers.
@@ -85,6 +97,6 @@ The first and fourth give the most fun for the least work. Conveyor floors touch
 ## Limits to respect
 
 - Room record at most 127 bytes, 8 sources, 32 monsters at once, 255 per room.
-- On the 130XE: about 750 bytes free for rooms and menus, 390 for walls, 130 for hero drawings, 90 for resident code.
+- On the 130XE: about 750 bytes free for rooms and menus, 130 for hero drawings, 90 for resident code.
   48 rooms instead of 94 free about 5 KB.
 - Room codes change when the rooms do.
