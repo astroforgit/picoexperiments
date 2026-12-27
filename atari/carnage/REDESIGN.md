@@ -1,0 +1,90 @@
+# Maszynka do mięsa: redesign plan
+
+Goal (Marcin, 2026-12-27): make it our own game with a new hero, new walls, new waves and fresh ideas.
+**The mechanics stay**: eight directions, hold Fire to lock the aim, clear the room, choose an exit,
+the same weapons and pickups, hordes coming in waves.
+
+Status: hero and walls ordered from ART (job 2 in ART-BRIEF.md). Rooms, waves and ideas are proposals.
+
+## What the numbers say
+
+Measured from the 94 rooms in the current build:
+
+| | Now |
+| --- | --- |
+| Enemies per room | half the rooms have about 20 or fewer, the largest has 246 |
+| Last enemy released | after about 7 seconds on average |
+| Tunnels that start within the first second | 72 of 191 |
+| Rooms with no tunnel at all | 19 |
+| Kinds of monster per room | two or fewer in 59 of 94 rooms |
+
+So most rooms are one burst and then cleaning up. The hordes are there, the *waves* are not.
+
+## 1. Hero
+
+A new figure in all eight directions with two steps. Three proposals from ART, Marcin picks one:
+a pig that broke out of the slaughterhouse, a rebel butcher, a walking sausage robot.
+
+## 2. Walls: eight departments of one factory
+
+| Sector | Department | Walls |
+| --- | --- | --- |
+| 1 | Rampa, the loading ramp | planks, gates, rivets |
+| 2 | Chłodnia, the cold store | ice, pipes, frosted doors |
+| 3 | Hakownia, the hook hall | rails, chains, hooks |
+| 4 | Rozbiór, the cutting hall | tiles, blades, drains |
+| 5 | Wędzarnia, the smokehouse | bricks, grates, embers |
+| 6 | Kiełbasownia, the sausage works | tubes, casings, valves |
+| 7 | Pakownia, the packing hall | crates, belts, labels |
+| 8 | Maszynka, inside the grinder | cogs, screws, teeth |
+
+## 3. Waves in three acts
+
+The room format already allows eight sources with their own monster, count, rhythm and delay, so this
+needs new data and hardly any new code:
+
+1. **Appetizer** (0 to 5 s): a few weak chasers from one side. The player reads the room.
+2. **Main course** (6 to 18 s): the horde, in one of the formations below.
+3. **Dessert** (after a short pause): a heavy monster with escorts, or a last flood from behind.
+
+Formations: *pincer* (two sides at once), *conveyor* (an endless line), *clock* (the doors fire one after
+another around the room), *drum* (three short bursts), *stampede* (one kind, very many, very fast),
+*butcher and dogs* (a slow shooter behind a swarm). One small new rule: **when the floor is empty,
+the next wave comes at once**, so nobody waits.
+
+Each sector introduces one formation and later rooms combine them. A simulation measures enemies on
+screen, pauses and speed for every room, so that no room is boring, unfair or too slow for the Atari.
+
+## 4. Our own rooms
+
+The layouts and routes still come from the DOS game. New walls and waves on somebody else's maps would stay a
+remake. Proposal: **48 own rooms, six in each sector**, instead of 94, with a few clear types: arena, corridor,
+islands, ring, crossroads, conveyor hall. Fewer rooms, each with its own idea. A tool checks that every
+exit can be reached and no door opens on top of the player. Afterwards the build needs nothing
+from the DOS archive, and the game can be shared as our own.
+
+## 5. Ideas that fit the old mechanics
+
+| Idea | Effect | Work |
+| --- | --- | --- |
+| **Mielonka chain** | fast kills raise a multiplier to x8 that drops after a pause. Rewards charging into the horde | small |
+| **The grinder exit** | the exit of a cleared room turns like a grinder's mouth and gives a bonus for leaving fast | small |
+| **Two exits, two menus** | doors show an icon: *more meat* (harder, better pickups) or *quiet* | medium |
+| **Golden ham** | one monster per sector runs away instead of attacking. Catch it for a big bonus | small |
+| **Conveyor floors** | belts that push the player and the monsters | medium, sectors 6 and 7 only |
+
+The first and fourth give the most fun for the least work. Conveyor floors touch the movement, so they come last.
+
+## Order
+
+1. Hero and walls, as soon as ART delivers.
+2. A room and wave tool with the simulation, then sector 1 complete, as a sample to play.
+3. After Marcin has played it: the other seven sectors.
+4. Chain, golden ham, then the rest.
+
+## Limits to respect
+
+- Room record at most 127 bytes, 8 sources, 32 monsters at once, 255 per room.
+- On the 130XE: about 750 bytes free for rooms and menus, 390 for walls, 130 for hero drawings, 90 for resident code.
+  48 rooms instead of 94 free about 5 KB.
+- Room codes change when the rooms do.

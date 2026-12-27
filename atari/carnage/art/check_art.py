@@ -42,6 +42,26 @@ def main():
    if n>TITLE_LIMIT:bad.append('too detailed for the 130XE: fewer dots, more flat areas')
   failed|=bool(bad);print('title',*(bad or ['ok']),sep=', ')
  else:print('title missing')
+ for name in ('pig','butcher','sausage','other'):
+  for path,size in ((ART/'hero'/f'{name}.png',(64,16)),(ART/'hero'/f'{name}-portrait.png',(48,48))):
+   if not path.exists():
+    if name!='other':print(path.stem,'missing')
+    continue
+   im,bad=load(path,size)
+   if not bad and size==(64,16):
+    cells=[im.crop((x*8,y*8,x*8+8,y*8+8)).tobytes() for y in (0,1) for x in range(8)]
+    if len(set(cells[:8]))<8 or any(a==b for a,b in zip(cells[:8],cells[8:])):bad.append('equal directions or steps')
+   failed|=bool(bad);print(path.stem,*(bad or ['ok']),sep=', ')
+ for k in range(1,9):
+  path=ART/'walls'/f's{k}.png'
+  if not path.exists():print(path.stem,'missing');continue
+  im,bad=load(path,(48,12))
+  if not bad:
+   if im.getchannel('A').getextrema()[0]<255:bad.append('walls must be opaque')
+   px=list(im.convert('RGB').getdata())
+   if any(q==INK[2] for i,q in enumerate(px) if i%48<36):bad.append('amber outside tile 4')
+   if px.count(INK[3])>58:bad.append('too much ivory')
+  failed|=bool(bad);print(path.stem,*(bad or ['ok']),sep=', ')
  if shown:
   # Real size on top, four times as large below.
   sheet=Image.new('RGB',(900,1500),(0,0,0));x=y=row=0

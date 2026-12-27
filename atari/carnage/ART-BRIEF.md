@@ -76,6 +76,47 @@ Draw at 320x136 and check the reduced version, not the other way round.
 - No other text. CODE writes the menu lines below the picture.
 - It must pack to at most 2,600 bytes: flat areas and clean outlines. The checker tells you.
 
+## Job 3: a new hero, three proposals
+
+The marine is replaced. Marcin chooses one of three, so please make all three complete:
+
+- `art/hero/pig.png`: a pig that broke out of the slaughterhouse, with a helmet and a big gun
+- `art/hero/butcher.png`: a rebel butcher, cap and apron, a nail gun
+- `art/hero/sausage.png`: a small walking sausage robot with a cannon
+
+If you have a better idea, send a fourth as `art/hero/other.png`.
+
+**64x16, transparent**: 8 columns of 8x8, 2 rows. Columns are the aiming directions clockwise: up, up-right, right,
+down-right, down, down-left, left, up-left. Row 2 is the other step. Seen from above. The gun
+must show the direction at once: at 8x8 that matters more than the face. Mostly **ivory**, so that the hero is the brightest
+thing on the screen, teal for shadow, little amber. Same silhouette weight in all directions.
+Also one large portrait for each, `art/hero/pig-portrait.png` and so on, 48x48, the same four colours.
+
+## Job 4: walls for eight departments
+
+`art/walls/s1.png` to `s8.png`, each **48x12, opaque**: four tiles of 12x12.
+
+| Sector | Department | Ideas |
+| --- | --- | --- |
+| 1 | loading ramp | planks, gates, rivets |
+| 2 | cold store | ice, frosted doors, pipes |
+| 3 | hook hall | rails, chains, hooks |
+| 4 | cutting hall | tiles, blades, drains |
+| 5 | smokehouse | bricks, grates, embers |
+| 6 | sausage works | tubes, casings, valves |
+| 7 | packing hall | crates, belts, labels |
+| 8 | inside the grinder | cogs, screws, teeth |
+
+- Tile 1 is the most common and the quietest, tile 4 the rarest and may have the detail. The game mixes them in
+  a fixed pattern, so every tile must fit beside and above every other.
+- Mostly **teal and black** (teal changes with the sector). Ivory only as small highlights, amber at most in
+  tile 4: monsters and shots are amber and ivory and must stand out.
+- The game draws a teal rim and a black shadow where a wall meets the floor. Do not draw borders for that.
+- A wall may be only 4 pixels thick, so a tile must also look right when only a part shows.
+- Sectors must be told apart by **shape**, not colour. Look at `art/in-game/02-bosses-and-rooms.png`.
+
+`python3 art/check_art.py` checks both jobs.
+
 ## Rules that decide whether it works
 
 1. **Judge every monster at its real size** on black. At 7x7 one eye or one blade is the whole design.
