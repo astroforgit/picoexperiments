@@ -32,20 +32,34 @@ font Ravie. The browser version shows the same file.
 
 ## Balance
 
-The balance of the original game is the measure. `node tools/balance.cjs 200 [game.json ...]` lets a robot play
-whole games on the browser engine and prints, per floor, how many robots arrive and die, the monsters, the
-containers and the loot. Compare the current game with the original (`python3 tools/lichdata.py`
-builds it as `default_game()`). On 2026-12-26,
-in the same 300 games, the robot won 7 % of the original and 10 % of this game; half of the robots are dead by floor 4
-in the original and by floor 5 here.
+The balance of the original game is the measure. `node tools/balance.cjs 300 [game.json ...]` lets a careful player
+(`tools/careful.cjs`) play whole games on the browser engine and prints, per floor, how many players arrive and die,
+the monsters, the containers and the loot. The player knows only what the hero has seen and thinks ahead in fights.
+Compare the current game with the original (`python3 tools/lichdata.py` builds it as `default_game()`).
+Measured on 2026-12-27:
+
+| game | wins | reach floor 5 | reach floor 9 |
+|---|---|---|---|
+| original, 8 floors (300 games) | 4.7 % | 34 % | - |
+| 12 floors before revision 16 (300 games) | 0.3 % | 37 % | 9 % |
+| 12 floors, revision 16 (600 games) | 9.5 % | 71 % | 50 % |
+
+In 13 % of the 600 games the player neither won nor died: it hesitated until its turns ran out. In five such games that
+were looked at, the exit or the wizard could be reached. An older robot (`SIMPLE=1`) waits on the spot to get the first
+blow. The Atari has no such move, so its numbers are too rosy. Trials: a wait command would raise the wins from 9 to
+38 %, a quarter of health on every new floor to 13 % (100 games each).
+
+`python3 tools/playthrough.py [seed ...]` plays the real `lich.xex` from the title to the victory with the joystick
+alone and endless health. It shows that the game can be completed, not how hard it is.
 
 There are more floors than steps of difficulty: `floor_level` gives the level of each floor (floors 2 and 3 are
 both level 2, and so on), and that level decides which monsters and things appear and how large the floor is. `budget`,
-`treasure_rooms` and `mimic_offset` still go by the floor. `xp_req` is stretched, so the hero does not outgrow the longer way.
+`treasure_rooms` and `mimic_offset` still go by the floor. `xp_req` is the table of the original:
+a new level heals the hero completely and nothing else heals for free, so a longer table kills.
 
 What keeps it level: the locked chamber replaces one treasure room, `vault_guards` strong monsters (of this
 floor or the next) guard its chest, only a mission that asks for broken pots or junk adds pots, and `junk_chance`
-is 0.15. Whoever adds loot must add or strengthen monsters, and run the robot again.
+is 0.15. Whoever adds loot must add or strengthen monsters, and run the balance check again.
 
 ## Entry pictures
 

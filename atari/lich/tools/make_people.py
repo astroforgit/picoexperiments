@@ -17,10 +17,14 @@ VISITORS = [(5, 'weapon', 0), (7, 'lead', 0)]       # visitors 4 and 5
 PICTURES = ['Licznik', 'Dwugłowiec', 'Złodziejaszek', 'Zapominajło', 'Szczerbiec', 'Ćmokliwa', 'nagrobek']
 SETTINGS = dict(
     last_floor=12,
-    floor_level=[1, 2, 2, 3, 4, 4, 5, 5, 6, 7, 7, 8, 8, 8, 8],
-    budget=[5, 11, 16, 24, 34, 44, 55, 64, 71, 80, 92, 108, 120, 132, 144],     # tools/balance.cjs: as hard as eight floors were
-    xp_req=[0, 0, 6, 24, 60, 115, 190, 285, 400, 540, 700, 890, 1110, 1360, 1640, 1950, 2290,
-            2716, 3191, 3719, 4300, 4939, 5638, 6400, 7227, 8122, 9087, 10125, 11240, 12433, 13707, 15065, 16509, 18043, 19669, 21389, 23206, 25123, 27143, 29268, 31501, 33844, 36300, 38873, 41564, 44375, 47311, 50373, 53565, 56888, 60345, 63940, 65535, 65535, 65535, 65535, 65535, 65535, 65535, 65535, 65535, 65535, 65535, 65535],
+    floor_level=[1, 2, 2, 3, 3, 4, 5, 5, 6, 7, 7, 8, 8, 8, 8],
+    budget=[5, 11, 16, 22, 28, 38, 50, 62, 71, 80, 92, 108, 120, 132, 144],     # measured with tools/balance.cjs
+    # the experience table of the original: every level heals, so a longer table kills
+    xp_req=[0, 0, 5, 17, 38, 70, 115, 175, 252, 348, 465, 605, 770, 962, 1183, 1435, 1720, 2040, 2397, 2793,
+            3230, 3710, 4235, 4807, 5428, 6100, 6825, 7605, 8442, 9338, 10295, 11315, 12400, 13552, 14773,
+            16065, 17430, 18870, 20387, 21983, 23660, 25420, 27265, 29197, 31218, 33330, 35535, 37835, 40232,
+            42728, 45325, 48025, 50830, 53742, 56763, 59895, 63140, 65535, 65535, 65535, 65535, 65535, 65535,
+            65535],
     treasure_rooms=[0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 4, 4, 4, 4],
     mimic_offset=[-2, -1, -1, 0, 1, 1, 2, 2, 3, 4, 4, 5, 5, 5, 5])
 W = {
@@ -142,7 +146,7 @@ def main():
             dict(name='', anim=154, code=104, prop=True, hp=1, atk=0, range=0, sight=0, abilities=[], role='grave', **base)]
     game['monsters'] = [m for m in game['monsters'] if m.get('role') not in ('thief', 'grave')] + more
     put(game, 154, cells(people, 6))
-    game['dusiolek_revision'] = 15
+    game['dusiolek_revision'] = 16
     for lang in W:
         path = LD.HERE / f'data/locales/{lang}.json'
         pack = json.loads(path.read_text())
