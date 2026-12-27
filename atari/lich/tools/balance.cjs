@@ -1,12 +1,14 @@
 #!/usr/bin/env node
-/* Balance check: a robot plays whole games on the browser engine, which follows the same rules
+/* Balance check: a player plays whole games on the browser engine, which follows the same rules
  * as the Atari version.
  *
- *   node tools/balance.cjs [games] [game.json ...]      (python3 tools/original_game.py > orig.json)
+ *   node tools/balance.cjs [games] [game.json ...]
  *
- * The robot clears every floor: it fights, breaks containers, does the missions, eats when hurt
- * and wears the best weapon it knows.  It is no clever player, so compare the columns of two
- * games and do not read them as absolute chances.
+ * The player is tools/careful.cjs: it knows only what the hero has seen and thinks before a
+ * fight.  The first number of its report is the chance to win of somebody patient and careful.
+ * SIMPLE=1 takes the older robot below.  That one waits on the spot to get the first blow, which
+ * the Atari does not allow, so its numbers are too rosy (NOWAIT=1 forbids it).
+ * What if:  WAIT=1 the careful player may wait,  REST=.25 every new floor heals a quarter.
  */
 'use strict';
 const fs=require('fs'),path=require('path');
@@ -107,25 +109,24 @@ function play(data,seed,rec) {
         waited++;
       } else if(waited>0&&!near.length)waited=0;
     }
+    if(step===4&&process.env.NOWAIT&&goal>=0){let c=goal;while(from[c]!==at)c=from[c];const d=c-at;step=d===-1?0:d===1?1:d===-128?2:3;}
     const before=h.hp;g.act(step);if(floor===g.depth)stat().hurt+=Math.max(0,before-h.hp);
     if(++turns>6000){stat().stuck++;return;}
   }
   if(g.state==='won')rec.won++;else if(g.state==='dead'){stat().died++;const k=g.killer;rec.killers[k]=(rec.killers[k]||0)+1;}
 }
 function run(data,games,first=1) {
-  const zero=()=>({reached:0,died:0,stuck:0,level:0,maxHp:0,dmg:0,bag:0,mobs:0,mobHp:0,mobAtk:0,boxes:0,chests:0,food:0,heal:0,hpmax:0,weapons:0,junk:0,thrown:0,hurt:0});
+  const zero=()=>({reached:0,died:0,stuck:0,level:0,maxHp:0,dmg:0,bag:0,mobs:0,mobHp:0,mobAtk:0,boxes:0,chests:0,food:0,heal:0,hpmax:0,weapons:0,junk:0,thrown:0,hurt:0,asked:0,paid:0});
   const rec=Array.from({length:data.params.last_floor},zero);rec.won=0;rec.back=0;rec.killers={};
-  for(let i=0;i<games;i++)play(data,(first+i)*7919,rec);
+  for(let i=0;i<games;i++)(process.env.SIMPLE?play:require('./careful.cjs').play)(data,(first+i)*7919,rec);
   return rec;
 }
 module.exports={run};
-// the games are shared out among the processor's cores
+// the games go in small batches to the processor's cores
 async function runAll(file,games) {
-  const {execFile}=require('child_process'),cores=Math.max(1,Math.min(8,require('os').cpus().length-1));
-  const parts=await Promise.all(Array.from({length:cores},(_,k)=>{
-    const first=1+Math.floor(games*k/cores),n=Math.floor(games*(k+1)/cores)+1-first;
-    return new Promise((ok,no)=>execFile(process.execPath,[__filename,'--part',file,first,n],{maxBuffer:1<<26},(e,out)=>e?no(e):ok(JSON.parse(out))));
-  }));
+  const {execFile}=require('child_process'),cores=Math.max(1,require('os').cpus().length-1),parts=[],size=games<40?1:4;let next=1;
+  const one=(first,n)=>new Promise((ok,no)=>execFile(process.execPath,[__filename,'--part',file,first,n],{maxBuffer:1<<26},(e,out)=>e?no(e):ok(JSON.parse(out))));
+  await Promise.all(Array.from({length:cores},async()=>{while(next<=games){const first=next,n=Math.min(size,games+1-next);next+=n;parts.push(await one(first,n));}}));
   const rec=parts[0].floors;rec.won=0;rec.back=0;rec.killers={};
   parts.forEach((p,k)=>{rec.won+=p.won;rec.back+=p.back;for(const [n,v] of Object.entries(p.killers))rec.killers[n]=(rec.killers[n]||0)+v;
     if(k)p.floors.forEach((f,i)=>{for(const key in f)rec[i][key]+=f[key];});});
