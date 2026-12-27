@@ -37,6 +37,7 @@ the things that cross the river, faces **right** (the game mirrors them).
 | --- | --- | --- |
 | `kestrel.png` | 96x64 | 3 columns of 32x32: banking left, level, banking right. 2 rows: two fan positions |
 | `strider.png` | 160x24 | 4 frames 40x24: armoured patrol boat with a gun turret and a wake, faces right |
+| `sub.png` | 320x24 | 8 frames 40x24: submarine, faces right. Frames 1-4 on the surface, 5-6 half under in foam, 7-8 under water: see "Submarine" below |
 | `moth.png` | 128x24 | 4 frames 32x24: twin-rotor helicopter, the rotors turn |
 | `wasp.png` | 128x16 | 4 frames 32x16: fast delta-wing drone with an engine flame, faces right |
 | `nectar.png` | 96x40 | 4 frames 24x40: fuel barge: round deck, glowing turquoise glass tank, hose. No lettering. The player refuels here, so it must look inviting and unlike every enemy |
@@ -50,6 +51,23 @@ the things that cross the river, faces **right** (the game mirrors them).
 | `title.png` | 640x400 | title picture: the Kestrel low over the river at dawn, patrol boats, a helicopter and a tank on the bank behind. No text; calm upper third for the logo, calm lowest fifth |
 | `logo.png` | 256x64 | "KESTREL RUN", transparent background, hard edges |
 | `hud.png` | 320x24 | instrument panel of brass and dark enamel. Keep x 8-103, 112-207 and 216-311, y 6-17 flat and dark: the score, the fuel gauge and the lives go there |
+
+## Submarine (`sub.png`)
+
+It crosses the river like the patrol boat, seen from above, and changes between two states. The hull
+must lie at exactly the same place in all 8 frames, so that the change looks smooth.
+
+- **Frames 1-4, on the surface:** a slim cigar-shaped hull in the army's livery (gunmetal, dark red,
+  cream hazard stripes, brass), a conning tower with a periscope, tail fins, a small propeller wake.
+  Only the wake moves. Its outline must differ clearly from the patrol boat.
+- **Frames 5-6, rising or diving:** only the tower and the top of the hull show, the rest is under
+  water, with white foam and bubbles around it. 6 is deeper than 5.
+- **Frames 7-8, under water:** the hull is only a dark shape. Above water are the tip of the
+  periscope and a small V-shaped ripple; the ripple moves between 7 and 8.
+
+Transparency for this file only: alpha 255 = above water, 0 = empty, **128 = under water**. The game
+draws the 128 parts as every second pixel, so the moving water shows through. Give them dark blue-grey
+tones with little detail. Keep columns 0-1 and 38-39 empty in all frames.
 
 ## Rules that decide whether it works
 

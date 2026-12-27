@@ -28,7 +28,7 @@ SPRITES = {
     'burst': (256, 32, 32, 32), 'shot': (4, 12, 4, 12),
     'decor1': (128, 32, 32, 32), 'decor2': (128, 32, 32, 32),
     'decor3': (128, 32, 32, 32), 'decor4': (128, 32, 32, 32), 'logo': (256, 64, 128, 64),
-    'tank': (128, 32, 32, 32), 'shell': (8, 5, 8, 5)}
+    'sub': (320, 24, 40, 24), 'tank': (128, 32, 32, 32), 'shell': (8, 5, 8, 5)}
 MADE = ('tank', 'shell')         # made from other pictures
 SHADOWS = ('kestrel', 'moth', 'wasp')
 
@@ -132,6 +132,9 @@ def main():
 
     for n, (w, h, fw, fh) in SPRITES.items():
         a = index(art[n])
+        if n == 'sub':                          # half transparent = under water: every second pixel
+            alpha = np.array(art[n])[..., 3]
+            a[(alpha < 192) & (np.indices(a.shape).sum(0) & 1 == 1)] = 0
         for y in range(0, h, fh):
             for x in range(0, w, fw):
                 k = add(a[y:y + fh, x:x + fw])
@@ -153,7 +156,7 @@ def main():
 
     names = {'KESTREL': 'kestrel', 'STRIDER': 'strider', 'MOTH': 'moth', 'WASP': 'wasp', 'NECTAR': 'nectar',
              'GATE': 'gate', 'BURST': 'burst', 'SHOT': 'shot', 'DECOR': 'decor1', 'LOGO0': 'logo',
-             'TANK': 'tank', 'SHELL': 'shell'}
+             'TANK': 'tank', 'SUB': 'sub', 'SHELL': 'shell'}
     (GEN / 'assets.inc').write_text(''.join(f'I_{k} = {first[v]}\n' for k, v in names.items()))
     ramps = []
     for deep, light in WATER:

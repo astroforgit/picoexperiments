@@ -74,6 +74,12 @@ T_GATE  = 5
 T_BURST = 6
 T_DECOR = 7
 T_TANK  = 8
+T_SUB   = 9
+; a submarine's clock (osub): under water, rising, on the surface, diving
+SU_RISE = 64
+SU_UP   = 80                ; from here it can be hit, and hurts
+SU_DIVE = 168
+SU_END  = 184
 NSHELL  = 3
 
 ; zero page

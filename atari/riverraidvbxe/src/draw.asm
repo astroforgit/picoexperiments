@@ -241,11 +241,30 @@ cb_tpl  dta 0,0,0,<PFW,>PFW,1, 0,0,0,<PFW,>PFW,1, <[PFW-1],>[PFW-1],PFH-1,$ff,0,
 
 ; ------------------------------------------------------------ the scene
 draw_scene
+        ldx #NOBJ-1             ; submarines under water: below all others
+ds_u    lda otype,x
+        cmp #T_SUB
+        bne ds_un
+        jsr sub_up
+        bcs ds_un
+        stx obj
+        jsr obj_image
+        jsr obj_at
+        jsr draw_img
+        ldx obj
+ds_un   dex
+        cpx #NDEC
+        bcs ds_u
         ldx #0
 ds_l    stx obj
         lda otype,x
         beq ds_n
-        cmp #T_MOTH
+        cmp #T_SUB
+        bne ds_ns
+        jsr sub_up
+        bcc ds_n
+        bcs ds_plain
+ds_ns   cmp #T_MOTH
         beq ds_shadow
         cmp #T_WASP
         bne ds_plain
@@ -368,7 +387,9 @@ oi_1    cpy #T_TANK
         adc #I_TANK
         tax
         rts
-oi_1a   cpy #T_BURST
+oi_1a   cpy #T_SUB
+        beq oi_sub
+        cpy #T_BURST
         bne oi_2
         lda ovar,x
         lsr
@@ -389,6 +410,40 @@ oi_2    lda tick
 oi_3    and ty_fr,y
         clc
         adc ty_img,y
+        tax
+        rts
+
+; frames: 0-3 on the surface, 4 and 5 half under, 6 and 7 under water
+oi_sub  lda osub,x
+        cmp #SU_RISE
+        bcc os_deep
+        cmp #SU_UP
+        bcs os_1
+        cmp #SU_RISE+8          ; rising: 5, 4
+        lda #5
+        bcc os_i
+        lda #4
+        bne os_i
+os_1    cmp #SU_DIVE
+        bcs os_down
+        lda tick
+        lsr
+        lsr
+        and #3
+        jmp os_i
+os_down cmp #SU_DIVE+8          ; diving: 4, 5
+        lda #4
+        adc #0
+        bne os_i
+os_deep lda tick
+        lsr
+        lsr
+        lsr
+        lsr
+        and #1
+        ora #6
+os_i    clc
+        adc #I_SUB
         tax
         rts
 

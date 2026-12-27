@@ -375,6 +375,7 @@ sp_enemy
         bcc sp_none
         jsr rnd
         and #15
+        sta t1
         cmp #8
         bcc sp_strider
         cmp #13
@@ -395,7 +396,16 @@ sp_wx   sta ox,x
         jmp sp_place
 sp_none rts
 sp_strider
-        lda #T_STRIDER
+        lda t1                  ; some of the boats are submarines
+        ldy glevel
+        cmp lv_sub,y
+        bcs sp_boat
+        jsr rnd
+        and #127                ; anywhere in its cycle
+        sta osub,x
+        lda #T_SUB
+        bne sp_w1
+sp_boat lda #T_STRIDER
         bne sp_w1
 sp_moth lda #T_MOTH
 sp_w1   sta t1

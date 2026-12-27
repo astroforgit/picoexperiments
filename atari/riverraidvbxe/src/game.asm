@@ -277,6 +277,13 @@ ob_free lda #0
         sta otype,x
         beq ob_n
 ob_live jsr ob_move
+        lda otype,x
+        cmp #T_SUB
+        bne ob_solid
+        jsr sub_clock
+        jsr sub_up              ; under water nothing touches it
+        bcc ob_n
+ob_solid
         jsr ob_bolts
         lda otype,x
         cmp #T_BURST
@@ -286,11 +293,42 @@ ob_n    dex
         bpl ob_l
         rts
 
+; A submarine's clock.  It never comes up close in front of the player: from
+; the middle of the screen on it stays under water.
+sub_clock
+        lda osub,x
+        cmp #SU_RISE-1
+        bne sc_go
+        lda oy,x
+        cmp #YB+66
+        bcs sc_x
+        lda osub,x
+sc_go   clc
+        adc #1
+        cmp #SU_END
+        bcc sc_s
+        lda #0
+sc_s    sta osub,x
+sc_x    rts
+
+; C=1: submarine X is on the surface
+sub_up  lda osub,x
+        cmp #SU_UP
+        bcc su_x
+        cmp #SU_DIVE
+        bcs su_no
+        sec
+su_x    rts
+su_no   clc
+        rts
+
 ob_move lda ovar,x
         beq om_clamp
+        cpy #T_SUB
+        beq om_boat
         cpy #T_NECTAR
         bcs om_clamp
-        lda ty_sp,y
+om_boat lda ty_sp,y
         cpy #T_WASP
         beq om_sp
         ldy level
@@ -325,8 +363,11 @@ om_w1   cmp #XB-12
 om_w2   sta ox,x
         rts
 om_clamp
+        cpy #T_SUB
+        beq om_cl
         cpy #T_GATE
         bcs om_x
+om_cl
         cpy #T_WASP
         beq om_x
         lda ty_hw,y
@@ -885,6 +926,7 @@ NLEV    = 12
 lv_half dta  70, 66, 63, 60, 58, 56, 54, 52, 50, 47, 44, 41   ; half width, units
 lv_bend dta  31, 31, 31, 63, 63, 63, 63, 63, 63, 63, 63, 63   ; room for bends
 lv_many dta   4,  4,  5,  5,  6,  7,  8,  9, 10, 11, 12, 14   ; enemies: n+1 of 16
+lv_sub  dta   0,  5,  4,  4,  4,  5,  5,  5,  6,  6,  6,  6   ; submarines: n of 16 boats
 lv_move dta   0,  1,  1,  2,  2,  3,  4,  4,  5,  6,  6,  7   ; moving: n+1 of 8
 lv_fast dta   0,  8, 16, 24, 32, 40, 48, 56, 64, 72, 80, 88   ; speed added
 lv_raft dta   8,  9, 10, 11, 12, 13, 14, 15, 17, 19, 21, 23   ; fuel barge every n
@@ -900,14 +942,14 @@ level   dta 0
 glevel  dta 0
 
 ; ------------------------------------------------------------ tables by type
-;             -  strider moth wasp nectar gate burst decor
-ty_h    dta 0,24,24,16,40,32,32,32,32
-ty_hw   dta 0,9,7,7,6,24,0,0,7            ; half width, units
-ty_sp   dta 0,$30,$48,$f0,0,0,0,0
+;             -  strider moth wasp nectar gate burst decor tank sub
+ty_h    dta 0,24,24,16,40,32,32,32,32,24
+ty_hw   dta 0,9,7,7,6,24,0,0,7,9            ; half width, units
+ty_sp   dta 0,$30,$48,$f0,0,0,0,0,0,$30
 ty_fr   dta 0,3,3,3,3,1,0,0             ; animation frames - 1
 ty_img  dta 0,I_STRIDER,I_MOTH,I_WASP,I_NECTAR,I_GATE,I_BURST,I_DECOR
-ty_lo   dta 0,$40,$70,$50,$20,$00,0,0,$50   ; points
-ty_hi   dta 0,$00,$00,$01,$00,$04,0,0,$02
+ty_lo   dta 0,$40,$70,$50,$20,$00,0,0,$50,$20   ; points
+ty_hi   dta 0,$00,$00,$01,$00,$04,0,0,$02,$01
 
 otype   :NOBJ dta 0
 ox      :NOBJ dta 0
@@ -915,6 +957,7 @@ oxf     :NOBJ dta 0
 oy      :NOBJ dta 0
 ovar    :NOBJ dta 0
 odir    :NOBJ dta 0
+osub    :NOBJ dta 0
 bx      dta 0,0
 by      dta 0,0
 cool    dta 0

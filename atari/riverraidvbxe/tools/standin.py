@@ -27,6 +27,20 @@ def make(name, w, h, fw, fh):
             e = 8 + round(3 * np.sin(y * 2 * np.pi / 64) + 2 * np.sin(y * 2 * np.pi / 16))
             d.line((0, y, e - 1, y), LAND[int(name[-1]) - 1])
             d.line((e, y, e + 1, y), (230, 245, 240))
+    elif key == 'sub':                          # alpha 128 = under water
+        for i in range(8):
+            deep = 128 if i > 3 else 255
+            x = i * 40
+            d.ellipse((x + 4, 7, x + 36, 17), (*((40, 56, 72) if i > 3 else (150, 40, 44)), deep), (16, 20, 34, deep))
+            d.polygon([(x + 6, 6), (x + 10, 12), (x + 6, 18)], (*((30, 44, 60) if i > 3 else (90, 100, 110)), deep))
+            if i < 6:
+                d.rectangle((x + 18, 9, x + 26, 15), (190, 170, 110), (30, 20, 30))
+            if i in (4, 5):
+                d.arc((x + 12, 4, x + 34, 20), 0, 360, (235, 250, 250))
+            d.rectangle((x + 23, 11, x + 25, 13), (255, 240, 204), (22, 18, 28))
+            if i > 5:
+                d.line((x + 22, 9, x + 18 - i % 2, 7), (220, 245, 250))
+                d.line((x + 22, 15, x + 18 - i % 2, 17), (220, 245, 250))
     elif key in ('title', 'hud'):
         d.rectangle((0, 0, w, h), (40, 60, 90) if key == 'title' else (110, 80, 40))
     else:

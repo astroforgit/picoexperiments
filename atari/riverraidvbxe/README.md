@@ -20,6 +20,7 @@ river and takes three hits; after a crash you start again behind the last gate.
 | Patrol boat | 40 |
 | Helicopter | 70 |
 | Drone (from river 4, crosses the banks) | 150 |
+| Submarine on the surface (from river 2) | 120 |
 | Fuel barge | 20 |
 | Floodgate | 400 |
 
@@ -27,6 +28,10 @@ The river waits until you move or press fire, and the plane is protected (it bli
 You start with five planes. Tanks drive to the water's edge and fire across the river. In rivers 1 to 3 they
 fire one early shot that passes ahead of you; from river 4 it is timed to meet you: change speed or
 steer away. From river 7 they also fire in between. A tank is worth 250 points if a bolt reaches it.
+
+A submarine changes between two states. Under water only its dark shape and the periscope show: shots pass
+over it and it cannot hurt you. Foam warns that it is coming up; on the surface it is an enemy like any
+other. It never starts to rise in the lower half of the screen, close to the plane.
 
 An extra plane comes every 5000 points. River 1 is wide, slow and has no islands. Each river up to
 number 12 is faster, narrower and busier, with less fuel. All of this is one table, `lv_...` in
