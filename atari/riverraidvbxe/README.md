@@ -19,15 +19,18 @@ river and takes three hits; after a crash you start again behind the last gate.
 | --- | --- |
 | Patrol boat | 40 |
 | Helicopter | 70 |
-| Drone (from river 2, crosses the banks) | 150 |
+| Drone (from river 4, crosses the banks) | 150 |
 | Fuel barge | 20 |
 | Floodgate | 400 |
 
 The river waits until you move or press fire, and the plane is protected (it blinks) for two seconds.
-Tanks drive to the water's edge and fire across the river, timed to meet you: change speed or steer
-away. From river 2 they also fire in between. A tank is worth 250 points if a bolt reaches it.
+You start with five planes. Tanks drive to the water's edge and fire across the river. In rivers 1 to 3 they
+fire one early shot that passes ahead of you; from river 4 it is timed to meet you: change speed or
+steer away. From river 7 they also fire in between. A tank is worth 250 points if a bolt reaches it.
 
-An extra plane comes every 5000 points. Rivers get narrower and busier, fuel rarer. Bunkers and radar posts are scenery. The four
+An extra plane comes every 5000 points. River 1 is wide, slow and has no islands. Each river up to
+number 12 is faster, narrower and busier, with less fuel. All of this is one table, `lv_...` in
+`src/game.asm`, one column per river. Bunkers and radar posts are scenery. The four
 regions (fern delta, copper canyon, glass frost, ember marsh) follow one another. A river is made
 from its number, so it is the same every time.
 

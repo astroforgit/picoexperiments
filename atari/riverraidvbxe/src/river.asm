@@ -12,6 +12,11 @@ rnd_x   sta rn1
         rts
 
 seed_section
+        ldy gsect
+        cpy #NLEV
+        bcc sd_lev
+        ldy #NLEV-1
+sd_lev  sty glevel
         lda gsect
         asl
         asl
@@ -168,9 +173,12 @@ ns_wide
         sta tr
         rts
 ns_isl  ldx gsect               ; the very first island comes later
-        bne ns_isl2
+        cpx #2
+        bcs ns_isl2
         cmp #10
         bcc ns_bend
+        dex                     ; none at all in the first river
+        bmi ns_bend
 ns_isl2 cmp #6
         bcc ns_bend
         cmp #16
@@ -196,25 +204,24 @@ ns_keep lda #14
         lda exr
         sta tr
         rts
-ns_bend jsr rnd                 ; half width 56 - 0..15 - narrowing
+ns_bend jsr rnd                 ; half width: by level, 0..15 less
         and #15
         sta t0
-        lda gsect
-        asl
-        cmp #16
-        bcc ns_n
-        lda #15
-ns_n    clc
-        adc t0
-        sta t0
-        lda #56
+        ldy glevel
+        lda lv_half,y
         sec
         sbc t0
         sta t0
-        jsr rnd
-        and #63
+        jsr rnd                 ; how far the middle can move, by level
+        and lv_bend,y
+        sta t1
+        lda lv_bend,y
+        lsr
+        eor #$ff                ; - half of the range
+        sec
+        adc #XB+80
         clc
-        adc #XB+80-32
+        adc t1
         sta t1
         sec
         sbc t0
@@ -349,12 +356,8 @@ sp_got  lda #0
         sta ox,x
         jmp sp_place
 sp_2    inc nectar_c
-        lda gsect
-        cmp #12
-        bcc sp_2a
-        lda #12
-sp_2a   clc
-        adc #13                 ; a raft every 13 to 25 places
+        ldy glevel
+        lda lv_raft,y           ; places from one raft to the next
         cmp nectar_c
         bcs sp_enemy
         lda #0
@@ -366,9 +369,8 @@ sp_enemy
         jsr rnd
         and #15
         sta t2
-        lda gsect
-        clc
-        adc #9
+        ldy glevel
+        lda lv_many,y
         cmp t2
         bcc sp_none
         jsr rnd
@@ -377,8 +379,8 @@ sp_enemy
         bcc sp_strider
         cmp #13
         bcc sp_moth
-        ldy gsect
-        beq sp_moth
+        cpy #3                  ; drones from the fourth river on
+        bcc sp_moth
         lda #T_WASP
         sta t1
         jsr rnd
@@ -400,9 +402,8 @@ sp_w1   sta t1
         jsr rnd                 ; does it move?  more often later on
         and #7
         sta t2
-        lda gsect
-        clc
-        adc #3
+        ldy glevel
+        lda lv_move,y
         cmp t2
         bcc sp_still
         inc ovar,x

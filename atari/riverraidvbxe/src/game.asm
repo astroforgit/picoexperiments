@@ -11,9 +11,10 @@ new_game
         sta next_x+1
         lda #0
         sta next_x
-        lda #3
+        lda #5
         sta lives
 start_section
+        jsr set_level
         lda #0
         ldx #NOBJ-1
 ss_c    sta otype,x
@@ -116,14 +117,18 @@ lg_x    rts
 
 ; up = faster, down = slower; the speed glides to its goal
 throttle
-        ldx #$c0
-        ldy #$01
+        ldy level
+        ldx lv_cr0,y
+        lda lv_cr1,y
+        sta t1
         lda joy
         lsr
         bcc th_1
-        ldx #$00
-        ldy #$03
-th_1    lsr
+        ldx lv_top0,y
+        lda lv_top1,y
+        sta t1
+th_1    ldy t1
+        lsr
         bcc th_2
         ldx #$00
         ldy #$01
@@ -288,17 +293,10 @@ ob_move lda ovar,x
         lda ty_sp,y
         cpy #T_WASP
         beq om_sp
-        sta t0
-        lda section
-        asl
-        asl
-        asl
-        bcs om_top
-        cmp #$60
-        bcc om_a
-om_top  lda #$60
-om_a    clc
-        adc t0
+        ldy level
+        clc
+        adc lv_fast,y
+        ldy otype,x
 om_sp   sta t0
         lda odir,x
         bne om_left
@@ -481,7 +479,14 @@ tk_ready
         bcs tk_x
         lda ovar,x
         bmi tk_more
-        lda kx                  ; frames until a shell is there: 2/3 of the way
+        ldy level               ; the first rivers: one early shot that
+        lda lv_gun,y            ; passes ahead of the player, or none
+        bne tk_lead
+        lda oy,x
+        cmp #YB+48
+        bcc tk_aim
+        rts
+tk_lead lda kx                  ; frames until a shell is there: 2/3 of the way
         sec
         sbc ox,x
         bcs tk_d
@@ -523,8 +528,10 @@ tk_aim  lda ovar,x
         ora #$80
         sta ovar,x
         bne tk_fire
-tk_more lda section             ; from the second river also in between
-        beq tk_no
+tk_more ldy level               ; later also in between
+        lda lv_gun,y
+        cmp #2
+        bcc tk_no
         lda oxf,x
         bne tk_no
 tk_fire ldy #NSHELL-1
@@ -548,16 +555,8 @@ tk_fl   lda ox,x
         sec
         sbc #9
 tk_fx   sta shx,y
-        lda section             ; loading: 90 frames, later down to 50
-        cmp #10
-        bcc tk_s
-        lda #10
-tk_s    asl
-        asl
-        sta t4
-        lda #90
-        sec
-        sbc t4
+        ldy level
+        lda lv_load,y
         sta oxf,x
         lda #14
         sta snd_boom
@@ -681,6 +680,8 @@ hit_obj ldy otype,x
         sta snd_boom
         rts
 ho_gate inc section
+        jsr set_level
+        ldy otype,x
         lda #1
         sta hud_dirty
         jsr ho_kill
@@ -785,7 +786,8 @@ bu_s    sta fuel1
 bu_use  lda sp1
         asl
         asl
-        adc #20
+        ldy level
+        adc lv_burn,y
         sta t0
         lda fuel0
         sec
@@ -868,11 +870,40 @@ as_x    cld
         sta hud_dirty
         rts
 
+set_level
+        ldy section
+        cpy #NLEV
+        bcc sl_ok
+        ldy #NLEV-1
+sl_ok   sty level
+        rts
+
+; ------------------------------------------------------------ difficulty
+; One column per river; the last one stays for all rivers after it.
+NLEV    = 12
+;             1   2   3   4   5   6   7   8   9  10  11  12
+lv_half dta  70, 66, 63, 60, 58, 56, 54, 52, 50, 47, 44, 41   ; half width, units
+lv_bend dta  31, 31, 31, 63, 63, 63, 63, 63, 63, 63, 63, 63   ; room for bends
+lv_many dta   4,  4,  5,  5,  6,  7,  8,  9, 10, 11, 12, 14   ; enemies: n+1 of 16
+lv_move dta   0,  1,  1,  2,  2,  3,  4,  4,  5,  6,  6,  7   ; moving: n+1 of 8
+lv_fast dta   0,  8, 16, 24, 32, 40, 48, 56, 64, 72, 80, 88   ; speed added
+lv_raft dta   8,  9, 10, 11, 12, 13, 14, 15, 17, 19, 21, 23   ; fuel barge every n
+lv_burn dta  10, 12, 14, 16, 18, 20, 20, 20, 20, 20, 20, 20   ; fuel use
+lv_gun  dta   0,  0,  0,  1,  1,  1,  2,  2,  2,  2,  2,  2   ; tanks: early, aimed, repeated
+lv_load dta 120,120,110,100, 95, 90, 85, 80, 70, 65, 60, 50   ; frames to reload
+; speed of the river without / with joystick up, 1/256 lines (steps of 8)
+lv_cr0  dta $40,$50,$60,$70,$80,$90,$a0,$b0,$c0,$c0,$c0,$c0
+lv_cr1  dta   1,  1,  1,  1,  1,  1,  1,  1,  1,  1,  1,  1
+lv_top0 dta $40,$60,$80,$a0,$c0,$e0,$00,$00,$00,$00,$00,$00
+lv_top1 dta   2,  2,  2,  2,  2,  2,  3,  3,  3,  3,  3,  3
+level   dta 0
+glevel  dta 0
+
 ; ------------------------------------------------------------ tables by type
 ;             -  strider moth wasp nectar gate burst decor
 ty_h    dta 0,24,24,16,40,32,32,32,32
 ty_hw   dta 0,9,7,7,6,24,0,0,7            ; half width, units
-ty_sp   dta 0,$50,$70,$f0,0,0,0,0
+ty_sp   dta 0,$30,$48,$f0,0,0,0,0
 ty_fr   dta 0,3,3,3,3,1,0,0             ; animation frames - 1
 ty_img  dta 0,I_STRIDER,I_MOTH,I_WASP,I_NECTAR,I_GATE,I_BURST,I_DECOR
 ty_lo   dta 0,$40,$70,$50,$20,$00,0,0,$50   ; points
