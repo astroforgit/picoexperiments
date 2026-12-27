@@ -5,3 +5,7 @@ ocfull.zip
 gen/
 build/
 __pycache__/
+
+# Large art originals
+art/source/large/
+art/preview.png

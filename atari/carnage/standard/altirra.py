@@ -20,10 +20,10 @@ STICK,TRIG=0x6f0,0x6f1
 def shell(*cmd):return subprocess.run(cmd,capture_output=True,text=True).stdout.strip()
 def where(a):return 125*8192+a-0x1000 if a<0x2000 else 126*8192+a-0x2000
 def run(temp,out,name,steps):
- win=f'{temp}\\carnage-test-{name}'
+ win=f'{temp}\\maszynka-test-{name}'
  d=Path(shell('wslpath',win));d.mkdir(parents=True,exist_ok=True)
  for f in [*d.glob('*.png'),*d.glob('*.log')]:f.unlink()
- rom=bytearray((HERE/'carnage-xl.car').read_bytes()[16:])
+ rom=bytearray((HERE/'maszynka-xl.car').read_bytes()[16:])
  def patch(a,data,old=None):
   p=where(a);assert old is None or rom[p:p+len(old)]==old,(hex(a),rom[p:p+len(data)].hex())
   rom[p:p+len(data)]=data

@@ -2,7 +2,7 @@
 import struct,os,zipfile
 from pathlib import Path
 from py65.devices.mpu6502 import MPU
-image=Path('carnage-xl.car').read_bytes()
+image=Path('maszynka-xl.car').read_bytes()
 rom=image[16:]
 assert len(rom)==1048576 and struct.unpack('>4sIII',image[:16])==(b'CART',42,sum(rom),0)
 labels={s[2]:int(s[1],16) for l in Path('gen/game.lab').read_text().splitlines() if len(s:=l.split())==3 and s[0]=='00'}

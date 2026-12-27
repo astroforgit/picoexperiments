@@ -21,4 +21,4 @@ while p<len(data):
   pos=125*8192+a-0x1000 if a<0x2000 else 126*8192+a-0x2000
   r[pos:pos+len(chunk)]=chunk
 assert len(r)==1048576
-Path('carnage-xl.car').write_bytes(struct.pack('>4sIII',b'CART',42,sum(r),0)+r)
+Path('maszynka-xl.car').write_bytes(struct.pack('>4sIII',b'CART',42,sum(r),0)+r)

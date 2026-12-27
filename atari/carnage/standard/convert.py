@@ -182,6 +182,22 @@ def icon(k,w,h):
 def placepic(im,k,x,y,w,h):
  pic=Image.fromarray(icon(k,w,h))
  im.paste(pic,(x,y),pic.point(lambda i:255 if i else 0))
+ART=Path('../art')
+INK=np.array([[0,0,0],[10,136,135],[255,110,5],[255,248,235]])
+def inks(im):
+ c=np.asarray(im.convert('RGB')).astype(int)
+ d=((c[:,:,None,:]-INK)**2).sum(axis=3)
+ assert not d.min(axis=2).any(),'colours outside the four inks'
+ return d.argmin(axis=2).astype('uint8')
+def monster(kind,frame,w,h):
+ """A drawing made for this monster, or None. See ART-BRIEF.md."""
+ p=ART/'monsters'/('m%02d.png'%kind)
+ if not p.exists():return None
+ im=Image.open(p).convert('RGBA')
+ frame=min(frame,im.width//w-1)
+ im=im.crop((frame*w,0,frame*w+w,h));assert im.size==(w,h)
+ solid=np.asarray(im)[:,:,3]>0
+ return np.where(solid,inks(im),0).astype('uint8'),solid
 def rompic(a):
  return pack(np.choose(a,[0,3,1,2]))
 walltiles=[icon(k,12,12) for k in range(12,16)]
@@ -244,22 +260,21 @@ for j,title in enumerate(['FIRE TO START','GAME OVER','MISSION COMPLETE']):
  def centered(y,txt,h,c):
   dr.text((80,y),txt,fill=c,font=font(h),anchor='mm')
  # Tall two-tone lettering survives the stock display's wide pixels.
- centered(11,'O P E R A T I O N',10,3)
- titlemask=Image.new('L',(168,30))
- label=ImageDraw.Draw(titlemask)
- label.text((84,15),'CARNAGE',font=font(29),anchor='mm',fill=255)
- titlemask=titlemask.crop(titlemask.getbbox()).resize((140,35),Image.BOX).point(lambda i:255 if i>110 else 0)
- im.paste(1,(11,24,151,59),titlemask)
- for y in range(35):
-  dy=(34-y)//8
-  im.paste(3 if y<15 else 2,(8+dy,21+y,148+dy,22+y),titlemask.crop((0,y,140,y+1)))
- dr.line((6,11,26,11),fill=2)
- dr.line((134,11,154,11),fill=2)
+ for word,top,high,wide in (('MASZYNKA',4,29,148),('DO MIĘSA',36,28,104)):
+  titlemask=Image.new('L',(260,50))
+  ImageDraw.Draw(titlemask).text((130,25),word,font=font(29),anchor='mm',fill=255)
+  titlemask=titlemask.crop(titlemask.getbbox()).resize((wide,high),Image.BOX).point(lambda i:255 if i>110 else 0)
+  left=(160-wide)//2
+  im.paste(1,(left+2,top+3,left+2+wide,top+3+high),titlemask)
+  for y in range(high):
+   im.paste(3 if y<12 else 2,(left,top+y,left+wide,top+y+1),titlemask.crop((0,y,wide,y+1)))
  placepic(im,9,59,61,42,72)
  placepic(im,8,13,88,26,44)
  placepic(im,8,121,88,26,44)
  for x,y in [(19,69),(45,77),(113,65),(137,79),(53,119),(104,104)]:
   dr.point((x,y),fill=3)
+ picture=ART/'title'/'title.png'
+ if picture.exists():im.paste(Image.fromarray(inks(Image.open(picture))),(0,0))
  dr.line((12,137,147,137),fill=1)
  centered(151,title,12,2)
  centered(168,['L/R SECTOR    U/D SKILL','CONTINUE OR QUIT','FIRE FOR MENU'][j],9,3)
@@ -294,6 +309,7 @@ assert 64<count<=128
 for n,im in enumerate(sprites):
  w=im.width;h=max(1,im.height//2)
  ww=w//2
+ drawn=None
  if n<16:
   hero=icon(0,8,8)
   hero[2:4,2:6]=3;hero[3,3:5]=1
@@ -314,6 +330,8 @@ for n,im in enumerate(sprites):
  elif n>=35:
   kind=next(k for k in used if styles[0][k]<=n<=styles[0][k]+styles[1][k])
   variant={8:3,13:1,14:4,20:5,21:4,22:1,18:7,5:2,35:9,36:11,42:10,47:10,50:9,10:7,11:6,12:10,24:10}.get(kind,1+kind%7)
+  big=kind in (35,36,42,47,50)
+  drawn=monster(kind,n-styles[0][kind],ww-8 if big else ww,h-4 if big else h)
   ink=icon(variant,ww,h)
   if n!=styles[0][kind]:
    if variant in (3,6):ink=np.rot90(ink,2)
@@ -337,8 +355,9 @@ for n,im in enumerate(sprites):
  # previous silhouette as the new one is drawn in the open hangar.
  selfclean=35<=n<80 and kind in (35,36,42,47,50)
  if selfclean:
-  ink=np.pad(icon(variant,ww-8,h-4),((2,2),(4,4)))
- opaque=ink!=0
+  ink=np.pad(drawn[0] if drawn else icon(variant,ww-8,h-4),((2,2),(4,4)))
+ elif drawn:ink=drawn[0]
+ opaque=drawn[1] if drawn and not selfclean else ink!=0
  ink=np.choose(ink,[0,3,1,2])
  # Black outline masks out the walls where silhouettes cross a door.
  p=np.pad(opaque,1)

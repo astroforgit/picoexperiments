@@ -1,4 +1,4 @@
-; Operation Carnage for a stock XL/XE. AtariMax 8 Mbit.
+; Maszynka do miesa for a stock XL/XE. AtariMax 8 Mbit.
  icl 'state.inc'
 back = $b8
 dirty = $b9

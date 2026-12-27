@@ -12,15 +12,15 @@ $exe = $paths | Where-Object { $_ -and (Test-Path -LiteralPath $_ -PathType Leaf
 if (!$exe) { throw 'Set ALTIRRA_PATH to your Altirra executable or pass -AltirraPath.' }
 $format = if ($Disk) { 'atr' } else { 'xex' }
 $action = if ($Disk) { '/bootrw' } else { '/run' }
-$folder = Join-Path $env:LOCALAPPDATA "Carnage-130XE\$format"
-if ($SmokeTest) { $folder = Join-Path $env:TEMP "Carnage-Test-$format" }
+$folder = Join-Path $env:LOCALAPPDATA "Maszynka-130XE\$format"
+if ($SmokeTest) { $folder = Join-Path $env:TEMP "Maszynka-Test-$format" }
 New-Item -ItemType Directory -Force -Path $folder | Out-Null
 $profile = Join-Path $folder '130xe.ini'
 if ($SmokeTest -or !(Test-Path -LiteralPath $profile)) {
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'pal.ini') -Destination $profile
 }
-$image = Join-Path $folder "Carnage-130XE.$format"
-Copy-Item -LiteralPath (Join-Path $PSScriptRoot "Carnage-130XE.$format") -Destination $image
+$image = Join-Path $folder "Maszynka-130XE.$format"
+Copy-Item -LiteralPath (Join-Path $PSScriptRoot "Maszynka-130XE.$format") -Destination $image
 $options = @('/nosi','/w','/portablealt',('"' + $profile + '"'),'/noautoprofile',
     '/hardware','800xl','/memsize','128K','/pal','/nobasic','/nostereo',
     '/cleardevices','/siopatch','/fastboot',$action,('"' + $image + '"'))

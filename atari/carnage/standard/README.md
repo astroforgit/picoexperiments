@@ -1,6 +1,8 @@
-# Operation Carnage • Atari XL/XE
+# Maszynka do mięsa • Atari XL/XE
 
-Open **carnage-xl.car** as an AtariMax 8 Mbit cartridge (CAR type 42). Use a 64 KB 800XL or XE, standard ANTIC/GTIA, one POKEY and joystick port 1. No VBXE, extended RAM or disk files are needed. PAL is the tested configuration.
+Formerly *Operation Carnage*, an Atari adaptation of the DOS game of that name by Midnight Synergy.
+
+Open **maszynka-xl.car** as an AtariMax 8 Mbit cartridge (CAR type 42). Use a 64 KB 800XL or XE, standard ANTIC/GTIA, one POKEY and joystick port 1. No VBXE, extended RAM or disk files are needed. PAL is the tested configuration.
 
 The cartridge has the same gameplay as the 130XE edition: music, four difficulty levels, continues, room passwords, twelve pickups and eight boss fights. Rooms appear at once, with no loading.
 

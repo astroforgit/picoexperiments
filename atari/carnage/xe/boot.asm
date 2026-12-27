@@ -161,7 +161,7 @@ bootdl
 errordl
  :12 dta $70
  dta $42,a(retrymsg),$41,a(errordl)
-disklabel dta d'        OPERATION CARNAGE  130XE        '
+disklabel dta d'        MASZYNKA DO MIESA  130XE        '
 progressbar dta d'       ..........................       '
 retrymsg dta d'   CHECK DISK IN D1 - START TO RETRY    '
  .if *>$0980

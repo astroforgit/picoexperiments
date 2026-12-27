@@ -51,7 +51,7 @@ xex+=seg(0x8100,game[:4096])
 end=max(a+len(data) for a,data in segments('game') if a<0x4000)
 xex+=seg(0x2000,game[4096:end-0x1000])
 xex+=seg(0x2e0,word(0x8050))
-Path('Carnage-130XE.xex').write_bytes(xex)
+Path('Maszynka-130XE.xex').write_bytes(xex)
 disk=bytearray(720*128)
 disk[:640]=binary('boot',0x700,640)
 table=0x140
@@ -75,5 +75,5 @@ rooms=(gen/'rooms.bin').read_bytes()
 assert table<384 and pos<=532*128 and len(rooms)==94*256
 disk[532*128:]=rooms
 atr=struct.pack('<HHH10x',0x296,len(disk)//16,128)+disk
-Path('Carnage-130XE.atr').write_bytes(atr)
+Path('Maszynka-130XE.atr').write_bytes(atr)
 print('XEX',len(xex),'bytes. ATR',len(atr),'bytes. Boot sectors',pos//128,'+ rooms 533-720')

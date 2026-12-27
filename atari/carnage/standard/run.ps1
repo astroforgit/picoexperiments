@@ -2,7 +2,7 @@ param([switch] $Ntsc, [string] $AltirraPath)
 $ErrorActionPreference = 'Stop'
 Import-Module (Join-Path $PSScriptRoot '..\..\..\atari-vbxe-toolkit\scripts\AltirraTools.psm1') -Force
 $exe = Get-AltirraPath -ExplicitPath $AltirraPath
-$image = Join-Path $PSScriptRoot 'carnage-xl.car'
+$image = Join-Path $PSScriptRoot 'maszynka-xl.car'
 $profile = Join-Path $PSScriptRoot 'build\altirra-standard.ini'
 if (!(Test-Path -LiteralPath $profile)) {
     New-Item -ItemType Directory -Force (Split-Path $profile) | Out-Null

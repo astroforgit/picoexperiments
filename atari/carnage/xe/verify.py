@@ -4,7 +4,7 @@ import sys,struct,os
 from pathlib import Path
 from py65.devices.mpu6502 import MPU
 disk='--disk' in sys.argv
-base=Path('Carnage-130XE')
+base=Path('Maszynka-130XE')
 image=base.with_suffix('.atr' if disk else '.xex').read_bytes()
 lab='disk' if disk else 'game'
 labels={s[2]:int(s[1],16) for l in Path('gen/'+lab+'.lab').read_text().splitlines() if len(s:=l.split())==3 and s[0]=='00'}

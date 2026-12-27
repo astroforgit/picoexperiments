@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
 set -eu
 cd "$(dirname "$0")"
-if [ ! -f carnage-xl.car ]; then ./build.sh; fi
+if [ ! -f maszynka-xl.car ]; then ./build.sh; fi
 exec powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$(wslpath -w "$PWD/run.ps1")" "$@"
