@@ -36,9 +36,22 @@ regularfield rts
 ; All switches are made outside the banked window. Drawing a compiled
 ; sprite or reading a room can change PORTB, so reselect at each entry.
 bankplus
+ .ifdef XE_MODE
  lda #$e7
  sta $d301
+ .else
+ sta $d500+featurebank
+ .endif
  rts
+ .ifndef XE_MODE
+; The room picture shares the cartridge window with the feature code.
+readfloor
+ ldx roomrom
+ sta $d500,x
+ lda (src),y
+ sta $d500+featurebank
+ rts
+ .endif
 difficulty = $84d7
 safety = $84d8
 firerate = $84d9

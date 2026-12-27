@@ -1,22 +1,16 @@
 draw
- .ifdef XE_MODE
  lda warden
  sta skipbody
- .endif
  jsr restore
- .ifdef XE_MODE
  lda #0
  sta skipbody
- .endif
  lda left
  bne monsters
- .ifdef XE_MODE
  lda wcollapse
  beq showgates
  jsr fragments
  jmp afterfoes
 showgates
- .endif
  ldx #0
 gate1
  lda info,x
@@ -41,7 +35,6 @@ gatepic jsr actor
  cpx #9
  bne gate1
 monsters
- .ifdef XE_MODE
  lda wcollapse
  beq liveactors
  jsr fragments
@@ -50,12 +43,6 @@ liveactors
  cpx slots
  beq afterfoes
 drawenemy
- .else
- ldx slots
- beq afterfoes
-drawenemy
- dex
- .endif
  lda life,x
  beq nextenemy
  lda hit,x
@@ -86,24 +73,18 @@ nohit
 monsterpic
  jsr actor
 nextenemy
- .ifdef XE_MODE
  inx
  cpx slots
- .else
- cpx #0
- .endif
  bne drawenemy
 afterfoes
  lda pick
  beq playerpic
- .ifdef XE_MODE
  cmp #9
  bcc usualicon
  jsr bankplus
  jsr specialicon
  jmp playerpic
 usualicon
- .endif
  lda gx
  sec
  sbc #5
@@ -197,30 +178,33 @@ shade
 nextpic
  dex
  bpl shotpic
- .ifdef XE_MODE
  jsr bankplus
  jsr sparks
- .endif
  ldy #255
  lda beamcount
  sta (beam),y
- lda ft
- beq drawn
- dec ft
- lda fx
+ ldx #blasts
+drawblast
+ lda blasttime,x
+ beq noblast
+ dec blasttime,x
+ lda blastx,x
  sec
  sbc #5
  sta xx
- lda fy
+ lda blasty,x
  sec
  sbc #10
  sta yy
- lda ft
+ lda blasttime,x
  lsr
  eor #3
  clc
  adc #boom
  jsr actor
+noblast
+ dex
+ bpl drawblast
 drawn
  ldy #255
  lda used

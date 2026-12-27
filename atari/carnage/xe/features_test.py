@@ -1,4 +1,5 @@
-"""Integration checks for the 130XE feature bank, through the real loaders."""
+"""Integration checks for the shared feature bank, through the real loaders.
+Run from xe for the 130XE image or from standard for the cartridge."""
 from pathlib import Path
 exec(Path('verify.py').read_text().split("until('MENULOOP')")[0])
 until('MENULOOP')
@@ -9,7 +10,7 @@ def menuinput(stick=15,console=7):
  bus.joy=15;bus.cons=7
  until('MENULOOP')
 def bankcall(name):
- bus[0xd301]=0xe7
+ features()
  call(name)
 def digits4():
  a=labels['PASSDIGITS']
@@ -29,7 +30,7 @@ codes=[]
 for i in range(94):
  cpu.a=i
  # Preserve A across the test entry. MAKEPASS takes room index in A.
- bus[0xd301]=0xe7
+ features()
  call('MAKEPASS')
  code=digits4()
  assert all(0<=d<=9 for d in code) and code[-2]*10+code[-1]==i+1
@@ -108,12 +109,29 @@ give(12);assert val('SCORE')==25
 give(10);assert val('BOMBS')==3 and val('SHOCK')==14
 call('DRAW');call('SWAP')
 print('PASS: dual ammo pools, switching, shield, Killer, life, bonus and megabomb',flush=True)
+# A bomb that destroys a crowd shows five explosions, all restored later.
+put('LEFT',8);put('SLOTS',8);put('PICK',1);put('POWER',0);put('SHOCK',0)
+put('GX',20);put('GY',90)
+base=labels['BLASTTIME']
+r[base:base+5]=bytes(5)
+for i in range(8):
+ for name,v in [('EX',40+16*i),('EY',90),('LIFE',1),('KIND',8),('HIT',0)]:r[labels[name]+i]=v
+for i in reversed(range(6)):
+ cpu.x=i;cpu.a=5;call('DAMAGE')
+assert all(r[base:base+5]) and len(set(r[labels['BLASTX']:labels['BLASTX']+5]))==5
+assert val('FX')==40 and val('LEFT')==2
+for i in range(10):
+ call('DRAW');call('SWAP')
+assert not any(r[base:base+5])
+put('SLOTS',0);put('PICK',0);put('INV',7)
+r[labels['AGE']:labels['AGE']+24]=bytes(24)
+print('PASS: overlapping explosions',flush=True)
 r[labels['AGE']:labels['AGE']+24]=bytes(24)
 for i in (0,16):
  for name,v in [('BX',48),('BY',94),('VX',0),('VY',0),('AGE',10)]:
   r[labels[name]+i]=v
 put('PICTURE',12)
-bus[0xd301]=0xe7
+features()
 call('BULLETS')
 assert not r[labels['AGE']+16]
 print('PASS: flame interception')

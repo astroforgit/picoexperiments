@@ -18,7 +18,7 @@ From this directory under WSL, use `./run.sh` for the standalone XEX or `./run.s
 - On the title screen, use Left and Right for sector and Up and Down for Easy, Normal, Hard or Mayhem. Difficulty changes recovery time after damage, enemy fire and the timing of boss attacks. Fire starts the game. Hold SELECT for the supply guide.
 - Move in eight directions. Hold Fire to keep aiming in the same direction while moving. OPTION cycles among the cannon, plasma and flame weapons that have ammunition. SELECT or Shift releases a scatterbomb. START pauses and resumes. Press M to toggle music.
 - Clear all waves, then move into a flashing exit. Watch for warning lights at tunnels. The loading banner identifies the sector and room.
-- Pause to read your four-digit room password. Press OPTION on the title screen, use Left and Right to select a digit, change it with Up and Down and press Fire. An exclamation mark means the code is invalid. OPTION cancels. These room codes belong to the XE version. Restarting from a password gives you a fresh loadout.
+- Pause to read your four-digit room password. Press OPTION on the title screen, use Left and Right to select a digit, change it with Up and Down and press Fire. An exclamation mark means the code is invalid. OPTION cancels. These room codes work in both Atari editions. Restarting from a password gives you a fresh loadout.
 - At game over, Fire spends one of three continues to restart the current room with three lives and a reset score. Move Left to return to the menu. The session high score survives a new run until the machine is reset.
 
 ## Field supplies
@@ -54,7 +54,7 @@ Each of the eight bosses has four stages. Aim up and hold Fire to strafe while s
 | 7F | `9782` | 120 | Four sentries strafe and fire while the fast drone switches between crossfire and falling columns. |
 | 8L | `4194` | 250 | Destroy the three gun pods and dodge a pair of mirrored beams. The surviving pods detach when the core falls. |
 
-These encounters are XE designs. In particular, 3W uses the original star and its swarm as a boss formation. The original DOS behaviour of that encounter has not been verified.
+These encounters were designed for the Atari editions. In particular, 3W uses the original star and its swarm as a boss formation. The original DOS behaviour of that encounter has not been verified.
 
 ## Memory and disk layout
 
@@ -86,6 +86,8 @@ Run `python3 features_test.py` and `python3 features_test.py --disk` for the joy
 
 Run `python3 guardians_test.py` and `python3 guardians_test.py --disk` to check all eight bosses. Append a sector number to test one encounter. These tests run game logic at every step and sample rendering periodically. They check stationary fire, a moving cannon-only clear, surviving escorts, the exit and the final victory screen.
 
+Run `../test.sh` to run the checks for this edition and the 64 KB cartridge side by side.
+
 Run `python3 renderer_test.py` to compare rapid boss movement against a full background redraw, pixel by pixel.
 
 ## PAL performance
@@ -116,6 +118,6 @@ The counters and scripted controls were installed in emulator memory for measure
 
 In open boss arenas the large sprites have an opaque border sized for the maximum four logic steps between uses of a screen buffer. The redraw itself removes the previous silhouette. On defeat, the normal restore path runs again. The 130XE compiles only the sprite variants needed by each room. ANTIC interrupts change the accent colour twice during the playfield, while hardware players render cores and beams independently of the bitmap.
 
-The new boss encounters are specific to the XE builds. Dense waves and very large bosses can still take more than one refresh. Altirra testing used accelerated disk I/O. Physical hardware and a complete playthrough remain untested.
+The 64 KB cartridge shares these boss encounters and all gameplay code. Dense waves and very large bosses can still take more than one refresh. Altirra testing used accelerated disk I/O. Physical hardware and a complete playthrough remain untested.
 
 Original game by Midnight Synergy. This adaptation uses simplified four-colour graphics, movement, collision and sound effects. The title and boss themes are new POKEY compositions. The DOS soundtrack, speech, cutscenes and original passwords are omitted.

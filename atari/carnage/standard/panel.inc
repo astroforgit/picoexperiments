@@ -131,20 +131,14 @@ statusmsg dta d'1A  L3 B3  F000  CANNON --     SC 000000'
 exitmsg dta d'EXIT'
 gunoffset dta 0,6,12
 gunmsg dta d'CANNONPLASMAFLAME '
- .ifdef XE_MODE
 powermsg dta d' TDRK'
- .else
-powermsg dta d' TDR'
- .endif
 metertext dta d'HP             WAVE                     '
 bosslabel dta d'BOSS'
 openlabel dta d'>>> EXIT OPEN  '
 guardlabel dta d'SHIELD  '
 itemnames dta d'HEALTH  TRIPLE  DAMAGE  RAPID   PLASMA  FLAME   BOMB    SHIELD  '
 
- .ifdef XE_MODE
  dta d'KILLER  MEGABOMB1 UP    BONUS   '
- .endif
 ; Ceil(ticks/32), in screen codes. Zero leaves a blank.
 countdownchar
  beq blanktime
@@ -225,7 +219,6 @@ guardcopy
 center
  lda left
  bne fighting
- .ifdef XE_MODE
  lda wcollapse
  beq labelopen
  ldx #14
@@ -236,7 +229,6 @@ downlabel
  bpl downlabel
  rts
 labelopen
- .endif
  ldx #14
 opencopy
  lda openlabel,x
@@ -325,9 +317,6 @@ cues
 playcue
  ldx chime
  bne playingcue
- .ifndef XE_MODE
- stx $d205
- .endif
  rts
 playingcue
  dex

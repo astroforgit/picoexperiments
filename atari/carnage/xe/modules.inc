@@ -7,7 +7,28 @@ menukey = $84f3
 passhold = $84f4
 resume = $84f5
 attackrate = $84f6
+ .ifndef XE_MODE
+; The feature code executes from ROM. Its variables need real RAM.
+romvars = $0600
+paintone = romvars
+painttwo = romvars+1
+sparkink = romvars+2
+radius = romvars+3
+sourcex = romvars+4
+sourcey = romvars+5
+predictx = romvars+6
+predicty = romvars+7
+radii = romvars+8
+ .endif
 defaults
+ .ifndef XE_MODE
+ lda #0
+ ldx #15
+clearvars
+ sta romvars,x
+ dex
+ bpl clearvars
+ .endif
  lda #0
  ldx #$21
 resetplus
@@ -476,6 +497,11 @@ ringinit
  bne ringinit
 noring
  lda #0
+ ldx #blasts
+clearblasts
+ sta blasttime,x
+ dex
+ bpl clearblasts
  sta shock
  sta songbeat
  sta songpos
@@ -522,6 +548,30 @@ docknext
  rts
 podmount dta 224,0,32
 podheight dta 28,4,28
+
+; A new explosion replaces the newest slot. Keep the one already burning
+; there. Its place picks the slot, so a bomb lights up the whole room
+; instead of the last few neighbours.
+keepblast
+ lda ft
+ beq blastkept
+ lda fy
+ lsr
+ clc
+ adc fx
+ lsr
+ lsr
+ lsr
+ lsr
+ and #blasts-1
+ tay
+ lda ft
+ sta blasttime,y
+ lda fx
+ sta blastx,y
+ lda fy
+ sta blasty,y
+blastkept rts
 
 ; Weapon reserves survive switching, room changes and partial refills.
 inventory
@@ -948,8 +998,10 @@ icons
  dta $3f,$fc,$ea,$ab,$c4,$13,$d1,$47,$c5,$13,$d0,$47,$ea,$ab,$3f,$fc
  dta $3f,$fc,$ea,$ab,$d4,$57,$d5,$57,$c5,$53,$c1,$43,$ea,$ab,$3f,$fc
  dta $3f,$fc,$ea,$ab,$c2,$83,$da,$a7,$c6,$93,$c8,$23,$ea,$ab,$3f,$fc
+ .ifdef XE_MODE
 paintone dta 0
 painttwo dta 0
+ .endif
 locatepair
  lda yy
  lsr
@@ -1004,7 +1056,9 @@ flare
  ora (dst),y
  sta (dst),y
 extinguish rts
+ .ifdef XE_MODE
 sparkink dta 0
+ .endif
 sparks
  lda power
  cmp #4
@@ -1194,11 +1248,15 @@ portdistance
  bne eachport
  rts
 
+ .ifdef XE_MODE
 radius dta 0
 sourcex dta 0
 sourcey dta 0
+ .endif
 ; Four signed coordinates approximate a circular blast in 2:1 pixels.
+ .ifdef XE_MODE
 radii dta 0,0,0,0,0,0,0,0
+ .endif
 expandedx dta 0,1,2,3,4,3,2,1,0,5,6,7,0,7,6,5
 expandedy dta 0,7,6,5,0,5,6,7,0,1,2,3,4,3,2,1
 expanding
@@ -1304,6 +1362,7 @@ pathy
  dta 32,32,33,34,36,38,40,43,46,50,53,57,62,66,71,75
  dta 80,85,89,94,98,103,107,110,114,117,120,122,124,126,127,128
 
+ .ifdef XE_MODE
 ; The loading display reads resident HUD RAM even during bank changes.
 banner
  ldx #39
@@ -1368,6 +1427,7 @@ themeaddr
 themehi
  :8 dta >(themebank+#*108)
 themebank ins 'gen/themes.bin'
+ .endif
 
 ; Close-range sentries aim at a point eight ticks ahead in the
 ; current movement direction. Leave the actual player coordinates
@@ -1450,8 +1510,10 @@ slowminus
 zerospeed
  lda #0
  rts
+ .ifdef XE_MODE
 predictx dta 0
 predicty dta 0
+ .endif
 
 ; Pulse a recessed floor lamp only when a clear room cell has an
 ; existing light. Use the same change list as two-line shots.
@@ -1488,7 +1550,11 @@ floorpulse
  adc #$a0
  sta src+1
  ldy #0
+ .ifdef XE_MODE
  lda (src),y
+ .else
+ jsr readfloor
+ .endif
  cmp #$c0
  bne nopulse
  lda #0

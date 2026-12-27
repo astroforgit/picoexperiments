@@ -1,3 +1,5 @@
+; Cartridge bank that holds the shared gameplay features.
+featurebank = 120
 src = $82
 dst = $84
 xx = $86
@@ -20,9 +22,14 @@ left = $96
 phase = $97
 pad = $98
 prev = $99
-fx = $9a
-fy = $9b
-ft = $9c
+; Five explosions. FT, FX and FY are the newest one, in the last slot.
+blasts = 4
+blasttime = $8f00
+blastx = blasttime+blasts+1
+blasty = blastx+blasts+1
+ft = blasttime+blasts
+fx = blastx+blasts
+fy = blasty+blasts
 pick = $9d
 gx = $9e
 gy = $9f

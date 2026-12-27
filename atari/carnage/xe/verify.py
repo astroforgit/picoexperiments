@@ -54,6 +54,14 @@ def until(label):
    cpu.step()
   if cpu.pc==addr:return
  raise AssertionError((label,hex(cpu.pc)))
+def features():
+ """Map the shared feature code, as BANKPLUS does."""
+ bus[0xd301]=0xe7
+def mapping():return r[0xd301]
+def remap(b):bus[0xd301]=b
+def cleanroom():
+ """The room picture that sprites are restored from."""
+ return r[0xa000:0xaf00]
 def val(n):return r[labels[n]]
 def call(label):
  cpu.sp=255;cpu.stPushWord(labels['INPUT']-1);cpu.pc=labels[label] if isinstance(label,str) else label

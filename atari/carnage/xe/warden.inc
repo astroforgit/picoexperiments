@@ -50,8 +50,10 @@ initwarden
 checkguardian
  lda bossidx
  jne nowarden
+ .ifdef XE_MODE
  lda #$ff
  sta $d301
+ .endif
  ldy #127
  lda #0
 blankpm

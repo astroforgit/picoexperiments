@@ -33,6 +33,16 @@ def until(label):
   cpu.step()
   if cpu.pc==addr:return
  raise AssertionError((label,hex(cpu.pc)))
+disk=False
+def features():
+ """Map the shared feature code, as BANKPLUS does."""
+ bus.bank=120
+def mapping():return bus.bank
+def remap(b):bus.bank=b
+def cleanroom():
+ """The room picture that sprites are restored from."""
+ off=(val('ROOM')+1)*8192
+ return rom[off:off+3840]
 def val(n):return r[labels[n]]
 def call(label):
  cpu.sp=255;cpu.stPushWord(labels['INPUT']-1);cpu.pc=labels[label]
@@ -82,11 +92,11 @@ for j in range(94):
  expected=sum(o[13] if o[1]==10 else int(o[1]!=7) for o in records)
  assert val('LEFT')==expected,(j,val('LEFT'),expected)
  total+=expected
- bg=rom[(j+1)*8192:(j+1)*8192+7680]
- assert r[0x6100:0x7f00]==bg
+ bg=cleanroom()
+ assert r[0x6100:0x7000]==bg
  call('SWAP')
  call('RESTORE')
- assert r[0x4100:0x5f00]==bg,j
+ assert r[0x4100:0x5000]==bg,j
  for k in range(3):
   entry=0x8800+3*k
   if not r[entry]:continue
@@ -105,7 +115,7 @@ for item in range(1,9):
    r[labels['GX']]=70+shift;r[labels['GY']]=84
    call('DRAW')
    call('RESTORE')
-   assert r[0x4100:0x5f00]==bg
+   assert r[0x4100:0x5000]==bg
  r[labels['PX']]=val('GX');r[labels['PY']]=val('GY')
  call('COLLECT')
  assert val('PICK')==0

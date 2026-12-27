@@ -9,9 +9,7 @@ knownslot
  sta ey,x
  lda info+3,y
  sta life,x
- .ifdef XE_MODE
  jsr escort
- .endif
  lda #0
  sta hit,x
  sta emerge,x
@@ -39,13 +37,11 @@ knownslot
  sty waveptr
  tay
  lda aitype,y
- .ifdef XE_MODE
  ; The four small sentries in 7F patrol instead of stacking on the hero.
  cpy #54
  bne keeprole
  lda #1
 keeprole
- .endif
  sta ai,x
  cmp #2
  bne placed
@@ -78,7 +74,6 @@ release
  ldy waveidx,x
  ldx #0
 vacancy
- .ifdef XE_MODE
  ; While the boss is active, queue the next escort when five
  ; (2N) or two (4O) are already flying. No wave is discarded.
  cpx #3
@@ -94,7 +89,6 @@ checklimit
  lda warden
  bne fullwave
 freeslot
- .endif
  lda life,x
  beq deploy
  inx
@@ -160,26 +154,8 @@ ybyte
 blocked lda #0
  rts
 controls
- .ifdef XE_MODE
  jsr bankplus
  jsr inventory
- .else
- lda $d01f
- and #4
- bne optionup
- lda gunkey
- bne gunset
- inc gunkey
- lda ammo
- beq gunset
- lda gun
- eor savedgun
- sta gun
- jmp gunset
-optionup
- lda #0
- sta gunkey
- .endif
 gunset
  lda inv
  beq safe
@@ -266,9 +242,7 @@ spend
  lda gun
  beq bombcheck
  dec ammo
- .ifdef XE_MODE
  jsr stash
- .endif
  bne bombcheck
  lda #0
  sta gun
@@ -290,10 +264,8 @@ bombing
  beq donebomb
  dec bombs
 detonate
- .ifdef XE_MODE
  lda #14
  sta shock
- .endif
  ldx #23
  lda #0
 killshots
@@ -402,11 +374,9 @@ boundloop
 inactive
  cpx #0
  bne boundloop
- .ifdef XE_MODE
  lda warden
  beq shotsready
  jsr corebounds
- .endif
 shotsready
  ldx #23
 bulletloop
@@ -442,13 +412,11 @@ bulletloop
  jsr hurt
  jmp expire
 friendly
- .ifdef XE_MODE
  lda picture,x
  cmp #12
  bne coldshot
  jsr deflect
 coldshot
- .endif
  ldy targethead
  bmi skipbullet
 target
@@ -465,18 +433,14 @@ target
  lda life,y
  beq missed
  stx ix
- .ifdef XE_MODE
  lda warden
  beq usualpower
  lda payload,x
  asl
  bne unscaled
 usualpower
- .endif
  lda payload,x
- .ifdef XE_MODE
 unscaled
- .endif
  pha
  tya
  tax
@@ -514,11 +478,9 @@ killed
  bne trimslots
  lda #255
  sta bossidx
- .ifdef XE_MODE
  lda warden
  beq trimslots
  jsr finishwarden
- .endif
 trimslots
  ldy slots
 trimlast
@@ -538,6 +500,8 @@ trimmed
  sta score
  inc hund
 adddone
+ jsr bankplus
+ jsr keepblast
  lda ex,x
  sta fx
  lda ey,x
@@ -550,17 +514,8 @@ adddone
  lda score
  and #3
  bne nodrop
- .ifdef XE_MODE
  jsr bankplus
  jsr rollitem
- .else
- lda score
- lsr
- lsr
- and #7
- tay
- lda drops,y
- .endif
  sta pick
  lda fx
  sta xx
@@ -596,11 +551,7 @@ alive rts
 hurt
  lda inv
  bne unhurt
- .ifdef XE_MODE
  lda safety
- .else
- lda #40
- .endif
  sta inv
  lda #10
  sta sfx
@@ -612,14 +563,12 @@ hurt
  lda entry
  sta px
  lda entry+1
- .ifdef XE_MODE
  ldy warden
  beq normalentry
  lda #78
  sta px
  lda wspawn
 normalentry
- .endif
  sta py
  lda #90
  sta inv
@@ -631,21 +580,17 @@ unhurt rts
 
 ; Air units pursue directly. Heavy units strafe and fire towards the hero.
 enemies
- .ifdef XE_MODE
  jsr bankplus
- .endif
  jsr dispatch
  ldx slots
  bne enemyloop
  rts
 enemyloop
  dex
- .ifdef XE_MODE
  bne active
  lda warden
  beq active
  jmp wardenai
- .endif
 active
  lda life,x
  jeq nextmob
@@ -654,13 +599,11 @@ active
  jsr leave_tunnel
  jmp nextmob
 normalai
- .ifdef XE_MODE
  lda kind,x
  cmp #8
  jeq swarmmove
  jsr tactics
  jcs contact
- .endif
  lda tick
  clc
  adc enemyphase,x
@@ -762,11 +705,7 @@ attack
  and #15
  jmp shootnow
 slow
- .ifdef XE_MODE
  and firerate
- .else
- and #63
- .endif
 shootnow
  bne nextmob
  jsr enemyshot
@@ -918,45 +857,8 @@ collect
  lda #12
  sta chime
 keepchime
- .ifdef XE_MODE
  jsr bankplus
  jmp takeitem
- .else
- lda pick
- cmp #5
- bcc standard
- cmp #7
- beq extrabomb
- bcs shield
- sec
- sbc #4
- sta gun
- sta savedgun
- lda #60
- sta ammo
- jmp taken
-extrabomb
- lda bombs
- cmp #9
- bcs taken
- inc bombs
- jmp taken
-shield
- lda #250
- sta inv
- jmp taken
-standard
- dec pick
- bne boost
- lda #10
- sta hp
- rts
-boost
- lda pick
- sta power
- lda #255
- sta timer
- .endif
 taken
  lda #0
  sta pick
@@ -990,10 +892,8 @@ othergate
 stay clc
  rts
 sound
- .ifdef XE_MODE
  jsr bankplus
  jsr soundtrack
- .endif
  jsr cues
  lda flash
  beq quiet

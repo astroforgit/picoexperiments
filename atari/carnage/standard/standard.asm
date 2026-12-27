@@ -31,6 +31,7 @@ desc ins '../xe/gen/desc.bin'
  .else
 desc ins 'gen/desc.bin'
  icl 'gen/data.inc'
+ icl '../xe/warden.inc'
  .endif
  .if *>$2000
  .error "table overflow"
@@ -62,11 +63,9 @@ main
  sta prev
  sta lastkey
  sta sector
- .ifdef XE_MODE
  jsr bankplus
  jsr defaults
  lda #0
- .endif
  sta sfx
  sta flash
  sta dirty
@@ -102,61 +101,13 @@ menuinit
  adc #121
  sta roomrom
  jsr fillboth
- .ifdef XE_MODE
  jsr bankplus
  jsr showoptions
- .else
- jsr menuinfo
- .endif
  jsr show
 menuloop
  jsr waitframe
- .ifdef XE_MODE
  jsr bankplus
  jmp choices
- .else
- lda $d01f
- and #2
- beq guide
- lda $d010
- and #1
- bne armed
- lda prev
- bne menuloop
- inc prev
- lda phase
- cmp #1
- bne title
- jmp newgame
-armed
- lda #0
- sta prev
- lda phase
- cmp #1
- bne menuloop
- lda $d300
- and #12
- cmp #12
- beq resetstick
- ldx lastkey
- bne menuloop
- inc lastkey
- and #4
- bne plus
- dec sector
- dec sector
-plus
- inc sector
- lda sector
- and #7
- sta sector
- jsr menuinfo
- jmp menuloop
-resetstick
- lda #0
- sta lastkey
- jmp menuloop
- .endif
 guide
  lda #121
  sta roomrom
@@ -168,32 +119,9 @@ guideloop
  and #2
  beq guideloop
  jmp menuinit
- .ifndef XE_MODE
-menuinfo
- ldx #39
-mi
- lda menutxt,x
- sta hud,x
- dex
- bpl mi
- lda sector
- clc
- adc #17
- sta hud+29
- lda sector
- lsr
- lsr
- clc
- adc #17
- sta hud+12
- rts
-menutxt dta d'    EPISODE 1        SECTOR  1          '
- .endif
 newgame
- .ifdef XE_MODE
  jsr bankplus
  jsr newrun
- .endif
  lda #0
  sta phase
  sta score
@@ -215,9 +143,7 @@ clearvisits
  ldx sector
  lda sectors,x
  sta room
- .ifdef XE_MODE
  jsr checkpoint
- .endif
  jsr recharge
  jmp loadroom
 recharge
@@ -267,11 +193,9 @@ clearshot
  lda #255
  sta laststatus
  jsr startfoes
- .ifdef XE_MODE
  jsr initwarden
  jsr bankplus
  jsr roomplus
- .endif
  jsr draw
  jsr status
  jsr show
@@ -317,9 +241,7 @@ setsteps
  jmp checkpause
 pauseon
  lda #0
- .ifdef XE_MODE
  sta $d207
- .endif
  sta $d201
  sta $d203
  sta $d205
@@ -330,10 +252,8 @@ msgloop
  sta hud,x
  dex
  bpl msgloop
- .ifdef XE_MODE
  jsr bankplus
  jsr pausecode
- .endif
  jmp stalled
 upkey
  lda #0
@@ -344,11 +264,7 @@ checkpause
 stalled
  jsr waitframe
  jmp input
- .ifdef XE_MODE
 pausemsg dta d' PAUSED   START RESUME     CODE 0000    '
- .else
-pausemsg dta d'        PAUSED    START TO RESUME       '
- .endif
 play
  inc tick
  jsr sound
@@ -361,21 +277,17 @@ play
  and #1
  sta prev
  jsr controls
- .ifdef XE_MODE
  jsr gadgets
- .endif
  jsr bullets
  jsr enemies
  jsr collect
  lda phase
  jne menuinit
- .ifdef XE_MODE
  lda wcollapse
  beq normalexit
  jsr falldown
  jmp repaint
 normalexit
- .endif
  lda left
  bne repaint
  jsr escape
@@ -415,10 +327,8 @@ sync
 
 ; Display pages at $4100 and $6100. ANTIC fetch restarts on line 96.
 fillboth
- .ifdef XE_MODE
  lda #$40
  sta $d40e
- .endif
  lda #0
  sta $22f
  sta $d400
@@ -430,6 +340,7 @@ fillboth
  .ifdef XE_MODE
  jsr preparexe
  .else
+ jsr clearwarden
  ldx roomrom
  sta $d500,x
  lda #$a0
@@ -462,14 +373,12 @@ put1 sta $6100,y
  ldx #>display
  bne setdl
 field
- .ifdef XE_MODE
  lda #<accent
  sta $200
  lda #>accent
  sta $201
  lda #$c0
  sta $d40e
- .endif
  lda #<gamedl
  ldx #>gamedl
 setdl
@@ -479,13 +388,11 @@ setdl
 show
  jsr waitframe
  jsr swap
- .ifdef XE_MODE
  lda warden
  beq stdvideo
  lda #$2e
  bne setvideo
 stdvideo
- .endif
  lda #$22
 setvideo
  sta $22f
@@ -506,12 +413,10 @@ swap
  lda dirty+1
  eor #3
  sta dirty+1
- .ifdef XE_MODE
  lda warden
  beq swapped
  jmp wardenframe
 swapped
- .endif
  rts
 
 ; Dirty spans are separate for the two frames. Restore from banked ROM.
@@ -577,7 +482,6 @@ restoreone
  sta dst
  sta src
  sty used
- .ifdef XE_MODE
  ; The common 7-row sprites never need to advance their pointers.
  lda high
  cmp #7
@@ -607,7 +511,6 @@ longspan
  cmp #11
  jcs spanend
 eraseusual
- .endif
  ; Seven narrow rows fit in one indexed window. Short enemies dominate the game.
  lda high
  cmp #7
@@ -800,26 +703,26 @@ screen2 dta $4e,a($5000)
 gamedl
  dta $70,$30
 playscreen dta $4d,a($4100)
- .ifdef XE_MODE
  :14 dta $0d
  dta $8d
  :62 dta $0d
  dta $8d
  :17 dta $0d
- .else
- :95 dta $0d
- .endif
  dta $10,$42,a(hud),$02,$41,a(gamedl)
  icl 'panel.inc'
  .ifdef XE_MODE
  icl '../xe/field.inc'
+ .endif
  icl '../xe/wardenfx.inc'
- .endif
- .ifdef XE_MODE
  icl '../xe/plus.inc'
- .endif
+ .ifdef XE_MODE
  .if *>$4000
  .error "code overflow"
+ .endif
+ .else
+ .if *>$3f00
+ .error "code overflow"
+ .endif
  .endif
 
  .ifdef XE_MODE
@@ -830,6 +733,12 @@ playscreen dta $4d,a($4100)
  .endif
  .endif
  .ifndef XE_MODE
+; Feature code runs in place from its own cartridge bank.
+ org $a000
+ icl '../xe/modules.inc'
+ .if *>$bf00
+ .error "Feature bank overflow"
+ .endif
 ; Same bootstrap and reset vectors at the end of every bank.
  org $bf00
 boot

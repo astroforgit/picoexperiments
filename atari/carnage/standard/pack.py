@@ -12,6 +12,10 @@ while p<len(data):
   for bank in range(128):
    pos=bank*8192+a-0xa000
    r[pos:pos+len(chunk)]=chunk
+ elif a==0xa000:
+  # Feature code runs in place from bank 120.
+  assert b<=0xbf00 and set(r[120*8192:120*8192+0x1f00])=={255}
+  r[120*8192:120*8192+len(chunk)]=chunk
  else:
   assert 0x1000<=a<b<=0x3f00
   pos=125*8192+a-0x1000 if a<0x2000 else 126*8192+a-0x2000

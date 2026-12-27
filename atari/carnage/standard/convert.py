@@ -64,7 +64,7 @@ for k in used:
  fs=frames(art[k])
  f=fs[0]
  if k==52:f=f.crop((1,1,15,15))
- if xe and k==45:f=f.resize((12,14),0)  # compact escort in 2N
+ if k==45:f=f.resize((12,14),0)  # compact escort in 2N
  w,h=f.size
  shapes[k]=(w,h)
  base=len(sprites)
@@ -189,14 +189,14 @@ for tile in walltiles:
  tile[0,:]=0;tile[:,0]=0
  tile[1,1:5]=3
  tile[2,2]=tile[9,9]=0
+sys.path.insert(0,'../xe')
+from themes import panels
+designs=panels(walltiles)
 if xe:
- sys.path.insert(0,'../xe')
- from themes import panels
- designs=panels(walltiles)
  (root/'themes.bin').write_bytes(bytes(rompic(t)[y*3+x] for theme in designs for t in theme[:3]
                  for v in range(0,12,4) for x in range(3) for y in range(v,v+4)))
 for j,(ids,meta) in enumerate(rooms):
- if xe:walltiles=designs[meta[123]-1]
+ walltiles=designs[meta[123]-1]
  # Keep every traversable cell exact. Draw a new maintenance deck around it.
  free=np.unpackbits(np.frombuffer(meta[:120],np.uint8),bitorder='little').reshape(24,40).astype(bool)
  floor=np.repeat(np.repeat(free,4,0),4,1)
@@ -234,7 +234,7 @@ for j,(ids,meta) in enumerate(rooms):
    bg[cy-3:cy+4,x-5:x+6]=0
    for z in range(-4,5):
     bg[cy+(1 if y>82 else -1)*(2-abs(z)),x+z]=2
- if xe and j in [8,22,51,60,93]:
+ if j in [8,22,51,60,93]:
   bg[4:84,8:152]=0
  put(j+1,0,rompic(bg)+bytes(3840)+meta)
 def font(size):
@@ -262,9 +262,7 @@ for j,title in enumerate(['FIRE TO START','GAME OVER','MISSION COMPLETE']):
   dr.point((x,y),fill=3)
  dr.line((12,137,147,137),fill=1)
  centered(151,title,12,2)
- if xe:
-  centered(168,['L/R SECTOR    U/D SKILL','CONTINUE OR QUIT','FIRE FOR MENU'][j],9,3)
- else:centered(169,'LEFT / RIGHT   SECTOR' if not j else 'FIRE FOR MENU',9,3)
+ centered(168,['L/R SECTOR    U/D SKILL','CONTINUE OR QUIT','FIRE FOR MENU'][j],9,3)
  if not j:centered(184,'SELECT   ITEM GUIDE',8,1)
  put(122+j,0,pack(np.choose(np.asarray(im),[0,3,1,2])))
 # SELECT on title shows the very same pickup glyphs as the playfield.
@@ -273,12 +271,11 @@ dr=ImageDraw.Draw(im);dr.fontmode='1'
 centered(14,'FIELD SUPPLIES',13,2)
 dr.line((7,27,152,27),fill=1)
 for k,name in enumerate(labels):
- x=6+76*(k//4);y=30+27*(k%4) if xe else 36+32*(k%4)
+ x=6+76*(k//4);y=30+27*(k%4)
  im.paste(Image.fromarray(icon11(k)).resize((12,24),0),(x,y))
  dr.text((x+15,y+12),name,font=font(10),fill=3,anchor='lm')
-if xe:
- centered(144,'KILLER   MEGABOMB',9,2)
- centered(157,'1 UP    BONUS',9,2)
+centered(144,'KILLER   MEGABOMB',9,2)
+centered(157,'1 UP    BONUS',9,2)
 dr.line((7,166,152,166),fill=1)
 centered(179,'RELEASE SELECT',9,2)
 put(121,0,rompic(np.array(im)))
@@ -322,7 +319,7 @@ for n,im in enumerate(sprites):
    if variant in (3,6):ink=np.rot90(ink,2)
    else:ink=np.roll(ink,1,0);ink[0]=0
   if ww<=8:
-   if xe and kind==45:
+   if kind==45:
     ink=np.array([[int(v) for v in row] for row in ("002200","123321","232232","122221","011110","120021","300003")],dtype=np.uint8)
    ink[h//2,ww//2]=3
    if variant==3:
@@ -338,7 +335,7 @@ for n,im in enumerate(sprites):
  # A two-update step can move the boss four colour clocks or two
  # bitmap rows between uses of a buffer. Black padding erases the
  # previous silhouette as the new one is drawn in the open hangar.
- selfclean=xe and 35<=n<80 and kind in (35,36,42,47,50)
+ selfclean=35<=n<80 and kind in (35,36,42,47,50)
  if selfclean:
   ink=np.pad(icon(variant,ww-8,h-4),((2,2),(4,4)))
  opaque=ink!=0
@@ -352,7 +349,7 @@ for n,im in enumerate(sprites):
   pad=((0,0),(align,width*4-w//2-align))
   mask=pack(np.pad((~opaque)*3,pad,constant_values=3))
   pixels=pack(np.pad(ink,pad))
-  if xe and 35<=n<80:
+  if 35<=n<80:
    assert (width>=11)==selfclean
    if selfclean:mask=bytes(len(mask))
   if xe:planes[n,align]=(mask,pixels)
@@ -378,7 +375,8 @@ for n,im in enumerate(sprites):
   code.append(0x60)
   blocks.append((code,n*4+align,width))
   desc[16*count+n]=h
-ends=[0]*26
+# Bank 120 is reserved for the shared feature code.
+ends=[0]*25
 for data,k,width in sorted(blocks,key=lambda t:-len(t[0])):
  b=next(i for i,e in enumerate(ends) if e+len(data)<=0x1f00)
  put(95+b,ends[b],data)
@@ -393,6 +391,5 @@ print('Sprites:',sum(ends),'bytes in',sum(bool(e) for e in ends),'banks')
 inc.close()
 
 if xe:
- sys.path.insert(0,'../xe')
  from assets import build
  build(root,rooms,styles,blocks,desc,planes,rom,[rompic(t) for t in walltiles])

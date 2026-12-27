@@ -14,12 +14,12 @@ for j in (8,22,51,60,93):
    r[labels['TICK']]=(val('TICK')+1)&255
    call('CONTROLS');call('BULLETS');call('ENEMIES')
   page=val('BACK')<<8
-  snapshot=r[:]
+  snapshot=r[:];bank=mapping()
   call('DRAW')
   fast=r[page:page+3840]
   r[:]=snapshot
-  bus[0xd301]=r[0xd301]
-  r[page:page+3840]=r[0xa000:0xaf00]
+  remap(bank)
+  r[page:page+3840]=cleanroom()
   call('DRAW')
   assert r[page:page+3840]==fast,(j,i,[(n%40,n//40,a,b) for n,(a,b) in enumerate(zip(r[page:page+3840],fast)) if a!=b][:10])
   call('SWAP')

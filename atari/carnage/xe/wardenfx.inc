@@ -3,8 +3,10 @@
 ; P0/P1 are the white centre and animated rim. P2/P3 project the sight
 ; and the surge. Only the small moving core changes in vertical blank.
 wardenframe
+ .ifdef XE_MODE
  lda #255
  sta $d301
+ .endif
  lda #2
  sta $d01d
  lda wcore
@@ -395,8 +397,10 @@ twinbeam
  cmp beamshape
  beq shapeok
  sta beamshape
+ .ifdef XE_MODE
  lda #255
  sta $d301
+ .endif
  ldy #18
 raypair
  tya
