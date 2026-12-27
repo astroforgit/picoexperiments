@@ -113,8 +113,14 @@ ti_b2   lda s_score,x
         jsr text_fb
         text s_fire,121,179,C_DARK
         text s_fire,120,178,C_BLINK
-        text s_best,117,190,C_DARK
-        text s_best,116,189,C_CREAM
+        text s_by,97,190,C_DARK
+        text s_by,96,189,C_WHITE
+        lda #112                ; the best score stands where the fuel gauge
+        ldx #95                 ; will be, which the game draws over
+        ldy #C_DARK
+        jsr hud_box
+        jsr text_hud
+        text s_best,116,8,C_CREAM
         jsr blit_run
         jsr blit_wait
         jsr wait_frame
@@ -138,6 +144,7 @@ ti_frame
         jsr tune
         jmp read_input
 ti_src  dta <V_TITLE,>V_TITLE,^V_TITLE
+s_by    dta c'GAME BY ASTROFOR',0
 s_fire  dta c'PRESS FIRE',0
 s_best  dta c'BEST 000000',0
 
