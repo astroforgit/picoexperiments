@@ -4,13 +4,14 @@ Same memory, pictures and timing; run_frames is some hundred times faster.  Load
 in Python.  `python3 tools/fastemu.py` plays the same input on both and compares all memory.
 """
 import ctypes
+import struct
 import subprocess
 import sys
 import tempfile
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import numpy as np
-from emu import Atari, load_labels
+from emu import FRAME_CYCLES, Atari, load_labels
 
 HERE = Path(__file__).resolve().parent
 P8 = ctypes.POINTER(ctypes.c_ubyte)
@@ -19,8 +20,8 @@ P8 = ctypes.POINTER(ctypes.c_ubyte)
 class Machine(ctypes.Structure):
     _fields_ = [(n, ctypes.c_int64) for n in ('cycles', 'next_frame', 'blit_until', 'frame')] + [
         (n, ctypes.c_int32) for n in ('pc', 'a', 'x', 'y', 'sp', 'p', 'bank', 'memc', 'csel', 'psel', 'random',
-                                      'skstat', 'kbcode', 'in_vbi', 'error', 'stop_pc')] + [
-        (n, P8) for n in ('ram', 'vram', 'vregs', 'palette')]
+                                      'skstat', 'kbcode', 'in_vbi', 'error', 'stop_pc', 'cart')] + [
+        (n, P8) for n in ('ram', 'vram', 'vregs', 'palette', 'rom')]
 
 
 def library():
@@ -36,8 +37,18 @@ def library():
 class FastAtari(Atari):
     m = None
 
-    def boot(self):
-        super().boot()
+    def boot(self, car=None):
+        """Load the program, or start the cartridge file car."""
+        rom = None
+        if car:
+            rom = bytearray(Path(car).read_bytes()[16:])
+            run, _, _, init = struct.unpack('<HBBH', rom[127 * 8192 + 0x1ffa:][:6])
+            self.set_input()
+            assert rom[127 * 8192 + init - 0xa000] == 0x60      # (nothing to do before the start)
+            self.cpu.sp, self.cpu.pc = 0xff, run
+            self.next_frame = self.cpu.processorCycles + FRAME_CYCLES
+        else:
+            super().boot()
         cpu, m = self.cpu, Machine()
         as_c = lambda buf: ctypes.cast((ctypes.c_ubyte * len(buf)).from_buffer(buf), P8)
         m.ram, m.vregs = as_c(self.mem.ram), as_c(self.vregs)
@@ -47,6 +58,10 @@ class FastAtari(Atari):
         for n in ('bank', 'memc', 'csel', 'psel', 'random', 'frame', 'next_frame'):
             setattr(m, n, getattr(self, n))
         m.cycles, m.blit_until, m.in_vbi, m.stop_pc = cpu.processorCycles, self.blit_busy_until, self.in_vbi, -1
+        m.cart = 127 if car else 255
+        if rom:
+            m.rom = as_c(rom)
+            self.rom = rom
         self.m, self.lib = m, library()
 
     def run_frames(self, n, inputs=None):

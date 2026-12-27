@@ -4,8 +4,8 @@
 typedef uint8_t u8; typedef uint16_t u16;
 typedef struct {
     int64_t cycles, next_frame, blit_until, frame;
-    int32_t pc, a, x, y, sp, p, bank, memc, csel, psel, random, skstat, kbcode, in_vbi, error, stop_pc;
-    u8 *ram, *vram, *vregs, *palette;
+    int32_t pc, a, x, y, sp, p, bank, memc, csel, psel, random, skstat, kbcode, in_vbi, error, stop_pc, cart;
+    u8 *ram, *vram, *vregs, *palette, *rom;          /* rom: 1 MB AtariMax, cart: its bank, 128+ = off */
 } M;
 #define FRAME 32760
 #define BAD(n) do { m->error = (n); return -1; } while (0)
@@ -32,7 +32,9 @@ static void blit(M *m) {
 static inline u8 rd(M *m, int a) {
     a &= 0xffff;
     if (a >= 0x9000 && a < 0xa000 && (m->memc & 8) && (m->bank & 0x80)) return m->vram[(m->bank & 0x7f) * 4096 + a - 0x9000];
+    if (a >= 0xa000 && a < 0xc000 && m->cart < 128) return m->rom[m->cart * 8192 + a - 0xa000];
     if (a >= 0xd000 && a < 0xd800) {
+        if (a >> 8 == 0xd5 && m->rom) m->cart = a & 255;
         if (a >> 8 == 0xd6) { int r = a & 255; return r == 0x40 ? 0x10 : r == 0x53 ? m->cycles < m->blit_until : m->vregs[r]; }
         switch (a) {
         case 0xd40f: return 0x40; case 0xd014: return 1; case 0xd01f: return 7;
@@ -52,6 +54,8 @@ static inline void wr(M *m, int a, u8 v) {
         else if (r == 0x53 && (v & 1)) blit(m);
         return;
     }
+    if (a >= 0xa000 && a < 0xc000 && m->cart < 128) return;
+    if (a >> 8 == 0xd5 && m->rom) { m->cart = a & 255; return; }
     if (a >= 0xd200 && a < 0xd210) return;
     m->ram[a] = v;
 }

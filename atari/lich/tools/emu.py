@@ -321,6 +321,7 @@ class Atari:
         addr = step = 0
         lr = False
         width = 320
+        pal = 1
         p = xdl
         for _ in range(256):
             c0, c1 = int(vram[p]), int(vram[p + 1]); p += 2
@@ -341,6 +342,7 @@ class Atari:
                 p += 4
             if c1 & 0x08:
                 w = int(vram[p]) & 3
+                pal = int(vram[p]) >> 4 & 3
                 width = {0: 256, 1: 320, 2: 336}[w]
                 p += 2
             if c0 & 0x02:
@@ -364,7 +366,7 @@ class Atari:
         img = np.zeros((len(lines), maxw), dtype=np.uint8)
         for y, r in enumerate(lines):
             img[y, (maxw - len(r)) // 2:(maxw - len(r)) // 2 + len(r)] = r
-        rgb = self.palette[1][img]
+        rgb = self.palette[pal][img]
         rgb[img == 0] = 0                    # transparent -> COLBAK black
         im = Image.fromarray(rgb, 'RGB')
         if scale > 1:
