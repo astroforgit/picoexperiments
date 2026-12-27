@@ -159,9 +159,17 @@ function generate(g, depth, rng) {
   if(g.monsters[p.mimic_id-1]?.enabled!==false)fill(placed+(g.mimic_offset[depth-1]||0),code(p.mimic_id));
   return {visitorAt,vaults,name:`Generated floor ${depth}`,tiles:Array.from({length:32},(_,y)=>Array.from(map.slice(y*128,y*128+128),n=>n.toString(16).padStart(2,'0')).join(''))};
 }
+// Easy, medium and hard: medium is the game as its data says, the others change some numbers of it.
+function difficulty(g,n) {
+  const d=g.difficulties?.[n];if(!d)return g;
+  if(d.crowd)g.budget=g.budget.map(b=>Math.floor((b*(100+d.crowd)+50)/100));
+  if(d.boss_hp)g.monsters[g.params.boss_id-1].hp=d.boss_hp;
+  for(const k of ['boss_near_atk','boss_heal'])if(k in d)g.params[k]=d[k];
+  g.rest=d.rest||0;return g;
+}
 class Game {
-  constructor(data, {seed=1,depth=1}={}) {
-    this.g=copy(data);this.p=this.g.params;this.rng=new Random(seed);this.seed=seed;
+  constructor(data, {seed=1,depth=1,level=1}={}) {
+    this.g=difficulty(copy(data),level);this.difficulty=level;this.p=this.g.params;this.rng=new Random(seed);this.seed=seed;
     this.depth=depth;this.turn=0;this.uid=0;this.messages=[];this.events=[];this.inventory=Array(8).fill(null);this.tried=new Set();this.blind=0;this.left=null;this.carried=false;
     this.hero=this.makeEntity(1,0,0);this.hero.level=1;this.hero.xp=0;this.hero.weapon=null;
     this.state='playing';
@@ -199,7 +207,11 @@ class Game {
     const now={depth:this.depth,x:this.hero.x,y:this.hero.y},there=this.left;
     for(const k of kept)now[k]=this[k];
     now.entities=now.entities.filter(e=>e!==this.hero);this.left=now;this.depth=depth;
-    if(there?.depth!==depth){this.carried=false;this.newFloor();return;}
+    if(there?.depth!==depth) {
+      this.carried=false;this.newFloor();
+      const h=this.hero;if(this.g.rest)h.hp=Math.min(h.maxHp,h.hp+Math.floor(h.maxHp/this.g.rest));    // a rest on every new floor
+      return;
+    }
     for(const k of kept)this[k]=there[k];
     const h=this.hero;h.x=h.oldX=there.x;h.y=h.oldY=there.y;this.entities.push(h);this.stairs=[h.x,h.y];this.trail=[h.x,h.y];
     if(this.carried&&this.mission&&this.vaults.length>1){this.carried=false;this.mission.key2=true;}

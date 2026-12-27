@@ -22,7 +22,7 @@ if(!G.language)setGameLanguage('pl',true);
 // Older saves: add the junk items and their texts, and give creatures, event
 // windows, hero and logo their Dusiołek versions unless they were edited.
 function upgradeToDusiolek(game){
- if(game.dusiolek_revision>=16)return false;
+ if(game.dusiolek_revision>=17)return false;
  const pack=GAME_LANGUAGES[game.language]||GAME_LANGUAGES.pl,old=GAME_LANGUAGES.pl.previous,same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
  for(const [key,text] of Object.entries(pack.texts))if(!(key in game.texts))game.texts[key]=text;
  if(!game.items.some(it=>it.type===2)){
@@ -104,6 +104,12 @@ function upgradeToDusiolek(game){
  // Revision 16: levels come as fast as in the original game and floor 5 is less of a wall.
  const climb={floor_level:[1,2,2,3,4,4,5,5,6,7,7,8,8,8,8],budget:[5,11,16,24,34,44,55,64,71,80,92,108,120,132,144],xp_req:[0,0,6,24,60,115,190,285,400,540,700,890,1110,1360,1640,1950,2290,2716,3191,3719,4300,4939,5638,6400,7227,8122,9087,10125,11240,12433,13707,15065,16509,18043,19669,21389,23206,25123,27143,29268,31501,33844,36300,38873,41564,44375,47311,50373,53565,56888,60345,63940,65535,65535,65535,65535,65535,65535,65535,65535,65535,65535,65535,65535]};
  if(Object.entries(climb).every(([key,before])=>same(game[key],before)))for(const key of Object.keys(climb))game[key]=clone(DEFAULT_GAME[key]);
- game.dusiolek_revision=16;return true;
+ // Revision 17: three difficulties and a wizard who can be beaten.
+ if(!game.difficulties)game.difficulties=clone(DEFAULT_GAME.difficulties);
+ const mage=game.monsters[game.params.boss_id-1],now=DEFAULT_GAME.monsters[DEFAULT_GAME.params.boss_id-1];
+ if(mage.hp===45&&mage.anim===now.anim&&game.params.boss_heal===2&&game.params.boss_near_atk===5){
+  mage.hp=now.hp;for(const key of ['boss_heal','boss_near_atk'])game.params[key]=DEFAULT_GAME.params[key];
+ }
+ game.dusiolek_revision=17;return true;
 }
 if(upgradeToDusiolek(G)){loadSheets();save();render();}

@@ -20,7 +20,7 @@ python3 cartridge/altirra.py OUT    # muted Altirra run with screenshots
 
 The loader (`cartridge/cart.asm`) sits in banks 0 and 127 and runs from `$0500`. It copies the
 memory image that the XEX loader produces, so `lich.xex` and the cartridge run the same game.
-About 670 KB of the cartridge are free. The cartridge is off while a program runs.
+The illustrated build has 248 KB free. The game switches the cartridge on when reading artwork.
 
 ## Title screen
 
@@ -42,12 +42,16 @@ Measured on 2026-12-27:
 |---|---|---|---|
 | original, 8 floors (300 games) | 4.7 % | 34 % | - |
 | 12 floors before revision 16 (300 games) | 0.3 % | 37 % | 9 % |
-| 12 floors, revision 16 (600 games) | 9.5 % | 71 % | 50 % |
+| *łatwo* (easy, 300 games) | 38.7 % | 82 % | 69 % |
+| *średnio* (medium, 300 games) | 17.7 % | 73 % | 51 % |
+| *trudno* (hard, 300 games) | 4.3 % | 73 % | 48 % |
 
-In 13 % of the 600 games the player neither won nor died: it hesitated until its turns ran out. In five such games that
-were looked at, the exit or the wizard could be reached. An older robot (`SIMPLE=1`) waits on the spot to get the first
-blow. The Atari has no such move, so its numbers are too rosy. Trials: a wait command would raise the wins from 9 to
-38 %, a quarter of health on every new floor to 13 % (100 games each).
+Medium is the game as `data/game.json` says; `difficulties` changes numbers for easy and hard: `crowd` (more or fewer
+monsters, percent), `rest` (every new floor heals health / rest) and the wizard. `LEVEL=0` or `2` measures them.
+Of these games 12 to 19 % end undecided: the player hesitates until its turns run out. In five such games that were
+looked at, the exit or the wizard could be reached. An older robot (`SIMPLE=1`) waits on the spot to get the first
+blow. The Atari has no such move, so its numbers are too rosy. A wait command would make the game much easier (9 to
+38 % in 100 games).
 
 `python3 tools/playthrough.py [seed ...]` plays the real `lich.xex` from the title to the victory with the joystick
 alone and endless health. It shows that the game can be completed, not how hard it is.
@@ -67,8 +71,22 @@ The cartridge shows a painting with the floor's name while the floor is made. `t
 `art-exchange/entries/`, the monsters and the things into `data/entries.bin` (and `editor/entry-pictures.js` for the browser);
 `cartridge/make_cart.py` stores it from bank 98 on (`ENTRY_BANK`) and sets `cart_on`. `entry_show` in `src/late.asm` copies the
 picture to the map's VRAM while the screen is black and borrows the title's palette. The plain XEX has no room for the
-pictures and goes straight to the floor. Two more pictures (`art-exchange/endings/`) close the game after the last box: death and
-victory (`ending`).
+pictures and goes straight to the floor. Death uses the original defeat painting.
+
+## Victory epilogue
+
+The cartridge opens the victory window with the first stanza of the revised Polish poem.
+Press FIRE to advance through nine screens with four paintings and the remaining verses.
+The final FIRE returns to the title. Holding FIRE does not skip the next page.
+The XEX retains its short ending.
+
+Edit the poem and four-panel painting in `art-exchange/endings/epilog/`.
+`cartridge/epilogue.py` prepares the victory window in the cartridge copy of VRAM
+and uses the game font for the remaining text. The four paintings fill the screen: 320×204
+pixels in 255 colours. Each takes eight banks (from `EP_BANK`, 33): the pixels, then at `$FF00`
+its own VBXE display list. `hi_show` in `src/late.asm` copies one to VRAM `$40000` and shows it
+with overlay palette 2. Banks 65–74 hold the five 128×128 text pages, bank 75 all colours. Rebuild with `./cartridge/build.sh`.
+Use `python3 cartridge/test_cart.py --shots` for screenshots of both outcomes.
 
 ## Pictures of things
 
@@ -167,6 +185,7 @@ entities and mission are swapped with VRAM `$25000-$28fff` (`src/floors.asm`), s
   (`$9000-$9FFF`), the later characters (`src/people.asm`) in VRAM bank `$29` at the same addresses. Call both with
   `ovl`, and never use the window from there. The verses are in VRAM from `$2a000`, the rest from `$35a00`.
 - `python3 tools/test_quests.py` checks generated floors and plays every mission.
+- `python3 tools/test_difficulty.py` chooses each difficulty on the title and checks monsters, rest and wizard.
 
 ## The original game
 
@@ -509,6 +528,8 @@ Their numbers (turns, chances, the summoned monster) are parameters in the Rules
 | X: backpack, select, start | fire | X, V, M, RETURN |
 | the monsters in sight | — | SPACE |
 | O: close | — | C, Z, N, ESC |
+
+Left and right on the title choose the difficulty (`difficulties` in `data/game.json`); it is kept until the power goes off.
 
 The game is playable with a one-button joystick:
 

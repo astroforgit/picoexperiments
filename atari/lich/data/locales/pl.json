@@ -108,7 +108,10 @@
     "s_names_no": "^nie moje! ^to obcy nieboszczyk.",
     "s_moth_no": "^ćmokliwa zgasła jak świeczka.",
     "s_race_go": "^zostało kroków: ",
-    "s_race_no": "^za późno! ^licznik zgubił rachunek."
+    "s_race_no": "^za późno! ^licznik zgubił rachunek.",
+    "s_diff0": "łatwo",
+    "s_diff1": "średnio",
+    "s_diff2": "trudno"
   },
   "windows": {
     "ml_intro": [

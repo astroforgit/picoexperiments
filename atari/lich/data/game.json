@@ -54,9 +54,9 @@
     "summon_wait": 2,
     "boss_id": 24,
     "mimic_id": 16,
-    "boss_near_atk": 5,
+    "boss_near_atk": 4,
     "boss_far_atk": 1,
-    "boss_heal": 2,
+    "boss_heal": 0,
     "death_sprite": 232,
     "boss_dead_sprite": 252,
     "tile_start": 17,
@@ -426,7 +426,7 @@
       "code": 248,
       "col": 1,
       "prop": false,
-      "hp": 45,
+      "hp": 36,
       "atk": 4,
       "range": 4,
       "sight": 5,
@@ -2629,7 +2629,10 @@
     "s_names_no": "^nie moje! ^to obcy nieboszczyk.",
     "s_moth_no": "^ćmokliwa zgasła jak świeczka.",
     "s_race_go": "^zostało kroków: ",
-    "s_race_no": "^za późno! ^licznik zgubił rachunek."
+    "s_race_no": "^za późno! ^licznik zgubił rachunek.",
+    "s_diff0": "łatwo",
+    "s_diff1": "średnio",
+    "s_diff2": "trudno"
   },
   "windows": {
     "ml_intro": [
@@ -3250,7 +3253,7 @@
   "language": "pl",
   "door_trap_art_revision": "minifantasy-door-traps-v1",
   "polish_item_names_revision": 1,
-  "dusiolek_revision": 16,
+  "dusiolek_revision": 17,
   "npcs": [
     {
       "floor": 1,
@@ -3566,5 +3569,21 @@
   "second_vaults": [
     5,
     10
+  ],
+  "difficulties": [
+    {
+      "crowd": -15,
+      "rest": 2,
+      "boss_hp": 30,
+      "boss_near_atk": 3,
+      "boss_heal": 0
+    },
+    {},
+    {
+      "crowd": 8,
+      "boss_hp": 45,
+      "boss_near_atk": 5,
+      "boss_heal": 2
+    }
   ]
 }

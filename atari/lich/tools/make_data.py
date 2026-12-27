@@ -259,7 +259,14 @@ def per_floor(key):
     return [0] + v + [0] * (LD.MAXFLOORS - len(v))
 
 
-out.append(dta('fl_budget', per_floor('budget')))
+# easy, medium, hard: the changed numbers of game['difficulties'] (see difficulty() in editor/play-engine.js)
+levels = (game.get('difficulties') or [{}, {}, {}])[:3]
+P_ = game['params']
+out.append(dta('fl_budget', [(b * (100 + d.get('crowd', 0)) + 50) // 100 for d in levels for b in per_floor('budget')]))
+out.append(dta('df_boss', [d.get('boss_hp', mons[P_['boss_id'] - 1]['hp']) for d in levels]))
+out.append(dta('df_near', [d.get('boss_near_atk', P_['boss_near_atk']) for d in levels]))
+out.append(dta('df_heal', [d.get('boss_heal', P_['boss_heal']) for d in levels]))
+out.append(dta('df_rest', [{0: 0, 2: 1, 4: 2, 8: 3}[d.get('rest', 0)] for d in levels]))
 out.append(dta('fl_level', [1] + (list(game.get('floor_level', [])) + list(range(1, 16))[len(game.get('floor_level', [])):])[:LD.MAXFLOORS]))
 out.append(dta('fl_mimic', per_floor('mimic_offset')))
 out.append(dta('fl_treasure', per_floor('treasure_rooms')))
@@ -436,9 +443,16 @@ for i, m in enumerate(mons):
     emit(f'mn_{i + 1}', m['name'])
 for i, it in enumerate(items):
     emit(f'itn_{i + 1}', it['name'])
+def prompt(k):
+    """The title's prompt for difficulty k: left and right change it."""
+    return f"< {game['texts']['s_embark']}: {game['texts'].get(f's_diff{k}', ('easy', 'medium', 'hard')[k])} >"
+
+
 for label, text in game['texts'].items():
-    if not label.startswith(('fx_', 'ab_')):     # (those are in VRAM, see below)
+    if not label.startswith(('fx_', 'ab_', 's_diff')) and label != 's_embark':     # (the first are in VRAM, see below)
         emit(label, text)
+for k in range(3):
+    emit(f's_diff{k}', prompt(k))
 # Intro pages live in unused VRAM $34000, leaving main RAM for the game.
 intro = game['windows']['ml_intro']
 if len(intro) > 54:
@@ -738,7 +752,12 @@ where = {p: 64 + i for i, p in enumerate(pic_pal)}
 (HERE / 'data/title.bin').write_bytes(bytes(where[p] for p in pic))
 pic_pal += [(0, 0, 0)] * (96 - len(pic_pal))
 out.append(dta('title_pal', [p[c] for c in range(3) for p in pic_pal]))
-for name, key in (('EMBARK_X', 's_embark'), ('CREDIT_X', 's_credit1')):
+wide = [sum(GLYPHS[n][2] for n in enc(prompt(k), 's_embark')) for k in range(3)]
+if max(wide) > 124:
+    fail('s_embark with s_diff0..2 is too wide for the title screen')
+out.append(dta('df_text_x', [(128 - w) // 2 for w in wide]))
+out.append('df_text_lo dta <s_diff0,<s_diff1,<s_diff2\ndf_text_hi dta >s_diff0,>s_diff1,>s_diff2')
+for name, key in (('CREDIT_X', 's_credit1'),):
     wide = sum(GLYPHS[n][2] for n in enc(game['texts'][key], key))
     if wide > 124:
         fail(f'{key} is too wide for the title screen')

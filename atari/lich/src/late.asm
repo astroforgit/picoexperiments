@@ -7,14 +7,52 @@
 ; while it is shown.  $a000-$bfff is the cartridge then: nothing may use entities.
 ; The two pictures after the last floor are the endings: death and victory.
 ENTRY_BANK = 98                 ; two banks per picture, then the palettes
+EP_BANK = 33                    ; victory: four large pictures of eight banks,
+EP_TEXT = EP_BANK+32            ; five text pages of two
+EP_PALS = EP_TEXT+10            ; and all their colours
+EP_FIRST = 15
+EP_COUNT = 9
+ep_page dta 0
 cart_on dta 0
 entry_show                      ; A = picture
         ldx cart_on
         jeq en_r
         pha
         asl
+        cmp #EP_FIRST*2
+        bcc en_normal
+        sbc #EP_FIRST*2
+        clc
+        adc #EP_TEXT
+        jmp en_store
+en_normal
         adc #ENTRY_BANK-2
+en_store
         sta en_b
+        lda #^VR_MAP*16+4
+        jsr en_copy
+        pla
+        jsr entry_pal
+        jsr clip_reset
+        lda #^VR_MAP
+        ldx #0
+        stx state               ; the title's colours
+        jsr pic_bg
+        jsr bcb_flush
+        jsr present
+en_in   jsr flip
+        lda fade_p
+        sec
+        sbc #20
+        bcs en_f
+        lda #0
+en_f    sta fade_p
+        jsr update_fade
+        lda fade_p
+        bne en_in
+en_r    rts
+; the cartridge from bank en_b on goes to the map's VRAM, up to the 4K bank A
+en_copy sta en_e
         lda #0
         sta ptr
         sta ptr2
@@ -46,28 +84,9 @@ en_c    lda (ptr),y
         sta ptr+1
         inc en_b
         lda en_v
-        cmp #^VR_MAP*16+4
+        cmp en_e
         bne en_4k
-        pla
-        jsr entry_pal
-        jsr clip_reset
-        lda #^VR_MAP
-        ldx #0
-        stx state               ; the title's colours
-        jsr pic_bg
-        jsr bcb_flush
-        jsr present
-en_in   jsr flip
-        lda fade_p
-        sec
-        sbc #20
-        bcs en_f
-        lda #0
-en_f    sta fade_p
-        jsr update_fade
-        lda fade_p
-        bne en_in
-en_r    rts
+        rts
 ; the floor is ready: show the picture a moment longer, or until a button
 entry_end
         ldx #25
@@ -92,21 +111,159 @@ en_x    lda #$ff
         jsr fadeout
         inc state
         rts
-; the ending: A = 13 death, 14 victory
-ending  jsr entry_show
+; the ending: A = 13 death, 14 victory.  The victory has nine pages: ep_kind has the
+; number of a text page, or 128 + the number of a large picture.
+ending  cmp #14
+        jne en_old
+        ldx cart_on
+        jeq en_r
+        lda #0
+ep_next sta ep_page
+        tax
+        lda ep_kind,x
+        bpl ep_txt
+        jsr hi_show
+        jmp ep_btn
+ep_txt  clc
+        adc #EP_FIRST
+        jsr entry_show
+ep_btn  lda #$ff
+        sta next_btn
+        sta in_armed            ; require release before another page
+ep_wait jsr flip
+        jsr read_buttons
+        lda next_btn
+        bmi ep_wait
+        cmp #4
+        bcs ep_go
+        lda #$ff
+        sta next_btn
+        jmp ep_wait
+ep_go   ldx ep_page
+        lda ep_kind,x
+        bpl ep_dark
+        jsr hi_hide
+        jmp ep_on
+ep_dark jsr en_x                ; fade to black before changing the palette
+ep_on   lda ep_page
+        clc
+        adc #1
+        cmp #EP_COUNT
+        bcc ep_next
+        rts
+ep_kind dta 128,0,129,1,2,130,3,131,4
+; ---- the large pictures: 320x204 at $40000 with their display list at $4ff00 and
+; overlay palette 2.  Palette 1 stays black meanwhile.
+hi_show and #127
+        sta hi_n
+        asl
+        asl
+        asl
+        adc #EP_BANK
+        sta en_b
+hi_w    lda pal_k_shown         ; the last step of the fade and the last frame are out
+        cmp fade_k
+        bne hi_w
+        lda present_req
+        bne hi_w
+        lda #^VR_MAP*16+16
+        jsr en_copy
+        ldx #6
+        jsr hi_pal
+        jsr flip
+        lda #$ff
+        ldx #^VR_MAP
+        jsr hi_xdl
+        ldx #5
+hi_in   jsr hi_pal
+        jsr flip
+        ldx hi_k
+        dex
+        bpl hi_in
+        rts
+hi_hide ldx #1
+hi_out  jsr hi_pal
+        jsr flip
+        ldx hi_k
+        inx
+        cpx #7
+        bne hi_out
+        jsr flip
+        ldx prev_bank
+        lda xdl_mid,x
+        ldx #0
+hi_xdl  pha                     ; display list at X, A, 0
+        ldy #VB_XDL0
+        lda #0
+        sta (vb),y
+        iny
+        pla
+        sta (vb),y
+        iny
+        txa
+        sta (vb),y
+        rts
+hi_pal  stx hi_k                ; palette 2, darker by step X
+        lda title_dark,x
+        sta hi_d
+        sta $d500+EP_PALS
+        lda hi_n
+        asl
+        adc hi_n
+        adc #$aa
+        sta ptr+1
+        lda #0
+        sta ptr
+        ldy #VB_CSEL
+        sta (vb),y
+        iny
+        lda #2
+        sta (vb),y
+        ldx #0
+hi_c    lda #VB_CR
+        sta hi_r
+hi_b    ldy #0
+        lda (ptr),y
+        sec
+        sbc hi_d
+        bcs hi_1
+        tya
+hi_1    ldy hi_r
+        sta (vb),y
+        inc ptr
+        bne hi_2
+        inc ptr+1
+hi_2    inc hi_r
+        cpy #VB_CR+2
+        bne hi_b
+        inx
+        bne hi_c
+        sta $d580
+        jmp fl_bank
+hi_n    dta 0
+hi_k    dta 0
+hi_d    dta 0
+hi_r    dta 0
+en_old  jsr entry_show
         ldx #250
-        bne en_wait
+        jmp en_wait
 ; palette A (0 title, 1..12 floors, 13 death, 14 victory) -> title_pal
 entry_pal
         ldx cart_on
-        beq en_r
-        asl
+        jeq en_r
+        cmp #EP_FIRST
+        bcc ep_normal
+        sbc #EP_FIRST
+        sta $d500+EP_PALS
+        jmp ep_addr
+ep_normal
+        sta $d500+ENTRY_BANK+28
+ep_addr asl
         adc #$a0
         sta ptr+1
         lda #0
         sta ptr
         tay
-        sta $d500+ENTRY_BANK+28
 ep_1    lda (ptr),y
         sta title_pal,y
         iny
@@ -121,6 +278,7 @@ ep_2    lda (ptr),y
         jmp fl_bank
 en_b    dta 0
 en_v    dta 0
+en_e    dta 0
 ; ---------------------------------------------------------- things and monsters
 ; The cartridge also has a picture of every monster (p = its id) and every thing
 ; (p = 64 + id) and of the later characters (p = 96 to 101), 32x32 in palette entries 208..239 (tools/make_entries.py).  The
@@ -255,8 +413,19 @@ tu_1
         lda next_btn
         bmi tu_r
         cmp #4
-        bcc tu_r
-        lda #53
+        bcs tu_go
+        cmp #2                  ; left and right choose the difficulty
+        bcs tu_r
+        tax
+        lda diff
+        adc tu_step,x
+        cmp #3
+        bcs tu_r
+        sta diff
+        lda #36
+        jsr sfx
+        jmp tu_r
+tu_go   lda #53
         jsr sfx
         jsr fadeout
         jsr swap_level
@@ -319,8 +488,12 @@ td_d    jsr clip_reset
         sta txt_c1
         lda #1
         sta txt_c2
-        mwa #s_embark sp
-        lda #EMBARK_X
+        ldx diff
+        lda df_text_lo,x
+        sta sp
+        lda df_text_hi,x
+        sta sp+1
+        lda df_text_x,x
         ldx #112
         jsr pr_at
         lda #9
@@ -330,6 +503,8 @@ td_d    jsr clip_reset
         ldx #121
         jmp pr_at
 prompt_c dta 7,10,9,10
+tu_step dta $ff,1               ; (C=0)
+diff    dta 1                   ; 0 easy, 1 medium, 2 hard: kept until the power goes off
 story_s dta 0                   ; rows scrolled
 story_d dta 0                   ; ticks to the next row
 story_y dta 0

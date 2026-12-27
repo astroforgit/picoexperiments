@@ -13,7 +13,7 @@ Potrzebujesz Atari XL/XE z 64 KB pamięci oraz VBXE z 512 KB i rdzeniem FX pod a
 
 Przy wyłączonym komputerze włóż kartridż do gniazda. Podłącz joystick do pierwszego portu i włącz Atari. Jeśli korzystasz z pliku, uruchom `lich.xex` swoim programem do wczytywania gier. Do emulatora możesz włożyć obraz `Dusiolek.car` typu AtariMax MaxFlash 8 Mbit. Pamiętaj o włączeniu VBXE.
 
-Puść przycisk. Gdy zobaczysz **Wyrusz**, naciśnij FIRE. Kolejne naciśnięcia przewracają kartki opowieści. Kartridż pokazuje również malowane wejścia na pięterka, obrazki przedmiotów i zakończenia. W XEX szybciej trafisz do samego lochu. Ilustrowany pokaz wstępny jest osobnym programem.
+Puść przycisk. Gdy zobaczysz **Wyrusz**, pchnij joystick w lewo lub w prawo, by wybrać trudność: **łatwo**, **średnio** albo **trudno**. Łatwo oznacza mniej potworów, odpoczynek na każdym nowym pięterku i słabszego czarnoksiężnika. Trudno: więcej potworów i czarnoksiężnik, który leczy się twoim bólem. Potem naciśnij FIRE. Kolejne naciśnięcia przewracają kartki opowieści. Kartridż pokazuje również malowane wejścia na pięterka, obrazki przedmiotów i zakończenia. W XEX szybciej trafisz do samego lochu. Ilustrowany pokaz wstępny jest osobnym programem.
 
 ## Czym się rusza Dusiołkiem
 

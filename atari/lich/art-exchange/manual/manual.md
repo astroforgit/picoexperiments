@@ -15,7 +15,7 @@ You need a 64 KB Atari XL/XE and a VBXE board with 512 KB and the FX core at `$D
 
 With the computer off, insert the cartridge and connect your joystick. Switch on and release the controls. In an emulator, enable VBXE and load `Dusiolek.car` as an AtariMax MaxFlash 8 Mbit cartridge. Alternatively, load `lich.xex` with an Atari executable loader.
 
-At the title, press FIRE to embark. Press again to turn each page of the story. The cartridge adds paintings on arrival, illustrations for things you find or select, and ending pictures. The XEX plays the same adventure without those extras.
+At the title, push the joystick left or right to choose **łatwo** (easy), **średnio** (medium) or **trudno** (hard). Easy means fewer monsters, some rest on every new floor and a weaker wizard. Hard means more monsters and a wizard who heals himself whenever he hits you. Press FIRE to embark. Press again to turn each page of the story. The cartridge adds paintings on arrival, illustrations for things you find or select, and ending pictures. The XEX plays the same adventure without those extras.
 
 ## A thumb is all you need
 

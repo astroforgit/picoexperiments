@@ -285,14 +285,41 @@ a.run_frames(60)
 if SHOTS:
     a.screenshot(ROOT / f'shots/cart_box{end}.png', scale=2)
 shot.step(a, 'f')
-until(a, lambda: r[game['STATE']] == 0 and r[game['FADE_K']] == 0)
-shown = {0: 0x00000, 1: 0x04000, 2: 0x30000}[r[game['PREV_BANK']]]
-assert bytes(a.vram[shown:shown + 0x4000]) == entries[(end - 1) * 0x4000:][:0x4000] and title_pal() == pal(end), 'the ending'
-if SHOTS:
-    a.screenshot(ROOT / f'shots/cart_end{end}.png', scale=2)
-a.run_frames(100)
-assert title_pal() == pal(end), 'the ending stays'
-shot.step(a, 'f')
+if end == 13:
+    until(a, lambda: r[game['STATE']] == 0 and r[game['FADE_K']] == 0)
+    shown = {0: 0x00000, 1: 0x04000, 2: 0x30000}[r[game['PREV_BANK']]]
+    assert bytes(a.vram[shown:shown + 0x4000]) == entries[(end - 1) * 0x4000:][:0x4000] and title_pal() == pal(end), 'the ending'
+    if SHOTS:
+        a.screenshot(ROOT / f'shots/cart_end{end}.png', scale=2)
+    a.run_frames(100)
+    assert title_pal() == pal(end), 'the ending stays'
+    shot.step(a, 'f')
+else:
+    base, texts, pals = (game[k]*8192 for k in ('EP_BANK', 'EP_TEXT', 'EP_PALS'))
+    for i in range(game['EP_COUNT']):
+        kind = r[game['EP_KIND'] + i]
+        n = kind & 127
+        if kind & 128:                      # a large picture with its own display list and palette 2
+            until(a, lambda: r[game['EP_PAGE']] == i and a.vregs[0x43] == 4 and r[game['HI_K']] == 0)
+            a.run_frames(6)
+            assert (a.vregs[0x41], a.vregs[0x42]) == (0, 0xff)
+            assert bytes(a.vram[0x40000:0x50000]) == a.rom[base+n*65536:][:65536], i
+            assert bytes(a.palette[2].reshape(-1)) == a.rom[pals+0xa00+n*768:][:768], i
+        else:
+            until(a, lambda: r[game['EP_PAGE']] == i and a.vregs[0x43] == 0 and r[game['STATE']] == 0 and r[game['FADE_P']] == 0)
+            shown = (0,0x4000,0x30000)[r[game['PREV_BANK']]]
+            assert bytes(a.vram[shown:shown+16384]) == a.rom[texts+n*16384:][:16384], i
+            assert title_pal() == a.rom[pals+n*512:][:288], i
+        if SHOTS:
+            a.screenshot(ROOT / f'shots/epilogue{i}.png', scale=2)
+        a.run_frames(310 if i == 0 else 10)
+        assert r[game['EP_PAGE']] == i
+        if i == 0:
+            a.run_frames(200, lambda f: dict(trig=1))
+            a.set_input()
+            assert r[game['EP_PAGE']] == 1, "held fire skipped a page"
+        else:
+            shot.step(a, "f")
 until(a, lambda: title_pal() == pal(0) and r[game['FADE_K']] == 0)
 print('ok ending', end)
 assert a.mem.ram[game['STATE']] == 0 and title_pal() == pal(0) and a.mem.bank >= 128, 'the title has its colours back'

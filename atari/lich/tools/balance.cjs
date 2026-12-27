@@ -8,6 +8,7 @@
  * fight.  The first number of its report is the chance to win of somebody patient and careful.
  * SIMPLE=1 takes the older robot below.  That one waits on the spot to get the first blow, which
  * the Atari does not allow, so its numbers are too rosy (NOWAIT=1 forbids it).
+ * LEVEL=0 or 2 plays the easy or the hard game instead of the medium one.
  * What if:  WAIT=1 the careful player may wait,  REST=.25 every new floor heals a quarter.
  */
 'use strict';
@@ -16,7 +17,7 @@ const {Game,DIR}=require('../editor/play-engine.js');
 const LOOT=['chest','shelves','pot'];
 
 function play(data,seed,rec) {
-  const g=new Game(data,{seed}),h=g.hero,last=data.params.last_floor;
+  const g=new Game(data,{seed,level:+(process.env.LEVEL??1)}),h=g.hero,last=data.params.last_floor;
   let floor=0,deepest=1,turns=0,waited=0,skip=new Set();
   let progress='',idle=0;
   const stat=()=>rec[floor-1];

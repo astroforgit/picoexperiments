@@ -26,7 +26,11 @@ SETTINGS = dict(
             42728, 45325, 48025, 50830, 53742, 56763, 59895, 63140, 65535, 65535, 65535, 65535, 65535, 65535,
             65535],
     treasure_rooms=[0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 4, 4, 4, 4],
-    mimic_offset=[-2, -1, -1, 0, 1, 1, 2, 2, 3, 4, 4, 5, 5, 5, 5])
+    mimic_offset=[-2, -1, -1, 0, 1, 1, 2, 2, 3, 4, 4, 5, 5, 5, 5],
+    # easy, medium (the numbers of the game itself) and hard: more or fewer monsters in percent, a rest on
+    # every new floor (health / rest) and the wizard.  Measure with LEVEL=0, 1, 2 tools/balance.cjs.
+    difficulties=[dict(crowd=-15, rest=2, boss_hp=30, boss_near_atk=3, boss_heal=0), {},
+                  dict(crowd=8, boss_hp=45, boss_near_atk=5, boss_heal=2)])
 W = {
  'pl': {
   'npc9_ask': ['^licznik ^kroków:', '^liczę kroki, lecz mi z nogi', 'zbiegły dwa i nie znam drogi.', '^dotknij kraty, wróć w podskoku,', 'zanim zgubię się w pół kroku.'],
@@ -52,6 +56,7 @@ W = {
   'vis4_thx': ['^szczerbiec:', '^och, jak leży! ^och, jak błyska!', '^ugryzę nią wroga z bliska.', '^oto klucz do drugiej kraty:', 'skarb tam siedzi, choć bez szaty.'],
   'vis5_ask': ['^ćmokliwa:', '^ćma ja jestem, ćma bez świecy,', 'mrok mi usiadł wprost na plecy.', '^zaprowadź mnie w schodów stronę,', 'a dam ci, co nieskończone.'],
   'vis5_thx': ['^ćmokliwa:', '^cmok! ^już świeci mi na dole', 'jak latarnia w czarnej szkole.', '^masz ode mnie ciut żywota:', 'niech ci w piersi się kołota.'],
+  's_diff0': 'łatwo', 's_diff1': 'średnio', 's_diff2': 'trudno',
   's_moth_no': '^ćmokliwa zgasła jak świeczka.',
   's_race_go': '^zostało kroków: ',
   's_race_no': '^za późno! ^licznik zgubił rachunek.',
@@ -59,6 +64,7 @@ W = {
   'stairs_opt': ['zostaję', 'idę w górę', 'siadam na stopniu'],
  },
  'en': {
+  's_diff0': 'easy', 's_diff1': 'medium', 's_diff2': 'hard',
   'npc9_ask': ['^step ^counter:', '^i count steps, but two have fled', 'from my foot into my head.', '^touch the grate and hurry back', 'ere the sum slips through a crack.'],
   'npc9_thx': ['^step ^counter:', '^just in time! ^the sum is sound,', 'every foot has touched the ground.', '^here: one key, and counted twice.', '^walk it gently, walk it nice.'],
   'npc10_thx': ['^twohead:', '^guessed! ^one head has lost its hue,', 'and the other sat down too.', '^our third head had kept the key:', 'there is none, so none could see.'],
@@ -134,6 +140,9 @@ def main():
     for k, v in SETTINGS.items():
         if k != 'last_floor':
             game[k] = v
+    # the wizard of the medium game: no healing from his blows any more, there is no tactic against that
+    game['params'].update(boss_heal=0, boss_near_atk=4)
+    game['monsters'][game['params']['boss_id'] - 1]['hp'] = 36
     game['npcs'] = game['npcs'][:8]
     game['npcs'][7]['floor'] = SETTINGS['last_floor']
     for i, (floor, wants, count, gift, riddles) in enumerate(NPCS):
@@ -146,7 +155,7 @@ def main():
             dict(name='', anim=154, code=104, prop=True, hp=1, atk=0, range=0, sight=0, abilities=[], role='grave', **base)]
     game['monsters'] = [m for m in game['monsters'] if m.get('role') not in ('thief', 'grave')] + more
     put(game, 154, cells(people, 6))
-    game['dusiolek_revision'] = 16
+    game['dusiolek_revision'] = 17
     for lang in W:
         path = LD.HERE / f'data/locales/{lang}.json'
         pack = json.loads(path.read_text())

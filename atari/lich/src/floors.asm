@@ -17,6 +17,24 @@ change_floor
         beq mnl_back
         sta q_carry
         jsr make_new_level
+        ldy diff                ; some rest on every new floor
+        lda df_rest,y
+        beq cf_nr
+        tay
+        ldx pl
+        lda e_hpmax,x
+cf_half lsr
+        dey
+        bne cf_half
+        clc
+        adc e_hp,x
+        cmp e_hpmax,x
+        bcc cf_hp
+        lda e_hpmax,x
+cf_hp   sta e_hp,x
+        lda #1
+        sta hud_dirty
+cf_nr
         lda q_moth              ; the moth came along
         beq cf_r
         ldx #OV_KISS

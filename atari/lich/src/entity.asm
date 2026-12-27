@@ -228,7 +228,14 @@ mm_enabled
         jsr make_e
         bcs mm_r
         jsr set_mob_frames
-        lda #4
+        lda e_id,x
+        cmp #P_BOSS_ID
+        bne mm_nb
+        ldy diff                ; the wizard is as strong as the difficulty says
+        lda df_boss,y
+        sta e_hp,x
+        sta e_hpmax,x
+mm_nb   lda #4
         sta e_fs,x
         lda #L_WAIT
         sta e_logic,x
@@ -1097,11 +1104,13 @@ cs_np   ; dist <= range and perp and cansee
         lda cs_d2
         cmp #1
         bne cs_far
-        lda #P_BOSS_NEAR_ATK
+        ldy diff
+        lda df_near,y
         sta e_atk,x
         stx chp_de
         stx chp_se
-        lda #P_BOSS_HEAL
+        lda df_heal,y
+        beq cs_a1
         jsr change_hp
         jmp cs_a1
 cs_far  lda #P_BOSS_FAR_ATK

@@ -81,7 +81,7 @@ function think(g,travel,flight,idle) {
   return best;
 }
 function play(data,seed,rec) {
-  const g=new Game(data,{seed}),h=g.hero,last=data.params.last_floor,fetch=it=>data.items[it.id-1].found==='fetch';
+  const g=new Game(data,{seed,level:+(process.env.LEVEL??1)}),h=g.hero,last=data.params.last_floor,fetch=it=>data.items[it.id-1].found==='fetch';
   let floor=0,deepest=0,turns=0,skip=new Set(),idle=0,progress='';
   const done=new Map();                       // floor -> its mission, to see at the end which were paid
   const stat=()=>rec[floor-1];

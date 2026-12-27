@@ -32,7 +32,13 @@ gl_fv   sta FV,x
         dex
         bpl gl_fv
         ; mobs_to_place = the floor's monster budget
-        ldx pl_depth
+        lda diff                ; sixteen bytes per difficulty
+        asl
+        asl
+        asl
+        asl
+        ora pl_depth
+        tax
         lda fl_budget,x
         sta mobs_to_place
         ; mobs_per_room = flr(0.5 + to_place/size) - 1 = (2a+b) div 2b - 1

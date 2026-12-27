@@ -108,7 +108,10 @@
     "s_names_no": "^not mine! ^some other late fellow.",
     "s_moth_no": "^mothilda went out like a candle.",
     "s_race_go": "^steps left: ",
-    "s_race_no": "^too late! ^the counter lost count."
+    "s_race_no": "^too late! ^the counter lost count.",
+    "s_diff0": "easy",
+    "s_diff1": "medium",
+    "s_diff2": "hard"
   },
   "windows": {
     "ml_intro": [

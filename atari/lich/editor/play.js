@@ -1,5 +1,5 @@
 'use strict';
-const play = { game:null, seed:1, depth:1, level:1, inventory:false, cursor:0, menu:false, action:0, started:0, moveAt:0, camera:null, sound:false, audio:null, canvas:null, ui:null, lastInput:0, paused:false };
+const play = { game:null, seed:1, depth:1, level:1, difficulty:1, inventory:false, cursor:0, menu:false, action:0, started:0, moveAt:0, camera:null, sound:false, audio:null, canvas:null, ui:null, lastInput:0, paused:false };
 const PLAY_DARK=[0,0,1,5,1,1,13,6,4,4,9,3,13,5,1,1],PLAY_FLASH=[1,5,4,11,9,13,7,7,14,10,7,7,7,6,15,7];
 const playClean=s=>String(s).replace(/\^([a-ząćęłńóśźż])/g,(_,c)=>c.toUpperCase()).replace(/\^\*/g,'★');
 function playFont(ctx,text,x,y,color=7,shadow=null) {
@@ -69,7 +69,7 @@ function playSound(id) {
 }
 function playStart() {
   try {
-    const game=new LichPlay.Game(G,{seed:play.seed,depth:play.depth});
+    const game=new LichPlay.Game(G,{seed:play.seed,depth:play.depth,level:play.difficulty});
     if(play.level>1){const h=game.hero;h.level=play.level;h.xp=game.g.xp_req[h.level]||0;h.atk+=(h.level-1)*game.p.lvl_atk;h.maxHp+=(h.level-1)*game.p.lvl_hp;h.hp=h.maxHp;}
     if(play.depth===1&&play.level===1){game.introPages=[];const lines=game.g.windows.ml_intro;for(let i=0;i<lines.length;i+=9)game.introPages.push(lines.slice(i,i+9));game.introPage=0;game.modal=game.introPages[0];}
     play.game=game;play.sprites=playSprites(game.g);play.inventory=play.menu=false;play.look=null;play.paused=false;play.camera={x:game.hero.x,y:game.hero.y};play.started=performance.now();play.moveAt=0;
@@ -85,7 +85,7 @@ function playAfterAction(oldTurn) {
 }
 function playCommand(cmd) {
   const g=play.game;
-  if(!g){if(['select','inventory','look'].includes(cmd))playStart();return;}
+  if(!g){if(cmd==='left'||cmd==='right'){play.difficulty=Math.max(0,Math.min(2,play.difficulty+(cmd==='left'?-1:1)));playSound(36);return;}if(['select','inventory','look'].includes(cmd))playStart();return;}
   if(!play.paused&&g.state==='playing'&&playEntry(performance.now())){play.entryUntil=0;return;}
   if(play.paused){if(cmd==='pause')play.paused=false;playRefresh();return;}
   if(cmd==='pause'){play.paused=true;playRefresh();return;}
@@ -135,7 +135,7 @@ function playDraw(now) {
     ctx.save();ctx.beginPath();ctx.rect(0,86,128,22);ctx.clip();
     story.forEach((text,k)=>{const y=at+k*7;if(y>79&&y<108)playFont(ctx,text,16,y,y<87||y>=101?13:7);});ctx.restore();
     const line=(text,y,color)=>playFont(ctx,text,(128-playTextWidth(text))>>1,y,color,1);
-    line(G.texts.s_embark,112,[7,10,9,10][Math.floor(now/533)%4]);line(G.texts.s_credit1,121,9);return;
+    line(`< ${G.texts.s_embark}: ${G.texts[`s_diff${play.difficulty}`]||['easy','medium','hard'][play.difficulty]} >`,112,[7,10,9,10][Math.floor(now/533)%4]);line(G.texts.s_credit1,121,9);return;
   }
   const entry=playEntry(now);if(entry?.complete){ctx.drawImage(entry,0,0);return;}
   const h=g.hero,progress=Math.min(1,Math.max(0,(now-play.moveAt)/240));
@@ -252,6 +252,7 @@ VIEWS.play=()=>{
     labField('Seed',numInput(play,'seed',{min:0,max:4294967295})),
     labField('Starting floor (test)',numInput(play,'depth',{min:1,max:G.params.last_floor})),
     labField('Hero level (test)',numInput(play,'level',{min:1,max:50})),
+    h('label',{},G.language==='pl'?'Trudność ':'Difficulty ',h('select',{onchange:e=>{play.difficulty=+e.target.value;}},...[0,1,2].map(n=>h('option',{value:n,selected:n===play.difficulty},G.texts[`s_diff${n}`]||['easy','medium','hard'][n])))),
     h('button',{class:'primary',onclick:playStart},play.game?'Apply edits & restart':'Embark'),
     h('button',{onclick:()=>{play.seed=(play.seed+1)>>>0;playStart();}},'New seed & restart'),
     h('button',{onclick:()=>{restoreBundledArtwork();render();}},'Use latest dungeon artwork'),
