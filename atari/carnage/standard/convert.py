@@ -198,6 +198,9 @@ def monster(kind,frame,w,h):
  im=im.crop((frame*w,0,frame*w+w,h));assert im.size==(w,h)
  solid=np.asarray(im)[:,:,3]>0
  return np.where(solid,inks(im),0).astype('uint8'),solid
+# The marine aiming up-right. Turning the upright figure by 45 degrees breaks it into single
+# pixels, so this one is drawn. Quarter turns give the other diagonals. T, A, W as in pickups.py.
+DIAGONAL=['......WW','..WW.WWW','.TWTWWW.','.WWWTW..','..WWWTW.','TWTWWWW.','..W.WT..','..T.....']
 # Name of a drawing in ../art/hero, or '' for the marine. HERO=pig ./build.sh tries another one.
 HERO=os.environ.get('HERO','')
 def rompic(a):
@@ -328,6 +331,10 @@ for n,im in enumerate(sprites):
   if n>=8:ink[6,3:5]=2
   arrow=[(3,0),(6,1),(7,3),(6,6),(4,7),(1,6),(0,4),(1,1)][n%8]
   ink[arrow[1],arrow[0]]=3
+  if n%2:
+   ink=np.array([['.TAW'.index(c) for c in row] for row in DIAGONAL],dtype=np.uint8)
+   if n>=8:ink[4,2]=ink[5,3]=2
+   ink=np.rot90(ink,-(n%8//2)).copy()
   if HERO:
    sheet=Image.open(ART/'hero'/(HERO+'.png')).convert('RGBA');assert sheet.size==(64,16)
    sheet=sheet.crop((n%8*8,n//8*8,n%8*8+8,n//8*8+8))

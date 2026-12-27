@@ -4,8 +4,9 @@ Goal (Marcin, 2026-12-27): make it our own game with a new hero, new walls, new 
 **The mechanics stay**: eight directions, hold Fire to lock the aim, clear the room, choose an exit,
 the same weapons and pickups, hordes coming in waves.
 
-Status 2026-12-28: the walls are in the game (art/in-game/04-walls.png). Three heroes are ready and wait for
-Marcin's choice (03-heroes.png, try one with `HERO=pig ./build.sh`). Rooms, waves and ideas are proposals.
+Status 2026-12-28: the walls are in the game (art/in-game/04-walls.png). Marcin
+rejected the three new heroes (not made for so few pixels): the present hero stays, with redrawn diagonals
+(05-hero-diagonals.png). Rooms, waves and ideas are proposals.
 
 ## What the numbers say
 
@@ -23,8 +24,8 @@ So most rooms are one burst and then cleaning up. The hordes are there, the *wav
 
 ## 1. Hero
 
-A new figure in all eight directions with two steps. Three proposals from ART, Marcin picks one:
-a pig that broke out of the slaughterhouse, a rebel butcher, a walking sausage robot.
+Decided: the present figure stays. Turning it by 45 degrees had broken it into single pixels, so the four diagonal
+views are now drawn for 8x8. The portraits of the pig, the butcher and the sausage could still serve in an intro or ending.
 
 ## 2. Walls: eight departments of one factory
 
@@ -89,7 +90,7 @@ CODE agrees with all of them; the fourth and fifth also save code.
 
 ## Order
 
-1. Hero and walls, as soon as ART delivers.
+1. Hero and walls: done.
 2. A room and wave tool with the simulation, then sector 1 complete, as a sample to play.
 3. After Marcin has played it: the other seven sectors.
 4. Chain, golden ham, then the rest.
