@@ -1,5 +1,6 @@
 bin/*.xex
 bin/*.lab
 art/preview.png
+art/preview-screens.png
 art/source/
 __pycache__/

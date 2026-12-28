@@ -1,7 +1,7 @@
 MADS ?= mads
 TARGET := bin/transition.xex
 
-.PHONY: all clean test title-assets
+.PHONY: all clean test
 
 all: $(TARGET)
 
@@ -15,11 +15,11 @@ ART := $(wildcard art/*.png)
 gfxdata.inc: tools/make_graphics.py art/spec.py levels.inc $(ART)
 	python3 tools/make_graphics.py
 
-$(TARGET): main.asm engine.asm gfxdata.inc assets/romek-title.2bpp ../music/romek.asm $(MUSIC)/player/player.asm | bin
-	$(MADS) main.asm -o:$(TARGET) -t:bin/transition.lab
+assets/title.bin: tools/make_screens.py tools/pal_colours.txt art/title.png art/font_big.png art/font_small.png
+	python3 tools/make_screens.py
 
-title-assets:
-	python3 tools/make_title.py
+$(TARGET): main.asm engine.asm screens.asm gfxdata.inc assets/title.bin ../music/romek.asm $(MUSIC)/player/player.asm | bin
+	$(MADS) main.asm -o:$(TARGET) -t:bin/transition.lab
 
 bin:
 	mkdir -p bin

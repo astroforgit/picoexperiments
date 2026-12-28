@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Runs bin/transition.xex in Altirra (Windows, from WSL): plain 64 KB XL without VBXE, muted, with a
-profile of its own in %TEMP%.   python3 tools/altirra.py [--ntsc] [--basic] OUTDIR < script
+profile of its own in %TEMP%.   python3 tools/altirra.py [--ntsc] [--basic] [--xex=FILE] OUTDIR < script
 
     wait N | shot NAME | poke LABEL VALUE | key K (U D L R, F space, Z undo) | log LABEL N | raw COMMAND
 """
@@ -31,6 +31,7 @@ def main():
     tv = 'ntsc' if '--ntsc' in sys.argv else 'pal'
     basic = '/basic' if '--basic' in sys.argv else '/nobasic'
     args = [a for a in sys.argv[1:] if not a.startswith('--')]
+    xex = next((Path(a[6:]) for a in sys.argv if a.startswith('--xex=')), ROOT / 'bin' / 'transition.xex')
     outdir = Path(args[0]).resolve()
     outdir.mkdir(parents=True, exist_ok=True)
     script = Path(args[1]).read_text() if len(args) > 1 else sys.stdin.read()
@@ -40,7 +41,7 @@ def main():
     ldir.mkdir(parents=True, exist_ok=True)
     for f in list(ldir.glob('*.png')) + list(ldir.glob('debug.log')):
         f.unlink()
-    (ldir / 'game.xex').write_bytes((ROOT / 'bin' / 'transition.xex').read_bytes())
+    (ldir / 'game.xex').write_bytes(xex.read_bytes())
     ini = (REPO / 'atari' / 'babajaga' / 'altirra-standard.ini').read_text()
     ini = ini.replace('"Pause when inactive" = 1', '"Pause when inactive" = 0')
     ini = ini.replace('"Audio: Mute" = 0', '"Audio: Mute" = 1')       # tests are silent

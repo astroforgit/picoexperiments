@@ -5,9 +5,8 @@ A native 6502 adaptation of NinaBirb's PuzzleScript game in
 MADS/XEX layout used by `atari/sokoban-3d`, while keeping that reference
 project unchanged.
 
-The title screen is inspired by ProHiBan's dedicated illustrated opening, but
-uses original Romek artwork, a mixed bitmap/text display, an animated palette,
-and a two-item menu for starting a new game or reading the game description.
+The title screen has its own four colours in every line and a rainbow that moves through the logo. Between the levels the
+name of the level swings on a sine wave, and Romek walks in below it; after a win he dances.
 
 ## Requirements
 
@@ -23,13 +22,6 @@ make
 ```
 
 The executable is written to `bin/transition.xex`.
-
-The committed Atari bitmap can be regenerated from the full-resolution source
-artwork (requires Python and Pillow):
-
-```sh
-make title-assets
-```
 
 To build and launch it through the workspace Atari runner:
 
@@ -90,6 +82,10 @@ All game pictures are hand-made pixel sheets in `art/`; `ART-BRIEF.md` is the or
 names, sizes and frames, and `python3 art/check_art.py` checks the sheets. `tools/make_graphics.py` packs them, together
 with the maps of `levels.inc`, into `gfx.inc` and `gfxdata.inc` (generated, do not edit).
 
+The title and the two fonts are `art/title.png`, `art/font_big.png` and `art/font_small.png` (order: `ART-BRIEF-SCREENS.md`,
+check: `python3 art/check_screens.py`). `tools/make_screens.py` converts them to `assets/*.bin`; `tools/pal_colours.txt`
+holds the colours measured in Altirra.
+
 Colour is a rule of the game, so every colour has one meaning:
 
 | Colour | Meaning |
@@ -113,3 +109,5 @@ Colour is a rule of the game, so every colour has one meaning:
 - Romek and a pushed object slide to the next field in six frames, in the vertical blank. Input is not blocked for longer.
 - Lamps, flag, target, deadly tiles, the passage and bodies are animated, a few fields per frame.
 - Only changed fields are drawn after a move or a change of the room, so the picture does not flash.
+- `screens.asm`: the title waits in the memory under the ROM (`$D800`) and is copied over the game picture when it is
+  needed. The waving letters are drawn by the processor behind the beam, all 20 in one frame on PAL and in two on NTSC.

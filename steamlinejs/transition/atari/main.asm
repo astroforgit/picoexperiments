@@ -16,6 +16,7 @@ COLOR1  = $02c5
 COLOR2  = $02c6
 COLOR3  = $02c7
 COLBK   = $02c8
+VDSLST  = $0200
 PCOLR0  = $02c0
 PCOLR1  = $02c1
 PCOLR2  = $02c2
@@ -37,6 +38,8 @@ SKSTAT  = $d20f
 CONSOL  = $d01f
 PRIOR   = $d01b
 NMIEN   = $d40e
+WSYNC   = $d40a
+VCOUNT  = $d40b
 
 ; Entity collision layer
 E_NONE     = 0
@@ -105,13 +108,12 @@ WALL_EDGE_RIGHT  = 8
 
 SCREEN       = $8000
 CHARSET      = $8400
-DLIST_TEXT   = $8800
+DLIST_TEXT   = $89d0
 DLIST_GAME   = $8900
 DLIST_TITLE  = $8a00
 GAME_SCREEN1 = $4000
 GAME_SCREEN2 = $5000
 GAME_SCREEN3 = $6000
-TITLE_BITMAP = $7000
 DESCRIPTION_TEXT = $7a00
 GAME_SCREEN1_END = GAME_SCREEN1+$0a00
 GAME_SCREEN2_END = GAME_SCREEN2+$0a00
@@ -154,6 +156,44 @@ BasicOff
         rts
         ini BasicOff
 
+; ---- loading: moves the title from $4000 to the memory under the ROM ------
+        org $4000
+        ins 'assets/title.bin'
+        org $0620
+TitleLoad
+        lda #$40
+        sta wsp+1
+        lda #>TITLE_ROM
+        sta wdp+1
+        ldx #28
+RomCopy                         ; X pages with the ROM switched off
+        lda #0
+        sta wsp
+        sta wdp
+        sta NMIEN
+        tay
+        php
+        sei
+        lda $d301
+        pha
+        and #$fe
+        sta $d301
+rc_byte lda (wsp),y
+        sta (wdp),y
+        iny
+        bne rc_byte
+        inc wsp+1
+        inc wdp+1
+        dex
+        bne rc_byte
+        pla
+        sta $d301
+        plp
+        lda #$40
+        sta NMIEN
+        rts
+        ini TitleLoad
+
         org $2000
 
 Start
@@ -161,7 +201,7 @@ Start
         lda #0
         sta SDMCTL
         jsr mus_init
-        jsr InitCharset
+        jsr InitScreens
         mwa #DLIST_TEXT SDLSTL
         lda #>CHARSET
         sta CHBAS
@@ -185,7 +225,7 @@ Start
 
 BeginLevel
         jsr ShowIntro
-        jsr WaitFire
+        jsr WaveWait
         jsr ResetLevel
 
 MainLoop
@@ -1064,13 +1104,13 @@ lw_wait jsr WaitFrame
         dex
         bne lw_wait
         jsr ShowClear
-        jsr WaitFire
+        jsr WaveWait
         inc level_no
         lda level_no
         cmp #LEVEL_COUNT
         bcc lw_next
         jsr ShowComplete
-        jsr WaitFire
+        jsr WaveWait
         lda #0
         sta level_no
 lw_next
@@ -1719,31 +1759,7 @@ SetTextDisplay
         sta GPRIOR
         sta PRIOR
         mwa #DLIST_TEXT SDLSTL
-        lda #$26
-        sta COLOR0
-        lda #$86
-        sta COLOR1
-        lda #$c6
-        sta COLOR2
-        lda #$0e
-        sta COLOR3
-        lda #$02
-        sta COLBK
-        rts
-
-InitCharset
-        ldx #0
-ic_os_loop
-        lda $e000,x
-        sta CHARSET,x
-        lda $e100,x
-        sta CHARSET+$100,x
-        lda $e200,x
-        sta CHARSET+$200,x
-        lda $e300,x
-        sta CHARSET+$300,x
-        inx
-        bne ic_os_loop
+        jsr TextColours
         rts
 
 PrintAt
@@ -1771,61 +1787,39 @@ pa_done
         rts
 
 ShowTitle
-        jsr SetTitleDisplay
+        jsr HideHero
         jsr ClearTextScreen
-        mwa #title_tagline_1 str_ptr
-        lda #0
-        ldx #6
-        ldy #$c0
-        jsr PrintAt
-        mwa #title_tagline_2 str_ptr
-        lda #3
-        ldx #7
-        ldy #$c0
+        mwa #title_tagline str_ptr
+        lda #3                  ; 40 small letters in this line
+        ldx #2
+        ldy #0
         jsr PrintAt
         jsr DrawTitleMenu
-        rts
-
-SetTitleDisplay
-        lda #0
-        sta GPRIOR
-        sta PRIOR
-        mwa #DLIST_TITLE SDLSTL
-        lda #$26                ; amber bricks
-        sta COLOR0
-        lda #$86                ; cool blue room
-        sta COLOR1
-        lda #$ca                ; portal glow
-        sta COLOR2
-        lda #$0e                ; white title
-        sta COLOR3
-        lda #$02
-        sta COLBK
-        rts
+        jmp SetTitleDisplay
 
 DrawTitleMenu
         lda title_choice
         bne dtm_description
         mwa #menu_start_selected str_ptr
         lda #5
-        ldx #2
+        ldx #0
         ldy #$80
         jsr PrintAt
         mwa #menu_description str_ptr
         lda #5
-        ldx #3
+        ldx #1
         ldy #$40
         jsr PrintAt
         rts
 dtm_description
         mwa #menu_start str_ptr
         lda #5
-        ldx #2
+        ldx #0
         ldy #$40
         jsr PrintAt
         mwa #menu_description_selected str_ptr
         lda #5
-        ldx #3
+        ldx #1
         ldy #$80
         jsr PrintAt
         rts
@@ -1910,16 +1904,6 @@ rtm_wait_direction
         sta CH
         jmp rtm_loop
 
-AnimateTitle
-        lda RTCLOK2
-        lsr
-        lsr
-        lsr
-        and #7
-        tax
-        lda title_glow,x
-        sta COLOR2
-        rts
 
 ShowDescription
         lda #0
@@ -1968,10 +1952,7 @@ pdl_next
         lda (str_ptr),y
         cmp #$ff
         beq pdl_done
-        lda description_row
-        and #3                  ; cycle through all four text colors
-        :6 asl
-        tay
+        ldy #$c0
         lda #0
         ldx description_row
         jsr PrintAt
@@ -1989,111 +1970,78 @@ pdl_done
         rts
 
 ShowIntro
-        jsr SetTextDisplay
-        jsr ClearTextScreen
-        mwa #level_text str_ptr
-        lda #6
-        ldx #5
-        ldy #$00
-        jsr PrintAt
-        lda level_no
-        clc
-        adc #1
-        jsr PutLevelNumber
+        lda #0
+        sta level_won
         ldx level_no
         lda level_title_lo,x
         sta str_ptr
         lda level_title_hi,x
         sta str_ptr+1
-        ldy #$ff                ; in the middle of the 20 columns
-si_length
-        iny
-        lda (str_ptr),y
-        bne si_length
-        sty print_col
-        lda #20
-        sec
-        sbc print_col
-        lsr @
-        ldx #9
-        ldy #$40
-        jsr PrintAt
+        jsr WaveScreen
+        jsr PrintLevel
         mwa #controls_text str_ptr
-        lda #1
-        ldx #14
-        ldy #$c0
+        lda #3
+        ldx #1
+        ldy #$40
         jsr PrintAt
         mwa #undo_text str_ptr
         lda #1
-        ldx #16
-        ldy #$c0
+        ldx #2
+        ldy #$40
         jsr PrintAt
         mwa #fire_text str_ptr
         lda #3
-        ldx #20
+        ldx #3
         ldy #$80
-        jsr PrintAt
-        rts
+        jmp PrintAt
 
-PutLevelNumber
-        cmp #10
-        bcc pln_one
-        ldx #1
-pln_tens
-        sec
+PrintLevel                      ; "LEVEL 12" in the first line
+        mwa #level_text str_ptr
+        lda #6
+        ldx #0
+        ldy #$c0
+        jsr PrintAt
+        lda level_no
+        clc
+        adc #1
+        ldx #0
+pl_tens cmp #10
+        bcc pl_ones
         sbc #10
-        cmp #10
-        bcc pln_store
         inx
-        bne pln_tens
-pln_store
-        pha
+        bne pl_tens
+pl_ones ora #$d0                ; white digits
+        cpx #0
+        beq pl_one
+        sta SCREEN+13
         txa
-        ora #16
-        sta SCREEN+5*20+12
-        pla
-        ora #16
-        sta SCREEN+5*20+13
-        rts
-pln_one
-        ora #16
-        sta SCREEN+5*20+12
+        ora #$d0
+pl_one  sta SCREEN+12
         rts
 
 ShowClear
-        jsr SetTextDisplay
-        jsr ClearTextScreen
         mwa #clear_text str_ptr
-        lda #3
-        ldx #8
-        ldy #$00
-        jsr PrintAt
+        jsr WaveScreen
+        jsr PrintLevel
         mwa #continue_text str_ptr
         lda #2
-        ldx #17
-        ldy #$40
-        jsr PrintAt
-        rts
+        ldx #3
+        ldy #$80
+        jmp PrintAt
 
 ShowComplete
-        jsr SetTextDisplay
-        jsr ClearTextScreen
         mwa #complete1 str_ptr
-        lda #2
-        ldx #7
-        ldy #$00
-        jsr PrintAt
+        jsr WaveScreen
         mwa #complete2 str_ptr
         lda #1
-        ldx #11
-        ldy #$80
+        ldx #0
+        ldy #$c0
         jsr PrintAt
         mwa #complete3 str_ptr
         lda #1
-        ldx #17
-        ldy #$40
-        jsr PrintAt
-        rts
+        ldx #3
+        ldy #$80
+        jmp PrintAt
 
 ; ---------------------------------------------------------------------------
 ; Timing and sound
@@ -2195,8 +2143,7 @@ row_offset_hi
         dta h(0),h(26),h(52),h(78),h(104),h(130),h(156)
         dta h(182),h(208),h(234),h(260),h(286),h(312)
 
-title_tagline_1 dta c'KLON GRY TRANSITION',0
-title_tagline_2 dta c'Z PUZZLESCRIPT',0
+title_tagline dta c'KLON GRY TRANSITION Z PUZZLESCRIPT',0
 menu_start_selected dta c'> NOWA GRA',0
 menu_start          dta c'  NOWA GRA',0
 menu_description_selected dta c'> OPIS GRY',0
@@ -2223,7 +2170,6 @@ continue_text dta c'FIRE TO CONTINUE',0
 complete1     dta c'ROMEK COMPLETE',0
 complete2     dta c'ALL ROOMS RESTORED',0
 complete3     dta c'FIRE TO PLAY AGAIN',0
-title_glow    dta $c4,$c6,$c8,$ca,$cc,$ce,$cc,$c8
 
 level_title_lo
         dta l(level_title_00),l(level_title_01),l(level_title_02)
@@ -2350,9 +2296,7 @@ MusicVbi
 ; Music (../music/romek.py) in the free memory between the pictures and tables.
         icl '../music/romek.asm'
 
-; Original Romek title artwork, packed four pixels per byte for ANTIC mode D.
-        org TITLE_BITMAP
-        ins 'assets/romek-title.2bpp'
+        icl 'screens.asm'
 
 ; Description pages live in the unused tail of the title bitmap bank. Keeping
 ; this large block out of the main code segment prevents it from crossing into
@@ -2449,10 +2393,12 @@ description_page_5
 ; Display lists
 ; ---------------------------------------------------------------------------
 
-        org DLIST_TEXT
+        org DLIST_TEXT                  ; the story: free lines between the rows
         dta $70,$70,$70
         dta $46,a(SCREEN)
-        :23 dta $06
+        dta $70,$46,a(SCREEN+2*20)
+        :14 dta $20,$06
+        dta $70,$46,a(SCREEN+22*20)
         dta $41,a(DLIST_TEXT)
 
         org DLIST_GAME
@@ -2466,11 +2412,16 @@ description_page_5
         dta $41,a(DLIST_GAME)
 
         org DLIST_TITLE
-        dta $70,$70,$70
-        dta $4d,a(TITLE_BITMAP)
-        :63 dta $0d
-        dta $46,a(SCREEN)
-        :7 dta $06
+        dta $70,$70,$f0
+        dta $4e,a($4000)
+        :63 dta $0e
+        dta $4e,a($5000)
+        :63 dta $0e
+        dta $4e,a($6000)
+        :19 dta $0e
+        dta $30,$46,a(SCREEN)
+        dta $20,$06
+        dta $c0,$02                     ; the credit in small letters
         dta $41,a(DLIST_TITLE)
 
 ; DOS RUN address

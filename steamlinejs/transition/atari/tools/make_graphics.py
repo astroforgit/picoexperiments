@@ -10,7 +10,7 @@ sys.path.insert(0, str(HERE / 'art'))
 from spec import COLOURS, HERO, SPRITES, TILES, W, H
 BIG = HERE.parent / 'art'
 # free memory, first the largest; 5A00-5BFF lies below the player graphics at 5C00
-HOLES = [(0xa000, 0xbfff), (0x6a00, 0x6fff), (0x5a00, 0x5bff), (0x7e80, 0x7fff), (0x4e80, 0x4fff)]
+HOLES = [(0xa000, 0xb9ff), (0x6a00, 0x6fff), (0x5a00, 0x5bff), (0x7e80, 0x7fff), (0x4e80, 0x4fff)]
 # colour numbers of GTIA mode 10 while brown Romek lives; RemapTiles swaps them for green Romek
 NIBBLE = {'dark': 0, 'orange': 1, 'white': 6, 'blue': 3, 'gray': 4, 'green': 5, 'yellow': 7, 'brown': 8}
 SOURCE = {'crate_yellow_on': 'crate_yellow', 'crate_green_on': 'crate_green', 'floor': 'floor1'}
