@@ -523,6 +523,8 @@ def check(song):
                             c = 1200 * math.log2(hz / (440 * 2 ** ((x[1] + {'pure': 48, 'bass': 24, 'deep': 12}[kind] - 69) / 12)))
                             if abs(c) > 35:
                                 off[kind, x[1]] = round(c)
+    for n in song.notes:
+        print('note:', n)
     for (kind, note), c in sorted(off.items()):
         print('note: %s %d is %+d cents out of tune' % (kind, note, c))
     return bad
