@@ -21,6 +21,7 @@ MAX_MOVES = 8
 FIX_MOVES = {22: 8}             # not solvable with 6 (see ../repeat/README.md)
 DISTRICT = {1: ('planter', 'granny'), 2: ('stall', 'accordion'), 3: ('hedge', 'guard'), 4: ('crates',)}
 ROAD = 3, 4                     # rows of the two lanes, pavement above and below
+GROUND_COLOURS = 40
 LIGHT = (.50, .57, .78), (.72, .72, .80), (.98, .90, .80), (1.25, 1.10, .82)   # night ... under a lamp
 CHARS = ' !"\'(),-.0123456789:?ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyzĄĆĘŁŃÓŚŹŻąćęłńóśźż'
 
@@ -165,28 +166,46 @@ def main():
     # ---- palette: 0 transparent, 1-254
     count = Counter()
     for name, fr in pics.items():
+        if name.startswith('ground'):       # colours 1-40: the ground of the district
+            continue
         for rgb, solid, _ in fr:
             count.update(map(tuple, (rgb[solid] & 0xFE)))
     title = np.asarray(raw['title'].convert('RGB'))
     count.update(map(tuple, (title & 0xFE).reshape(-1, 3)))
-    if len(count) <= 252:
+    if len(count) <= 212:
         pal = list(count)
     else:                                   # frequent colours first, then an even spread
         pal = [c for c, _ in count.most_common(60)]
         left = np.array([c for c in count if c not in set(pal)], np.uint8)
         weight = np.array([min(24, 1 + int(count[tuple(c)] ** .5 / 3)) for c in left])
-        q = Image.fromarray(np.repeat(left, weight, 0)[None], 'RGB').quantize(190, Image.MEDIANCUT)
-        pal += [tuple(x) for x in np.array(q.getpalette()[:570]).reshape(-1, 3)]
+        q = Image.fromarray(np.repeat(left, weight, 0)[None], 'RGB').quantize(150, Image.MEDIANCUT)
+        pal += [tuple(x) for x in np.array(q.getpalette()[:450]).reshape(-1, 3)]
     for c in (PANEL, PAPER):
         if tuple(v & 0xFE for v in c) not in pal:
             pal.append(tuple(v & 0xFE for v in c))
-    pal = np.array(pal[:254]).astype(int)
+    pal = np.array(pal[:254 - GROUND_COLOURS]).astype(int)
 
     def index(a):
         f = (a & 0xFE).reshape(-1, 3).astype(int)
         u, inv = np.unique(f, axis=0, return_inverse=True)
-        near = np.array([(((pal - c) ** 2) * (3, 5, 2)).sum(1).argmin() + 1 for c in u], np.uint8)
+        near = np.array([(((pal - c) ** 2) * (3, 5, 2)).sum(1).argmin() + 1 + GROUND_COLOURS for c in u], np.uint8)
         return near[inv.ravel()].reshape(a.shape[:2])
+
+    tones, ground_pal = GROUND_COLOURS // len(LIGHT), {}
+
+    def index_ground(d, light, frames):
+        """The tiles of one light in ten colours of their own."""
+        im = Image.fromarray(np.concatenate([f[0] for f in frames], 1) & 0xFE)
+        q = im.quantize(tones, Image.MEDIANCUT, kmeans=3, dither=Image.Dither.NONE)
+        part = np.zeros((tones, 3), np.uint8)
+        c = np.array(q.getpalette()[:tones * 3], np.uint8).reshape(-1, 3)
+        part[:len(c)] = c
+        ground_pal.setdefault(d, []).append(part)
+        return np.split(np.asarray(q).astype(np.uint8) + 1 + light * tones, len(frames), 1)
+    ground_index = {}
+    for d in DISTRICT:
+        fr, k = pics['ground%d' % d], SPEC['ground%d' % d][2]
+        ground_index['ground%d' % d] = [x for li in range(len(LIGHT)) for x in index_ground(d, li, fr[li * k:li * k + k])]
 
     # ---- crop, pack, frame table: address, w, h, ox, oy, frame width
     # Groups: shared (always loaded), one per district, one per scene.  The
@@ -197,12 +216,14 @@ def main():
                 return 'district%d' % d
         return name if name.startswith('scene') else 'shared'
     packs = {g: bytearray() for g in ['shared'] + ['district%d' % d for d in DISTRICT] + ['scene_home', 'scene_jail']}
-    packs['shared'] += bytes(768)           # the palette comes first
+    for g, p in packs.items():
+        if g[0] in 'sd' and not g.startswith('scene'):
+            p += bytes(768)                 # the palette comes first
     table, first, seen, sizes = [], {}, {}, Counter()
     for name, fr in pics.items():
         g = group(name)
         first[name] = len(table)
-        for rgb, solid, fw in fr:
+        for i, (rgb, solid, fw) in enumerate(fr):
             empty = not solid.any()
             if empty:
                 solid = solid.copy()
@@ -210,7 +231,7 @@ def main():
                 rgb = np.zeros_like(rgb)
             ys, xs = np.where(solid)
             y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1
-            a = index(rgb[y0:y1, x0:x1]).copy()
+            a = (ground_index[name][i] if name in ground_index else index(rgb[y0:y1, x0:x1])).copy()
             a[~solid[y0:y1, x0:x1]] = 0
             if empty:
                 a[:] = 0
@@ -221,9 +242,12 @@ def main():
                 sizes[name] += a.size
             table.append((g, seen[key], x1 - x0, y1 - y0, x0, y0, fw))
     pb = np.zeros((256, 3), np.uint8)
-    pb[1:1 + len(pal)] = pal
+    pb[1 + GROUND_COLOURS:1 + GROUND_COLOURS + len(pal)] = pal
     blocks = lambda n: -(-n // BLOCK)
     packs['shared'][:768] = pb.tobytes()
+    for d in DISTRICT:
+        pb[1:1 + GROUND_COLOURS] = np.concatenate(ground_pal[d])
+        packs['district%d' % d][:768] = pb.tobytes()
     base = {'shared': V_SHARED}
     base.update({g: V_SHARED + blocks(len(packs['shared'])) * BLOCK for g in packs if g.startswith('d')})
     top = base['district1'] + max(blocks(len(p)) for g, p in packs.items() if g.startswith('d')) * BLOCK
@@ -249,12 +273,13 @@ def main():
     for name in pics:
         L.append('F_%s = %d' % (name.upper(), first[name]))
     L.append('V_PAL = $%x' % base['shared'])
+    L.append('V_DPAL = $%x' % base['district1'])
     for i, d in enumerate(dirs):
         L.append('G_%s = %d' % (d[0].upper(), i))
     for k, lab in enumerate(('grp_src', 'grp_dst', 'grp_cnt'), 1):   # in 4K blocks
         L.append(lab + ' dta ' + ','.join(str(d[k]) for d in dirs))
-    c = 1 + int((((pal - np.array(PANEL)) ** 2).sum(1)).argmin())
-    p = 1 + int((((pal - np.array(PAPER)) ** 2).sum(1)).argmin())
+    c = 1 + GROUND_COLOURS + int((((pal - np.array(PANEL)) ** 2).sum(1)).argmin())
+    p = 1 + GROUND_COLOURS + int((((pal - np.array(PAPER)) ** 2).sum(1)).argmin())
     L += ['C_PANEL = %d' % c, 'C_PAPER = %d' % p, 'ftable']
     for g, a, w, h, ox, oy, fw in table:
         a += base[g]

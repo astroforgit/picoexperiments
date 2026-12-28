@@ -149,6 +149,9 @@ load_level
         clc
         adc #G_DISTRICT1-1
         jsr load_group
+        lda #V_DPAL/$1000       ; and the ground has its own colours
+        ldx #>MEMW
+        jsr load_pal
         ldx #NAMB-1
         lda #0
 load_am sta amtype,x
