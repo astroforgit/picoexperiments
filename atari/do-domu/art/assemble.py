@@ -81,14 +81,14 @@ for n,ids in [('thug_idle',[0,0,0,1,1,0]),('thug_swing',[0,1,1,3,3,2])]:
  strip(n,[shade(body(C[j],W=24 if j!=2 else 29,H=[31,30,31,34,35,30][i] if n.endswith('swing') else [31,30,29,30,31,32][i],d=[0,1,0,-1,-2,-1][i])) for i,j in enumerate(ids)])
 town=parts('town',[0,415,828,1254],[0,373,766,1254])
 yard=parts('yard',[0,625,1254],[0,375,860])
-sedan=trim(src('yard').crop((0,860,1254,1254)))
 parked=[]
+sedan=light(ImageEnhance.Color(scale(trim(src('tarp')),46,23)).enhance(.35),.74)
 for i in range(8):
- car=light(scale(sedan,46,24),.78)
- if i in (5,7):
-  for x in (1,43):
-   car.paste((255,193,59,255),(x,13,x+2,16))
-  car=car.rotate(3 if i==5 else -3,expand=True)
+ car=sedan.copy()
+ if i>=5:
+  wave=[-1,2,-2][i-5]
+  car=car.transform(car.size,Image.Transform.AFFINE,(1,0,0,wave/23,1,-wave),Image.Resampling.NEAREST)
+  patch(car,(27,14,37,19),0,-abs(wave),.95,6*wave)
  parked.append(put(blank(56,48),car,28,46))
 strip('ob_parked',parked)
 for k,n in enumerate(('planter','stall','hedge','crates','lamp')):
@@ -173,7 +173,27 @@ def vehicle(j):
  return a
 strip('door',[blink(building(0),(11,29,16,34),i) for i in range(4)])
 
-strip('car',[blink(vehicle(0),(38,33,43,38),i) for i in range(4)])
+def waiting(i):
+ a=vehicle(0)
+ v=[0,1,3,2][i]
+ for x,y in [(41,33),(6,34)]:
+  warm=(255,178+v*21,70+v*33,255) if x>20 else (255,50+v*20,24,255)
+  a.paste(warm,(x-1,y-1,x+2,y+2))
+  a.putpixel((x,y),(255,253,189,255) if x>20 else (255,162,94,255))
+  if v>1:a.putpixel((x+(-1 if x<20 else 1),y-2),warm)
+ return a
+strip('car',[waiting(i) for i in range(4)])
+from PIL import ImageFilter
+mask=Image.fromarray(np.uint8([[255 if x=='#' else 0 for x in line.strip()] for line in open('source/arrow.txt')]))
+mask=mask.rotate(180).resize((12,11),Image.Resampling.NEAREST)
+marks=[]
+for i,y in enumerate([0,1,2,3,3,2,1,0]):
+ alpha=Image.new('L',(16,16));alpha.paste(mask,(2,y+1))
+ a=blank(16,16)
+ a.paste((26,14,30,255),(0,0,16,16),alpha.filter(ImageFilter.MaxFilter(3)))
+ a.paste((255,193+int(37*sin(i*pi/4)),44,255),(0,0,16,16),alpha)
+ marks.append(a)
+strip('mark',marks)
 entrance=[]
 for i,j in enumerate([0,0,0,0,1,2,2,2,0,3]):
  a=building(j)
