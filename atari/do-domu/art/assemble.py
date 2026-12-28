@@ -124,7 +124,18 @@ for k,n in enumerate(('planter','stall','hedge','crates','lamp')):
      pixels[y0:y0+2,x0:x0+2,:3]=(252,244,218)
    plant=Image.fromarray(pixels)
   if k==1:
-   plant=ImageEnhance.Color(plant).enhance(.8)
+   # Mint enamel, striped shutter and a row of papers behind the glass.
+   m=np.array(plant)
+   val=np.array(plant.convert('L'),dtype=float)
+   m[:,:,:3]=np.clip(val[:,:,None]*[.90,1.14,1.01]+[0,38,19],0,255)
+   m[9:15:2,4:20,:3]=(133,188,153)
+   m[10:15:2,4:20,:3]=(49,92,76)
+   m[15:20,4:20,:3]=(28,44,58)
+   for x,ink in [(5,(182,73,55)),(10,(53,74,108)),(15,(99,67,48))]:
+    m[15:19,x:x+4,:3]=(224,213,178)
+    m[15,x:x+4,:3]=ink
+    m[17,x:x+2,:3]=(75,70,64)
+   plant=Image.fromarray(m)
    lettering(plant,'KIOSK',3,2,(242,240,189,255),(31,68,64,255))
   put(base,plant,16,47)
  f=[]
@@ -229,19 +240,16 @@ strip('car_enter',cars)
 officers=parts('milicja',[0,441,885,1330,1774],[0,440,887])
 strip('cop_walk',[shade(body(officers[j],W=[15,21,19,17][j],H=35+B[i],d=S[i]//2)) for i,j in enumerate([0,1,2,3,0,2,1,3])])
 strip('cop_knock',[shade(body(officers[j],W=19 if j!=5 else 22,H=34,d=d)) for j,d in [(4,0),(5,3),(4,-1),(5,2),(6,-1),(6,2)]])
-def escort(pair,side):
- row=[]
- for i in range(8):
-  a=shade(body(pair,48,32+B[i]*2,32+B[i],d=S[i]))
-  pix=np.array(a)
-  y,x=np.indices((48,48))
-  coat=(x<24 if side=='left' else x>=24)&(y>=23)&(y<=40)&(pix[:,:,3]>0)&(pix[:,:,2]>pix[:,:,0])
-  brightness=pix[:,:,2].astype(float)
-  pix[coat,:3]=np.clip(brightness[coat,None]*[.62,.76,.9]+[10,12,16],0,255)
-  pix[coat&(y==28),:3]=(234,229,206)
-  row.append(Image.fromarray(pix))
- return row
-strip('cop_arrest',escort(Z[7],'left'))
+# Both walkers use the same source poses and baseline as their solo cycles.
+escort=[]
+for i,j in enumerate([0,1,2,3,0,2,1,3]):
+ pair=blank(48,48)
+ hero=shade(body(H[18+[0,1,2,3,4,5,2,1][i]],W=27,H=34,d=1))
+ cop=shade(body(officers[j],W=[15,21,19,17][j],H=35))
+ pair.alpha_composite(hero,(-2,0))
+ pair.alpha_composite(cop,(18,0))
+ escort.append(pair)
+strip('cop_arrest',escort)
 P=parts('props',[0,307,633,942,1254],[0,323,636,975,1254])
 P[4:8]=parts('props',[0,298,643,944,1254],[323,636])
 P[0]=estate[7]
@@ -329,12 +337,21 @@ for i in range(8):put(hud,socket,76+i*22,22)
 strip('hud',[hud])
 logo=scale(trim(T.crop((0,0,1536,213))),238,37)
 strip('logo',[put(blank(240,56),logo,120,37)])
-cover=src('comic_title').convert('RGB').resize((320,232),Image.Resampling.LANCZOS)
-strip('title',[cover.convert('RGBA')])
+flat=src('flat_cartoon').convert('RGB')
+# Reserve a plain strip of midnight sky for the overlaid logo.
+sky=flat.crop((650,1,950,25)).resize((320,232))
+panel=flat.crop((0,0,flat.width,680)).resize((320,209),Image.Resampling.LANCZOS)
+offset=232-panel.height
+for y in range(8):
+ row=panel.crop((0,y,320,y+1))
+ panel.paste(Image.blend(sky.crop((0,y+offset,320,y+offset+1)),row,(y+1)/8),(0,y))
+sky.paste(panel,(0,offset))
+strip('title',[sky.convert('RGBA')])
 sc=src('comic_sleep')
 for k,n in enumerate(['home','jail']):
  z=sc.height//2
  base=sc.crop((0,k*z+4,sc.width,(k+1)*z-4)).resize((160,96)).convert('RGB')
+ if not k:base=flat.crop((0,694,flat.width,flat.height)).resize((160,96)).convert("RGB")
  from endings import scene_frames
  strip('scene_'+n,list(scene_frames(base,k)))
 # Pixel lettering on the original generated brass socket

@@ -8,9 +8,9 @@ def scene_frames(base, jail):
         alpha=Image.new('1',(160,96))
         ImageDraw.Draw(alpha).polygon(points,1)
         return np.asarray(alpha)
-    cat=mask([(56,52),(56,45),(59,39),(65,35),(72,34),(73,30),(77,33),(82,32),(86,28),(88,35),(90,40),(89,43),(91,45),(86,47),(77,49),(67,56),(59,56)])
-    shirt=mask([(64,56),(78,45),(94,45),(101,50),(105,55),(101,61),(98,73),(96,74),(84,64),(76,59)])
-    ear=mask([(81,33),(86,28),(87,35),(83,34)])
+    cat=mask([(73,52),(74,47),(79,42),(85,40),(88,41),(94,42),(97,40),(97,45),(98,51),(95,54),(82,57),(75,56)])
+    ear=mask([(93,43),(97,40),(96,45)])
+    shirt=mask([(72,58),(82,55),(95,52),(104,54),(97,60),(88,68),(77,62)])
     cup=mask([(99,33),(103,30),(106,31),(117,34),(116,42),(115,48),(108,48),(104,45),(99,45)])
     mouse=mask([(130,68),(134,66),(136,64),(140,68),(140,72),(137,74),(137,77),(133,77),(132,72)])
     yy,xx=np.indices((96,160))
@@ -31,7 +31,7 @@ def scene_frames(base, jail):
             move(mouse,[0,0,1,2,1,0][i],int(i in (1,2)))
         else:
             # Anchor lower shirt edge to the blanket; translate the entire curled cat.
-            height=np.minimum(1,np.maximum(0,(57+np.maximum(0,xx-75)*.7-yy)/12))
+            height=np.clip((65-yy)/9,0,1)
             dy=np.rint(height*rise).astype(int)
             y,x=np.where(shirt)
             out[y,x]=base[y+dy[y,x],x]
