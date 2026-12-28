@@ -32,9 +32,6 @@ def lean(a,d,pivot=1):
 def body(s,w=32,W=22,H=34,x=0,y=0,d=0):
  a=blank(w,48)
  put(a,scale(s,W,H),w//2+x,44+y)
- if any(s is t for t in hero_sources):
-  top=44+y-H; xs=np.where(np.asarray(a)[top:top+3,:,3]>0)[1]; cx=int(np.median(xs))
-  put(a,hat,cx,top+5)
  a=lean(a,d)
  return a
 def shade(a):
@@ -45,55 +42,14 @@ def shade(a):
  shadow.putalpha(foot.getchannel('A').resize(shadow.size).point(lambda x:255 if x>28 else 0))
  put(b,shadow,a.width//2,45)
  return Image.alpha_composite(b,a)
-H=parts('hero',[0,290,530,767,1000,1240,1536],[0,255,510,764,1024])
+
+from street import street
+street()
+H=parts('original',list(range(0,1537,256)),list(range(0,1025,256)))
 C=parts('cast',[0,300,610,945,1246],[0,325,664,888,1262])
 C[13:]=parts('cast',[300,563,871,1246],[888,1262])
-hero_sources=H
-hat=scale(C[12].crop((46,0,142,40)),12,5)
-hat.paste((225,165,83,255),(3,2,10,3));hat.paste((92,48,32,255),(0,3,12,4))
 S=[0,1,2,1,0,-1,-2,-1]
 B=[0,1,0,-1,0,1,0,-1]
-idle=[]
-for i,j in enumerate([2,4,5,4,3,1,0,1]):
- a=body(H[j],W=[22,22,25,22,22,23,26,23][i],H=34-abs(S[i])//2,d=S[i])
- if idle:a.paste(idle[0].crop((0,36,32,48)),(0,36))
- idle.append(shade(a))
-strip('hero_idle',idle)
-walk=[]
-for r,n in enumerate(['down','up','side'],1):
- f=[]
- for i,j in enumerate([0,1,2,3,4,5,2,1]):
-  a=body(H[6*r+j],W=24 if r==3 else 26,H=34+B[i],d=([0,1,1,0,-2,-4,-3,-1][i] if r==3 else S[i]),x=0 if r==3 else S[i]//2)
-  f.append(shade(a))
- walk.append(f)
- strip('hero_'+n,f)
-for n,ids in [('thug_idle',[0,0,0,1,1,0]),('thug_swing',[0,1,1,3,3,2])]:
- strip(n,[shade(body(C[j],W=26 if j!=2 else 31,H=[31,30,31,34,35,30][i] if n.endswith('swing') else [31,30,29,30,31,32][i],d=[0,1,0,-1,-2,-1][i])) for i,j in enumerate(ids)])
-holes=[]
-for i in range(6):
- a=blank(24,24)
- put(a,scale(C[8],24,15),12,21)
- fog=scale(C[9],24,18+i%3)
- if i in (3,4):put(a,fog,12,21)
- else:put(a,fog.crop((10,0,22,fog.height-15)),16+i%2,7)
- holes.append(a)
-strip('manhole',holes)
-def grounds():
- t=src('tiles')
- for i in range(4):
-  f=[]
-  for j in [0,1,0,1,0,2,3,2]:
-   x,y=t.width//4,t.height//4
-   tile=t.crop((j*x+20,i*y+20,(j+1)*x-20,(i+1)*y-20)).resize((24,24))
-   if len(f) in [2,3,7]:tile=ImageOps.mirror(tile)
-   if len(f)==4:tile=ImageOps.flip(tile)
-   m=np.array(tile.convert('RGB'),float)
-   from PIL import ImageFilter
-   residual=m-np.asarray(tile.convert("RGB").filter(ImageFilter.GaussianBlur(2.1)),float)
-   m=(residual-residual.mean((0,1)))*.56+[[62,69,92],[72,59,86],[44,73,71],[76,57,62]][i]
-   f.append(Image.fromarray(m.clip(0,255).astype('uint8')).convert('RGBA'))
-  strip('ground'+str(i+1),f)
-grounds()
 E=parts('events',[0,315,620,940,1254],[0,378,670,1000,1254])
 def light(a,b):
  z=ImageEnhance.Brightness(a).enhance(b)
@@ -104,29 +60,100 @@ def patch(a,box,dx=0,dy=0,b=1,angle=0):
  a.paste((0,0,0,0),box)
  a.alpha_composite(light(t.rotate(angle),b),(box[0]+dx,box[1]+dy))
  return a
+Z=parts('zenek',[0,416,833,1254],[0,354])
+Z+=parts('zenek',[0,386,795,1254],[354,783])
+Z+=parts('zenek',[0,345,753,1254],[783,1254])
+C[14:16]=Z[6:8]
+hat=scale(Z[0].crop((0,0,305,108)),14,5)
+# Register each new head to the old hat; keep the original silhouette and gait.
+for i,a in enumerate(H):
+ if 12<=i<18:continue
+ cx=int(np.median(np.where(np.asarray(a)[:24,:,3]>128)[1]))
+ cx=max(62,min(cx,a.width-62))
+ roll=[22,14,6,0,-12,-23,14,9,6,1,-7,-13,0,0,0,0,0,0,-8,-4,0,3,-4,7][i]
+ head=Z[0 if i<12 else 2].resize((123,109),Image.Resampling.LANCZOS)
+ a.paste((0,0,0,0),(cx-60,0,cx+60,70))
+ put(a,head.rotate(roll,resample=Image.Resampling.BICUBIC,expand=True),cx,110+abs(roll)//4)
+
+idle=[]
+for i,j in enumerate([2,4,5,4,3,1,0,1]):
+ a=body(H[j],W=[26,26,28,26,26,26,28,26][i],H=34-abs(S[i])//2,d=S[i])
+ if idle:a.paste(idle[0].crop((0,36,32,48)),(0,36))
+ idle.append(shade(a))
+strip('hero_idle',idle)
+walk=[]
+for r,n in enumerate(['down','up','side'],1):
+ f=[]
+ for i,j in enumerate([0,1,2,3,4,5,2,1]):
+  a=body(H[6*r+j],W=27 if r==3 else 28,H=34+B[i],d=([0,1,1,0,-2,-4,-3,-1][i] if r==3 else S[i]),x=0 if r==3 else S[i]//2)
+  f.append(shade(a))
+ walk.append(f)
+ strip('hero_'+n,f)
+for n,ids in [('thug_idle',[0,0,0,1,1,0]),('thug_swing',[0,1,1,3,3,2])]:
+ strip(n,[shade(body(C[j],W=24 if j!=2 else 29,H=[31,30,31,34,35,30][i] if n.endswith('swing') else [31,30,29,30,31,32][i],d=[0,1,0,-1,-2,-1][i])) for i,j in enumerate(ids)])
+town=parts('town',[0,415,828,1254],[0,373,766,1254])
+for k,n in enumerate(('planter','stall','hedge','crates','lamp')):
+ base=blank(32,48)
+ if k==4:put(base,scale(town[4],14,42),16,46)
+ else:
+  z=scale(town[k],24,33)
+  put(base,light(ImageEnhance.Color(z).enhance(.66),.79),16,47)
+ f=[]
+ for i,dx in enumerate([0,0,0,0,0,-2,2,-1]):
+  a=base.copy()
+  box=[(10,16,15,20),(14,22,18,24),(12,17,17,21),(11,18,16,20),(10,6,22,17)][k]
+  b=[.92,1.16,1.32,1.1,.84,1.15,.42,1.22][i]
+  a.paste(light(a.crop(box),b),box[:2])
+  f.append(lean(a,dx*2))
+ strip('ob_'+n,f)
+# Reflect the open side of the rim, leaving a sliver of lid on the right.
+rim=town[5]
+half=scale(rim.crop((0,0,126,rim.height)),10,14)
+hole=blank(24,24)
+hole.paste(half,(2,5));hole.paste(ImageOps.mirror(half),(12,5))
+put(hole,scale(rim.crop((166,50,335,208)),6,11),21,19)
+holes=[]
+for i in range(6):
+ a=hole.copy()
+ patch(a,(3+i,5,7+i,8),b=1.6)
+ if i in (3,4):
+  a.paste((251,216,103,255),(9,11,11,15-i))
+  a.paste((251,216,103,255),(13,11,15,15-i))
+ holes.append(a)
+strip('manhole',holes)
 falls=[]
 for i in range(10):
  a=blank(48,48);put(a,holes[0],24,48)
  if i<7:
-  t=scale(E[[0,0,1,2,3,3,3][i]],[24,27,28,30,30,24,17][i],34)
-  y=[6,3,1,2,6,17,28][i]
-  a.alpha_composite(t.crop((0,0,t.width,min(34,41-y))),(24-t.width//2,y))
- elif i<9:put(a,scale(E[1].crop((65,0,178,68)),12,7),24,16 if i==7 else 39)
- else:put(a,holes[2],24,48)
+  t=scale(Z[[3,3,4,3,4,5,5][i]],[26,28,32,28,27,22,16][i],[32,33,29,30,26,18,15][i])
+  y=[5,2,3,5,13,23,31][i]
+  a.alpha_composite(t.crop((0,0,t.width,min(t.height,39-y))),(24-t.width//2,y))
+ elif i<9:put(a,hat,24,16 if i==7 else 36)
+ else:put(a,scale(C[12].crop((147,0,204,62)),6,7),24,30)
  falls.append(a)
 strip('hero_fall',falls)
-strip('fight',[body((ImageOps.mirror if i>3 else lambda a:a)(E[4+i%4]),48,30+i%3*3,31+B[i]*4,S[i],B[i]) for i in range(8)])
-strip('beaten',[patch(body(C[14],48,26,28), (10,15,37,22),i-3,-i%2,1.15) for i in range(6)])
+
+strip('fight',[body((ImageOps.mirror if i>3 else lambda a:a)(E[4+i%4]),48,26+i%3*3,27+B[i]*4,S[i],B[i]) for i in range(8)])
+strip('beaten',[patch(body(C[14],48,23,25), (10,18,37,24),i-3,-i%2,1.15) for i in range(6)])
 for j,n in enumerate(['home','car']):
  strip('keys_'+n,[put(blank(16,16),light(scale(C[10+j],w,14),b),8,15+B[i]) for i,(w,b) in enumerate(zip([15,12,7,10,14,12,6,11],[1.3,1,.85,1,1.2,1,.8,1]))])
-def building(j):
- return body(E[8+j],48,29,39)
-def vehicle(j):
- return body(E[12+j],48,39,22)
 def blink(a,box,i):
  a.paste(light(a.crop(box),[1,1.35,1.12,.66][i]),box)
  return a
-strip('door',[blink(building(0),(14,7,19,14),i) for i in range(4)])
+def building(j):
+ a=body(town[6],48,40,44,y=2)
+ if j in (1,2):
+  b=body(town[6+j],48,40,44,y=2)
+  a.paste(b.crop((17,27,36,46)),(17,27))
+ if j==3:blink(a,(20,15,28,22),1)
+ return a
+def vehicle(j):
+ a=body(E[12+min(j,1)],48,39,22)
+ if j==2:put(a,scale(H[19],13,15),24,39)
+ if j==3:put(a,scale(Z[1],9,7),25,31)
+ return a
+strip('door',[blink(building(0),(11,29,16,34),i) for i in range(4)])
+
 strip('car',[blink(vehicle(0),(38,33,43,38),i) for i in range(4)])
 entrance=[]
 for i,j in enumerate([0,0,0,0,1,2,2,2,0,3]):
@@ -141,17 +168,16 @@ cars=[]
 for i,j in enumerate([0,1,1,1,2,2,2,3]):
  a=vehicle(j)
  if i<4:put(a,scale(H[18+i],19,29-i*2),14+i*4,46-i)
- if i in (4,5):patch(a,(19,25,27,31),0,i-6)
+ if i in (4,5):put(a,scale(Z[1],9,8),24,24+i)
  if i==6:blink(a,(19,25,27,31),1)
  cars.append(a)
 strip('car_enter',cars)
-strip('cop_walk',[shade(body(C[4+j],W=w,H=36+B[i],d=S[i]//2)) for i,(j,w) in enumerate(zip([0,0,1,1,0,0,1,1],[21,17,18,22,20,16,19,21]))])
-strip('cop_knock',[shade(body(C[6+j],W=20,H=36,d=d)) for j,d in [(0,0),(0,4),(0,-1),(0,3),(1,-1),(1,1)]])
-strip('cop_arrest',[shade(body(C[15],48,34+B[i]*2,35+B[i],d=S[i])) for i in range(8)])
+strip('cop_walk',[shade(body(C[4+j],W=w-2,H=35+B[i],d=S[i]//2)) for i,(j,w) in enumerate(zip([0,0,1,1,0,0,1,1],[21,17,18,22,20,16,19,21]))])
+strip('cop_knock',[shade(body(C[6+j],W=17,H=34,d=d)) for j,d in [(0,0),(0,4),(0,-1),(0,3),(1,-1),(1,1)]])
+strip('cop_arrest',[shade(body(C[15],48,31+B[i]*2,31+B[i],d=S[i])) for i in range(8)])
 P=parts('props',[0,307,633,942,1254],[0,323,636,975,1254])
 P[4:8]=parts('props',[0,298,643,944,1254],[323,636])
-# Only move the named feature in an idle pose; keep supports planted.
-for k,n in enumerate(OBSTACLES):
+for k,n in [(0,'granny'),(1,'accordion'),(6,'roadworks'),(10,'guard')]:
  w,h=[(20,25),(19,24),(21,25),(17,34),(18,21),(23,17),(21,18),(22,28),(17,28),(19,22),(17,27),(20,19)][k]
  f=[]
  for i in range(8):
@@ -212,7 +238,7 @@ for k,n in enumerate(['pigeon','cat','rat','paper','drone']):
 def reaction(n,poses):
  frames=[]
  for i,(j,h,d) in enumerate(poses):
-  a=body(H[j],W=23,H=h,d=d)
+  a=body(H[j],W=26,H=h,d=d)
   if n=='hic' and i in (2,3,4):
    top=44-h; a.paste((0,0,0,0),(0,top,32,top+4)); put(a,scale(H[j].crop((46,42,110,60)),8,3),16,top+5)
    put(a,hat,16,5+abs(i-2)*2)
@@ -234,20 +260,11 @@ socket=light(button,.5)
 socket.paste(light(hud.crop((12,5,26,19)),1.15),(3,3))
 for i in range(8):put(hud,socket,76+i*22,22)
 strip('hud',[hud])
-st=src('streets')
-for i in range(4):
- y=st.height//4
- t=st.crop((int(st.width*.401),y*i+4,st.width-2,y*(i+1)-4)).convert('RGB')
- t=light(t.convert('RGBA'),.78)
- edge=blank(320,208)
- for x in [0,160]:edge.paste(t.resize((160,16)),(x,0))
- for x in [0,304]:edge.paste(t.resize((192,16)).rotate(90 if x==0 else -90,expand=True),(x,16))
- strip('edge'+str(i+1),[edge])
 logo=scale(trim(T.crop((0,0,1536,213))),238,37)
 strip('logo',[put(blank(240,56),logo,120,37)])
-cover=src('cover').convert('RGB').resize((320,232),Image.Resampling.LANCZOS)
+cover=src('poster').convert('RGB').resize((320,232),Image.Resampling.LANCZOS)
 strip('title',[cover.convert('RGBA')])
-sc=src('scenes')
+sc=src('finale')
 for k,n in enumerate(['home','jail']):
  z=sc.height//2
  base=sc.crop((0,k*z+4,sc.width,(k+1)*z-4)).resize((160,96)).convert('RGB')
@@ -262,13 +279,13 @@ for k,n in enumerate(['home','jail']):
    field=np.sin(pi*xx/(u-x-1))*np.sin(pi*yy/(v-y-1))
    a.paste(Image.fromarray(section[np.rint(yy+dy*field).astype(int).clip(0,v-y-1),xx]),(x,y))
   if not k:
-   shift(56,24,110,89,rise)
-   a.paste(ImageEnhance.Brightness(base.crop((138,19,152,42))).enhance(1+.02*[0,1,2,0,-1,-2][i]),(138,19))
+   shift(48,20,91,67,rise)
+   a.paste(ImageEnhance.Brightness(base.crop((137,23,152,34))).enhance(1+.02*[0,1,2,0,-1,-2][i]),(137,23))
   else:
-   shift(29,19,51,80,rise)
-   shift(96,17,116,79,rise)
-   shift(59,2,78,69,[0,1,0,4,1,-1][i])
-   shift(26,59,39,86,[0,0,2,1,0,2][i])
+   shift(24,20,46,54,rise)
+   shift(98,20,124,55,rise)
+   shift(68,4,91,51,[0,1,0,4,1,-1][i])
+   shift(132,59,149,82,[0,0,2,1,0,2][i])
   frames.append(a.convert('RGBA'))
  strip('scene_'+n,frames)
 # Pixel lettering on the original generated brass socket

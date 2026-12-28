@@ -334,11 +334,13 @@ def levels(L, first):
         for i in walls:
             cells[i] = kind('roadworks' if i // 12 in ROAD else DISTRICT[dist][0])
         # lamps stand far from each other on the pavement; one person at most
+        # and never in front of anything: a lamp covers the cell above it
         paved, lamps = [i for i in walls if i // 12 not in ROAD], []
+        clear = lambda i: i < 12 or m[i - 12] in '.#' and i - 12 not in lamps
         far = lambda i, others: min((abs(i % 12 - o % 12) + abs(i // 12 - o // 12) for o in others), default=9)
         rnd.shuffle(paved)
-        while paved and len(lamps) < 4:
-            i = max(paved, key=lambda i: far(i, lamps))
+        while any(map(clear, paved)) and len(lamps) < 4:
+            i = max(filter(clear, paved), key=lambda i: far(i, lamps))
             if far(i, lamps) < 4:
                 break
             lamps.append(i)
