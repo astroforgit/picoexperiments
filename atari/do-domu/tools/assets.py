@@ -19,8 +19,9 @@ BLOCK = 4096
 PANEL, PAPER, DIM = (24, 26, 44), (250, 240, 214), (150, 150, 170)
 MAX_MOVES = 8
 FIX_MOVES = {22: 8}             # not solvable with 6 (see ../repeat/README.md)
-DISTRICT = {1: ('lamp', 'granny', 'bin'), 2: ('accordion', 'kebab', 'phonebox'),
-            3: ('tree', 'bench', 'guard'), 4: ('barrels', 'roadworks', 'hydrant')}
+DISTRICT = {1: ('planter', 'granny'), 2: ('stall', 'accordion'), 3: ('hedge', 'guard'), 4: ('crates',)}
+ROAD = 3, 4                     # rows of the two lanes, pavement above and below
+LIGHT = (.50, .57, .78), (.72, .72, .80), (.98, .90, .80), (1.25, 1.10, .82)   # night ... under a lamp
 CHARS = ' !"\'(),-.0123456789:?ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyzĄĆĘŁŃÓŚŹŻąćęłńóśźż'
 
 # texts: name -> alternatives; each one or two lines
@@ -53,8 +54,18 @@ def stand_in(name):
         d.rectangle((0, 0, w * n, h), fill=base + (255,))
         if kind == 'ground':
             for i in range(n):
-                d.line((i * w, 0, i * w + w, 0), fill=(66, 70, 88, 255))
-                d.line((i * w, 0, i * w, h), fill=(66, 70, 88, 255))
+                x, road = i * w, i > 1
+                c = ((118, 122, 140), (102, 106, 126), (70, 72, 84), (62, 64, 76))[i % 2 + 2 * road]
+                d.rectangle((x, 0, x + w - 1, h - 1), fill=tuple(v - 34 for v in c) + (255,))
+                d.rectangle((x + 1, 1, x + w - 2, h - 2), fill=c + (255,))
+                if road:
+                    up = i in (2, 3, 6)
+                    d.rectangle((x, 0 if up else h - 3, x + w - 1, 2 if up else h - 1), fill=(150, 150, 160, 255))
+                    if i < 6:
+                        d.rectangle((x + 6, h - 2 if up else 0, x + 17, h - 1 if up else 1), fill=(210, 205, 180, 255))
+                    else:
+                        for k in range(3):
+                            d.rectangle((x + 2 + 8 * k, 5 if up else 0, x + 5 + 8 * k, h - 1 if up else h - 6), fill=(200, 200, 200, 255))
         if kind == 'edge':
             im.paste((0, 0, 0, 0), (16, 16, 304, 208))
         if kind == 'scene':
@@ -120,6 +131,12 @@ def main():
             pics[name] = [cut(im, 0, 0, 160, 24), cut(im, 160, 0, 320, 24)]
             # stone without places: behind the word, over the places that a level does not use
             pics[name] += [cut(im, 248, 4, 316, 20)] + [cut(im, x, 2, x + 22, 22) for x in (244, 266, 288)]
+        elif kind == 'ground':              # every tile in four lights
+            pics[name] = []
+            for light in LIGHT:
+                a = np.asarray(im.convert('RGB')) * np.array(light)
+                lit = Image.fromarray(a.clip(0, 255).astype(np.uint8)).convert('RGBA')
+                pics[name] += [cut(lit, i * w, 0, i * w + w, h) for i in range(n)]
         elif name != 'title':
             pics[name] = [cut(im, i * w, 0, i * w + w, h) for i in range(n)]
             if kind == 'scene':             # frames 2.. only where they differ
@@ -287,23 +304,47 @@ def levels(L, first):
         m = ''.join(lv['map'])
         dist = min(4, (n - 1) // 6 + 1)
         rnd = random.Random(n)
-        cells = [0] * 96
-        saws = 0
-        for i, ch in enumerate(m):
-            if ch == '#':                   # 1-12: not the same as its neighbours
-                near = {cells[i - 1] if i % 12 else 0, cells[i - 12] if i > 11 else 0}
-                pick = [OBSTACLES.index(o) + 1 for o in DISTRICT[dist]]
-                cells[i] = rnd.choice([p for p in pick if p not in near] or pick)
-            elif ch == '*':                 # 13 manhole, 14 hooligan
-                cells[i] = 13 if saws % 2 == n % 2 else 14
-                saws += 1
+        cells, walls = [0] * 96, [i for i, ch in enumerate(m) if ch == '#']
+        kind = lambda name: OBSTACLES.index(name) + 1
+        for i in walls:
+            cells[i] = kind('roadworks' if i // 12 in ROAD else DISTRICT[dist][0])
+        # lamps stand far from each other on the pavement; one person at most
+        paved, lamps = [i for i in walls if i // 12 not in ROAD], []
+        far = lambda i, others: min((abs(i % 12 - o % 12) + abs(i // 12 - o // 12) for o in others), default=9)
+        rnd.shuffle(paved)
+        while paved and len(lamps) < 4:
+            i = max(paved, key=lambda i: far(i, lamps))
+            if far(i, lamps) < 4:
+                break
+            lamps.append(i)
+            paved.remove(i)
+            cells[i] = kind('lamp')
+        if paved and len(DISTRICT[dist]) > 1:
+            cells[paved[0]] = kind(DISTRICT[dist][1])
+        saws = [i for i, ch in enumerate(m) if ch == '*']
+        thug = rnd.choice(saws)             # one hooligan, else manholes
+        for i in saws:
+            cells[i] = 14 if i == thug else 13
+        # ground: tile + 8 * light
+        free = [c for c in range(1, 11) if all(m[r * 12 + c] == '.' for r in ROAD)]
+        zebra = min(free, key=lambda c: abs(c - 5.5), default=None)
+        ground = []
+        for i in range(96):
+            r, c = divmod(i, 12)
+            t = (r + c) % 2
+            if r in ROAD:
+                t = 6 + (r == ROAD[1]) if c == zebra else t + 2 + 2 * (r == ROAD[1])
+            d = min([(c - o % 12) ** 2 + (r - o // 12) ** 2 for o in lamps] + [9])
+            ground.append(t + 8 * (3 if d == 0 else 2 if d <= 2 else 1 if d <= 5 else 0))
         home = n % 2
         L.append('level%d dta %d,%d,%d,%d,%d,%d' % (
             n - 1, FIX_MOVES.get(n, lv['moves']), m.index('R'), m.index('D'), m.index('F'), home, dist - 1))
         for r in range(8):
             L.append(' dta ' + ','.join(map(str, cells[r * 12:r * 12 + 12])))
-    L.append('ob_lo dta 0,' + ','.join('<F_OB_%s' % o.upper() for o in OBSTACLES) + ',<F_MANHOLE,<F_THUG_IDLE')
-    L.append('ob_hi dta 0,' + ','.join('>F_OB_%s' % o.upper() for o in OBSTACLES) + ',>F_MANHOLE,>F_THUG_IDLE')
+        for r in range(8):
+            L.append(' dta ' + ','.join(map(str, ground[r * 12:r * 12 + 12])))
+    L.append('ob_lo dta 0,' + ','.join('<F_OB_%s' % o.upper() for o in OBSTACLES) + ',0' * (12 - len(OBSTACLES)) + ',<F_MANHOLE,<F_THUG_IDLE')
+    L.append('ob_hi dta 0,' + ','.join('>F_OB_%s' % o.upper() for o in OBSTACLES) + ',0' * (12 - len(OBSTACLES)) + ',>F_MANHOLE,>F_THUG_IDLE')
     for what in ('ground', 'edge'):
         for b, ch in (('lo', '<'), ('hi', '>')):
             L.append('%s_%s dta ' % (what, b) + ','.join('%sF_%s%d' % (ch, what.upper(), i) for i in range(1, 5)))

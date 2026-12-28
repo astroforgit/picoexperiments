@@ -364,7 +364,7 @@ fy_add  clc
         rts
 
 ; ------------------------------------------------------------ street life
-NAMB    = 3
+NAMB    = 1
 draw_ambient
         ldx #NAMB-1
 draw_am stx t1

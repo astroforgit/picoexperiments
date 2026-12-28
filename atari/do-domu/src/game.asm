@@ -234,14 +234,11 @@ load_g  lda gcell
         lda ground_lo-1,x
         ldy ground_hi-1,x
         jsr fid_set
-        lda gcell               ; tile: a fixed mixture, details are rare
-        asl
-        asl
-        eor gcell
-        adc level
-        and #$1f
-        tax
-        lda tilemix,x
+        lda gcell               ; tile of the street, in the light of this cell
+        clc                     ; (behind the 96 things)
+        adc #6+96
+        tay
+        lda (lvp),y
         jsr fid_add
         jsr draw
         inc gcell
@@ -316,7 +313,6 @@ load_w  jsr list_run
         lda #0
         jmp word
 gcell   dta 0
-tilemix dta 0,1,2,3,4,0,1,5,2,3,4,0,1,2,3,4,0,6,1,2,3,4,0,1,2,3,4,7,0,1,2,3
 edgex   dta 0,160,0,<304
 edgexh  dta 0,0,0,>304
 edgey   dta 24,24,40,40

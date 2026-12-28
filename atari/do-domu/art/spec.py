@@ -15,8 +15,11 @@ SPEC = {
     'title': (320, 232, 1, 'full'), 'logo': (240, 56, 1, 'cut'), 'hud': (320, 24, 1, 'full'),
     'steps': (20, 20, 8, 'tiles'), 'scene_home': (160, 96, 6, 'scene'), 'scene_jail': (160, 96, 6, 'scene'),
 }
-OBSTACLES = ('granny', 'accordion', 'kebab', 'lamp', 'bin', 'bench', 'roadworks', 'tree', 'phonebox', 'barrels',
-             'guard', 'hydrant')
+# planter, stall, hedge, crates: the one still block of each district (pavement);
+# roadworks: the block on the road; lamp: gives light; the others: one person per level
+OBSTACLES = ('planter', 'stall', 'hedge', 'crates', 'roadworks', 'lamp', 'granny', 'accordion', 'guard')
+# the 8 tiles of a street: pavement A, B; upper lane A, B (kerb above, dashes below);
+# lower lane A, B (dashes above, kerb below); zebra crossing on the upper, lower lane
 for _n in OBSTACLES:
     SPEC['ob_' + _n] = (32, 48, 8, 'loop')          # 1-5 idle, 6-8 reaction
 for _n in range(1, 5):
