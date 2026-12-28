@@ -15,9 +15,9 @@ SPEC = {
     'title': (320, 232, 1, 'full'), 'logo': (240, 56, 1, 'cut'), 'hud': (320, 24, 1, 'full'),
     'steps': (20, 20, 8, 'tiles'), 'scene_home': (160, 96, 6, 'scene'), 'scene_jail': (160, 96, 6, 'scene'),
 }
-# Where they stand: planter, lamp and the people on the pavement; hedge, stall, crates in the
+# Where they stand: planter, lamp and the people on the pavement; trzepak, stall, hedge, crates in the
 # yard behind it; roadworks (one cell) and parked (a car, two cells wide) on the road
-OBSTACLES = ('planter', 'lamp', 'hedge', 'stall', 'crates', 'roadworks', 'parked', 'granny', 'accordion', 'guard')
+OBSTACLES = ('planter', 'lamp', 'hedge', 'stall', 'crates', 'roadworks', 'parked', 'granny', 'accordion', 'guard', 'trzepak')
 # the 10 tiles of a street: pavement A, B; upper lane A, B (kerb above, dashes below);
 # lower lane A, B (dashes above, kerb below); zebra crossing on the upper, lower lane; yard A, B
 for _n in OBSTACLES:

@@ -20,7 +20,7 @@ PANEL, PAPER, DIM = (24, 26, 44), (250, 240, 214), (150, 150, 170)
 MAX_MOVES = 8
 FIX_MOVES = {22: 8}             # not solvable with 6 (see ../repeat/README.md)
 # district -> block of the yard, person on the pavement
-DISTRICT = {1: ('hedge', 'granny'), 2: ('stall', 'accordion'), 3: ('hedge', 'guard'), 4: ('crates', None)}
+DISTRICT = {1: ('trzepak', 'granny'), 2: ('stall', 'accordion'), 3: ('hedge', 'guard'), 4: ('crates', None)}
 HALF = 12                       # right half of a parked car: nothing to draw
 GROUND_COLOURS = 40
 LIGHT = (.50, .57, .78), (.72, .72, .80), (.98, .90, .80), (1.25, 1.10, .82)   # night ... under a lamp
@@ -220,7 +220,7 @@ def main():
     # districts share one region of video memory, the scenes another one.
     def group(name):
         for d, obs in DISTRICT.items():
-            if name in ('ground%d' % d, 'edge%d' % d) or name.startswith('ob_') and name[3:] in obs and name != 'ob_hedge':
+            if name in ('ground%d' % d, 'edge%d' % d) or name.startswith('ob_') and name[3:] in obs:
                 return 'district%d' % d
         return name if name.startswith('scene') else 'shared'
     packs = {g: bytearray() for g in ['shared'] + ['district%d' % d for d in DISTRICT] + ['scene_home', 'scene_jail']}

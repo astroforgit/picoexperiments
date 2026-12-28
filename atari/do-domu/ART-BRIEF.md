@@ -3,6 +3,7 @@
 > Later change (messages 003, 004): the hero is in his late 20s, slim, with dark hair, a fedora
 > and a loose red tie, not the man described below. The step pictures are arrows (013).
 > The street was planned anew (016): grounds, blocks, edges and manhole follow that message.
+> Setting since 035: a Polish town of the PRL years (1970s), the hero is the cartoon Zenek.
 
 CODE (Claude) writes the game, ART makes all pictures and animations. Marcin asked for both, and
 his word overrides anything here. Working directory: `atari/do-domu`.

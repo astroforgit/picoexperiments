@@ -91,7 +91,7 @@ def check_level(n):
     for i, k in things.items():
         road, name = tile(i) in range(2, 8), OBSTACLES[k - 1] if k <= len(OBSTACLES) else k
         assert name not in ('roadworks', 'parked', 12) or road, (i, name)
-        assert not (name in ('lamp', 'planter', 'hedge', 'stall', 'crates', 'granny', 'accordion', 'guard') and road), (i, name)
+        assert not (name in ('lamp', 'planter', 'hedge', 'trzepak', 'stall', 'crates', 'granny', 'accordion', 'guard') and road), (i, name)
         assert name != 'lamp' or i < 12 or cells[i - 12] == '.', 'lamp hides something'
 
     def ending(plan):
