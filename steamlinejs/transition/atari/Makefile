@@ -6,13 +6,17 @@ TARGET := bin/transition.xex
 all: $(TARGET)
 
 MUSIC := ../../../makeatarimusic
-FREE := 4a00-4fff,5a00-5fff,6a00-6fff,8a60-8fff,9b00-9fff
+FREE := 4a00-4e7f,8a60-8fff,9b00-9fff
+ART := $(wildcard art/*.png)
 
 ../music/romek.asm: ../music/romek.py
 	python3 $(MUSIC)/tools/amusic.py build $< --regions $(FREE)
 
-$(TARGET): main.asm levels.inc assets/romek-title.2bpp ../music/romek.asm $(MUSIC)/player/player.asm | bin
-	$(MADS) main.asm -o:$(TARGET)
+gfxdata.inc: tools/make_graphics.py art/spec.py levels.inc $(ART)
+	python3 tools/make_graphics.py
+
+$(TARGET): main.asm engine.asm gfxdata.inc assets/romek-title.2bpp ../music/romek.asm $(MUSIC)/player/player.asm | bin
+	$(MADS) main.asm -o:$(TARGET) -t:bin/transition.lab
 
 title-assets:
 	python3 tools/make_title.py

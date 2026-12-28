@@ -19,21 +19,18 @@ while i < len(xex):
     if a == 0xffff:
         i += 2
         continue
-    mem[a:b + 1] = xex[i + 4:i + 5 + b - a]
+    mem[a:b + 1] = list(xex[i + 4:i + 5 + b - a])
     i += 5 + b - a
-for name in ('DRAWBOARD', 'SETGAMEDISPLAY', 'DRAWAFTERMOVE', 'TONE', 'LEVELWON'):
+for name in ('DRAWBOARD', 'SYNCVIEW', 'STARTSLIDE', 'FINISHSLIDE', 'SFX'):
     mem[lab[name]] = 0x60                              # RTS: no picture, no sound
 cpu = MPU(memory=mem)
 
 
 def call(name, a=0):
-    """Runs a routine; returns True when it went through LEVELWON."""
-    cpu.sp, cpu.a, cpu.pc, won = 0xfd, a, lab[name], False
+    cpu.sp, cpu.a, cpu.pc = 0xfd, a, lab[name]
     mem[0x1fe], mem[0x1ff] = 0xfe, 0x02                # returns to $02FF
     while cpu.pc != 0x02ff:
-        won |= cpu.pc == lab['LEVELWON']
         cpu.step()
-    return won
 
 
 bad = done = 0
@@ -45,7 +42,8 @@ for t in json.load(open(HERE.parent / 'tests/traces.json')):
     call('RESETLEVEL')
     won = False
     for c in t['path']:
-        won = call('TRYMOVE', DIR[c])
+        call('TRYMOVE', DIR[c])
+        won = bool(mem[lab['LEVEL_WON']])
         if won:
             break
     grid = mem[lab['ENTITY_GRID']:lab['ENTITY_GRID'] + 338]

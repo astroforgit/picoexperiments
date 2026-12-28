@@ -130,7 +130,6 @@ CELL_COUNT = 338
 SPRITE_W = 6
 SPRITE_H = 7
 SPRITE_SIZE = SPRITE_W*SPRITE_H
-BOARD_X = 1
 BOARD_Y = 5
 GAME_ROW_BYTES = 40
 LEVEL_COUNT = 21
@@ -143,6 +142,17 @@ cell_ptr   = $84
 source_ptr = $86
 floor_ptr  = $88
 MUS_ZP     = $8a                ; two bytes, used in the vertical blank
+
+; The tile pictures lie under the BASIC ROM: switch it off before they are loaded.
+        org $0600
+BasicOff
+        lda $d301
+        ora #$02
+        sta $d301
+        lda #1
+        sta $03f8               ; BASICF: it stays off after RESET
+        rts
+        ini BasicOff
 
         org $2000
 
@@ -180,7 +190,10 @@ BeginLevel
 
 MainLoop
         jsr WaitFrame
-        jsr UpdateMoveSound
+        lda level_won
+        beq ml_play
+        jmp LevelWon
+ml_play jsr AnimateCells
         lda #0
         sta ATRACT
         jsr ReadKeyboard
@@ -278,35 +291,38 @@ rj_ready
         bne rj_direction
         lda #0
         sta input_delay
+        sta joy_held
         rts
 rj_direction
         ldx input_delay
         bne rj_done
-        ldx #1                  ; repeat every frame; renderer remains synchronized
-        stx input_delay
         cmp #14
         bne rj_down
         lda #0
-        jsr TryMove
+        jsr rj_move
         rts
 rj_down
         cmp #13
         bne rj_left
         lda #1
-        jsr TryMove
+        jsr rj_move
         rts
 rj_left
         cmp #11
         bne rj_right
         lda #2
-        jsr TryMove
+        jsr rj_move
         rts
 rj_right
         cmp #7
         bne rj_done
         lda #3
-        jsr TryMove
+        jsr rj_move
 rj_done
+        rts
+rj_move jsr TryMove
+        lda #1
+        sta joy_held
         rts
 
 ; ---------------------------------------------------------------------------
@@ -319,6 +335,9 @@ TryMove
         jmp tm_blocked
 tm_alive
         sta direction
+        ldx #0
+        stx chain_len
+        stx slide_count
         tax
         lda player_x
         clc
@@ -451,11 +470,16 @@ tm_shift_loop
         sta shift_y
         dex
         bpl tm_shift_loop
+        lda chain_len
+        sta slide_count
         inc pushes
         jmp tm_place_player
 
 tm_unlock
         jsr SaveUndo
+        ldx chain_len           ; the key itself does not slide
+        dex
+        stx slide_count
         ; Remove the lock and the key that reached it.
         ldx scan_x
         ldy scan_y
@@ -491,8 +515,8 @@ tm_unlock_shift
         dex
         bpl tm_unlock_shift
         lda #$70
-        ldx #2
-        jsr Tone
+        ldx #4
+        jsr Sfx
 
 tm_place_player
         ldx player_x
@@ -510,25 +534,33 @@ tm_place_player
 
 tm_finish
         inc moves
-        lda player_frame
-        eor #1
-        sta player_frame
-        jsr ApplyLateRules
-        jsr DrawAfterMove
+        lda move_sound_timer
+        bne tm_sound
         lda #$98
-        sta AUDF4
-        lda #$a6
-        sta AUDC4
-        sta mus_sfx
-        lda #1
-        sta move_sound_timer    ; non-blocking one-frame movement click
+        ldx #1
+        jsr Sfx
+tm_sound
+        jsr StartSlide
+        jsr ApplyLateRules
+        jsr FinishSlide
+        ldx #0
+        lda joy_held
+        bne tm_repeat
+        ldx #5                  ; a short touch is one step
+tm_repeat
+        stx input_delay
         rts
 
 tm_blocked
+        lda #12
+        sta hero_bump
+        sta input_delay
+        lda #0
+        sta idle_lo
+        sta idle_hi
         lda #$e0
-        ldx #1
-        jsr Tone
-        rts
+        ldx #2
+        jmp Sfx
 
 ; A=entity. Carry set for a pushable object.
 IsPushable
@@ -682,7 +714,7 @@ alr_refresh
         jsr FindPlayer
         lda #$48
         ldx #2
-        jsr Tone
+        jsr Sfx
         jmp alr_targets
 alr_no_player
         jsr FindPlayer
@@ -822,7 +854,7 @@ abt_refresh
         jsr FindPlayer
         lda #$48
         ldx #2
-        jsr Tone
+        jsr Sfx
 abt_done
         rts
 
@@ -900,258 +932,137 @@ hd_sound
 hd_tone
         lda #$b8
         ldx #4
-        jsr Tone
+        jsr Sfx
         rts
 
 ; Remove every Room 1 family object, then recreate it at unblocked spawners.
 ResetRoom1Objects
-        lda #1
-        sta reset_family
-        jsr RemoveFamilyObjects
-        jmp RestoreFamilySpawns
-
+        ldy #1
+        bne ResetFamily
 ResetRoom2Objects
-        lda #2
-        sta reset_family
-        jsr RemoveFamilyObjects
-        jmp RestoreFamilySpawns
-
-RemoveFamilyObjects
-        lda #0
-        sta scan_y
-rfo_row
-        lda #0
-        sta scan_x
-rfo_col
-        ldx scan_x
-        ldy scan_y
-        jsr GetEntity
-        sta scan_entity
-        lda reset_family
-        cmp #1
-        bne rfo_family2
-        lda scan_entity
-        cmp #E_WALL1
-        beq rfo_remove
-        cmp #E_LOCK1
-        beq rfo_remove
-        cmp #E_CRATE1
-        beq rfo_remove
-        cmp #E_KEY1
-        beq rfo_remove
-        cmp #E_DEAD1
-        beq rfo_remove
-        jmp rfo_next
-rfo_family2
-        lda scan_entity
-        cmp #E_WALL2
-        beq rfo_remove
-        cmp #E_LOCK2
-        beq rfo_remove
-        cmp #E_CRATE2
-        beq rfo_remove
-        cmp #E_KEY2
-        beq rfo_remove
-        cmp #E_DEAD2
-        bne rfo_next
-rfo_remove
-        ldx scan_x
-        ldy scan_y
+        ldy #2
+ResetFamily
+        sty reset_family
+        ldx #0
+rf_low  ldy ENTITY_GRID,x
+        lda ent_family,y
+        and reset_family
+        beq rf_l1
         lda #E_NONE
-        jsr SetEntity
-rfo_next
-        inc scan_x
-        lda scan_x
-        cmp #BOARD_W
-        bne rfo_col
-        inc scan_y
-        lda scan_y
-        cmp #BOARD_H
-        bne rfo_row
+        sta ENTITY_GRID,x
+rf_l1   ldy SPAWN_GRID,x
+        beq rf_l2
+        lda spawn_family,y
+        and reset_family
+        beq rf_l2
+        lda ENTITY_GRID,x
+        bne rf_l2
+        lda spawn_entity,y
+        sta ENTITY_GRID,x
+rf_l2   inx
+        bne rf_low
+rf_high ldy ENTITY_GRID+$100,x
+        lda ent_family,y
+        and reset_family
+        beq rf_h1
+        lda #E_NONE
+        sta ENTITY_GRID+$100,x
+rf_h1   ldy SPAWN_GRID+$100,x
+        beq rf_h2
+        lda spawn_family,y
+        and reset_family
+        beq rf_h2
+        lda ENTITY_GRID+$100,x
+        bne rf_h2
+        lda spawn_entity,y
+        sta ENTITY_GRID+$100,x
+rf_h2   inx
+        cpx #CELL_COUNT-256
+        bne rf_high
         rts
-
-RestoreFamilySpawns
-        lda #0
-        sta scan_y
-rfs_row
-        lda #0
-        sta scan_x
-rfs_col
-        ldx scan_x
-        ldy scan_y
-        jsr GetSpawn
-        sta scan_spawn
-        beq rfs_next
-        lda reset_family
-        cmp #1
-        bne rfs_family2
-        lda scan_spawn
-        cmp #S_WALL1
-        beq rfs_wall1
-        cmp #S_LOCK1
-        beq rfs_lock1
-        cmp #S_KEY1
-        beq rfs_key1
-        cmp #S_CRATE1
-        beq rfs_crate1
-        cmp #S_DEAD1
-        beq rfs_dead1
-        jmp rfs_next
-rfs_wall1
-        lda #E_WALL1
-        bne rfs_try
-rfs_lock1
-        lda #E_LOCK1
-        bne rfs_try
-rfs_key1
-        lda #E_KEY1
-        bne rfs_try
-rfs_crate1
-        lda #E_CRATE1
-        bne rfs_try
-rfs_dead1
-        lda #E_DEAD1
-        bne rfs_try
-rfs_family2
-        lda scan_spawn
-        cmp #S_WALL2
-        beq rfs_wall2
-        cmp #S_LOCK2
-        beq rfs_lock2
-        cmp #S_KEY2
-        beq rfs_key2
-        cmp #S_CRATE2
-        beq rfs_crate2
-        cmp #S_DEAD2
-        beq rfs_dead2
-        jmp rfs_next
-rfs_wall2
-        lda #E_WALL2
-        bne rfs_try
-rfs_lock2
-        lda #E_LOCK2
-        bne rfs_try
-rfs_key2
-        lda #E_KEY2
-        bne rfs_try
-rfs_crate2
-        lda #E_CRATE2
-        bne rfs_try
-rfs_dead2
-        lda #E_DEAD2
-rfs_try
-        sta restore_entity
-        ldx scan_x
-        ldy scan_y
-        jsr GetEntity
-        bne rfs_next
-        ldx scan_x
-        ldy scan_y
-        lda restore_entity
-        jsr SetEntity
-rfs_next
-        inc scan_x
-        lda scan_x
-        cmp #BOARD_W
-        beq rfs_row_advance
-        jmp rfs_col
-rfs_row_advance
-        inc scan_y
-        lda scan_y
-        cmp #BOARD_H
-        beq rfs_done
-        jmp rfs_row
-rfs_done
-        rts
+;                 none w1 w2 gw l1 l2 gl  players     c1 c2 gc pc pc  k1 k2 gk pk pk  d1 d2 gd
+ent_family   dta  0,   1, 2, 0, 1, 2, 0,  0,0,0,0,0,  1, 2, 0, 0, 0,  1, 2, 0, 0, 0,  1, 2, 0
+spawn_family dta  0,1,2,1,2,1,2,1,2,1,2
+spawn_entity dta  0,E_WALL1,E_WALL2,E_LOCK1,E_LOCK2,E_KEY1,E_KEY2,E_CRATE1,E_CRATE2,E_DEAD1,E_DEAD2
 
 UpdateTargets
         lda #0
         sta has_target
         sta open_target
-        sta scan_y
-ut_row
-        lda #0
-        sta scan_x
-ut_col
-        ldx scan_x
-        ldy scan_y
-        jsr GetFloor
-        and #F_TARGET
-        beq ut_next
-        lda #1
+        tax
+ut_low  lda FLOOR_GRID,x
+        lsr                     ; F_TARGET
+        bcc ut_l1
         sta has_target
-        ldx scan_x
-        ldy scan_y
-        jsr GetEntity
+        inc has_target
+        lda ENTITY_GRID,x
         jsr IsCrate
-        bcs ut_next
-        lda #1
-        sta open_target
-ut_next
-        inc scan_x
-        lda scan_x
-        cmp #BOARD_W
-        bne ut_col
-        inc scan_y
-        lda scan_y
-        cmp #BOARD_H
-        bne ut_row
+        bcs ut_l1
+        inc open_target
+ut_l1   inx
+        bne ut_low
+ut_high lda FLOOR_GRID+$100,x
+        lsr
+        bcc ut_h1
+        sta has_target
+        inc has_target
+        lda ENTITY_GRID+$100,x
+        jsr IsCrate
+        bcs ut_h1
+        inc open_target
+ut_h1   inx
+        cpx #CELL_COUNT-256
+        bne ut_high
         lda has_target
         beq ut_done
-
-        lda #0
-        sta scan_y
-utf_row
-        lda #0
-        sta scan_x
-utf_col
-        ldx scan_x
-        ldy scan_y
-        jsr GetFloor
-        sta floor_temp
-        and #F_FLAG+F_NFLAG
-        beq utf_next
-        lda floor_temp
-        and #$f3
-        sta floor_temp
+        ldy #F_FLAG
         lda open_target
-        bne utf_inactive
-        lda floor_temp
-        ora #F_FLAG
-        bne utf_store
-utf_inactive
-        lda floor_temp
-        ora #F_NFLAG
-utf_store
-        ldx scan_x
-        ldy scan_y
-        jsr SetFloor
-utf_next
-        inc scan_x
-        lda scan_x
-        cmp #BOARD_W
-        bne utf_col
-        inc scan_y
-        lda scan_y
-        cmp #BOARD_H
-        bne utf_row
-ut_done
-        rts
+        beq ut_flags
+        ldy #F_NFLAG
+ut_flags
+        sty floor_temp
+        ldx #0
+utf_low lda FLOOR_GRID,x
+        and #F_FLAG+F_NFLAG
+        beq utf_l1
+        lda FLOOR_GRID,x
+        and #$f3
+        ora floor_temp
+        sta FLOOR_GRID,x
+utf_l1  inx
+        bne utf_low
+utf_high
+        lda FLOOR_GRID+$100,x
+        and #F_FLAG+F_NFLAG
+        beq utf_h1
+        lda FLOOR_GRID+$100,x
+        and #$f3
+        ora floor_temp
+        sta FLOOR_GRID+$100,x
+utf_h1  inx
+        cpx #CELL_COUNT-256
+        bne utf_high
+ut_done rts
 
 CheckWin
         jsr FindPlayer
-        bcc cw_no
+        bcc ckw_no
         ldx player_x
         ldy player_y
         jsr GetFloor
         and #F_FLAG
-        beq cw_no
-        jsr LevelWon
-cw_no
+        beq ckw_no
+        lda #1
+        sta level_won           ; MainLoop goes on from there
+ckw_no
         rts
 
 LevelWon
         jsr VictorySound
+        ldx #60                 ; he dances
+lw_wait jsr WaitFrame
+        dex
+        bne lw_wait
         jsr ShowClear
         jsr WaitFire
         inc level_no
@@ -1171,9 +1082,9 @@ lw_next
 
 ResetLevel
         ldx level_no
-        lda level_data_lo,x
+        lda level_pack_lo,x
         sta source_ptr
-        lda level_data_hi,x
+        lda level_pack_hi,x
         sta source_ptr+1
         mwa #ENTITY_GRID dest_ptr
         mwa #SPAWN_GRID cell_ptr
@@ -1192,17 +1103,13 @@ ResetLevel
         sta moves
         sta pushes
         sta undo_valid
-        sta player_frame
-        sta move_sound_timer
-        sta AUDC4
-        sta mus_sfx
+        sta level_won
+        sta hero_hide
         lda #1                  ; face down when a level first appears
         sta direction
 
 rl_cell
-        ldy #0
-        lda (source_ptr),y
-        sta level_char
+        jsr NextLevelChar
         lda #E_NONE
         sta load_entity
         lda #S_NONE
@@ -1231,9 +1138,7 @@ rl_cell
 
         jsr FindPlayer
         jsr UpdateTargets
-        jsr SetGameDisplay
-        jsr DrawBoard
-        rts
+        jmp DrawBoard
 
 DecodeLevelChar
         lda level_char
@@ -1468,11 +1373,32 @@ dlc_crate1_target
 dlc_done
         rts
 
-IncrementLoadPointers
+; Packed maps: a byte above 127 repeats the next character (byte - 128) times.
+NextLevelChar
+        lda pack_count
+        beq nlc_new
+        dec pack_count
+        rts
+nlc_new jsr nlc_byte
+        bpl nlc_char
+        and #$7f
+        sta pack_count
+        dec pack_count
+        jsr nlc_byte
+nlc_char
+        sta level_char
+        rts
+nlc_byte
+        ldy #0
+        lda (source_ptr),y
         inc source_ptr
-        bne ilp_dest
+        bne nlc_ok
         inc source_ptr+1
-ilp_dest
+nlc_ok  cmp #0                  ; the sign for the caller
+        rts
+pack_count dta 0
+
+IncrementLoadPointers
         inc dest_ptr
         bne ilp_spawn
         inc dest_ptr+1
@@ -1551,8 +1477,7 @@ um_tail
         sta undo_valid
         jsr FindPlayer
         jsr UpdateTargets
-        jsr DrawBoard
-        rts
+        jmp SyncView
 
 ; ---------------------------------------------------------------------------
 ; Grid helpers
@@ -1654,38 +1579,48 @@ SetFloor
         rts
 
 FindPlayer
-        lda #0
-        sta find_y
-fp_row
-        lda #0
-        sta find_x
-fp_col
-        ldx find_x
-        ldy find_y
-        jsr GetEntity
-        cmp #E_PLAYER1
-        bcc fp_next
-        cmp #E_PPLAYER2+1
-        bcs fp_next
-        sta player_type
-        lda find_x
-        sta player_x
-        lda find_y
-        sta player_y
+        ldx #0
+fp_low  lda ENTITY_GRID,x
         sec
-        rts
-fp_next
-        inc find_x
-        lda find_x
-        cmp #BOARD_W
-        bne fp_col
-        inc find_y
-        lda find_y
-        cmp #BOARD_H
-        bne fp_row
+        sbc #E_PLAYER1
+        cmp #E_PPLAYER2-E_PLAYER1+1
+        bcc fp_in_low
+        inx
+        bne fp_low
+fp_high lda ENTITY_GRID+$100,x
+        sec
+        sbc #E_PLAYER1
+        cmp #E_PPLAYER2-E_PLAYER1+1
+        bcc fp_in_high
+        inx
+        cpx #CELL_COUNT-256
+        bne fp_high
         lda #E_NONE             ; nobody left: TryMove must not bring him back
         sta player_type
         clc
+        rts
+fp_in_high
+        adc #E_PLAYER1
+        sta player_type
+        txa
+        clc
+        adc #22                 ; 256 = 9 rows and 22 cells
+        ldy #9
+        bne fp_row
+fp_in_low
+        adc #E_PLAYER1
+        sta player_type
+        txa
+        ldy #0
+fp_row  cmp #BOARD_W
+        bcc fp_found
+        sbc #BOARD_W
+        iny
+        bne fp_row
+fp_found
+        sta player_x
+        sty player_y
+        sec
         rts
 
 FindTypeRoom1
@@ -1745,919 +1680,7 @@ ftr_found
 ; Drawing and screens
 ; ---------------------------------------------------------------------------
 
-DrawBoard
-        jsr SetGameDisplay
-        jsr ClearGameBitmap
-        jsr SelectVisibleRoom
-        sta drawn_room_start
-        lda #1
-        sta skip_tile_clear
-        jsr DrawAllCells
-        lda #0
-        sta skip_tile_clear
-        rts
-
-; Rebuild a newly selected flickscreen over the existing bitmap. Every tile
-; starts with an opaque background sprite, so no visible clear-frame occurs.
-DrawBoardRefresh
-        jsr SelectVisibleRoom
-        sta drawn_room_start
-        sta room_start
-        jsr MarkRoomChanges
-        jsr ExpandRoomDirty
-        jmp DrawRoomDirty
-
-SelectVisibleRoom
-        jsr FindPlayer
-        lda #0
-        bcc svr_done
-        lda player_x
-        cmp #ROOM_W
-        bcc svr_room1
-        lda #ROOM_W
-        rts
-svr_room1
-        lda #0
-svr_done
-        rts
-
-DrawAllCells
-        lda drawn_room_start
-        sta room_start
-        lda #0
-        sta board_pos_y
-db_row
-        lda #0
-        sta board_pos_x
-db_col
-        jsr DrawCell
-        inc board_pos_x
-        lda board_pos_x
-        cmp #ROOM_W
-        bne db_col
-        inc board_pos_y
-        lda board_pos_y
-        cmp #BOARD_H
-        beq db_done
-        jmp db_row
-db_done
-        rts
-
-; Compare the newly selected room with the visual state currently on screen.
-; Equivalent object families (wall1/wall2, player1/player2, and so on) share a
-; cached visual id, avoiding redraws when their appearance is identical.
-MarkRoomChanges
-        lda #0
-        sta board_pos_y
-mrc_row
-        lda #0
-        sta board_pos_x
-mrc_col
-        ldx board_pos_x
-        ldy board_pos_y
-        jsr CalcVisibleIndex
-        stx visible_index
-        lda #0
-        sta VISIBLE_DIRTY,x
-
-        lda board_pos_x
-        clc
-        adc room_start
-        tax
-        ldy board_pos_y
-        jsr GetEntity
-        jsr NormalizeVisualEntity
-        ldx visible_index
-        cmp VISIBLE_ENTITY,x
-        bne mrc_dirty
-
-        lda board_pos_x
-        clc
-        adc room_start
-        tax
-        ldy board_pos_y
-        jsr GetFloor
-        ldx visible_index
-        cmp VISIBLE_FLOOR,x
-        beq mrc_next
-mrc_dirty
-        lda #1
-        ldx visible_index
-        sta VISIBLE_DIRTY,x
-mrc_next
-        inc board_pos_x
-        lda board_pos_x
-        cmp #ROOM_W
-        bne mrc_col
-        inc board_pos_y
-        lda board_pos_y
-        cmp #BOARD_H
-        bne mrc_row
-        rts
-
-; Redraw the direct neighbors of changed cells too. This keeps exposed wall
-; edges correct without repainting the entire room. Value 1 is an original
-; change and value 2 is an expanded neighbor, preventing recursive expansion.
-ExpandRoomDirty
-        lda #0
-        sta board_pos_y
-erd_row
-        lda #0
-        sta board_pos_x
-erd_col
-        ldx board_pos_x
-        ldy board_pos_y
-        jsr CalcVisibleIndex
-        stx visible_index
-        lda VISIBLE_DIRTY,x
-        cmp #1
-        bne erd_next
-
-        lda board_pos_y
-        beq erd_down
-        ldx visible_index
-        txa
-        sec
-        sbc #ROOM_W
-        tax
-        jsr MarkExpandedCell
-erd_down
-        lda board_pos_y
-        cmp #BOARD_H-1
-        beq erd_left
-        ldx visible_index
-        txa
-        clc
-        adc #ROOM_W
-        tax
-        jsr MarkExpandedCell
-erd_left
-        lda board_pos_x
-        beq erd_right
-        ldx visible_index
-        dex
-        jsr MarkExpandedCell
-erd_right
-        lda board_pos_x
-        cmp #ROOM_W-1
-        beq erd_next
-        ldx visible_index
-        inx
-        jsr MarkExpandedCell
-erd_next
-        inc board_pos_x
-        lda board_pos_x
-        cmp #ROOM_W
-        bne erd_col
-        inc board_pos_y
-        lda board_pos_y
-        cmp #BOARD_H
-        bne erd_row
-        rts
-
-MarkExpandedCell
-        lda VISIBLE_DIRTY,x
-        bne mec_done
-        lda #2
-        sta VISIBLE_DIRTY,x
-mec_done
-        rts
-
-DrawRoomDirty
-        lda #0
-        sta board_pos_y
-drd_row
-        lda #0
-        sta board_pos_x
-drd_col
-        ldx board_pos_x
-        ldy board_pos_y
-        jsr CalcVisibleIndex
-        lda VISIBLE_DIRTY,x
-        beq drd_next
-        jsr DrawCell
-drd_next
-        inc board_pos_x
-        lda board_pos_x
-        cmp #ROOM_W
-        bne drd_col
-        inc board_pos_y
-        lda board_pos_y
-        cmp #BOARD_H
-        bne drd_row
-        rts
-
-; Repaint only cells whose collision-layer entity changed since SaveUndo.
-; Flag cells are also refreshed because target coverage can change their floor
-; sprite without changing the entity occupying that cell.
-DrawAfterMove
-        jsr SelectVisibleRoom
-        cmp drawn_room_start
-        beq dam_same_room
-        jmp DrawBoardRefresh
-dam_same_room
-        sta room_start
-        lda #0
-        sta board_pos_y
-dam_row
-        lda #0
-        sta board_pos_x
-dam_col
-        lda board_pos_x
-        clc
-        adc room_start
-        sta dirty_world_x
-        tax
-        ldy board_pos_y
-        jsr GetEntity
-        sta dirty_entity
-        ldx dirty_world_x
-        ldy board_pos_y
-        jsr GetUndoEntity
-        sta dirty_old_entity
-        cmp dirty_entity
-        bne dam_redraw
-        ldx dirty_world_x
-        ldy board_pos_y
-        jsr GetFloor
-        and #F_FLAG+F_NFLAG
-        beq dam_next
-dam_redraw
-        ; A wall appearing or disappearing changes the outline of its adjacent
-        ; wall cells too. Repaint the room in place so every join is correct;
-        ; wall changes are rare and DrawBoardRefresh never clears the bitmap.
-        lda dirty_entity
-        jsr IsAnyWall
-        bcs dam_wall_changed
-        lda dirty_old_entity
-        jsr IsAnyWall
-        bcs dam_wall_changed
-        jsr DrawCell
-dam_next
-        inc board_pos_x
-        lda board_pos_x
-        cmp #ROOM_W
-        bne dam_col
-        inc board_pos_y
-        lda board_pos_y
-        cmp #BOARD_H
-        beq dam_done
-        jmp dam_row
-dam_done
-        rts
-dam_wall_changed
-        jmp DrawBoardRefresh
-
-; A=entity. Carry set for any of the three wall types.
-IsAnyWall
-        cmp #E_WALL1
-        bcc iaw_no
-        cmp #E_GWALL+1
-        bcs iaw_no
-        sec
-        rts
-iaw_no
-        clc
-        rts
-
-; Paint one complete tile from the background upward. The opaque first pass is
-; what lets movement erase old sprites without clearing the whole display.
-DrawCell
-        lda #0
-        sta sprite_wall_mode
-        sta wall_edges
-        lda #P_TRANS
-        sta sprite_tint
-        lda skip_tile_clear
-        bne dc_background_ready
-        jsr ClearCurrentTile
-dc_background_ready
-        lda board_pos_x
-        clc
-        adc room_start
-        tax
-        ldy board_pos_y
-        jsr GetFloor
-        sta drawn_floor
-        and #F_TARGET
-        beq db_flag
-        mwa #spr_target str_ptr
-        jsr DrawCurrentSprite
-db_flag
-        lda drawn_floor
-        and #F_FLAG
-        beq db_nflag
-        mwa #spr_flag str_ptr
-        jsr DrawCurrentSprite
-db_nflag
-        lda drawn_floor
-        and #F_NFLAG
-        beq db_death
-        mwa #spr_nflag str_ptr
-        jsr DrawCurrentSprite
-db_death
-        lda drawn_floor
-        and #F_DEATH
-        beq db_entity
-        mwa #spr_death str_ptr
-        jsr DrawCurrentSprite
-db_entity
-        lda #0
-        sta sprite_wall_mode
-        lda board_pos_x
-        clc
-        adc room_start
-        tax
-        ldy board_pos_y
-        jsr GetEntity
-        beq dc_done
-        jsr SelectEntitySprite
-        lda sprite_wall_mode
-        beq dc_draw_entity
-        jsr PrepareWallEdges
-dc_draw_entity
-        jsr DrawCurrentSprite
-dc_done
-        jmp UpdateVisibleCache
-
-DrawCurrentSprite
-        ldx board_pos_x
-        ldy board_pos_y
-        jmp DrawSprite
-
-SelectEntitySprite
-        cmp #E_WALL1
-        bne ses_wall2
-        lda #1
-        sta sprite_wall_mode
-        mwa #spr_wall1 str_ptr
-        rts
-ses_wall2
-        cmp #E_WALL2
-        bne ses_gwall
-        lda #1
-        sta sprite_wall_mode
-        mwa #spr_wall2 str_ptr
-        rts
-ses_gwall
-        cmp #E_GWALL
-        bne ses_lock1
-        lda #2
-        sta sprite_wall_mode
-        mwa #spr_gwall str_ptr
-        rts
-ses_lock1
-        cmp #E_LOCK1
-        bne ses_lock2
-        mwa #spr_lock1 str_ptr
-        rts
-ses_lock2
-        cmp #E_LOCK2
-        bne ses_glock
-        mwa #spr_lock2 str_ptr
-        rts
-ses_glock
-        cmp #E_GLOCK
-        bne ses_player1
-        lda #P_GREEN1
-        sta sprite_tint
-        mwa #spr_lock1 str_ptr
-        rts
-ses_player1
-        cmp #E_PLAYER1
-        beq ses_player
-        cmp #E_PLAYER2
-        beq ses_player
-        cmp #E_GPLAYER
-        bne ses_pplayer
-        lda #P_GREEN1
-        sta sprite_tint
-        jmp SelectPlayerSprite
-ses_pplayer
-        cmp #E_PPLAYER1
-        beq ses_purple_player
-        cmp #E_PPLAYER2
-        bne ses_crate1
-ses_purple_player
-        lda #P_BLUE
-        sta sprite_tint
-        jmp SelectPlayerSprite
-ses_player
-        jmp SelectPlayerSprite
-ses_crate1
-        cmp #E_CRATE1
-        bne ses_crate2
-        mwa #spr_crate1 str_ptr
-        rts
-ses_crate2
-        cmp #E_CRATE2
-        bne ses_gcrate
-        mwa #spr_crate2 str_ptr
-        rts
-ses_gcrate
-        cmp #E_GCRATE
-        bne ses_pcrate
-        lda #P_GREEN1
-        sta sprite_tint
-        mwa #spr_crate1 str_ptr
-        rts
-ses_pcrate
-        cmp #E_PCRATE1
-        beq ses_purple_crate
-        cmp #E_PCRATE2
-        bne ses_key1
-ses_purple_crate
-        lda #P_BLUE
-        sta sprite_tint
-        mwa #spr_crate1 str_ptr
-        rts
-ses_key1
-        cmp #E_KEY1
-        bne ses_key2
-        mwa #spr_key1 str_ptr
-        rts
-ses_key2
-        cmp #E_KEY2
-        bne ses_gkey
-        mwa #spr_key2 str_ptr
-        rts
-ses_gkey
-        cmp #E_GKEY
-        bne ses_pkey
-        lda #P_GREEN1
-        sta sprite_tint
-        mwa #spr_key1 str_ptr
-        rts
-ses_pkey
-        cmp #E_PKEY1
-        beq ses_purple_key
-        cmp #E_PKEY2
-        bne ses_dead1
-ses_purple_key
-        lda #P_BLUE
-        sta sprite_tint
-        mwa #spr_key1 str_ptr
-        rts
-ses_dead1
-        cmp #E_DEAD1
-        beq ses_dead
-        cmp #E_DEAD2
-        beq ses_dead
-        cmp #E_GDEAD
-        bne ses_blank
-        jmp ses_dead
-ses_dead
-        mwa #spr_dead str_ptr
-        rts
-ses_blank
-        mwa #spr_blank str_ptr
-        rts
-
-; All controllable player families share the same direction and walk frames.
-; Green and immutable blue players are recolored by sprite_tint; the normal
-; player keeps the four source colors in the artwork.
-SelectPlayerSprite
-        lda direction
-        asl
-        ora player_frame
-        tax
-        lda player_sprite_lo,x
-        sta str_ptr
-        lda player_sprite_hi,x
-        sta str_ptr+1
-        rts
-
-; Compute exposed wall sides once. DrawSpriteRow applies these edges while it
-; paints the wall face, replacing the former four extra sprite-overlay passes.
-PrepareWallEdges
-        lda #0
-        sta wall_edges
-        lda sprite_wall_mode
-        cmp #2
-        bne pwe_yellow_edge
-        lda #P_GREEN2
-        bne pwe_store_edge_color
-pwe_yellow_edge
-        lda #P_DARK
-pwe_store_edge_color
-        sta wall_edge_color
-
-        lda board_pos_y
-        beq pwe_mark_top
-        sec
-        sbc #1
-        tay
-        lda board_pos_x
-        clc
-        adc room_start
-        tax
-        jsr GetEntity
-        jsr IsSameWall
-        bcs pwe_check_bottom
-pwe_mark_top
-        lda wall_edges
-        ora #WALL_EDGE_TOP
-        sta wall_edges
-
-pwe_check_bottom
-        lda board_pos_y
-        cmp #BOARD_H-1
-        beq pwe_mark_bottom
-        clc
-        adc #1
-        tay
-        lda board_pos_x
-        clc
-        adc room_start
-        tax
-        jsr GetEntity
-        jsr IsSameWall
-        bcs pwe_check_left
-pwe_mark_bottom
-        lda wall_edges
-        ora #WALL_EDGE_BOTTOM
-        sta wall_edges
-
-pwe_check_left
-        lda board_pos_x
-        beq pwe_mark_left
-        sec
-        sbc #1
-        clc
-        adc room_start
-        tax
-        ldy board_pos_y
-        jsr GetEntity
-        jsr IsSameWall
-        bcs pwe_check_right
-pwe_mark_left
-        lda wall_edges
-        ora #WALL_EDGE_LEFT
-        sta wall_edges
-
-pwe_check_right
-        lda board_pos_x
-        cmp #ROOM_W-1
-        beq pwe_mark_right
-        clc
-        adc #1
-        clc
-        adc room_start
-        tax
-        ldy board_pos_y
-        jsr GetEntity
-        jsr IsSameWall
-        bcs pwe_done
-pwe_mark_right
-        lda wall_edges
-        ora #WALL_EDGE_RIGHT
-        sta wall_edges
-pwe_done
-        rts
-
-; A=neighbor entity. Carry set when it belongs to the current wall family.
-IsSameWall
-        ldx sprite_wall_mode
-        cpx #2
-        beq isw_green
-        cmp #E_WALL1
-        beq isw_yes
-        cmp #E_WALL2
-        beq isw_yes
-        clc
-        rts
-isw_green
-        cmp #E_GWALL
-        beq isw_yes
-        clc
-        rts
-isw_yes
-        sec
-        rts
-
-; X=local x, Y=local y. Return X=(y*13)+x for the visible-room caches.
-CalcVisibleIndex
-        stx calc_x
-        tya
-        asl
-        asl
-        sta math_temp            ; 4*y
-        tya
-        asl
-        asl
-        asl                      ; 8*y
-        clc
-        adc math_temp            ; 12*y
-        clc
-        adc calc_x
-        tax
-        rts
-
-; Collapse entities with identical artwork to a shared cache id.
-NormalizeVisualEntity
-        cmp #E_WALL2
-        bne nve_lock2
-        lda #E_WALL1
-        rts
-nve_lock2
-        cmp #E_LOCK2
-        bne nve_player2
-        lda #E_LOCK1
-        rts
-nve_player2
-        cmp #E_PLAYER2
-        bne nve_pplayer2
-        lda #E_PLAYER1
-        rts
-nve_pplayer2
-        cmp #E_PPLAYER2
-        bne nve_crate2
-        lda #E_PPLAYER1
-        rts
-nve_crate2
-        cmp #E_CRATE2
-        bne nve_pcrate2
-        lda #E_CRATE1
-        rts
-nve_pcrate2
-        cmp #E_PCRATE2
-        bne nve_key2
-        lda #E_PCRATE1
-        rts
-nve_key2
-        cmp #E_KEY2
-        bne nve_pkey2
-        lda #E_KEY1
-        rts
-nve_pkey2
-        cmp #E_PKEY2
-        bne nve_dead2
-        lda #E_PKEY1
-        rts
-nve_dead2
-        cmp #E_DEAD2
-        bne nve_gdead
-        lda #E_DEAD1
-        rts
-nve_gdead
-        cmp #E_GDEAD
-        bne nve_done
-        lda #E_DEAD1
-nve_done
-        rts
-
-; Record the completed tile so a later flickscreen transition can compare the
-; next room directly with what is actually visible, not with mutable game data.
-UpdateVisibleCache
-        ldx board_pos_x
-        ldy board_pos_y
-        jsr CalcVisibleIndex
-        stx visible_index
-
-        lda board_pos_x
-        clc
-        adc room_start
-        tax
-        ldy board_pos_y
-        jsr GetEntity
-        jsr NormalizeVisualEntity
-        ldx visible_index
-        sta VISIBLE_ENTITY,x
-
-        lda board_pos_x
-        clc
-        adc room_start
-        tax
-        ldy board_pos_y
-        jsr GetFloor
-        ldx visible_index
-        sta VISIBLE_FLOOR,x
-        rts
-
-; X/Y = 13x13 screen cell, str_ptr = 42-byte 6x7 sprite.
-DrawSprite
-        stx draw_x
-        sty draw_y
-        jsr PositionSprite
-        lda #0
-        sta sprite_source_index
-        lda #SPRITE_H
-        sta sprite_rows
-ds_source_row
-        lda sprite_source_index
-        sta sprite_row_start
-        lda #2                  ; seven source rows = fourteen scanlines
-        sta sprite_repeats
-ds_repeat_row
-        lda sprite_row_start
-        sta sprite_source_index
-        jsr DrawSpriteRow
-        jsr NextBitmapLine
-        dec sprite_repeats
-        bne ds_repeat_row
-        dec sprite_rows
-        bne ds_source_row
-        rts
-
-; X/Y = screen cell. Calculate its first GTIA pixel and bitmap scanline.
-PositionSprite
-        txa
-        asl
-        sta math_temp
-        asl
-        clc
-        adc math_temp
-        clc
-        adc #BOARD_X
-        sta sprite_base_x
-        tya
-        asl
-        sta math_temp
-        asl
-        asl
-        asl
-        sec
-        sbc math_temp
-        clc
-        adc #BOARD_Y
-        sta sprite_base_y
-        cmp #64
-        bcc ps_first_half
-        sec
-        sbc #64
-        cmp #64
-        bcc ps_second_half
-        sec
-        sbc #64
-        tax
-        mwa #GAME_SCREEN3 dest_ptr
-        jmp ps_seek_start
-ps_second_half
-        tax
-        mwa #GAME_SCREEN2 dest_ptr
-        jmp ps_seek_start
-ps_first_half
-        tax
-        mwa #GAME_SCREEN1 dest_ptr
-ps_seek_start
-        cpx #0
-        beq ps_row_ready
-ps_seek_row
-        clc
-        lda dest_ptr
-        adc #GAME_ROW_BYTES
-        sta dest_ptr
-        bcc ps_seek_no_carry
-        inc dest_ptr+1
-ps_seek_no_carry
-        dex
-        bne ps_seek_row
-ps_row_ready
-        rts
-
-; Clear one 6x14 tile directly as four packed bytes per scanline. BOARD_X is
-; odd and every tile is six color clocks wide, so this preserves the outside
-; nibbles while replacing the six interior pixels with background color 8.
-ClearCurrentTile
-        ldx board_pos_x
-        ldy board_pos_y
-        jsr PositionSprite
-        lda sprite_base_x
-        lsr
-        sta tile_byte_offset
-        ldx #SPRITE_H*2
-cct_line
-        ldy tile_byte_offset
-        lda (dest_ptr),y
-        and #$f0
-        ora #P_BROWN
-        sta (dest_ptr),y
-        iny
-        lda #$88
-        sta (dest_ptr),y
-        iny
-        sta (dest_ptr),y
-        iny
-        lda (dest_ptr),y
-        and #$0f
-        ora #P_BROWN*16
-        sta (dest_ptr),y
-        jsr NextBitmapLine
-        dex
-        bne cct_line
-        rts
-
-DrawSpriteRow
-        lda #0
-        sta sprite_col
-dsr_pixel
-        ldy sprite_source_index
-        lda (str_ptr),y
-        inc sprite_source_index
-        cmp #P_TRANS
-        beq dsr_next
-        ldx sprite_tint
-        cpx #P_TRANS
-        beq dsr_source_color
-        txa
-dsr_source_color
-        sta pixel_color
-        lda sprite_wall_mode
-        beq dsr_have_color
-        lda wall_edges
-        and #WALL_EDGE_TOP
-        beq dsr_wall_bottom
-        lda sprite_row_start
-        beq dsr_edge_color
-dsr_wall_bottom
-        lda wall_edges
-        and #WALL_EDGE_BOTTOM
-        beq dsr_wall_left
-        lda sprite_row_start
-        cmp #SPRITE_W*(SPRITE_H-1)
-        beq dsr_edge_color
-dsr_wall_left
-        lda wall_edges
-        and #WALL_EDGE_LEFT
-        beq dsr_wall_right
-        lda sprite_col
-        beq dsr_edge_color
-dsr_wall_right
-        lda wall_edges
-        and #WALL_EDGE_RIGHT
-        beq dsr_have_color
-        lda sprite_col
-        cmp #SPRITE_W-1
-        bne dsr_have_color
-dsr_edge_color
-        lda wall_edge_color
-        sta pixel_color
-dsr_have_color
-        lda sprite_base_x
-        clc
-        adc sprite_col
-        sta pixel_x
-        jsr PutGtiaPixel
-dsr_next
-        inc sprite_col
-        lda sprite_col
-        cmp #SPRITE_W
-        bne dsr_pixel
-        rts
-
-NextBitmapLine
-        clc
-        lda dest_ptr
-        adc #GAME_ROW_BYTES
-        sta dest_ptr
-        bcc nbl_done
-        inc dest_ptr+1
-nbl_done
-        ; Each display-list bank contains exactly 64 lines (64*40=$0a00
-        ; bytes), but the banks live at $4000, $5000, and $6000 rather than
-        ; consecutively. A 14-line tile can straddle either boundary, so remap
-        ; the pointer instead of writing into the unused $4a00/$5a00 gaps.
-        lda dest_ptr
-        bne nbl_return
-        lda dest_ptr+1
-        cmp #>GAME_SCREEN1_END
-        beq nbl_bank2
-        cmp #>GAME_SCREEN2_END
-        beq nbl_bank3
-nbl_return
-        rts
-nbl_bank2
-        mwa #GAME_SCREEN2 dest_ptr
-        rts
-nbl_bank3
-        mwa #GAME_SCREEN3 dest_ptr
-        rts
-
-PutGtiaPixel
-        lda pixel_x
-        lsr
-        tay
-        lda pixel_x
-        and #1
-        bne pgp_low
-        lda pixel_color
-        asl
-        asl
-        asl
-        asl
-        sta pixel_bits
-        lda (dest_ptr),y
-        and #$0f
-        ora pixel_bits
-        sta (dest_ptr),y
-        rts
-pgp_low
-        lda (dest_ptr),y
-        and #$f0
-        ora pixel_color
-        sta (dest_ptr),y
-        rts
-
+        icl 'engine.asm'
 ClearGameBitmap
         mwa #GAME_SCREEN1 dest_ptr
         ldx #10
@@ -2670,7 +1693,7 @@ ClearGameBitmap
 ClearGamePages
 cgb_page
         ldy #0
-        lda #$88
+        lda #$00
 cgb_byte
         sta (dest_ptr),y
         iny
@@ -2691,6 +1714,7 @@ cts_loop
         rts
 
 SetTextDisplay
+        jsr HideHero
         lda #0
         sta GPRIOR
         sta PRIOR
@@ -2705,31 +1729,6 @@ SetTextDisplay
         sta COLOR3
         lda #$02
         sta COLBK
-        rts
-
-SetGameDisplay
-        lda #$22
-        sta PCOLR0              ; dark brown mortar and outlines
-        lda #$28
-        sta PCOLR1              ; orange/red
-        lda #$0e
-        sta PCOLR2              ; white/gray
-        lda #$86
-        sta PCOLR3              ; blue/purple
-        lda #$08
-        sta COLOR0              ; neutral gray, reserved for inactive players
-        lda #$c8
-        sta COLOR1              ; light green
-        lda #$c4
-        sta COLOR2              ; green
-        lda #$1e
-        sta COLOR3              ; yellow
-        lda #$24
-        sta COLBK               ; brown
-        lda #$80
-        sta GPRIOR
-        sta PRIOR
-        mwa #DLIST_GAME SDLSTL
         rts
 
 InitCharset
@@ -3006,7 +2005,16 @@ ShowIntro
         sta str_ptr
         lda level_title_hi,x
         sta str_ptr+1
-        lda #0
+        ldy #$ff                ; in the middle of the 20 columns
+si_length
+        iny
+        lda (str_ptr),y
+        bne si_length
+        sty print_col
+        lda #20
+        sec
+        sbc print_col
+        lsr @
         ldx #9
         ldy #$40
         jsr PrintAt
@@ -3153,15 +2161,13 @@ tone_wait
         sta mus_sfx
         rts
 
-UpdateMoveSound
-        lda move_sound_timer
-        beq ums_done
-        dec move_sound_timer
-        bne ums_done
-        lda #0
+; A=pitch, X=frames.  Does not wait; GameVbi ends it.
+Sfx
+        sta AUDF4
+        lda #$a6
         sta AUDC4
         sta mus_sfx
-ums_done
+        stx move_sound_timer
         rts
 
 VictorySound
@@ -3180,185 +2186,6 @@ VictorySound
         rts
 
 ; ---------------------------------------------------------------------------
-; Sprite data (6x7 pixels, doubled vertically to square-looking 6x14 tiles)
-; ---------------------------------------------------------------------------
-
-spr_blank
-        :SPRITE_SIZE dta P_TRANS
-
-spr_flag
-        dta P_TRANS,P_YELLOW,P_YELLOW,P_YELLOW,P_YELLOW,P_TRANS
-        dta P_TRANS,P_YELLOW,P_YELLOW,P_YELLOW,P_YELLOW,P_TRANS
-        dta P_TRANS,P_YELLOW,P_YELLOW,P_YELLOW,P_YELLOW,P_TRANS
-        dta P_TRANS,P_YELLOW,P_YELLOW,P_YELLOW,P_YELLOW,P_TRANS
-        dta P_TRANS,P_TRANS,P_TRANS,P_TRANS,P_DARK,P_TRANS
-        dta P_TRANS,P_TRANS,P_TRANS,P_TRANS,P_DARK,P_TRANS
-        dta P_TRANS,P_TRANS,P_TRANS,P_TRANS,P_DARK,P_TRANS
-spr_nflag
-        dta P_TRANS,P_ORANGE,P_ORANGE,P_ORANGE,P_ORANGE,P_YELLOW
-        dta P_TRANS,P_ORANGE,P_ORANGE,P_ORANGE,P_ORANGE,P_YELLOW
-        dta P_TRANS,P_ORANGE,P_ORANGE,P_ORANGE,P_ORANGE,P_YELLOW
-        dta P_TRANS,P_ORANGE,P_ORANGE,P_ORANGE,P_ORANGE,P_YELLOW
-        dta P_TRANS,P_TRANS,P_TRANS,P_TRANS,P_TRANS,P_YELLOW
-        dta P_TRANS,P_TRANS,P_TRANS,P_TRANS,P_TRANS,P_YELLOW
-        dta P_TRANS,P_TRANS,P_TRANS,P_TRANS,P_TRANS,P_YELLOW
-spr_target
-        dta P_TRANS,P_TRANS,P_TRANS,P_TRANS,P_TRANS,P_TRANS
-        dta P_TRANS,P_BLUE,P_BLUE,P_BLUE,P_BLUE,P_TRANS
-        dta P_TRANS,P_BLUE,P_TRANS,P_TRANS,P_BLUE,P_TRANS
-        dta P_TRANS,P_BLUE,P_WHITE,P_WHITE,P_BLUE,P_TRANS
-        dta P_TRANS,P_BLUE,P_TRANS,P_TRANS,P_BLUE,P_TRANS
-        dta P_TRANS,P_BLUE,P_BLUE,P_BLUE,P_BLUE,P_TRANS
-        dta P_TRANS,P_TRANS,P_TRANS,P_TRANS,P_TRANS,P_TRANS
-
-; Brick faces keep their outermost pixels solid. Exposed boundaries are drawn
-; afterward by the edge overlays, so adjoining cells become one continuous wall.
-spr_wall1
-spr_wall2
-        dta P_YELLOW,P_YELLOW,P_YELLOW,P_YELLOW,P_YELLOW,P_YELLOW
-        dta P_YELLOW,P_DARK,P_DARK,P_YELLOW,P_DARK,P_YELLOW
-        dta P_YELLOW,P_YELLOW,P_YELLOW,P_YELLOW,P_YELLOW,P_YELLOW
-        dta P_YELLOW,P_DARK,P_YELLOW,P_DARK,P_DARK,P_YELLOW
-        dta P_YELLOW,P_YELLOW,P_YELLOW,P_YELLOW,P_YELLOW,P_YELLOW
-        dta P_YELLOW,P_DARK,P_DARK,P_DARK,P_YELLOW,P_YELLOW
-        dta P_YELLOW,P_YELLOW,P_YELLOW,P_YELLOW,P_YELLOW,P_YELLOW
-spr_gwall
-        dta P_GREEN1,P_GREEN1,P_GREEN1,P_GREEN1,P_GREEN1,P_GREEN1
-        dta P_GREEN1,P_GREEN2,P_GREEN2,P_GREEN1,P_GREEN2,P_GREEN1
-        dta P_GREEN1,P_GREEN1,P_GREEN1,P_GREEN1,P_GREEN1,P_GREEN1
-        dta P_GREEN1,P_GREEN2,P_GREEN1,P_GREEN2,P_GREEN2,P_GREEN1
-        dta P_GREEN1,P_GREEN1,P_GREEN1,P_GREEN1,P_GREEN1,P_GREEN1
-        dta P_GREEN1,P_GREEN2,P_GREEN2,P_GREEN2,P_GREEN1,P_GREEN1
-        dta P_GREEN1,P_GREEN1,P_GREEN1,P_GREEN1,P_GREEN1,P_GREEN1
-
-spr_lock1
-spr_lock2
-        dta P_TRANS,P_TRANS,P_YELLOW,P_YELLOW,P_TRANS,P_TRANS
-        dta P_TRANS,P_YELLOW,P_TRANS,P_TRANS,P_YELLOW,P_TRANS
-        dta P_TRANS,P_YELLOW,P_YELLOW,P_YELLOW,P_YELLOW,P_TRANS
-        dta P_YELLOW,P_YELLOW,P_TRANS,P_YELLOW,P_YELLOW,P_YELLOW
-        dta P_YELLOW,P_YELLOW,P_YELLOW,P_YELLOW,P_YELLOW,P_YELLOW
-        dta P_YELLOW,P_YELLOW,P_YELLOW,P_YELLOW,P_YELLOW,P_YELLOW
-        dta P_TRANS,P_YELLOW,P_YELLOW,P_YELLOW,P_YELLOW,P_TRANS
-spr_key1
-spr_key2
-        dta P_TRANS,P_TRANS,P_TRANS,P_TRANS,P_TRANS,P_TRANS
-        dta P_YELLOW,P_YELLOW,P_YELLOW,P_TRANS,P_TRANS,P_TRANS
-        dta P_YELLOW,P_TRANS,P_YELLOW,P_YELLOW,P_YELLOW,P_YELLOW
-        dta P_YELLOW,P_YELLOW,P_YELLOW,P_TRANS,P_YELLOW,P_TRANS
-        dta P_TRANS,P_TRANS,P_YELLOW,P_YELLOW,P_YELLOW,P_TRANS
-        dta P_TRANS,P_TRANS,P_TRANS,P_TRANS,P_TRANS,P_TRANS
-        dta P_TRANS,P_TRANS,P_TRANS,P_TRANS,P_TRANS,P_TRANS
-
-; Normal players keep their black/orange/white/blue colors. The same frames are
-; tinted solid green or blue for the other active player families.
-spr_player_up0
-        dta P_TRANS,P_DARK,P_DARK,P_DARK,P_DARK,P_TRANS
-        dta P_TRANS,P_DARK,P_DARK,P_DARK,P_DARK,P_TRANS
-        dta P_TRANS,P_ORANGE,P_ORANGE,P_ORANGE,P_ORANGE,P_TRANS
-        dta P_WHITE,P_WHITE,P_WHITE,P_WHITE,P_WHITE,P_WHITE
-        dta P_TRANS,P_WHITE,P_WHITE,P_WHITE,P_WHITE,P_TRANS
-        dta P_TRANS,P_BLUE,P_BLUE,P_BLUE,P_BLUE,P_TRANS
-        dta P_TRANS,P_BLUE,P_TRANS,P_TRANS,P_BLUE,P_TRANS
-spr_player_up1
-        dta P_TRANS,P_DARK,P_DARK,P_DARK,P_DARK,P_TRANS
-        dta P_TRANS,P_DARK,P_DARK,P_DARK,P_DARK,P_TRANS
-        dta P_TRANS,P_ORANGE,P_ORANGE,P_ORANGE,P_ORANGE,P_TRANS
-        dta P_WHITE,P_WHITE,P_WHITE,P_WHITE,P_WHITE,P_WHITE
-        dta P_TRANS,P_WHITE,P_WHITE,P_WHITE,P_WHITE,P_TRANS
-        dta P_TRANS,P_BLUE,P_BLUE,P_BLUE,P_BLUE,P_TRANS
-        dta P_BLUE,P_TRANS,P_TRANS,P_TRANS,P_TRANS,P_BLUE
-spr_player_down0
-        dta P_TRANS,P_DARK,P_DARK,P_DARK,P_DARK,P_TRANS
-        dta P_TRANS,P_ORANGE,P_DARK,P_DARK,P_ORANGE,P_TRANS
-        dta P_TRANS,P_ORANGE,P_ORANGE,P_ORANGE,P_ORANGE,P_TRANS
-        dta P_WHITE,P_WHITE,P_WHITE,P_WHITE,P_WHITE,P_WHITE
-        dta P_TRANS,P_WHITE,P_WHITE,P_WHITE,P_WHITE,P_TRANS
-        dta P_TRANS,P_BLUE,P_BLUE,P_BLUE,P_BLUE,P_TRANS
-        dta P_TRANS,P_BLUE,P_TRANS,P_TRANS,P_BLUE,P_TRANS
-spr_player_down1
-        dta P_TRANS,P_DARK,P_DARK,P_DARK,P_DARK,P_TRANS
-        dta P_TRANS,P_ORANGE,P_DARK,P_DARK,P_ORANGE,P_TRANS
-        dta P_TRANS,P_ORANGE,P_ORANGE,P_ORANGE,P_ORANGE,P_TRANS
-        dta P_WHITE,P_WHITE,P_WHITE,P_WHITE,P_WHITE,P_WHITE
-        dta P_TRANS,P_WHITE,P_WHITE,P_WHITE,P_WHITE,P_TRANS
-        dta P_TRANS,P_BLUE,P_BLUE,P_BLUE,P_BLUE,P_TRANS
-        dta P_BLUE,P_TRANS,P_TRANS,P_TRANS,P_TRANS,P_BLUE
-spr_player_left0
-        dta P_TRANS,P_DARK,P_DARK,P_DARK,P_TRANS,P_TRANS
-        dta P_ORANGE,P_ORANGE,P_DARK,P_ORANGE,P_TRANS,P_TRANS
-        dta P_TRANS,P_ORANGE,P_ORANGE,P_ORANGE,P_TRANS,P_TRANS
-        dta P_WHITE,P_WHITE,P_WHITE,P_WHITE,P_WHITE,P_TRANS
-        dta P_TRANS,P_WHITE,P_WHITE,P_WHITE,P_TRANS,P_TRANS
-        dta P_TRANS,P_BLUE,P_BLUE,P_BLUE,P_TRANS,P_TRANS
-        dta P_BLUE,P_TRANS,P_TRANS,P_BLUE,P_TRANS,P_TRANS
-spr_player_left1
-        dta P_TRANS,P_DARK,P_DARK,P_DARK,P_TRANS,P_TRANS
-        dta P_ORANGE,P_ORANGE,P_DARK,P_ORANGE,P_TRANS,P_TRANS
-        dta P_TRANS,P_ORANGE,P_ORANGE,P_ORANGE,P_TRANS,P_TRANS
-        dta P_WHITE,P_WHITE,P_WHITE,P_WHITE,P_WHITE,P_TRANS
-        dta P_TRANS,P_WHITE,P_WHITE,P_WHITE,P_TRANS,P_TRANS
-        dta P_TRANS,P_BLUE,P_BLUE,P_BLUE,P_TRANS,P_TRANS
-        dta P_TRANS,P_BLUE,P_TRANS,P_TRANS,P_BLUE,P_TRANS
-spr_player_right0
-        dta P_TRANS,P_TRANS,P_DARK,P_DARK,P_DARK,P_TRANS
-        dta P_TRANS,P_TRANS,P_ORANGE,P_DARK,P_ORANGE,P_ORANGE
-        dta P_TRANS,P_TRANS,P_ORANGE,P_ORANGE,P_ORANGE,P_TRANS
-        dta P_TRANS,P_WHITE,P_WHITE,P_WHITE,P_WHITE,P_WHITE
-        dta P_TRANS,P_TRANS,P_WHITE,P_WHITE,P_WHITE,P_TRANS
-        dta P_TRANS,P_TRANS,P_BLUE,P_BLUE,P_BLUE,P_TRANS
-        dta P_TRANS,P_TRANS,P_BLUE,P_TRANS,P_TRANS,P_BLUE
-spr_player_right1
-        dta P_TRANS,P_TRANS,P_DARK,P_DARK,P_DARK,P_TRANS
-        dta P_TRANS,P_TRANS,P_ORANGE,P_DARK,P_ORANGE,P_ORANGE
-        dta P_TRANS,P_TRANS,P_ORANGE,P_ORANGE,P_ORANGE,P_TRANS
-        dta P_TRANS,P_WHITE,P_WHITE,P_WHITE,P_WHITE,P_WHITE
-        dta P_TRANS,P_TRANS,P_WHITE,P_WHITE,P_WHITE,P_TRANS
-        dta P_TRANS,P_TRANS,P_BLUE,P_BLUE,P_BLUE,P_TRANS
-        dta P_TRANS,P_BLUE,P_TRANS,P_TRANS,P_BLUE,P_TRANS
-
-spr_dead
-        dta P_TRANS,P_GRAY,P_GRAY,P_GRAY,P_GRAY,P_TRANS
-        dta P_TRANS,P_GRAY,P_WHITE,P_WHITE,P_GRAY,P_TRANS
-        dta P_TRANS,P_WHITE,P_WHITE,P_WHITE,P_WHITE,P_TRANS
-        dta P_GRAY,P_GRAY,P_GRAY,P_GRAY,P_GRAY,P_GRAY
-        dta P_TRANS,P_GRAY,P_GRAY,P_GRAY,P_GRAY,P_TRANS
-        dta P_TRANS,P_GRAY,P_TRANS,P_TRANS,P_GRAY,P_TRANS
-        dta P_GRAY,P_TRANS,P_TRANS,P_TRANS,P_TRANS,P_GRAY
-
-spr_crate1
-spr_crate2
-        dta P_YELLOW,P_YELLOW,P_YELLOW,P_YELLOW,P_YELLOW,P_YELLOW
-        dta P_YELLOW,P_TRANS,P_TRANS,P_TRANS,P_TRANS,P_YELLOW
-        dta P_YELLOW,P_TRANS,P_YELLOW,P_YELLOW,P_TRANS,P_YELLOW
-        dta P_YELLOW,P_TRANS,P_YELLOW,P_YELLOW,P_TRANS,P_YELLOW
-        dta P_YELLOW,P_TRANS,P_TRANS,P_TRANS,P_TRANS,P_YELLOW
-        dta P_YELLOW,P_YELLOW,P_YELLOW,P_YELLOW,P_YELLOW,P_YELLOW
-        dta P_TRANS,P_YELLOW,P_YELLOW,P_YELLOW,P_YELLOW,P_TRANS
-spr_death
-        dta P_TRANS,P_ORANGE,P_TRANS,P_TRANS,P_ORANGE,P_TRANS
-        dta P_ORANGE,P_ORANGE,P_ORANGE,P_ORANGE,P_ORANGE,P_ORANGE
-        dta P_TRANS,P_ORANGE,P_TRANS,P_ORANGE,P_ORANGE,P_TRANS
-        dta P_ORANGE,P_ORANGE,P_ORANGE,P_ORANGE,P_ORANGE,P_ORANGE
-        dta P_TRANS,P_ORANGE,P_ORANGE,P_TRANS,P_ORANGE,P_TRANS
-        dta P_ORANGE,P_ORANGE,P_ORANGE,P_ORANGE,P_ORANGE,P_ORANGE
-        dta P_TRANS,P_ORANGE,P_TRANS,P_TRANS,P_ORANGE,P_TRANS
-
-player_sprite_lo
-        dta l(spr_player_up0),l(spr_player_up1)
-        dta l(spr_player_down0),l(spr_player_down1)
-        dta l(spr_player_left0),l(spr_player_left1)
-        dta l(spr_player_right0),l(spr_player_right1)
-player_sprite_hi
-        dta h(spr_player_up0),h(spr_player_up1)
-        dta h(spr_player_down0),h(spr_player_down1)
-        dta h(spr_player_left0),h(spr_player_left1)
-        dta h(spr_player_right0),h(spr_player_right1)
-
-; ---------------------------------------------------------------------------
-; Tables, text, and mutable state
-; ---------------------------------------------------------------------------
-
 dx_table dta 0,0,$ff,1
 dy_table dta $ff,1,0,0
 row_offset_lo
@@ -3455,13 +2282,11 @@ reset2_y dta $ff
 moves dta 0
 pushes dta 0
 direction dta 0
-player_frame dta 0
 next_x dta 0
 next_y dta 0
 scan_x dta 0
 scan_y dta 0
 scan_entity dta 0
-scan_spawn dta 0
 shift_x dta 0
 shift_y dta 0
 chain_len dta 0
@@ -3497,37 +2322,15 @@ found_y dta 0
 transfer_type dta 0
 dead_player_type dta 0
 reset_family dta 0
-restore_entity dta 0
 has_target dta 0
 open_target dta 0
 floor_temp dta 0
 room_start dta 0
 drawn_room_start dta 0
-dirty_world_x dta 0
-dirty_entity dta 0
-dirty_old_entity dta 0
 visible_index dta 0
 board_pos_x dta 0
 board_pos_y dta 0
-drawn_floor dta 0
-draw_x dta 0
-draw_y dta 0
-sprite_base_x dta 0
-sprite_base_y dta 0
-tile_byte_offset dta 0
-sprite_source_index dta 0
-sprite_row_start dta 0
-sprite_rows dta 0
-sprite_repeats dta 0
-sprite_wall_mode dta 0
-sprite_tint dta P_TRANS
 wall_edges dta 0
-wall_edge_color dta P_DARK
-skip_tile_clear dta 0
-sprite_col dta 0
-pixel_x dta 0
-pixel_color dta 0
-pixel_bits dta 0
 math_temp dta 0
 print_col dta 0
 text_color dta 0
@@ -3535,6 +2338,7 @@ text_color dta 0
 MusicVbi
         cld
         jsr mus_frame
+        jsr GameVbi
         jmp XITVBV
 
         icl '../../../makeatarimusic/player/player.asm'
@@ -3639,7 +2443,7 @@ description_page_5
         dta $ff
 
 ; Level data occupies its own high-memory XEX segment.
-        icl 'levels.inc'
+        icl 'gfxdata.inc'
 
 ; ---------------------------------------------------------------------------
 ; Display lists
@@ -3652,6 +2456,7 @@ description_page_5
         dta $41,a(DLIST_TEXT)
 
         org DLIST_GAME
+        dta $70,$70,$70
         dta $4f,a(GAME_SCREEN1)
         :63 dta $0f
         dta $4f,a(GAME_SCREEN2)
