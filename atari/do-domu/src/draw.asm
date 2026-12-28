@@ -350,6 +350,28 @@ draw_goal1
         jsr anim_at
         lda #12
         jsr fx_sub
+        jsr draw
+        lda home                ; an arrow over his car: other cars may stand here
+        bne draw_none
+        lda goalan
+        cmp #$ff
+        bne draw_none
+        lda cop
+        bne draw_none
+        lda #<F_MARK
+        ldy #>F_MARK
+        jsr fid_set
+        lda cyc8
+        jsr fid_add
+        clc
+        lda fx
+        adc #16
+        sta fx
+        bcc draw_mark1
+        inc fx+1
+draw_mark1
+        lda #4
+        jsr fy_add
         jmp draw
 
 fid_set sta fid

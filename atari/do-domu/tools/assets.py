@@ -76,6 +76,12 @@ def stand_in(name):
         if kind == 'full':
             d.text((10, 4), name, fill=(255, 255, 255, 255), font=f)
         return im
+    if name == 'mark':                      # an arrow that hops
+        for i in range(n):
+            x, y = i * w, (0, 1, 2, 3, 3, 2, 1, 0)[i]
+            d.polygon([(x + 5, y), (x + 10, y), (x + 10, y + 5), (x + 14, y + 5), (x + 8, y + 12), (x + 7, y + 12), (x + 1, y + 5), (x + 5, y + 5)],
+                      fill=(255, 216, 60, 255), outline=(40, 20, 30, 255))
+        return im
     for i in range(n):
         x, lean = i * w, (0, 1, 2, 1, 0, -1, -2, -1)[i % 8]
         if kind == 'cut':
@@ -397,7 +403,7 @@ def street(m, n, car):
     house = goal // 12 not in lanes
     zebra = min(free, key=lambda c: abs(c - (goal % 12 if house else 5.5)), default=None)
     ground = []
-    glow = [(o, 0) for o in lamps] + ([(goal, 1)] if house else [])
+    glow = [(o, 0) for o in lamps] + [(goal, 1 if house else 0)]
     for i in range(96):
         r, c = divmod(i, 12)
         t = (r + c) % 2
