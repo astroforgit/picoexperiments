@@ -54,6 +54,15 @@ root:
 - Z or OPTION: undo one move
 - R or SELECT: restart the level
 
+## Rule test
+
+```sh
+python3 tools/test_rules.py 18 19    # levels; needs py65
+```
+
+runs the assembled move and rule code over `../tests/traces.json`, whose boards were
+compared with the official PuzzleScript engine. All levels together take several minutes.
+
 ## Port details
 
 - Includes all 21 maps from the browser/PuzzleScript version.

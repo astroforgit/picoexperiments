@@ -1,0 +1,5 @@
+channel/.seen-*
+art/source/
+art/preview/
+art/preview.png
+__pycache__/

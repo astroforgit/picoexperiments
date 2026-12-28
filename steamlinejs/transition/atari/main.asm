@@ -296,6 +296,10 @@ rj_done
 ; ---------------------------------------------------------------------------
 
 TryMove
+        ldx player_type
+        bne tm_alive
+        jmp tm_blocked
+tm_alive
         sta direction
         tax
         lda player_x
@@ -811,6 +815,17 @@ HandleDeath
         lda #E_NONE
         jsr SetEntity
 
+        ; First source rule: a Player1 with a start place keeps being Player1.
+        lda dead_player_type
+        cmp #E_PLAYER1
+        bne hd_other
+        lda reset1_x
+        cmp #$ff
+        beq hd_other
+        lda #E_DEAD1
+        jsr FindTypeAll
+        bcs hd_player1
+hd_other
         lda #E_DEAD1
         jsr FindTypeRoom2
         bcs hd_player2
@@ -826,7 +841,7 @@ HandleDeath
         lda #E_DEAD2
         jsr FindTypeAll
         bcs hd_player2
-        jmp hd_old_reset
+        jmp hd_sound            ; no body left: the player is gone, as in the source
 
 hd_player1
         lda #E_PLAYER1
@@ -854,34 +869,16 @@ hd_place
         jsr SetEntity
         jmp hd_sound
 
-hd_old_reset
-        lda dead_player_type
-        cmp #E_PLAYER1
-        bne hd_old_player2
-        lda reset1_x
-        cmp #$ff
-        beq hd_sound
-        ldx reset1_x
-        ldy reset1_y
-        jsr GetEntity
-        bne hd_sound
-        lda #E_PLAYER1
-        jsr SetEntity
-        jmp hd_sound
-hd_old_player2
-        cmp #E_PLAYER2
-        bne hd_sound
-        lda reset2_x
-        cmp #$ff
-        beq hd_sound
-        ldx reset2_x
-        ldy reset2_y
-        jsr GetEntity
-        bne hd_sound
-        lda #E_PLAYER2
-        jsr SetEntity
 hd_sound
         jsr FindPlayer
+        bcc hd_tone
+        ldx player_x            ; the new body may lie on a hazard as well
+        ldy player_y
+        jsr GetFloor
+        and #F_DEATH
+        beq hd_tone
+        jmp HandleDeath
+hd_tone
         lda #$b8
         ldx #4
         jsr Tone
@@ -1666,6 +1663,8 @@ fp_next
         lda find_y
         cmp #BOARD_H
         bne fp_row
+        lda #E_NONE             ; nobody left: TryMove must not bring him back
+        sta player_type
         clc
         rts
 
