@@ -144,3 +144,64 @@ strip('car_enter',cars)
 strip('cop_walk',[shade(body(C[4+j],W=w,H=36+B[i],d=S[i]//2)) for i,(j,w) in enumerate(zip([0,0,1,1,0,0,1,1],[21,17,18,22,20,16,19,21]))])
 strip('cop_knock',[shade(body(C[6+j],W=20,H=36,d=d)) for j,d in [(0,0),(0,4),(0,-1),(0,3),(1,-1),(1,1)]])
 strip('cop_arrest',[shade(body(C[15],48,34+B[i]*2,35+B[i],d=S[i])) for i in range(8)])
+P=parts('props',[0,307,633,942,1254],[0,323,636,975,1254])
+P[4:8]=parts('props',[0,298,643,944,1254],[323,636])
+# Only move the named feature in an idle pose; keep supports planted.
+for k,n in enumerate(OBSTACLES):
+ w,h=[(20,25),(19,24),(21,25),(17,34),(18,21),(23,17),(21,18),(22,28),(17,28),(19,22),(17,27),(20,19)][k]
+ f=[]
+ for i in range(8):
+  j=[0,1,2,1,-1,2,-3,1][i]
+  r=[0,0,0,0,0,1,3,1][i]
+  a=scale(P[k],w,h)
+  def move(x,y,u,v,dx=0,dy=0,b=1,angle=0):
+   t=tuple(round(q) for q in (x*w,y*h,u*w,v*h))
+   patch(a,t,dx,dy,b,angle)
+  a2=blank(32,48)
+  if k==0:
+   move(.63,.61,1,1,0,-max(0,j)-r)
+   move(.2,.55,.55,.86,r,-r,1,r*6)
+  elif k==1:
+   u=a.crop((6,6,16,16));a.paste(scale(u,9+j,10),(6,6))
+   if r:move(.16,0,.6,.35,0,0,.8,-r*5)
+  elif k==2:
+   move(.74,.27,1,.54,0,-max(0,j)-r*2,1.05,j*6)
+  elif k==3:move(.26,0,1,.65,0,0,.24 if i==6 else 1+j*.12)
+  elif k==4:move(.29,.01,.91,.39,0,-max(j,0)//2-r,1,4*j)
+  elif k==5:move(.34,.26,.95,.85,0,-max(j,0)-r,1,-j*3)
+  elif k==6:move(.31,0,.73,.36,0,0,[1,1.4,.88,.67,.87,1.4,.6,1.2][i])
+  elif k==7:
+   move(0,0,1,.61,j//2,0,1,j)
+   if r:move(.55,.28,.8,.55,0,0,1.4)
+  elif k==8:move(.23,.24,.8,.83,j//2,0,1+.07*j)
+  elif k==9:move(.18,0,.77,.23,j//2,min(4,r*2),0 if r==3 else 1)
+  elif k==10:move(.6,.58,1,1,0,-r,1.9 if r else .75+.1*j)
+  elif k==11:
+   move(.48,.62,1,1,0,-max(0,j),1,-5*j)
+   if r:put(a2,scale(P[12],10,8),24,27-r*3)
+  put(a2,a,16,44)
+  if k in (3,6,7,9,10):a2=lean(a2,2*j if r else j)
+  f.append(a2)
+ strip('ob_'+n,f)
+for k,n in enumerate(['pigeon','cat','rat','paper','drone']):
+ f=[]
+ for i in range(SPEC['am_'+n][2]):
+  a=blank(SPEC['am_'+n][0],16)
+  if k==4:
+   for j in range(3):
+    t=(i+3*j)*pi/4
+    put(a,light(scale(C[10].crop((99,51,141,96)),3,3),1+.4*cos(t)),8+round(5*cos(t)),9+round(5*sin(t)))
+  else:
+   w,h=[(12,11),(18,12),(14,7),(12,8)][k]
+   z=scale(P[12+k],w,h)
+   if k==0 and i>=4:
+    wing=z.crop((1,3,8,8)).rotate([20,-30,-70,-30][i-4],expand=True)
+    put(a,z,8,14);put(a,wing,7,[12,9,8,9][i-4])
+   else:
+    if k==1:patch(z,(0,0,5,6),0,0,1,S[i]*10)
+    if k==2:patch(z,(0,3,6,7),0,B[i])
+    t=[([0,-16,0,-34]+[0]*4)[i],S[i]*2,B[i]*6,i*45][k]
+    z=z.rotate(t,expand=k==3)
+    put(a,z,a.width//2,15-abs(B[i]) if k!=3 else 14+S[i])
+  f.append(a)
+ strip('am_'+n,f)
