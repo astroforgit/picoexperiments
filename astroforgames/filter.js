@@ -2,6 +2,13 @@ const search = document.querySelector("#search");
 const platform = document.querySelector("#platform");
 const cards = [...document.querySelectorAll(".card")];
 const normalize = value => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/ł/gi, "l").toLowerCase();
+const plural = new Intl.PluralRules(document.documentElement.lang);
+function gameCount(n) {
+  const forms = document.documentElement.lang === "pl"
+    ? {one: "gra", few: "gry", many: "gier", other: "gier"}
+    : {one: "game", other: "games"};
+  return n + " " + forms[plural.select(n)];
+}
 function filterGames() {
   const term = normalize(search.value.trim());
   const machine = platform.value.toLowerCase();
@@ -10,7 +17,7 @@ function filterGames() {
     card.hidden = !normalize(card.dataset.title).includes(term) || !card.dataset.type.toLowerCase().includes(machine);
     if (!card.hidden) visible++;
   }
-  document.querySelector("#count").textContent = visible + (visible === 1 ? " game" : " games");
+  document.querySelector("#count").textContent = gameCount(visible);
   document.querySelector("#empty").hidden = visible !== 0;
 }
 search.addEventListener("input", filterGames);

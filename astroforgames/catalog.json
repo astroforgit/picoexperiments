@@ -1,10 +1,61 @@
 [
   {
+    "name": "Maszynka do mięsa",
+    "slug": "maszynka-do-miesa",
+    "platform": "Atari XL/XE",
+    "genre": "Action",
+    "date": "2026-12-28",
+    "updated": "2026-12-28",
+    "images": [
+      {
+        "id": "31234",
+        "image": "31234.webp",
+        "animation": "31234.gif",
+        "caption": "Gameplay",
+        "url": "https://atarionline.pl/forum/?PostBackAction=Download&AttachmentID=31234",
+        "label": "Maszynka-do-miesa.gif",
+        "origin": "Forum attachment"
+      }
+    ],
+    "downloads": [
+      {
+        "label": "XL · 64 KB · cartridge",
+        "url": "Maszynka-do-miesa-64KB-XL.car",
+        "origin": "Forum release",
+        "sha256": "3011edf278ef1414e53af1549508348218cb545df2db56d7533ca803f515fc9b",
+        "bytes": 1048592,
+        "attachment": "31232"
+      },
+      {
+        "label": "130XE · 128 KB",
+        "url": "Maszynka-do-miesa-130XE.xex",
+        "origin": "Forum release",
+        "sha256": "45531b216a8c5bb462b6e49b1bda6b432d93296a3a412af2b64914d16885c28e",
+        "bytes": 64497,
+        "attachment": "31233"
+      }
+    ],
+    "sources": [],
+    "posts": [
+      {
+        "url": "https://atarionline.pl/forum/comments.php?DiscussionID=5520&page=17#Comment_209597",
+        "date": "2026-12-28",
+        "title": "Nowe gry na Atari XL/XE",
+        "original_pl": "Tak mi się dobrze grało w Operation Carnage, że postanowiłem, że powinno się grać jeszcze lepiej. Na niektórych planszach z powodu hord przeciwników gra niestety nieco zwalnia, ale ogólnie maszynka nieźle kręci mięso."
+      }
+    ],
+    "note": "",
+    "description": "I was having so much fun with Operation Carnage that I decided it ought to be even more fun. That’s how I got the Meat Grinder running. A roomful of enemies can slow the Atari down a little, but the grinder keeps turning. Pick the cartridge for a 64 KB XL or the XEX for a 130XE.",
+    "description_pl": "Tak dobrze grało mi się w Operation Carnage, że postanowiłem, że powinno się grać jeszcze lepiej. I tak ruszyła Maszynka do mięsa. Gdy na planszę wylewa się cała horda, Atari chwilami zwalnia. Maszynka jednak kręci dalej. Wybierz kartridż na 64 KB albo plik XEX na 130XE.",
+    "genre_pl": "Gra akcji",
+    "note_pl": ""
+  },
+  {
     "slug": "dusiolek",
     "name": "Dusiołek",
     "platform": "VBXE",
     "genre": "Dungeon crawler",
-    "description": "A wizard casts Dusiołek into a dungeon. Fight your way back out and discover the illustrated epilogue.",
+    "description": "At the stream, Dusiołek met a beautiful woman. Then he met her husband. The wizard prescribed a long spell in the dungeon as a cure for flirting. Fight your way back up, defeat the Lich King and see how well the cure worked in the illustrated epilogue.",
     "date": "2026-10-29",
     "images": [
       {
@@ -49,17 +100,21 @@
       {
         "url": "https://atarionline.pl/forum/comments.php?DiscussionID=5520&page=11#Comment_206455",
         "date": "2026-10-29",
-        "title": "Nowe gry na Atari XL/XE"
+        "title": "Nowe gry na Atari XL/XE",
+        "original_pl": "W rowie, pod leśnym okiem, gdzie mchy się zielenią,\nDusiołek lazł, potwora podszyty bezdenią.\nWtem widzi: nad strumykiem, w porannym rozkwicie,\nDziewczyna cudna stoi, bujna niespożycie!\nTors ma tak okazały, falujący w słońcu,\nŻe aż potworny ślimak zapiał w swym ogońcu.\nNie myśląc ani chwili (bo żądz krew mu mąci),\nSkoczył Dusiołek z rowu, bezwstydnik palący!\nObłapia ją łapskami, w krąg piersi gnieść bierze,\nI poddusza niebogę, jak żaba , jak zwierzę!\nŚmiechem parska ropuchy, rechocze bezwstydnie,\nMyśli, że bezkarnie mu ta swawola wyjdzie.\nLecz niedoczekanie! Dziewka ta nieboga\nByła żoną maga, groźnego jak trwoga!\nWpadł czarnoksiężnik z lasu, rzucił gromy w słońcu,\nI poraził piorunem potwora w podogońcu!\nAż Dusiołkowi dupsko rozbłysło od ognia,\nSkurczył się bezradnie, to rzecz aż niegodna.\nCzarownik go za ogon capnął bez litości,\nI cisnął w loch głęboki, gdzie ciemność się mości.\nZatrzasnął rdzawą kratę i rzekł mściwym głosem:\n„Gnij tam, ty bezwstydniku, tuż pod naszym nosem!\nJak ci tam, w tej bezdeni, kuśka całkiem uschnie,\nTo nauczysz się, chamie, kultury posłusznie!\n===Dusiołek - czyli swojski dungeon crawler, już niebawem na atari,"
       }
     ],
-    "updated": "2026-12-27"
+    "updated": "2026-12-27",
+    "description_pl": "Dusiołek miał pecha. Nad strumykiem spotkał piękną dziewczynę, a chwilę później poznał też jej męża. Mag uznał, że najlepszym lekarstwem na zaloty będą lochy. Teraz trzeba znaleźć drogę na górę, pokonać Króla Lisza i sprawdzić, czy kuracja odniosła skutek.",
+    "genre_pl": "Wędrówka po lochach",
+    "note_pl": "Na podstawie Curse of the Lich King Johana Peitza. Dźwięk przygotował Gruber. Trzy poziomy trudności. Kartridż wymaga VBXE z 512 KB pamięci."
   },
   {
     "slug": "bikini-ace",
     "name": "Bikini Ace",
     "platform": "VBXE",
     "genre": "Shoot ’em up",
-    "description": "Fly low over the river, dodge surfacing submarines and blast through steel floodgates. Ease off the trigger and slow down over a fuel barge to fill the tank.",
+    "description": "The star of Bikini Race is still looking for work. Maybe her sister will have better luck as a pilot. I gave her a river of her own, put guns on both banks and hid submarines under the surface. Blast through the steel gates, but slow down and ease off the trigger over a fuel barge.",
     "date": "2026-12-27",
     "images": [
       {
@@ -97,18 +152,22 @@
       {
         "url": "https://atarionline.pl/forum/comments.php?DiscussionID=8533&page=1#Comment_209552",
         "title": "Wariacje \"River Raid\" (Atari VBXE)",
-        "date": "2026-12-27"
+        "date": "2026-12-27",
+        "original_pl": "Moja wariacja na temat River Raid – Bikini Ace (WIP) na Atari XL/XE z VBXE. Postanowiłem zostawić river raid jako odrębną gre , a tu bardziej zaszaleć dodając mocniejszy ostrzał z lądu, łodzie podwodne. Pani z bikini race siedzi na bezrobociu, może jej siostrze się poszcczęści."
       }
     ],
     "updated": "2026-12-27",
-    "itch": "https://astrofor.itch.io/bikini-ace"
+    "itch": "https://astrofor.itch.io/bikini-ace",
+    "description_pl": "Bohaterka Bikini Race wciąż czeka na angaż. Może jej siostrze poszczęści się w lotnictwie? Zostawiłem River Raid w spokoju i porządnie uzbroiłem oba brzegi. Spod wody wychodzą okręty podwodne, przed nosem wyrasta stalowa zapora, a tu rezerwa. Nad barką z paliwem zwolnij i zdejmij palec ze spustu.",
+    "genre_pl": "Strzelanka",
+    "note_pl": "Wersja robocza. XL/XE z 64 KB, PAL, VBXE FX, BASIC wyłączony. Steruj joystickiem i przytrzymaj FIRE, żeby strzelać."
   },
   {
     "slug": "river-raid-vbxe",
     "name": "River Raid VBXE",
     "platform": "VBXE",
     "genre": "Shoot ’em up",
-    "description": "Follow the river between enemy patrols and fuel depots. Compare two work-in-progress graphics variations on Carol Shaw’s River Raid.",
+    "description": "Just one more bridge before bed. Remember how that worked out? Head back to Carol Shaw’s river and squeeze past a patrol boat for one last tank of fuel. Fly the same stretch in versions 1 and 4 to compare two approaches to VBXE graphics. Both are works in progress.",
     "date": "2026-12-27",
     "images": [
       {
@@ -154,22 +213,27 @@
       {
         "url": "https://atarionline.pl/forum/comments.php?DiscussionID=8533&page=1#Comment_209520",
         "title": "Wariacje \"River Raid\" (Atari VBXE)",
-        "date": "2026-12-27"
+        "date": "2026-12-27",
+        "original_pl": "River Raid VBXE v4 – WIP (Work in Progress). To wersja robocza, prace nadal trwają. W załącznikach XEX i animowany GIF z rozgrywki."
       },
       {
         "url": "https://atarionline.pl/forum/comments.php?DiscussionID=8533&page=1#Comment_209519",
         "title": "Wariacje \"River Raid\" (Atari VBXE)",
-        "date": "2026-12-27"
+        "date": "2026-12-27",
+        "original_pl": "River Raid VBXE v1 – WIP (Work in Progress). To wersja robocza, prace nadal trwają. W załącznikach XEX i animowany GIF z rozgrywki."
       }
     ],
-    "updated": "2026-12-27"
+    "updated": "2026-12-27",
+    "description_pl": "Ile razy obiecywałeś sobie, że jeszcze tylko jeden most i idziesz spać? Wracamy nad rzekę Carol Shaw. Między patrolowcem a brzegiem jest akurat tyle miejsca, żeby przemknąć po paliwo. Wypróbuj dwa warianty grafiki VBXE na tym samym odcinku rzeki. Oba są jeszcze w budowie.",
+    "genre_pl": "Strzelanka",
+    "note_pl": ""
   },
   {
     "slug": "ruda",
     "name": "Ruda",
     "platform": "Atari XL/XE",
     "genre": "Platformer",
-    "description": "Use two grappling hooks to swing past lava and climb the shaft. Try the boss fight on Normal or Hard, or open Story to find out why Ruda traded her platform shoes for harpoons.",
+    "description": "ZDZIRA.AI recommended six-inch platforms for a night out. Two sprained ankles and a cab ride later, Ruda dug two harpoons out of her wardrobe. Time to cancel Premium. Swing over the lava and climb the shaft. On Normal and Hard, you’ll get to take your complaint straight to the boss.",
     "date": "2026-12-26",
     "images": [
       {
@@ -238,17 +302,21 @@
       {
         "url": "https://atarionline.pl/forum/comments.php?DiscussionID=5520&page=17#Comment_209466",
         "title": "Nowe gry na Atari XL/XE",
-        "date": "2026-12-26"
+        "date": "2026-12-26",
+        "original_pl": "RUDA — Atari XL/XE, 64 KB\nNad grą pracowałe długo wcześniej nad wersją vbxe , prace szły strasznie , gra przerywała , dynamika postaci była kiepska , projekt leżał jako abadon, wczoraj do niego wróciłem i nowy model zrobił wszystko w jeden wieczór i to bez vbxe. Gra jest portem browserowej gry Grapple the Abyss! autorstwa Haydena McCrawa. Po co to wszystko ? odpowiedź jest prosta - bo gra jest naprawde fajna i super grywalna!\nAsystentka z ZDZIRA.AI doradziła Rudej piętnastocentymetrowe koturny. Dwie skręcone kostki i jeden kurs Boltem później Ruda wyciągnęła z szafy dwa harpuny. Pora anulować Premium.\nPełną historię znajdziecie w ilustrowanym GIF-ie i w menu STORY."
       }
     ],
-    "updated": "2026-12-26"
+    "updated": "2026-12-26",
+    "description_pl": "Asystentka z ZDZIRA.AI poleciła Rudej piętnastocentymetrowe koturny. Dwie skręcone kostki i jeden kurs Boltem później Ruda wyjęła z szafy dwa harpuny. Pora anulować Premium. Rozhuśtaj się nad lawą i pnij się w górę szybu. Na poziomach Normal i Hard czeka cię jeszcze rozmowa z szefostwem.",
+    "genre_pl": "Platformówka",
+    "note_pl": "64 KB, PAL lub NTSC. Na podstawie Grapple the Abyss! Haydena McCrawa. Pełną historię znajdziesz w menu STORY i w ilustrowanym wstępie."
   },
   {
     "slug": "infected-saturn",
     "name": "Infected Saturn",
     "platform": "VBXE",
     "genre": "Shoot ’em up",
-    "description": "Dodge bullet patterns while laying down a stream of fire. Hold the second fire button to push the bomb sight farther across the ground, then release to strike.",
+    "description": "Lady Gaga turned down the part, but we did get a guest appearance from Maria. Pick a pilot and try bombing ground targets while weaving through enemy fire. Keep Fire 1 down and hold Fire 2 or Shift to extend the sight. Your ship slows as you aim. Release to drop the bomb.",
     "date": "2026-12-02",
     "images": [
       {
@@ -305,27 +373,44 @@
       {
         "url": "https://atarionline.pl/forum/comments.php?DiscussionID=8500&page=1#Comment_209436",
         "title": "Infected Saturn-bullet hell(atari vbxe)",
-        "date": "2026-12-25"
+        "date": "2026-12-25",
+        "original_pl": "Wprawdzie Lady Gaga nie zgodziła się wystąpić w mojej grze, ale gościnnie dodałem panią Marię.\nPozatym wprowadziłem sporo poprawek."
       },
       {
         "url": "https://atarionline.pl/forum/comments.php?DiscussionID=8500&page=1#Comment_208158",
         "date": "2026-12-02",
-        "title": "Infected Saturn-bullet hell(atari vbxe)"
+        "title": "Infected Saturn-bullet hell(atari vbxe)",
+        "original_pl": "Jak grać w Infected Saturn\n- Joystick — poruszaj statkiem we wszystkich kierunkach i omijaj pociski przeciwników.\n- Pierwszy przycisk ognia (Fire 1) — przytrzymaj, aby strzelać serią.\n- Drugi przycisk ognia (Fire 2) lub Shift — przytrzymaj, aby naładować bombę. Na ziemi pojawi się celownik. Im dłużej trzymasz przycisk, tym dalej przed statkiem przesuwa się celownik. Puść przycisk, aby zrzucić bombę.\nPodczas celowania bombą statek porusza się wolniej, co ułatwia trafienie w cel. Możesz jednocześnie trzymać Fire 1 i prowadzić ostrzał"
       },
       {
         "url": "https://atarionline.pl/forum/comments.php?DiscussionID=8500&page=1#Comment_208159",
         "date": "2026-12-02",
         "title": "Infected Saturn-bullet hell(atari vbxe)"
+      },
+      {
+        "url": "https://atarionline.pl/forum/comments.php?DiscussionID=8500&Focus=209453#Comment_209453",
+        "title": "Infected Saturn-bullet hell(atari vbxe)",
+        "date": "2026-12-25",
+        "original_pl": "Ok, było w topicu VBXE, ale to faktycznie za mało – dodałem to do nazwy plus tablicę informacyjną, że gra działa tylko na VBXE. AI faktycznie wystartowała od zera w tym projekcie. Zazwyczaj ma jednak do dyspozycji inne źródła czegoś, co jest w miarę zbliżone albo ma elementy, które mnie interesują – takie „VBXE puzzle”. Do tej gry powstał cały zespół badawczy, testerów, dekompilatorów innych bullet helli, edytory oraz optymalizatory fal pocisków. Nie żebym ruszył palcem i coś zrobił, ale nakłady środków i środowisko Infected Saturnowe są naprawdę dość grube."
+      },
+      {
+        "url": "https://atarionline.pl/forum/comments.php?DiscussionID=8500&Focus=209458#Comment_209458",
+        "title": "Infected Saturn-bullet hell(atari vbxe)",
+        "date": "2026-12-25",
+        "original_pl": "Zastanawiam się, jak najlepiej zorganizować system strzelania w grze. Obecnie dostępna jest opcja Hold to shoot. Daje ona graczowi poczucie kontroli nad sytuacją i stanowi bezpieczny, intuicyjny standard.\nDrugą opcją jest Full Auto. Logicznie rzecz biorąc, skoro nasz statek i tak strzela bez przerwy, ile fabryka dała, to po co w ogóle trzymać przycisk ognia? Dodatkowo ten tryb zwalnia główny przycisk (Fire), dzięki czemu można podpiąć pod niego bombę (która normalnie jest pod Shiftem lub drugim przyciskiem). Wiadomo jednak, że nie każdy lubi automatyczną skrzynię biegów w samochodzie – tak samo jest z automatycznym strzelaniem.\nOstatnia propozycja to tryb Fanatics – barszcz na święta był za słony albo premia za mała i teraz kosmici za to wszystko zapłacą! W skrócie: jedno naciśnięcie to jeden strzał, a przytrzymanie przycisku nie działa. Zastanawiam się, czy dla hardkorowców nie dorzucić tu konieczności ciągłego klikania drugiego przycisku ognia, albo nagrody w postaci megabomby za odpowiednio długie przetrwanie przy takim „pykaniu”.\nCo myślicie o dodaniu tych trzech opcji do menu? Macie jakieś dodatkowe sugestie?"
       }
     ],
-    "updated": "2026-12-25"
+    "updated": "2026-12-25",
+    "description_pl": "Lady Gaga odmówiła występu, ale gościnnie pojawia się pani Maria. Wybierz pilota i spróbuj jednocześnie prowadzić ostrzał i bombardować cele na ziemi. Trzymaj FIRE 1, a drugim przyciskiem lub Shiftem wysuwaj celownik. Statek zwolni. Puść, kiedy cel znajdzie się na muszce.",
+    "genre_pl": "Strzelanka",
+    "note_pl": ""
   },
   {
     "slug": "mars-express",
     "name": "Mars Express",
     "platform": "Atari XL/XE",
     "genre": "Shoot ’em up",
-    "description": "Santa has 24 alien ships to deliver presents to. Dodge red shots and fire gift boxes at three waves of saucers and interceptors.",
+    "description": "A little Martian asked Santa for a present. “Earth children only,” said Santa. The kid told his parents. His parents scrambled their fighters. Now Santa has to make amends at sleigh speed. Deliver presents to 24 ships in three waves and dodge the red shots on the way.",
     "date": "2026-12-24",
     "images": [
       {
@@ -363,17 +448,21 @@
       {
         "url": "https://atarionline.pl/forum/comments.php?DiscussionID=5520&page=17#Comment_209375",
         "title": "Nowe gry na Atari XL/XE",
-        "date": "2026-12-24"
+        "date": "2026-12-24",
+        "original_pl": "mars express"
       }
     ],
-    "updated": "2026-12-24"
+    "updated": "2026-12-24",
+    "description_pl": "Mały Marsjanin poprosił Mikołaja o prezent. „Tylko dla dzieci z Ziemi” – usłyszał. Poskarżył się rodzicom, a ci wsiedli do myśliwców. Teraz Mikołaj musi odkręcić sprawę w locie. Przed nim trzy fale, 24 statki i mnóstwo paczek. Uważaj na czerwone pociski!",
+    "genre_pl": "Strzelanka",
+    "note_pl": "PAL, 64 KB, BASIC wyłączony. FIRE przewraca strony komiksu, START pomija wstęp. Przytrzymaj FIRE, żeby wysyłać prezenty."
   },
   {
     "slug": "off-road-racing",
     "name": "4x4 Off-Road Racing",
     "platform": "XL/XE + VBXE editions",
     "genre": "Racing",
-    "description": "Keep your truck on the road and pass rivals on the bends. The standard editions double the course length. The VBXE campaign adds shops, repairs and checkpoints.",
+    "description": "Every fourth rival was supposed to cut you off. A bug also stripped the paint off his truck. We put the colours back and left the attitude alone. The stock Atari editions double the course length. In the VBXE campaign you can shop, make repairs and pass checkpoints without letting go of the joystick.",
     "date": "2026-12-23",
     "images": [
       {
@@ -444,22 +533,33 @@
       {
         "url": "https://atarionline.pl/forum/comments.php?DiscussionID=8511&page=2#Comment_208929",
         "title": "Osobna kategoria na forum - produkcje AI",
-        "date": "2026-12-20"
+        "date": "2026-12-20",
+        "original_pl": "4x4 Off-Road Racing – trasy 2X i poprawione zegary (Atari XL/XE, 64 i 128 KB, PAL, bez VBXE)\nNa ekranie tytułowym obu wersji pojawił się podpis „Atari version by astrofor and Lampart_28”.\nW wersji 64 KB poprawiłem też sposób, w jaki rywale pojawiają się na zakrętach. Wcześniej auto potrafiło nagle wskoczyć z pobocza na trasę. Teraz od razu widać je na jezdni, a pas zmienia płynnie. Dzięki za wypatrzenie tego błędu!\nTrasy 2X\nDostałem pytanie, czy dałoby się jeszcze wydłużyć wyścigi. Zostawiłem cztery trasy w dotychczasowej długości i do każdej dodałem wariant 2X. W obu wersjach gry można teraz przejechać dwa razy dłuższy dystans. Zakręty są w lustrzanym odbiciu, a na starcie czeka 32 rywali zamiast 16.\nJak włączyć 2X?\nW menu ustaw kursor na COURSE. Zacznij od BAJA i wychyl joystick cztery razy w prawo. W prawym górnym rogu pojawi się 2X. Kolejne ruchy w prawo wybierają dłuższe warianty Death Valley, Georgii i Michigan. Gra liczy rekordy osobno dla obu dystansów i pamięta je tylko do końca sesji.\nPoprawki po testach\n– 64 i 128 KB – na prędkościomierzu i obrotomierzu rzeczywiście były po dwie wskazówki. Ta nieruchoma była częścią tła. Przerysowałem oba zegary i teraz każdy ma tylko jedną, ruchomą wskazówkę.\n– 128 KB – podczas skręcania kabina przesuwała się względem podwozia i całe auto wyglądało jak z galarety. Teraz nadwozie i koła trzymają się razem, tak jak w wersji 64 KB. Zostały podjazdy, skoki, błoto i poślizgi na lodzie.\nSterowanie\nWyłącz BASIC i podłącz joystick do portu 1. Na ekranie tytułowym wciśnij i puść FIRE. W wyścigu trzymaj FIRE, żeby przyspieszać. Za rywalem auto samo lekko zwolni. Żeby go wyprzedzić, trzymaj FIRE i skręć w lewo albo w prawo. Góra to hamulec, a prosto w dół lub spacja otwiera serwis.\nZałączniki\n– offrace-xl-2x-atari.xex – gra na Atari z 64 KB RAM.\n– offrace-xe-2x-atari.xex – rozszerzona wersja na 128 KB.\n– offrace-2x-atari.zip – obie wersje, polska instrukcja i skrypty startowe do Altirry pod Windows. Emulator trzeba dołączyć osobno.\n– offrace-xl-2x-atari.gif i offrace-xe-2x-atari.gif – ekran tytułowy i start na trasie Baja 2X w obu wersjach. Na animacjach z emulatora widać pracę zegarów i zachowanie auta przy zmianie toru jazdy.\nDajcie znać, jak prowadzi się teraz auto na 128 KB i czy na dłuższych trasach jest z kim walczyć aż do mety. :)"
       },
       {
         "url": "https://atarionline.pl/forum/comments.php?DiscussionID=8511&page=1#Comment_208678",
         "title": "Osobna kategoria na forum - produkcje AI",
-        "date": "2026-12-16"
+        "date": "2026-12-16",
+        "original_pl": "4x4 Off-Road Racing (Atari XL/XE + VBXE)\nAktualizacja: offrace-full-vbxe.xex — wersja ze sklepami, naprawami i punktami kontrolnymi. Całą grę, także zakupy i naprawy, można obsługiwać joystickiem."
+      },
+      {
+        "url": "https://atarionline.pl/forum/comments.php?DiscussionID=8511&Focus=208679#Comment_208679",
+        "title": "Osobna kategoria na forum - produkcje AI",
+        "date": "2026-12-16",
+        "original_pl": "4x4 Off-Road Racing – Atari XL/XE, 64 KB i 128 KB (PAL, bez VBXE)\nDzięki za testy! Udało mi się złapać błąd z czarnym autem. Co czwarty rywal miał blokować drogę, a przy okazji tracił prawie wszystkie kolory. Teraz nadal próbuje zajechać Wam drogę, ale widać już, z kim się ścigacie :)\nCo poprawiłem w obu wersjach?\n– Po uderzeniu w tył rywala auto zwalnia i odbija w bok, a przeciwnik znów jest przed nami. Żeby go wyprzedzić, trzeba go ominąć. Kolejne uderzenia w to samo auto nie naliczają dodatkowych uszkodzeń.\n– Rozjaśniłem krawędź dachu i tylne światła rywali, żeby łatwiej było ich dostrzec po zmroku.\n– Ekran tytułowy czeka na FIRE. Po przejściu do menu puśćcie przycisk.\nW wersji 128 KB poprawiłem też błąd rysowania rywala tuż przed wyprzedzeniem. Gra potrafiła wtedy odczytać dane spoza tablicy opisującej drogę. To mogło powodować poprzeczne paski pikseli na jezdni i poboczu. Jeśli nadal je widzicie, wrzućcie proszę zdjęcie i podajcie trasę, procent przejechanego dystansu oraz model Atari lub ustawienia emulatora.\nKtórą wersję wybrać?\nUruchomcie wybrany XEX z wyłączonym BASIC-iem i joystickiem w porcie 1.\n64 KB – offrace-xl-rebound.xex\nWersja na standardowe XL/XE. Cztery trasy, cztery samochody, sklepy, warsztat i czterobiegowy automat. Na drodze jest mniej barierek, a przejazd przez kałużę na chwilę spowalnia auto. W Georgii pada deszcz, w Michigan śnieg.\n128 KB – offrace-xe-rebound.xex\nWersja rozszerzona na 130XE. Na podjazdach auto wolniej nabiera prędkości, na zjazdach łatwiej się rozpędza. Można wyskoczyć na pniu, ugrzęznąć w błocie albo wpaść w poślizg na lodzie. Dodałem animację skrętu i zawieszenia, światła stopu oraz nowe dźwięki silników. Na trasie można zobaczyć dwóch rywali naraz.\nNa starcie i na mecie szachownica biegnie teraz przez całą szerokość jezdni. Obie linie dopasowują się do zakrętów i wzniesień.\nW wersji 128 KB warto zwolnić przed dziurami. Przy dużej prędkości cierpi skrzynia biegów. Zużyte opony utrudniają skręcanie, a uszkodzony silnik dymi i słabiej przyspiesza. Na początek polecam poziom Beginner, jeśli chcecie pojeździć bez uszkodzeń i zużycia paliwa.\nW obu wersjach usunąłem limit sześciu zderzeń, przez który gra potrafiła po kilkunastu sekundach przerwać jazdę i pokazać warsztat. Na 25%, 50% i 75% trasy bak uzupełnia się automatycznie w czasie jazdy. Przez około trzy sekundy po tankowaniu można wjechać do serwisu po darmowe części. Przy uszkodzeniu 9/9 naprawa jest konieczna.\nSterowanie\nW menu góra i dół wybierają pozycję, lewo i prawo zmieniają ustawienie, a FIRE zatwierdza wybór. W sklepie w prawo lub FIRE kupuje przedmiot, a w lewo go sprzedaje.\nTrzymajcie FIRE, żeby przyspieszać. Skręcacie joystickiem w lewo i w prawo. Wychylenie w górę hamuje. Żeby otworzyć serwis, naciśnijcie spację albo wychylcie joystick prosto w dół.\nW Altirrze przy mapowaniu „Arrow Keys -> Joystick (port 1)” FIRE to lewy Ctrl. Przy mapowaniu klawiatury numerycznej działa też 0 na bloku numerycznym.\nObie wersje przeszły testy w emulatorze. Dajcie znać, jak na prawdziwym Atari sprawdza się odbicie po zderzeniu. Czy da się teraz wygodnie wyprzedzać?\nZałączniki\noffrace-xl-rebound.xex – gra na XL/XE z 64 KB RAM\noffrace-xe-rebound.xex – wersja rozszerzona na 130XE (128 KB)\noffrace-xl-race.gif – fragmenty wyścigu i zderzenie w wersji 64 KB\noffrace-xe-race.gif – start, zderzenie i meta w wersji 128 KB\noffrace-rebound.zip – oba pliki XEX i skrypty startowe dla Windows. Emulator Altirra64.exe trzeba umieścić obok skryptów lub wskazać w zmiennej ALTIRRA_PATH."
       }
     ],
-    "updated": "2026-12-23"
+    "updated": "2026-12-23",
+    "description_pl": "Co czwarty rywal miał zajeżdżać drogę. Przy okazji tracił prawie wszystkie kolory. Kolory już mu oddaliśmy, złośliwość została. Na zwykłym Atari czekają dwukrotnie dłuższe trasy, a w kampanii VBXE po drodze będziesz robić zakupy i naprawiać samochód. Wszystko załatwisz joystickiem.",
+    "genre_pl": "Wyścigi",
+    "note_pl": "Wersja na Atari – astrofor i Lampart_28. Wydania na 64 i 128 KB wymagają trybu PAL."
   },
   {
     "slug": "retro-fans-league",
     "name": "Retro Fans League",
     "platform": "VBXE",
     "genre": "Sports",
-    "description": "A top-down football game populated by imaginary teams after the author's attempt to recruit childhood sporting heroes. Play uses C64-derived football rules and sprites with VBXE pitch graphics.",
+    "description": "I tried to sign my childhood football heroes. The replies from their managers ranged from baffling to flat refusals. So I gave each retro machine a team and filled the gaps with celebrities from other eras and professions. Pick your computer and settle the rivalry on the pitch. The rules and sprites come from the C64, with a new VBXE pitch.",
     "date": "2026-11-11",
     "images": [
       {
@@ -511,22 +611,27 @@
       {
         "url": "https://atarionline.pl/forum/comments.php?DiscussionID=8464&page=1#Comment_207290",
         "date": "2026-11-11",
-        "title": "Gra \"Retro Fans League\""
+        "title": "Gra \"Retro Fans League\"",
+        "original_pl": "Widzę, że konkurencja nie śpi. Chyba z nadchodzącą zimą wszyscy zaczęli myśleć o Sensible na Atari. Mój prawie gotowy projekt leżakował, dodałem parę poprawek i będzie można grać, porównywać, cieszyć się i złorzeczyć na autorów. Pozdrowienia dla Marbeda i Atari Super Soccer! Ja bardziej wzorowałem się na klonach na inne platformy głównie wersją komodorowską."
       },
       {
         "url": "https://atarionline.pl/forum/comments.php?DiscussionID=8464&page=1#Comment_207293",
         "date": "2026-11-11",
-        "title": "Gra \"Retro Fans League\""
+        "title": "Gra \"Retro Fans League\"",
+        "original_pl": "Pokrótce: chciałem stworzyć prawdziwe drużyny z dzieciństwa. Napisałem nawet parę maili do managerów największych gwiazd epoki, ale dostałem raczej niezrozumiałe albo odmowne odpowiedzi. Dlatego zdecydowałem się na stworzenie fikcyjnych składów najmocniejszych retro sprzętów. Oczywiście grają w nich sami klasycy, a braki w drużynach uzupełniłem nie mniej zacnymi gwiazdami przeróżnych profesji i czasów, które zgodziły się reprezentować dane teamy."
       }
     ],
-    "updated": "2026-12-21"
+    "updated": "2026-12-21",
+    "description_pl": "Chciałem wystawić na boisko gwiazdy dzieciństwa. Odpowiedzi menedżerów były albo odmowne, albo niezrozumiałe. Powołałem więc reprezentacje komputerów retro, a luki w składach uzupełniłem sławami z innych epok i zawodów. Wybierz swój sprzęt i rozstrzygnij spór na murawie. Reguły gry i duszki pochodzą z C64, murawę rysuje VBXE.",
+    "genre_pl": "Sport",
+    "note_pl": "Po aktualizacji gra reaguje na krótkie naciśnięcia FIRE. Możesz też wybrać sterowanie Classic."
   },
   {
     "slug": "barbarian-ii",
     "name": "Barbarian II",
     "platform": "XL/XE + VBXE editions",
     "genre": "Action",
-    "description": "Fight through the wilderness as a barbarian or Princess Mariana. Choose the standard Atari graphics or the VBXE edition with Amiga artwork. Both have a Christmas variant.",
+    "description": "I posted an ASCII Christmas tree on the forum. Underneath were a barbarian and Princess Mariana, ready to fight their way to Drax’s dungeon. Pick a hero and try the stock Atari release or the VBXE edition with Amiga artwork. Both have Christmas versions. The Santa hat won’t spoil your swing.",
     "date": "2026-12-20",
     "images": [
       {
@@ -620,16 +725,31 @@
         "url": "https://atarionline.pl/forum/comments.php?DiscussionID=8520&page=1#Comment_208835",
         "title": "Gra \"Barbarian II\" atari christmas edition",
         "date": "2026-12-20"
+      },
+      {
+        "url": "https://atarionline.pl/forum/comments.php?DiscussionID=8520&Focus=208843#Comment_208843",
+        "title": "Gra \"Barbarian II\" atari christmas edition",
+        "date": "2026-12-20",
+        "original_pl": "No wersja nieświąteczna też jest załączona. Generalnie nie dokładałem ani tym bardziej nie odejmowałem niczego, czego by nie było w wersji oryginalnej – przynajmniej jeżeli chodzi o ubiór, goblina nie sprawdzałem, ale podejżewam że jest radosny jak był.. - czapki nie wliczałem."
+      },
+      {
+        "url": "https://atarionline.pl/forum/comments.php?DiscussionID=8520&Focus=208865#Comment_208865",
+        "title": "Gra \"Barbarian II\" atari christmas edition",
+        "date": "2026-12-20",
+        "original_pl": "@zbyti: Faktycznie, bohaterka w wersji vanilla na pokazie slajdów (slideshow) wygląda, jakby nic na sobie nie miała. Obie wersje pochodzą z tego samego źródła, więc nie wiem, czemu tak wygląda. Wywaliłem ten slideshow, a także powiększyłem czapkę, żeby było widać więcej ubrań."
       }
     ],
-    "updated": "2026-12-20"
+    "updated": "2026-12-20",
+    "description_pl": "Na forum zamiast instrukcji stanęła choinka z gwiazdek. Pod nią czekają barbarzyńca i księżniczka Mariana. Wybierz bohatera i ruszaj do lochów Draxa. Na zwykłe Atari i na VBXE z grafiką z Amigi przygotowałem też wydania świąteczne. Czapka Mikołaja w walce nie przeszkadza.",
+    "genre_pl": "Gra akcji",
+    "note_pl": "Wczytaj CAR jako kartridż. PAL, minimum 64 KB, joystick w porcie 1. Pokazy slajdów z Marianą są osobnymi dodatkami."
   },
   {
     "slug": "prince-and-the-nymph",
     "name": "Prince and the Nymph",
     "platform": "XL/XE + VBXE editions",
     "genre": "Strategy",
-    "description": "Recruit an army, clear four lairs and defeat the necromancer who kidnapped the forest nymph. Encounters and unit matchups shape the campaign.",
+    "description": "A necromancer has kidnapped the forest nymph. The prince is ready to give chase. His army is still on the drawing board. Expand the palace, listen for gossip in the tavern and recruit for four lairs. Watch out for the Evil Nymph. Until you take her down, your hero takes orders from her.",
     "date": "2026-10-20",
     "images": [
       {
@@ -745,38 +865,57 @@
       {
         "url": "https://atarionline.pl/forum/comments.php?DiscussionID=8420&page=1#Comment_208566",
         "title": "Gra \"Prince and the Nymph\" (Atari VBXE)",
-        "date": "2026-12-14"
+        "date": "2026-12-14",
+        "original_pl": "Ok trochę to trwało ale dodałem obsługę myszki, tawerne gdzie można wysłuchać plotek, a także pare innych udoskonaleń"
       },
       {
         "url": "https://atarionline.pl/forum/comments.php?DiscussionID=8420&page=1#Comment_206026",
         "date": "2026-10-23",
-        "title": "Gra \"Prince and the Nymph\" (Atari VBXE)"
+        "title": "Gra \"Prince and the Nymph\" (Atari VBXE)",
+        "original_pl": "Dodałem dwie nowe jednostki: Evil Nymph, która przejmuje bohatera, dopóki nie zostanie zabita(nimfa), oraz Ogre Mage, ponieważ w trzecich podziemiach nie było jednostek strzelających, co czyniło ten etap zbyt łatwym. Dodatkowo, zgodnie z sugestią @iSiek, wprowadziłem opłatę za co trzecie odprawienie (dismiss).\""
       },
       {
         "url": "https://atarionline.pl/forum/comments.php?DiscussionID=8420&page=1#Comment_206006",
         "date": "2026-10-22",
-        "title": "Gra \"Prince and the Nymph\" (Atari VBXE)"
+        "title": "Gra \"Prince and the Nymph\" (Atari VBXE)",
+        "original_pl": "Dodano funkcję zapisu i wczytywania gry na pomoście. W trybie pojedynków gracze walczą teraz z losowymi postaciami. Dodatkowo zwrot kosztów za sprzedaną jednostkę odbywa się bez żadnej kary finansowej – zmiana ta pozwala na swobodne i bezkosztowe dostosowywanie armii do konkretnej bitwy. W planach jest również dodanie podmenu z podziękowaniami (credits), gdzie zostaną wymienieni wszyscy testerzy."
       },
       {
         "url": "https://atarionline.pl/forum/comments.php?DiscussionID=8420&page=1#Comment_205907",
         "date": "2026-10-20",
-        "title": "Gra \"Prince and the Nymph\" (Atari VBXE)"
+        "title": "Gra \"Prince and the Nymph\" (Atari VBXE)",
+        "original_pl": "Prince and the Nimf – tym razem żadna konwersja, tylko atarowska gra strategiczna fantasy. Zły nekromanta porywa ukochaną leśną nimfę, a wściekły i napalony młody książę przysięga sprowadzić ją z powrotem. Rozbudowuj pałac, rekrutuj rycerzy, łuczników, jeźdźców oraz czarodziejów. Taktyczne bitwy na heksach w Mrocznym Lesie, nawiedzonych Katakumbach… Czy już to słyszałeś? Na pewno nie raz – ale pewnie nie na małym Atari. Po drodze odzyskuj zaginione obrazy Mistrza Grubbrusha – przyjaciela naszej nimfy. Ciekawe, co na nie powie książę? Dodatkowo trzy poziomy trudności oraz gwarantowane, iście bajkowe zakończenie."
       },
       {
         "url": "https://atarionline.pl/forum/comments.php?DiscussionID=8420&page=1#Comment_205908",
         "date": "2026-10-20",
         "title": "Gra \"Prince and the Nymph\" (Atari VBXE)"
+      },
+      {
+        "url": "https://atarionline.pl/forum/comments.php?DiscussionID=8420&Focus=205919#Comment_205919",
+        "title": "Gra \"Prince and the Nymph\" (Atari VBXE)",
+        "date": "2026-10-20",
+        "original_pl": "Portal albo brama miejska, jak kto woli – aby wyjść z miasta, należy wyjść przez bramę, przeskoczyć przez mur albo popłynąć łódką, ale tego jeszcze nie zaimplementowałem. Najlepiej kierować kursorem po wszystkim i próbować naciskać. Kursor przeskakuje po lokacjach – prosta sprawa. W bitwie double fire na aktywnej jednostce skipuje ruch. Gra jest bardzo prosta i intuicyjna w obsłudze, albo nie jest ale to raczej niemozliwe . Mam wrażenie, że George celowo trochę troluje, ale w grach fantasy jest to jak najbardziej na miejscu."
+      },
+      {
+        "url": "https://atarionline.pl/forum/comments.php?DiscussionID=8420&Focus=205967#Comment_205967",
+        "title": "Gra \"Prince and the Nymph\" (Atari VBXE)",
+        "date": "2026-10-21",
+        "original_pl": "tak xex byl bez wszystkich assetow tutaj pelna wersja w atr"
       }
     ],
     "updated": "2026-12-14",
-    "itch": "https://astrofor.itch.io/prince-and-the-nymph"
+    "itch": "https://astrofor.itch.io/prince-and-the-nymph",
+    "description_pl": "Nekromanta porwał leśną nimfę. Książę chciałby od razu ruszyć w pościg, ale najpierw musi zbudować armię. Rozbuduj pałac, posłuchaj plotek w tawernie i dobierz oddziały do czterech kolejnych wypraw. Uważaj na złą nimfę. Dopóki żyje, twój bohater słucha jej rozkazów.",
+    "genre_pl": "Strategia",
+    "note_pl": "Wersja 1.5 obsługuje mysz. Aby zapisać kampanię, uruchom wersję VBXE z dyskietki z włączonym zapisem w D1. Osobne wydanie na 64 KB działa bez VBXE. Wyłącz BASIC."
   },
   {
     "slug": "cosmic-abyss",
     "name": "Cosmic Abyss",
     "platform": "XL/XE + VBXE + browser",
     "genre": "Survival strategy",
-    "description": "Four systems are failing aboard the research ship Orpheus. Balance power, materials and life support while Captain Mara Venn repairs the ship and finds a route home.",
+    "description": "The autopilot cut out for a moment. That was all the asteroid needed. The lights are failing aboard Orpheus, radiation is rising and the crew still needs air. As Captain Mara Venn, decide where the last of your power and materials will do the most good. Four systems stand between you and home. Inspired by Steven Lambert’s Ravaged Space.",
     "date": "2026-07-20",
     "images": [
       {
@@ -847,27 +986,33 @@
       {
         "url": "https://atarionline.pl/forum/comments.php?DiscussionID=8302&page=1#Comment_208582",
         "title": "Nowa gra \"Cosmic Abyss\" (Atari zwykłe, VBXE i web)",
-        "date": "2026-12-14"
+        "date": "2026-12-14",
+        "original_pl": "Dorzucam wersję Cosmic Abyss na zwykłe Atari 130XE (128 KB RAM), bez VBXE.\nGrę uruchamiajcie z wyłączonym BASIC-iem."
       },
       {
         "url": "https://atarionline.pl/forum/comments.php?DiscussionID=8302&page=1#Comment_208568",
         "title": "Nowa gra \"Cosmic Abyss\" (Atari zwykłe, VBXE i web)",
-        "date": "2026-12-14"
+        "date": "2026-12-14",
+        "original_pl": "Akrualizacja gry całkowicie zmieniona cała szata graficzna, dodane tutoriale."
       },
       {
         "url": "https://atarionline.pl/forum/comments.php?DiscussionID=8302&page=1#Comment_203298",
         "date": "2026-07-20",
-        "title": "nowa gra cosmic abyss na atari"
+        "title": "nowa gra cosmic abyss na atari",
+        "original_pl": "COSMIC ABYSS to gra survivalowa dla Atari z VBXE\nCosmic Abyss to krótka ale trudna gra strategiczno-survivalowa. Produkcja jest mocno inspirowana grą Ravaged Space autorstwa Stevena Lamberta, ale została rozbudowana o grafikę, nowe zdarzenia, promieniowanie i własną historię.\nFABUŁA\nStatek badawczy Orpheus wyrusza poza granice poznanej przestrzeni, aby zbadać tajemniczy Kosmiczny Bezkres. Awaria systemu obrony i chwilowe wyłączenie autopilota kończą się zderzeniem z asteroidą. Kadłub zostaje uszkodzony, zasilanie zanika, a systemy podtrzymywania życia zaczynają zawodzić. Kapitan Mara Venn musi utrzymać załogę przy życiu, naprawić statek i odnaleźć drogę powrotną.\nJAK GRAĆ\nCelem jest doprowadzenie czterech głównych systemów – Inżynierii, Nawigacji, Silników i Sensorów – do stanu ONLINE. Jednocześnie należy produkować energię, podtrzymywać życie i zdobywać materiały do przetwarzania. Każda akcja daje określony zasób, ale może zużywać inne. Jeżeli którykolwiek z kluczowych systemów spadnie do zera.....\nNaprawy zwiększają stałe obciążenie statku, odejmowane co 20 sekund. Modyfikacje Amount, Auto i Speed zwiększają wydajność, automatyzują produkcję lub skracają czas oczekiwania. Podczas gry pojawiają się oferty robotów, awarie i czterocyfrowe kody alarmowe. Radioactive jest zasobem odwrotnym: zaczyna od zera, a nieudane akcje mogą zwiększać poziom skażenia.\nSTEROWANIE za pomoca klawiszy pokazanych przy kazdej akcji\n- P/L/O/E/G/N/S – bezpośrednie uruchomienie akcji systemu\n- A/U/D – zakup modyfikacji Amount, Auto lub Speed\n- Y/N – przyjęcie lub odrzucenie oferty\n- klawisze 0–9 – wprowadzanie czterocyfrowych kodów alarmowych\na tu intro plus wersja webowa plus do sciagniecia najnowsza wersja atari plus dokłądny opis : https://astroforgit.github.io/starsurvival/intro/"
       }
     ],
-    "updated": "2026-12-14"
+    "updated": "2026-12-14",
+    "description_pl": "Autopilot wyłączył się tylko na chwilę. Asteroidzie wystarczyło. Na pokładzie Orfeusza gaśnie światło, przez uszkodzony kadłub przenika promieniowanie, a załoga potrzebuje tlenu. Jako kapitan Mara Venn decydujesz, na co przeznaczyć resztki energii i materiałów. Cztery systemy dzielą cię od powrotu do domu. Inspiracją była gra Ravaged Space Stevena Lamberta.",
+    "genre_pl": "Strategia survivalowa",
+    "note_pl": "130XE wymaga 128 KB i wyłączonego BASIC-a. Wersja VBXE zawiera nową grafikę. Samouczek pobierzesz osobno."
   },
   {
     "slug": "operation-carnage",
     "name": "Operation Carnage",
     "platform": "XL/XE + VBXE editions",
     "genre": "Action",
-    "description": "Fight through eight sectors of enemy rooms. The 130XE editions include all 94 rooms and can run from a boot disk or a single executable.",
+    "description": "The door opens on a room full of enemies. You’ve got just enough space for that first dodge. Fight through eight sectors, room by room. On the 130XE all 94 rooms fit into a single XEX. Prefer the sound of a disk drive? Boot the ATR.",
     "date": "2026-12-13",
     "images": [
       {
@@ -929,27 +1074,33 @@
       {
         "url": "https://atarionline.pl/forum/comments.php?DiscussionID=5520&page=16#Comment_208525",
         "title": "Nowe gry na Atari XL/XE",
-        "date": "2026-12-13"
+        "date": "2026-12-13",
+        "original_pl": "Operation Carnage – Atari 130XE (128 KB, bez VBXE)"
       },
       {
         "url": "https://atarionline.pl/forum/comments.php?DiscussionID=5520&page=16#Comment_208522",
         "title": "Nowe gry na Atari XL/XE",
-        "date": "2026-12-12"
+        "date": "2026-12-12",
+        "original_pl": "@XLent: chyba pójdzie i na tym i na tym"
       },
       {
         "url": "https://atarionline.pl/forum/comments.php?DiscussionID=5520&page=16#Comment_208501",
         "title": "Nowe gry na Atari XL/XE",
-        "date": "2026-12-12"
+        "date": "2026-12-12",
+        "original_pl": "Operation carnage vbxe"
       }
     ],
-    "updated": "2026-12-13"
+    "updated": "2026-12-13",
+    "description_pl": "Drzwi się otwierają. Za nimi kolejna sala pełna przeciwników i bardzo mało miejsca na pierwszy unik. Przebij się przez osiem sektorów. Na 130XE wszystkie 94 pomieszczenia zmieściły się w jednym pliku XEX. Jeśli wolisz słuchać stacji dysków, jest też ATR.",
+    "genre_pl": "Gra akcji",
+    "note_pl": "Na 130XE ze 128 KB wyłącz BASIC i podłącz joystick do portu 1. Uruchom ATR z D1 i pozostaw dysk w stacji albo wczytaj XEX."
   },
   {
     "slug": "into-the-dark",
     "name": "Into the Dark",
     "platform": "Atari XL/XE",
     "genre": "Shoot ’em up",
-    "description": "Fly through eight sectors on a modified Kult engine. Switch weapons under automatic fire, then spend time-slow, shield and bomb charges to survive the boss encounters.",
+    "description": "The space general turned out to be a closet black metal fan. That’s how Bimbaj, a musician with rather slow reflexes, got the job of saving Earth. Good thing the ship fires automatically. Tap Fire to cycle weapons. Keys 1–3 select which power charges. Save a bomb or shield for the boss.",
     "date": "2026-11-22",
     "images": [
       {
@@ -1002,17 +1153,39 @@
       {
         "url": "https://atarionline.pl/forum/comments.php?DiscussionID=8480&page=1#Comment_207729",
         "date": "2026-11-22",
-        "title": "Gra \"Into the Dark\" (Atari XL/XE)"
+        "title": "Gra \"Into the Dark\" (Atari XL/XE)",
+        "original_pl": "Gra INTO THE DARK jest oparta na silniku kultowego Kultu.\nINTO THE DARK – jak grać\nPrzeleć przez osiem sektorów i zniszcz fale wrogów oraz ich bossów. Twój statek strzela automatycznie.\nRuch: joystick albo klawisze strzałek.\nZmiana broni: kliknij przycisk fire (naciśnij i puść). Każde kliknięcie wybiera następną broń. Zbieraj ulepszenia broni, aby zwiększyć jej siłę.\nWybór aktywnej umiejętności: górny pasek pokazuje TIME, SHIELD i BOMB, a znacznik wskazuje wybraną.\nNaciśnij 1, 2 lub 3, aby wybrać Czas, Tarczę lub Bombę.\nAlbo naciśnij Tab, aby przełączać je po kolei.\nŁaduje się tylko wybrana umiejętność. Gdy jej pasek się zapełni, dostajesz jedną sztukę więcej (maksymalnie 9).\nUżycie wybranej umiejętności:\nNaciśnij drugi przycisk joysticka dwuprzyciskowego albo przycisk fire joysticka 2.\nSkróty klawiszowe działają zawsze: Z / X / C – Czas, Spacja – Tarcza, Shift – Bomba.\nDziałanie:\nTIME (Czas): spowalnia na kilka sekund wrogów, meteory i pociski. Ty poruszasz się z pełną prędkością.\nSHIELD (Tarcza): krótka nietykalność.\nBOMB (Bomba): niszczy wrogów na ekranie. Meteory przetrwają.\nWskazówki: omijaj meteory, bo nie da się ich zniszczyć. Gdy pojawią się ostrzegawcze linie lasera, wleć w lukę, zanim staną się pełne. Napis WARNING – BOSS APPROACHING oznacza nadlatującego bossa, więc zachowaj na niego bombę lub tarczę."
+      },
+      {
+        "url": "https://atarionline.pl/forum/comments.php?DiscussionID=8480&Focus=207700#Comment_207700",
+        "title": "Gra \"Into the Dark\" (Atari XL/XE)",
+        "date": "2026-11-22",
+        "original_pl": "Tym razem Bimbaj zupełnie przypadkiem został wciągnięty w zupełnie inną kabałę. Okazało się, że cichych fanów black metalu można znaleźć w różnych profesjach i na różnych stanowiskach. Na nieszczęście Bimbaja jednym z nich okazał się generał sił kosmicznych. Jako wizjoner i genialny strateg postanowił wysłać Bimbaja, by w epicki sposób uratował Ziemię przed kosmiczną hordą. Czy jednak nieco powolny muzyk metalowy sprosta tak odpowiedzialnemu zadaniu? Możliwe – jeżeli pomożesz mu Ty, drogi graczu! Już niebawem na Atari (bez VBXE) szalona strzelanina „Into the Dark”."
+      },
+      {
+        "url": "https://atarionline.pl/forum/comments.php?DiscussionID=8480&Focus=207762#Comment_207762",
+        "title": "Gra \"Into the Dark\" (Atari XL/XE)",
+        "date": "2026-11-23",
+        "original_pl": "ok zrobiłem fixy do szybkości o ile się dało , trochę jeszcze przyspieszyło, nota bene defaultowy poziom trudności to easy , polecam trudniejsze ..."
+      },
+      {
+        "url": "https://atarionline.pl/forum/comments.php?DiscussionID=8480&Focus=207736#Comment_207736",
+        "title": "Gra \"Into the Dark\" (Atari XL/XE)",
+        "date": "2026-11-22",
+        "original_pl": "@Atariteca: i have added a high score, so your result is the best for now."
       }
     ],
-    "updated": "2026-12-12"
+    "updated": "2026-12-12",
+    "description_pl": "Generał sił kosmicznych okazał się fanem black metalu. Tak oto Bimbaj, nieco powolny muzyk, dostał misję ratowania Ziemi. Całe szczęście, że statek strzela sam. Krótkim FIRE zmieniasz broń, a klawiszami 1–3 wybierasz, co się ładuje. Zostaw sobie bombę albo tarczę na bossa.",
+    "genre_pl": "Strzelanka",
+    "note_pl": "Kartridż Arcade dodaje nowe formacje przeciwników. Ustaw 800XL PAL, 64 KB i MegaCart typu 32."
   },
   {
     "slug": "slicks-n-slide",
     "name": "Slicks ’n’ Slide",
     "platform": "VBXE",
     "genre": "Racing",
-    "description": "Race around compact overhead tracks in this Atari port of Timo Kauppinen’s DOS racer. Challenge a second player on the same machine.",
+    "description": "7:30 a.m. Sleet outside, biology and chemistry on the timetable. But there’s a race today and the loser does everybody’s maths homework. Maybe I’ll take the bike. Thirty years later, Timo Kauppinen’s DOS racer is back on Atari. Pull up a second chair.",
     "date": "2026-12-06",
     "images": [
       {
@@ -1041,17 +1214,21 @@
       {
         "url": "https://atarionline.pl/forum/comments.php?DiscussionID=5520&page=15#Comment_208328",
         "title": "Nowe gry na Atari XL/XE",
-        "date": "2026-12-06"
+        "date": "2026-12-06",
+        "original_pl": "7:30. Dzwoni budzik. Otwieram oczy, patrzę przez okno – deszcz ze śniegiem… Zamykam oczy… K…a. Za chwilę znów je otwieram, podnoszę głowę, patrzę na ścianę: plan lekcji. Biologia, chemia… K…a, jeszcze w tym semestrze baba mnie nie pytała, pewnie już dziś padnie na mnie. Pantofelki, srofelki – k…a, nie wiem, czy wybronię się na mierną. Autobus znów przyjedzie, kiedy chce, pół godziny na zimnym przystanku… K…a.\nPatrzę dalej: informatyka. Moja twarz powoli odżywa, nabiera rumieńców. Gramy we czterech przy jednej klawiaturze w Slicks 'n' Slide – nie ma żartów. Przegrany robi na następny dzień pracę domową z matmy za wszystkich, chyba że jest za tępy, to wtedy po prostu po gościu ostro pojedziemy. Może dzisiaj będę grał motorkiem? Wstaję, jem, lecę…\nPo 30 latach Slicks 'n' Slide wraca, tym razem na Atari z VBXE. We czterech się nie da, ale we dwóch na AltirraSDL – spoko.(ps.Pozdro dla Borsuka za przypomnienie tej gry)"
       }
     ],
-    "updated": "2026-12-06"
+    "updated": "2026-12-06",
+    "description_pl": "Siódma trzydzieści. Za oknem deszcz ze śniegiem, w planie biologia i chemia. Ale dziś jest wyścig, a przegrany odrabia matmę za wszystkich. Może tym razem pojadę motorkiem? Po trzydziestu latach Slicks ’n’ Slide wraca na Atari. Dosuń drugie krzesło. Konwersja gry Timo Kauppinena z DOS-a.",
+    "genre_pl": "Wyścigi",
+    "note_pl": "64 KB i VBXE FX pod adresem $D600 lub $D700."
   },
   {
     "slug": "kurcze-blade",
     "name": "Kurcze Blade",
     "platform": "XL/XE + VBXE editions",
     "genre": "Platformer",
-    "description": "Guide a runaway chicken through 29 rooms. Each room has an exit and an optional feather, but the feather only counts if you carry it out alive.",
+    "description": "Grandpa had an egg, a glass of sugar and a craving for a sweet egg pudding. The egg had other plans. Help the chick escape through 29 rooms. You can head straight for each exit, but a feather only counts if you make it out alive.",
     "date": "2026-12-01",
     "images": [
       {
@@ -1096,16 +1273,20 @@
       {
         "url": "https://atarionline.pl/forum/comments.php?DiscussionID=5520&page=15#Comment_208143",
         "date": "2026-12-01",
-        "title": "Nowe gry na Atari XL/XE"
+        "title": "Nowe gry na Atari XL/XE",
+        "original_pl": "Kupił dziadek jajko w sklepie\nI po brzuchu już się klepie.\nNaszykował szklankę z cukrem:\n– Kogel-mogel sobie utrę!\nNagle co to? Awantura!\nDziura w jajku, w jajku dziura!\nA w tej dziurze kurczę blade.\n– Kurczę blade! – wrzasnął dziadek.\nKurczę blade, kurczę blade!\nI ze ściany porwał szpadę.\nLeci kurczę blade z trwogi,\nZa kurczęciem dziadek srogi.\nZłapał dziadek kurczę blade:\n– Zrobię z ciebie marmoladę!\n– Marmolada lepsza z jabłka –\nPowiedziała trzeźwo babka.\n– Lepiej upiec kurczę blade\nW piekarniku na obiadek.\nJak wsadzili je do pieca,\nTo dopiero była heca!\nBo uciekło z pieca dziurką\nI zostało tylko piórko...\nLecz dziadkowie byli trzeźwi\nI oddali je do rzeźni:\n– Bo ta twoja skóra blada\nBędzie dobra na kebaba!"
       }
-    ]
+    ],
+    "description_pl": "Dziadek miał jajko, cukier i wielką ochotę na kogel-mogel. Jajko miało inne plany. Pomóż kurczakowi uciec przez 29 komnat. Do wyjścia możesz biec od razu, ale jeśli chcesz zaliczyć piórko, musisz je jeszcze wynieść w jednym kawałku.",
+    "genre_pl": "Platformówka",
+    "note_pl": ""
   },
   {
     "slug": "motherfuckers",
     "name": "MOTHERFUCKERS",
     "platform": "Atari XL/XE",
     "genre": "Shoot ’em up",
-    "description": "A bullet-hell experiment for a stock 64 KB Atari. The follow-up post shows the revised enemy waves and boss attack patterns in motion.",
+    "description": "Imagine spending twenty years on the Riemann hypothesis, only for an AI to finish it in a month. You switch on your Atari for a nice, relaxing shooter. Then the first wave arrives. All that bullet hell fits in 64 KB.",
     "date": "2026-11-25",
     "images": [
       {
@@ -1150,21 +1331,26 @@
       {
         "url": "https://atarionline.pl/forum/comments.php?DiscussionID=5520&page=15#Comment_207918",
         "date": "2026-11-25",
-        "title": "Nowe gry na Atari XL/XE"
+        "title": "Nowe gry na Atari XL/XE",
+        "original_pl": "W życiu nie wszyscy są mili, nie wszyscy są też uczciwi. Czasami zastanawiasz się nad jakąś bardzo ważną rzeczą 20 lat, tak jak ja nad hipotezą Riemanna, a potem przychodzi jakieś AI i w miesiąc jest pozamiatane. Wtedy nie pozostaje nic innego, jak usiąść przed swoim Atari, włączyć jakąś fajną, relaksującą gierkę – najlepiej strzelankę – i… (...WTF...??????)"
       },
       {
         "url": "https://atarionline.pl/forum/comments.php?DiscussionID=5520&page=15#Comment_207943",
         "date": "2026-11-26",
-        "title": "Nowe gry na Atari XL/XE"
+        "title": "Nowe gry na Atari XL/XE",
+        "original_pl": "To do gry z posta wcześniej, eksperymenty z bullet hellem na atari. Zmieniłem fale wrogów i patterny"
       }
-    ]
+    ],
+    "description_pl": "Wyobraź sobie, że od dwudziestu lat głowisz się nad hipotezą Riemanna, a tu przychodzi AI i w miesiąc jest po robocie. Włączasz więc Atari, żeby się odprężyć przy spokojnej strzelance. I wtedy nadlatuje pierwsza fala. Cały ten deszcz pocisków mieści się w 64 KB.",
+    "genre_pl": "Strzelanka",
+    "note_pl": ""
   },
   {
     "slug": "alpine-ascent",
     "name": "Alpine Ascent",
     "platform": "XL/XE + VBXE editions",
     "genre": "Platformer",
-    "description": "An Atari conversion of the PICO-8 climbing game. Astrofor posted the VBXE edition first and followed it with a separate build for standard graphics hardware.",
+    "description": "The VBXE crowd got a head start up the mountain. A second build soon opened the climb to stock Atari owners. Pick your version of this PICO-8 ascent and look one landing ahead. Where will you jump from there?",
     "date": "2026-11-24",
     "images": [
       {
@@ -1206,21 +1392,26 @@
       {
         "url": "https://atarionline.pl/forum/comments.php?DiscussionID=5520&page=15#Comment_207842",
         "date": "2026-11-24",
-        "title": "Nowe gry na Atari XL/XE"
+        "title": "Nowe gry na Atari XL/XE",
+        "original_pl": "Alpine ascent z pico8 vbxe"
       },
       {
         "url": "https://atarionline.pl/forum/comments.php?DiscussionID=5520&page=15#Comment_207850",
         "date": "2026-11-24",
-        "title": "Nowe gry na Atari XL/XE"
+        "title": "Nowe gry na Atari XL/XE",
+        "original_pl": "Alpine ascent z pico8 na vanilla atari"
       }
-    ]
+    ],
+    "description_pl": "Najpierw na szczyt ruszyli posiadacze VBXE. Wkrótce dołączyła reszta. Wybierz wersję na swoje Atari i sprawdź, jak wysoko zajdziesz w tej wspinaczce rodem z PICO-8. Zanim skoczysz, wypatrz miejsce na kolejny skok.",
+    "genre_pl": "Platformówka",
+    "note_pl": ""
   },
   {
     "slug": "qubic-chess",
     "name": "Qubic Chess",
     "platform": "Browser",
     "genre": "Strategy",
-    "description": "A chess move begins with a twist of the cube. Preview how a slice turn rearranges the six boards before moving a piece, against the computer or a second player.",
+    "description": "Checkmate. Hang on, who turned the board? Across the six faces of this cube, a rook can switch fronts without making a move. Preview a slice rotation, then move a piece. Play the computer or a friend who also thinks they know chess.",
     "date": "2026-11-12",
     "images": [
       {
@@ -1249,16 +1440,20 @@
       {
         "url": "https://atarionline.pl/forum/comments.php?DiscussionID=234&page=31#Comment_207305",
         "date": "2026-11-12",
-        "title": "Gry w szachy na Atari"
+        "title": "Gry w szachy na Atari",
+        "original_pl": "ktoś odstatnio (Zbyti) odświerzył ten wątek, przypomniałem sobię o moim starym projekccie i też postanowiłem go odświerzyć.\nhttps://astroforgit.github.io/picoexperiments/rubikchess/"
       }
-    ]
+    ],
+    "description_pl": "Szach, mat… zaraz, kto obrócił szachownicę? Na sześciu ścianach kostki nawet nieruchoma wieża może nagle zmienić front. Podejrzyj, co zrobi obrót warstwy, a potem przesuń figurę. Zagraj z komputerem albo z kimś, kto też uważa, że umie grać w szachy.",
+    "genre_pl": "Strategia",
+    "note_pl": ""
   },
   {
     "slug": "the-galactic-catch",
     "name": "The Galactic Catch",
     "platform": "VBXE",
     "genre": "Fishing",
-    "description": "Cast a fishing line from a Paris rooftop into the night sky. Watch the float for a bite, strike at the right moment and reel in stars.",
+    "description": "At night, figures in welding goggles carry fishing rods onto the rooftops of Paris. They say the stars bite best on ball lightning, though a sliver of petrified rainbow will do. Take a seat, cast into the heart of a galaxy and watch the float. Now!",
     "date": "2026-11-08",
     "images": [
       {
@@ -1289,16 +1484,26 @@
       {
         "url": "https://atarionline.pl/forum/comments.php?DiscussionID=8457&page=1#Comment_207057",
         "date": "2026-11-08",
-        "title": "The Galactic Catch"
+        "title": "The Galactic Catch",
+        "original_pl": "Czasami wydaje ci się, że widujesz ich nocą, spacerując ciemnymi uliczkami. Przechodnie spoglądają z ciekawością na te dziwne postacie wyposażone w wędziska i okulary spawalnicze. Ludzie zazwyczaj uważają ich za ekscentryków albo wariatów. Bywają jednak i tacy, którzy twierdzą, że to alchemicy lub zapomniani czarnoksiężnicy, szukający źródeł mocy albo brakujących składników kamienia filozoficznego. Nazywa się ich łowcami ciał niebieskich albo gwiezdnymi wędkarzami. Podobno ciała niebieskie przyciągają pioruny kuliste, nie gardzą także spetryfikowanymi kawałkami tęczy. A może dzisiejszej nocy ty także usiądziesz na dachu kamienicy i przy akompaniamencie dźwięków nocnego miasta oraz delikatnych podmuchach wiatru spróbujesz zarzucić wędzisko ku środkowi którejś z galaktyk? Może na granicy realności i snu sprawdzisz, czy to, co nierealne, może okazać się prawdą?"
+      },
+      {
+        "url": "https://atarionline.pl/forum/comments.php?DiscussionID=8457&Focus=207116#Comment_207116",
+        "title": "The Galactic Catch",
+        "date": "2026-11-09",
+        "original_pl": "Działa na vbxe, gra medytacyjno relaksacyjna, walcze cały czas z dźwiękiem który ma być filarem tej gry, na razie brzmi jak zdechły azorek, pewnie niedługo będe musiał prosić o pomoc szanownych użytkowników forum bo dla ai brzmi cudownie - widocznie perfidna maszyna lubuje się w agonalnych dźwiękach zdechłego azorka."
       }
-    ]
+    ],
+    "description_pl": "Nocą na dachy Paryża wychodzą ludzie z wędkami i w okularach spawalniczych. Podobno gwiazdy najlepiej biorą na pioruny kuliste, choć skamieniałą tęczą też nie pogardzą. Usiądź na dachu, zarzuć żyłkę w środek galaktyki i obserwuj spławik. Teraz!",
+    "genre_pl": "Wędkarstwo",
+    "note_pl": ""
   },
   {
     "slug": "contra",
     "name": "Contra",
     "platform": "VBXE",
     "genre": "Run and gun",
-    "description": "An Atari conversion of Contra with running, jumping and directional gunfire. The forum updates document changes to joystick handling, speed and the invincibility effect.",
+    "description": "“I promised Contra. Here’s Contra.” Then came the joystick tweaks, the speed boost and the hunt for a hero who kept disappearing while invincible. Run, jump and shoot diagonally. The first release is here too, so you can feel the difference for yourself.",
     "date": "2026-11-06",
     "images": [
       {
@@ -1336,26 +1541,38 @@
       {
         "url": "https://atarionline.pl/forum/comments.php?DiscussionID=5520&page=12#Comment_206986",
         "date": "2026-11-06",
-        "title": "Nowe gry na Atari XL/XE"
+        "title": "Nowe gry na Atari XL/XE",
+        "original_pl": "Contra miała być Contra jest cyk..."
       },
       {
         "url": "https://atarionline.pl/forum/comments.php?DiscussionID=5520&page=13#Comment_207039",
         "date": "2026-11-07",
-        "title": "Nowe gry na Atari XL/XE"
+        "title": "Nowe gry na Atari XL/XE",
+        "original_pl": "ok jeszcze ciut szybciej jest teraz , gra jest moim zdaniem całkiem grywalna. Jak ktoś chce niech gra , jak nie to może warto poczekać na wersję arcade w 1 nej-ramce. Ja osobiście nie będę grał - poczekam na wersję arcade w 1 nej-ramce, mam nadzieje że na dniach wyjdzie."
       },
       {
         "url": "https://atarionline.pl/forum/comments.php?DiscussionID=5520&page=13#Comment_207101",
         "date": "2026-11-08",
-        "title": "Nowe gry na Atari XL/XE"
+        "title": "Nowe gry na Atari XL/XE",
+        "original_pl": "ja tylko na chwile, poprawilem bug ze znikajacym bohaterem w trybie niesmiertelności, w contrze"
+      },
+      {
+        "url": "https://atarionline.pl/forum/comments.php?DiscussionID=5520&Focus=207012#Comment_207012",
+        "title": "Nowe gry na Atari XL/XE",
+        "date": "2026-11-07",
+        "original_pl": "gra zoptymalizowana , przyspieszona na ile sie dało , dodałem bax bunny mode jak ktoś tęskni za dawną funkcjonalnością - tak jak ja ."
       }
-    ]
+    ],
+    "description_pl": "„Contra miała być, Contra jest. Cyk!” A potem zaczęło się strojenie joysticka, podkręcanie tempa i szukanie bohatera, który znikał w trybie nieśmiertelności. Biegnij, skacz i strzelaj na ukos. Zostawiłem też pierwszą wersję, żeby można było porównać, jak się grało na początku.",
+    "genre_pl": "Strzelanka platformowa",
+    "note_pl": "Plik wykonywalny z repozytorium jest identyczny z pierwszym załącznikiem na forum. Wersję contra3 zachowałem bez zmian."
   },
   {
     "slug": "cauldron",
     "name": "Cauldron",
     "platform": "VBXE",
     "genre": "Action adventure",
-    "description": "A Halloween conversion for Atari XL/XE with VBXE. Fly the witch across the overworld and enter the platforming sections on foot.",
+    "description": "I dusted off the broom for Halloween. The countryside looks friendly enough from the air, but the ingredients are indoors. Park the broom, time your jumps and try to get back out in one piece. The witch from Cauldron has landed on Atari with VBXE.",
     "date": "2026-10-31",
     "images": [
       {
@@ -1386,16 +1603,20 @@
       {
         "url": "https://atarionline.pl/forum/comments.php?DiscussionID=5520&page=11#Comment_206600",
         "date": "2026-10-31",
-        "title": "Nowe gry na Atari XL/XE"
+        "title": "Nowe gry na Atari XL/XE",
+        "original_pl": "Konwertuje jak dziki, na challowwen czy jak to sie tam nazywa"
       }
-    ]
+    ],
+    "description_pl": "Na Halloween wyciągnąłem z szafy miotłę. Z góry świat wygląda całkiem przyjaźnie, ale po składniki trzeba zejść do środka. Odstaw miotłę, wymierz skok i spróbuj wrócić z wyprawy w komplecie. Czarownica z Cauldron wylądowała na Atari z VBXE.",
+    "genre_pl": "Przygodowa gra akcji",
+    "note_pl": ""
   },
   {
     "slug": "ghosts-n-goblins",
     "name": "Ghosts’n Goblins Arcade",
     "platform": "VBXE",
     "genre": "Platformer",
-    "description": "An experimental conversion of the Commodore 64 release. The two builds demonstrate different scrolling trade-offs: smoother backgrounds in one and steadier sprite placement in the other.",
+    "description": "Arthur fought the undead. I fought the Commodore 64’s VIC-II chip. Let’s call it a draw. One experimental build scrolls the background more smoothly, the other keeps the sprites steadier. Run through the graveyard twice and see which compromise you prefer.",
     "date": "2026-10-18",
     "images": [
       {
@@ -1433,16 +1654,20 @@
       {
         "url": "https://atarionline.pl/forum/comments.php?DiscussionID=221&page=116#Comment_205802",
         "date": "2026-10-18",
-        "title": "Ciekawostki"
+        "title": "Ciekawostki",
+        "original_pl": "Po długiej pracy fail konwersji z commodore, siedziałęm nad tym długo za długo układ graficzny VIC-II ze sprzętowym przewijaniem i sprite'ami, multipleksowanymi w przerwaniach rastrowych. Każdy obraz trzeba więc zmieniac programowo. NMI zapisuje stan VIC-a po każdym przerwaniu gry, a potem z tego zapisu składana jest lista operacji dla blittera VBXE: znaki tła, regiony z przewijaniem i sprite'y.\nDo tego dochodziło wiele subtelnych błędów współbieżności między grą, przerwaniem i rendererem. Gubiły się komórki tła, kolory i listy, a obraz się rwał. Każdy z nich trzeba było znaleźć w emulatorze i naprawić osobno.\nKonwersja nie jest w pełni udana, bo gra działa już z pełną prędkością, ale nowy obraz powstaje tylko w 25–30% klatek podczas przewijania, czyli około 12–15 razy na sekundę. Tło porusza się więc skokami (wersja gng2) albo jest wygładzane sprzętowo, ale wtedy sprite'y lekko drgają względem tła (wersja gng). Koszt jest rozłożony na wiele elementów: kod gry, aktualizację tła i odtwarzanie sprite'ów. Wyraźną poprawę dałaby dopiero większa przebudowa renderera , ale nie mam na to ochoty. Jak ktos chce sam pomeczyc , albo zatrudnic llma to moge udostepnic zrodla tego co do tej pory jest zrobione ."
       }
-    ]
+    ],
+    "description_pl": "Arthur walczy z upiorami, a ja walczyłem z układem VIC-II z Commodore. Na razie remis. W jednej wersji płynniej przesuwa się tło, w drugiej postacie pewniej trzymają się swojego miejsca. Przebiegnij cmentarz dwa razy i zobacz, który kompromis mniej ci przeszkadza.",
+    "genre_pl": "Platformówka",
+    "note_pl": ""
   },
   {
     "slug": "agent-polska",
     "name": "Agent Polska",
     "platform": "Atari XL/XE",
     "genre": "Adventure",
-    "description": "Agent John Kowalski returns to Poland. The announcement imagines rival factions pursuing a fuzz-bomb, while the playable Agent USA modification relocates the original game to a Polish map.",
+    "description": "The man in the hat from Agent USA is really John Kowalski. After years abroad he’s been called home. Somebody’s been tinkering with a prototype fuzz bomb in the cellars of a monastery in Toruń. Unfold the map and set off across Poland in this home-grown modification.",
     "date": "2026-10-14",
     "images": [
       {
@@ -1473,16 +1698,20 @@
       {
         "url": "https://atarionline.pl/forum/comments.php?DiscussionID=4050&page=1#Comment_205496",
         "date": "2026-10-14",
-        "title": "Kod źródłowy Agent USA"
+        "title": "Kod źródłowy Agent USA",
+        "original_pl": "Czy wiecie, że tajemniczy gość w kapeluszu, zwany Agentem USA, naprawdę nazywał się John Kowalski? Po wielu latach na obczyźnie powraca, bo ojczyzna wzywa.\nW podziemiach toruńskiego klasztoru od dawna trwały prace nad przechwyconym prototypem fuzz-bomby. Bomba została udoskonalona i przeprogramowana na kontent stworzony przez WSKSiM, pod czujnym okiem samego Ojca Dyrektora. Oczywiście międzynarodowy wywiad aktywistek z Warszawy był doskonale poinformowany i w tym samym czasie równolegle powstawał prototyp tęczowej bomby.\nJanek Kowalski nie ma prostego zadania. Czy pozostać neutralnym, zniszczyć obie bomby i raz na zawsze zdeaktywować ideologiczne centra? A może dołączyć do jedynie słusznej sprawy i wykonywać niebezpieczne misje, aby awansować w hierarchii organizacji i w końcu pokonać ideologicznego przeciwnika?\nDecyzja należy do Ciebie, drogi graczu. AgentPL już wkrótce...”"
       }
-    ]
+    ],
+    "description_pl": "Facet w kapeluszu z Agent USA naprawdę nazywa się John Kowalski. Po latach wraca do kraju, bo w podziemiach toruńskiego klasztoru ktoś majstrował przy prototypie fuzz-bomby. Rozłóż mapę Polski i ruszaj w trasę. Tym razem nazwy miejscowości powinieneś kojarzyć.",
+    "genre_pl": "Przygodówka",
+    "note_pl": "Na forum pokazałem mapę i zarys fabuły. Tutaj pobierzesz grywalną modyfikację z repozytorium."
   },
   {
     "slug": "phoenix",
     "name": "Phoenix",
     "platform": "VBXE",
     "genre": "Shoot ’em up",
-    "description": "A proof-of-concept Atari adaptation of the Amiga conversion of Phoenix. Fight the bird formations and the mothership in a fixed-screen arcade shooter.",
+    "description": "I had a few hours before somebody else’s premiere, so I put together a warm-up act. First come the birds in formation, then the mothership takes the stage. This playable experiment started with the Amiga version of Phoenix. See how far one afternoon can take you.",
     "date": "2026-10-12",
     "images": [
       {
@@ -1520,16 +1749,20 @@
       {
         "url": "https://atarionline.pl/forum/comments.php?DiscussionID=5520&page=9#Comment_205258",
         "date": "2026-10-12",
-        "title": "Nowe gry na Atari XL/XE"
+        "title": "Nowe gry na Atari XL/XE",
+        "original_pl": "To jest taki support przed jutrzejszą premierą pewnej gry(nie mojej).\nTo właściwie konwersja typu proof of concept wersji z Amigi, wykonana w parę godzin jako typowy one-shot. Da się grać, ale od razu widać, że to nie jest pierwsza liga. Będzie można to porównać z jutrzejszą, bardzo podobną grą, w którą włożono sporo pracy – i to stworzoną przez człowieka, o którym na pewno nie można powiedzieć, że nie zna się na rzeczy. To pokazuje, że AI można używać na wielu różnych poziomach."
       }
-    ]
+    ],
+    "description_pl": "Miałem parę godzin przed premierą cudzej gry, więc przygotowałem support. Na scenę wlatują całe formacje ptaków, a po nich statek matka. Ten eksperyment powstał na podstawie amigowej wersji Phoenixa. Zobacz, jak daleko da się zajść w jedno popołudnie.",
+    "genre_pl": "Strzelanka",
+    "note_pl": ""
   },
   {
     "slug": "bimbaj",
     "name": "Bimbaj",
     "platform": "Atari XL/XE",
     "genre": "Puzzle",
-    "description": "Extend an elephant’s trunk across puzzle boards. Bimbaj tells stories between levels and hides a password at the end of the journey.",
+    "description": "Hi, Bimbaj the elephant here. Yes, the one from the jokes. My friends say I’m boring, so I made a game where I tell you my life story between puzzles. Stretch my trunk across the board and look out for the secret password. Read the announcement for a second opinion from Czesiu the sloth.",
     "date": "2026-10-11",
     "images": [
       {
@@ -1567,16 +1800,26 @@
       {
         "url": "https://atarionline.pl/forum/comments.php?DiscussionID=5520&page=9#Comment_205189",
         "date": "2026-10-11",
-        "title": "Nowe gry na Atari XL/XE"
+        "title": "Nowe gry na Atari XL/XE",
+        "original_pl": "To znowu ja Bimbaj. Tak jak obiecałem -- https://atarionline.pl/forum/comments.php?DiscussionID=2807 -- tak się stało. Gra już jest, choć wszystko pachnie nieco prowokacją i nie wiem czy nie skończe w kryminale, to jednak w życiu tak jak w black metalu czasami trzeba iść na żywioł. Co kilka poziomów są historie z mojego życia i głębokie przemyślenia. Dla pierwszych 3 osób, które przejdą całość i prześlą tajne hasło, przygotowałem specjalną niespodziankę muzyczną! Liczę na was ! Ave!\nEdit: tutaj leniwiec Czesiu, Bimbaj to lekkoduch i przesadził z tym hasłem, wiadomo że nikt tego nie wyśle, to nie sa lata 90te , a oto nasz materiał demo :"
+      },
+      {
+        "url": "https://atarionline.pl/forum/comments.php?DiscussionID=2807&Focus=204525#Comment_204525",
+        "title": "Bimbaj",
+        "date": "2026-09-21",
+        "original_pl": "Siemanko, mam do Was naprawdę wielką prośbę! Nazywam się Słoń Bimbaj – tak, to ja z tych starych dowcipów. Moje życie nie jest jednak tak wesołe, jak mogłoby się wydawać. Znajomi podśmiewują się ze mnie , dziewczyny brak,w dodatku ludzie mająmnie za nudziarza. Ale to nie prawda! MAm jedną wielką pasję jest nią black metal. Chcę się mu poświęcić bez reszty, zdobyć pieniądze i piękną goth slonice . Niestety, start w branży muzycznej kosztuje (gitary, marketing, sprzęt). Koledzy z siłowni rzucili hasło: „Bimbaj, masz wielką trąbę, idź do branży dla dorosłych!”. Poszedłem. Na miejscu uświadomili mi jednak, że trąbę mam owszem, gigantyczną, ale... nie tę, o którą im chodziło. Kolejny powód do żartów.Byłem o krok od odpuszczenia, gdy ten sam producent dał mi cynk: jego znajomi od retrokomputerów tworzą grę logiczną i szukają kogoś takiego z wielką trąbą . Tutaj wkraczasz Ty! Szukam testerów gry o mnie. Sam wolę klimaty gore niż zagadki, ale obiecuję, że co kilka poziomów podkręcę atmosferę mocnymi historiami z mojego życia i głębokimi przemyśleniami. Dla pierwszych 3 osób, które przejdą całość i prześlą tajne hasło, przygotowałem specjalną niespodziankę muzyczną! Jeszcze tylko chwila i ... Gra ze mną już w krótce! Liczę na was ! Ave!"
       }
-    ]
+    ],
+    "description_pl": "Siemanko, tu Słoń Bimbaj. Tak, ten z dowcipów. Podobno jestem nudziarzem, więc zrobiłem grę, w której między planszami opowiadam historie ze swojego życia. Rozciągaj trąbę, rozwiązuj zagadki i wypatruj tajnego hasła. A co na to wszystko leniwiec Czesiu? Zajrzyj do ogłoszenia.",
+    "genre_pl": "Gra logiczna",
+    "note_pl": ""
   },
   {
     "slug": "the-lair",
     "name": "The Lair",
     "platform": "VBXE",
     "genre": "Beat ’em up",
-    "description": "A PICO-8 brawler converted to Atari, complete with the flying kick that prompted the announcement. The repository build adds later corrections to the game-over graphics.",
+    "description": "After the flying kick in Double Dragon there was one move left on my wish list. The full-speed charge. Tap Fire to throw a punch or hold it to go barrelling into the crowd. The second button blocks. You’ll need it in this PICO-8 brawler.",
     "date": "2026-10-03",
     "images": [
       {
@@ -1614,16 +1857,20 @@
       {
         "url": "https://atarionline.pl/forum/comments.php?DiscussionID=5520&page=9#Comment_204835",
         "date": "2026-10-03",
-        "title": "Nowe gry na Atari XL/XE"
+        "title": "Nowe gry na Atari XL/XE",
+        "original_pl": "Skoro udało się zaimplementować cios z wyskoku na Atari(double dragon ), to pomyślałem, że został już tylko tak zwany „wjazd na pełnej”. Jedna z fajniejszych bijatyk na Pico-8, The Lair, teraz w wersji atarowskiej działa na dwa klawisze. Pierwszy (fire) odpowiada za zwykły cios lub – po przytrzymaniu – za „wjazd na pełnej”. Drugi przycisk to blok. To chyba najbardziej skomplikowana konwersja, jaką do tej pory się zajmowałem. Czekam z niecierpliwością na Golden Axe, gdzie równocześnie pojawi się cios z wyskoku i „wjazd na pełnej”. Miłego grania! Uwagi, jak zwykle, mile widziane."
       }
-    ]
+    ],
+    "description_pl": "Po kopniaku z wyskoku w Double Dragon na liście życzeń został mi już tylko „wjazd na pełnej”. I oto jest. Dotknij FIRE, żeby wyprowadzić zwykły cios, albo przytrzymaj, żeby wpaść w sam środek bójki. Drugi przycisk to blok. Przyda się.",
+    "genre_pl": "Bijatyka chodzona",
+    "note_pl": "Wersja 1.3 z repozytorium zawiera poprawioną grafikę końca gry."
   },
   {
     "slug": "celeste",
     "name": "Celeste",
     "platform": "XL/XE + VBXE editions",
     "genre": "Platformer",
-    "description": "Climb the mountain one room at a time in this Atari adaptation of the PICO-8 platformer. A directional dash carries you across gaps that an ordinary jump cannot clear.",
+    "description": "The next ledge looks half a jump too far. That’s what the dash is for. Jump with Fire or X, point towards the ledge and press Shift, Space or C. Once you land, take a look at the next room. So much for just one try at this PICO-8 classic.",
     "date": "2026-10-01",
     "images": [
       {
@@ -1675,21 +1922,25 @@
       {
         "url": "https://atarionline.pl/forum/comments.php?DiscussionID=8388&page=1#Comment_204730",
         "date": "2026-10-01",
-        "title": "Gra \"Celeste\" (Atari VBXE)"
+        "title": "Gra \"Celeste\" (Atari VBXE)",
+        "original_pl": "Bardzo fajna gra. Chyba jeden z większych hitów pico - 8 Polecam\nJump: fire or X.\nDash: SHIFT, SPACE or C or secound fire ?"
       },
       {
         "url": "https://atarionline.pl/forum/comments.php?DiscussionID=5520&page=15#Comment_208244",
         "date": "2026-12-04",
         "title": "Nowe gry na Atari XL/XE"
       }
-    ]
+    ],
+    "description_pl": "Na oko do następnej półki brakuje pół skoku. I właśnie po to jest dash. Skocz przyciskiem FIRE lub X, wskaż kierunek i naciśnij Shift, spację albo C. Kiedy wylądujesz, spójrz na następną komnatę. To miała być tylko jedna próba…",
+    "genre_pl": "Platformówka",
+    "note_pl": ""
   },
   {
     "slug": "hard-maza",
     "name": "Hard Maza",
     "platform": "Atari XL/XE",
     "genre": "Racing",
-    "description": "Astrofor’s one-lap racing modification of Jakub Husák’s SpeedMaza. The narrow, winding road pulses with the music as your speed and distance climb.",
+    "description": "One eye on the news, the other on the monitor. Salmax eats cereal with his right hand and taps Space with his left. “MAZA PASSED!” And he still complains it’s too easy. So I tuned up Jakub Husák’s SpeedMaza. Just one lap. Put down the spoon.",
     "date": "2026-09-30",
     "images": [
       {
@@ -1720,16 +1971,20 @@
       {
         "url": "https://atarionline.pl/forum/comments.php?DiscussionID=7083&page=1#Comment_204710",
         "date": "2026-09-30",
-        "title": "SPEEDMAZA - kto to przeszedł?"
+        "title": "SPEEDMAZA - kto to przeszedł?",
+        "original_pl": "Salmax właśnie wstał. Klasyczny poranek: lewe oko na telewizor z wiadomościami, prawe na retro monitor. Lewa ręka leniwie klika spację na Atari, prawa trzyma łyżkę z płatkami. Nagle na ekranie błyska komunikat: MAZA PASSED!\n— Fajna ta gra — mruczy pod nosem, ziewając — ale dlaczego taka łatwa?\nSkoro takie historie to pewnie codzienność, postanowiłem nieco zmodyfikować i odświerzyć ten kultowy tytuł. Przedstawiam Wam Hard Maza!\nPS J. Husak mnie za to zabije..."
       }
-    ]
+    ],
+    "description_pl": "Jedno oko na wiadomości, drugie na monitor. W prawej ręce łyżka z płatkami, lewą Salmax wciska spację. „MAZA PASSED!” I jeszcze narzeka, że za łatwo. Podkręciłem więc SpeedMazę Jakuba Husáka. Do przejechania masz jedno okrążenie. Odłóż łyżkę.",
+    "genre_pl": "Wyścigi",
+    "note_pl": ""
   },
   {
     "slug": "bikini-race",
     "name": "Bikini Race",
     "platform": "VBXE",
     "genre": "Racing",
-    "description": "A VBXE racing game announced with an invitation to compete for fame and money. The follow-up build revises the title screen and includes fresh screenshots.",
+    "description": "Got a bikini and a driving licence? Take your place on the grid. Fame and fortune await if you can get past the pack. After the first races I tuned the speed, collisions and rival cars. The barriers are now three-dimensional. Best admired from a distance.",
     "date": "2026-09-25",
     "images": [
       {
@@ -1781,21 +2036,26 @@
       {
         "url": "https://atarionline.pl/forum/comments.php?DiscussionID=5520&page=8#Comment_204642",
         "date": "2026-09-25",
-        "title": "Nowe gry na Atari XL/XE"
+        "title": "Nowe gry na Atari XL/XE",
+        "original_pl": "Jeżeli masz bikini, prawo jazdy i nie jesteś dziadem po czterdziestce, to weź udział w Bikini Race, zdobądź sławę oraz pieniądze! Jeżeli nie spełniasz któregoś z tych warunków, nie martw się – odpal Atari i weź udział w Bikini Race!(na razie wczesna wersja)"
       },
       {
         "url": "https://atarionline.pl/forum/comments.php?DiscussionID=5520&page=9#Comment_204657",
         "date": "2026-09-26",
-        "title": "Nowe gry na Atari XL/XE"
+        "title": "Nowe gry na Atari XL/XE",
+        "original_pl": "Widzę, że nowa gra nie cieszy się dużą popularnością, więc wprowadziłem parę poprawek. Pierwszą i najważniejszą jest to, że bikini dziewczyny z obrazka tytułowego zostało znacznie pomniejszone. Poza tym poprawiłem balans innych samochodów, prędkość i efekty zderzeń, a także sam tor – bandy są teraz zrobione w 3D."
       }
-    ]
+    ],
+    "description_pl": "Masz bikini i prawo jazdy? W takim razie na start! Do zdobycia sława i pieniądze, a do ominięcia cała stawka rywali. Po pierwszych wyścigach poprawiłem tempo, zderzenia i zachowanie innych samochodów. Bandy są teraz trójwymiarowe. Najlepiej oglądać je z daleka.",
+    "genre_pl": "Wyścigi",
+    "note_pl": ""
   },
   {
     "slug": "double-dragon",
     "name": "Double Dragon",
     "platform": "VBXE",
     "genre": "Beat ’em up",
-    "description": "An Atari beat ’em up developed across several forum releases. The archive includes the native repository build and the explicitly identified music-free forum edition.",
+    "description": "At last, a flying kick on the Atari. Haaai-yah! It took several rounds to get from the first prototype to a full street brawler. Fight your way from block to block. If the neighbours have heard enough of the soundtrack, version 1.42 leaves the music out.",
     "date": "2026-09-12",
     "images": [
       {
@@ -1847,36 +2107,44 @@
       {
         "url": "https://atarionline.pl/forum/comments.php?DiscussionID=221&page=115#Comment_204319",
         "date": "2026-09-12",
-        "title": "Ciekawostki"
+        "title": "Ciekawostki",
+        "original_pl": "No wreszcie powinna wejść na pełnej z wyskoku jakaś chodzona bijatyka. Na razie mam prototyp, haaaadzia!"
       },
       {
         "url": "https://atarionline.pl/forum/comments.php?DiscussionID=221&page=115#Comment_204339",
         "date": "2026-09-14",
-        "title": "Ciekawostki"
+        "title": "Ciekawostki",
+        "original_pl": "no na zwykłym atari powinno pójść"
       },
       {
         "url": "https://atarionline.pl/forum/comments.php?DiscussionID=221&page=116#Comment_204437",
         "date": "2026-09-19",
-        "title": "Ciekawostki"
+        "title": "Ciekawostki",
+        "original_pl": "Na razie podrzucam do sprawdzenia nową wersję Double Dragon. Będąc zupełnie szczerym: nie jestem jakimś wielkim fanem tej gry. Po prostu bolało mnie, że na Atari dostaliśmy tylko Riot, gdzie brakuje ciosu z wyskoku – a wiadomo, że bijatyka bez takiego ciosu to nie bijatyka. Zresztą poza nim niewiele jest tu (w konwersji) do oglądania. No, chyba że nową odmianę sztuki walki „bulszido”. W klasycznym wydaniu eliminowało się wroga bez dotykania go, a tutaj po prostu wystawia się nogę (przytrzymując prawo + fire) i czeka, aż przeciwnik sam na nią wpadnie."
       },
       {
         "url": "https://atarionline.pl/forum/comments.php?DiscussionID=5520&page=9#Comment_204890",
         "date": "2026-10-04",
-        "title": "Nowe gry na Atari XL/XE"
+        "title": "Nowe gry na Atari XL/XE",
+        "original_pl": "obiecana pełna konwersja double dragon hadziiiiiaaa"
       },
       {
         "url": "https://atarionline.pl/forum/comments.php?DiscussionID=2861&page=27#Comment_205576",
         "date": "2026-10-15",
-        "title": "Zmiany w bazie gier, dem, użytków"
+        "title": "Zmiany w bazie gier, dem, użytków",
+        "original_pl": "to jest wersja double dragon bez muzyki"
       }
-    ]
+    ],
+    "description_pl": "Wreszcie będzie można komuś przyłożyć z wyskoku na Atari. Haaadzia! Od pierwszego prototypu do pełnej chodzonej bijatyki było kilka rund poprawek. Przejdź ulicę po ulicy, a jeśli sąsiedzi mają już dość muzyki, odpal wydanie 1.42 bez ścieżki muzycznej.",
+    "genre_pl": "Bijatyka chodzona",
+    "note_pl": "W repozytorium jest też pełny port na Atari. Osobna wersja 1.42 z forum nie zawiera muzyki."
   },
   {
     "slug": "sven",
     "name": "Sven",
     "platform": "VBXE",
     "genre": "Arcade",
-    "description": "Sven the black sheep makes his Atari debut. Astrofor introduced the VBXE port as a playable beta and shared two screenshots with the first build.",
+    "description": "The black sheep of computer games has finally made it to Atari. Sven is in the meadow, the flock is in sight and the peace and quiet is over. Try the playable VBXE beta and find out how he earned that reputation. Double-tap Fire to whistle and cheer up nearby sheep.",
     "date": "2026-09-07",
     "images": [
       {
@@ -1914,16 +2182,20 @@
       {
         "url": "https://atarionline.pl/forum/comments.php?DiscussionID=8360&page=1#Comment_204193",
         "date": "2026-09-07",
-        "title": "Gra \"Sven\" (Atari VBXE)"
+        "title": "Gra \"Sven\" (Atari VBXE)",
+        "original_pl": "Jeden z bardziej kontrowersyjnych bohaterów – wręcz czarna owca gier komputerowych – zawitał wreszcie na Atari. Na razie wersja jest mocno beta, ale jest już w miarę grywalna, więc ją udostępniam.Gameplay siłą rzeczy różni się od oryginału, więc oczekiwałbym sugestii, w jakim kierunku pójść i jak zrobić tę grę bardziej grywalną. Z podpowiedzi: double fire to gwizd, który polepsza humor pobliskim owcom."
       }
-    ]
+    ],
+    "description_pl": "Czarna owca gier komputerowych wreszcie trafiła na Atari. Sven jest na pastwisku, owce w zasięgu wzroku, a święty spokój właśnie się skończył. Sprawdź grywalną betę na VBXE i przekonaj się, skąd ta reputacja. Naciśnij FIRE dwa razy, żeby zagwizdać i poprawić humor pobliskim owcom.",
+    "genre_pl": "Gra zręcznościowa",
+    "note_pl": ""
   },
   {
     "slug": "porter",
     "name": "Porter Patch",
     "platform": "VBXE",
     "genre": "Puzzle platformer",
-    "description": "Explore a connected cave in this PICO-8 conversion. The later repository version brightens the cave, adds teleport buttons and targets a steady 30 Hz.",
+    "description": "Fire jumps. Space teleports you back to a point. Simple enough, until you’re deep in the cave and have to decide where you really want to return. Getting the physics and layouts right took most of the work on this PICO-8 port. The later build brightens up the cave too.",
     "date": "2026-09-05",
     "images": [
       {
@@ -1954,21 +2226,26 @@
       {
         "url": "https://atarionline.pl/forum/comments.php?DiscussionID=5520&page=8#Comment_204145",
         "date": "2026-09-05",
-        "title": "Nowe gry na Atari XL/XE"
+        "title": "Nowe gry na Atari XL/XE",
+        "original_pl": "Porter. Klon bardzo eleganckiej gry z pico8. Sójki na razie nie przerabiam na wersje bez vbxe, trzeba by wszystko zmieniać, portera też nie wiem. Miłego grania. Oczywiście konwersje w ogromnym stopniu wykorzystują ai, sporo roboty było w dostosowaniu fizyki i leveli. Porter końówką załapał się na astre. Acha w porterze fire skok , spacja teleport do punktu"
       },
       {
         "url": "https://atarionline.pl/forum/comments.php?DiscussionID=5520&page=8#Comment_204174",
         "date": "2026-09-05",
-        "title": "Nowe gry na Atari XL/XE"
+        "title": "Nowe gry na Atari XL/XE",
+        "original_pl": "Muzyczka gra jak w oryginale, efekty dźwiękowe skrócone, mniej irytujące."
       }
-    ]
+    ],
+    "description_pl": "FIRE to skok, spacja to teleport. Niby proste, dopóki w jaskini nie zobaczysz, dokąd naprawdę chcesz wrócić. W tej konwersji z PICO-8 najwięcej czasu zajęło mi dopracowanie fizyki i układu plansz. W nowszej wersji rozjaśniłem też grotę.",
+    "genre_pl": "Platformówka logiczna",
+    "note_pl": "W wersji z repozytorium poprawiłem grafikę jaskini, obsługę teleportu i płynność animacji."
   },
   {
     "slug": "romek",
     "name": "Romek",
     "platform": "Atari XL/XE",
     "genre": "Puzzle",
-    "description": "Romek comes home to find his Atari in disarray. His peculiar method of restoring order frames this native adaptation of NinaBirb’s PuzzleScript game.",
+    "description": "Romek came home early from a business trip. His wife was in bed with a stranger. On the floor was something far worse. His Atari, buried in leftovers. Both joysticks snapped. He gave the household a few minutes to tidy up, then made a puzzle game about it. Your turn to sort out the mess. Based on NinaBirb’s PuzzleScript game.",
     "date": "2026-09-02",
     "images": [
       {
@@ -1999,16 +2276,20 @@
       {
         "url": "https://atarionline.pl/forum/comments.php?DiscussionID=5520&page=8#Comment_204105",
         "date": "2026-09-02",
-        "title": "Nowe gry na Atari XL/XE"
+        "title": "Nowe gry na Atari XL/XE",
+        "original_pl": "Pan Romek wrócił z delegacji wcześniej, niż ktokolwiek się spodziewał. Gdy otworzył drzwi, zamarł – widok przypominał scenę z taniego filmu erotycznego. Ubrania porozrzucane po kątach, żona w łóżku z rosłym czarnoskórym mięśniakiem, a na ziemi... Jego ukochane Atari leżało porzucone na podłodze w resztkach jedzenia. Joysticki połamane, stan sprzętu – nieznany.– Co tu się, do diabła, wyrabia?! – wyryczał wściekły Romek.Jednak wrzask nie zrobił na parze większego wrażenia. Spocony nieznajomy wciąż mocno poniewierał jego żonę, czemu towarzyszył odgłos miarowego, głośnego klaskania.– Dosyć tego! – wrzasnął Romek. – Idę do łazienki. I biada wam, jeśli po moim powrocie zostanie tu ten burdel!Gdy po paru minutach Romek ostrożnie uchylił drzwi, pokój lśnił czystością. Łóżko było nienagannie zasłane, Atari spoczywało bezpiecznie na blacie, a z kuchni wyłoniła się żona z tacą pełną parujących pyszności, posyłając mu niewinny uśmiech.Romek był tak zachwycony swoim genialnym sposobem na gaszenie kryzysów małżeńskich, że natychmiast zaprogramował o tym grę na swój ukochany komputer. Oto i ona, drogi graczu!"
       }
-    ]
+    ],
+    "description_pl": "Pan Romek wrócił wcześniej z delegacji. W sypialni zastał żonę z nieznajomym, a na podłodze coś znacznie gorszego. Atari w resztkach jedzenia. Joysticki połamane. Dał domownikom kilka minut na przywrócenie porządku, a potem napisał o tym grę logiczną. Teraz twoja kolej posprzątać. Na podstawie gry NinaBirb z PuzzleScript.",
+    "genre_pl": "Gra logiczna",
+    "note_pl": ""
   },
   {
     "slug": "sokoban-3d",
     "name": "Sokoban… in 3D!",
     "platform": "Atari XL/XE",
     "genre": "Puzzle",
-    "description": "A short adaptation of Beekie’s PuzzleScript puzzle. Two levels appear identical at first. The trick is figuring out what has changed.",
+    "description": "Is two levels enough for a Sokoban game? What if you finish the first in thirty seconds? What if the second looks exactly like the first? Push a crate. Push another. Now explain why the same solution doesn’t work twice. An Atari take on Beekie’s PuzzleScript puzzle.",
     "date": "2026-08-29",
     "images": [
       {
@@ -2039,21 +2320,26 @@
       {
         "url": "https://atarionline.pl/forum/comments.php?DiscussionID=5520&page=8#Comment_204019",
         "date": "2026-08-29",
-        "title": "Nowe gry na Atari XL/XE"
+        "title": "Nowe gry na Atari XL/XE",
+        "original_pl": "Czy sokoban jest nudny? Czy gra sokoban z jedynie 2 ma levelami ma sens ? Czy gra sokoban z 2 ma levelami, gdzie drugi level wygląda tak samo jak pierwszy ma sens ?A jeżeli przejście pierwszego levelu zajmuje 30 sekund ? Czasami nie wszystko jest takie jak wygląda. W załączniku klon gry sokoban3d z puzzlescript."
       },
       {
         "url": "https://atarionline.pl/forum/comments.php?DiscussionID=8360&page=1#Comment_204221",
         "date": "2026-09-08",
-        "title": "Gra \"Sven\" (Atari VBXE)"
+        "title": "Gra \"Sven\" (Atari VBXE)",
+        "original_pl": "Hmm, okay then. I can recommend a 3D Sokoban game. It looks like shit and only has one level, but a lot of people recommend it as one of the most interesting sokoban game . (This is not my game; only the real real Atari conversion was partly made by me.)"
       }
-    ]
+    ],
+    "description_pl": "Czy Sokoban na dwie plansze ma sens? A jeśli pierwszą przejdziesz w trzydzieści sekund? A jeśli druga wygląda dokładnie tak samo jak pierwsza? Przesuń skrzynkę. Jeszcze jedną. No dobrze, to teraz wyjaśnij, dlaczego za drugim razem nie działa. Atarowska adaptacja łamigłówki Beekie z PuzzleScript.",
+    "genre_pl": "Gra logiczna",
+    "note_pl": ""
   },
   {
     "slug": "sojka",
     "name": "Sójka",
     "platform": "VBXE",
     "genre": "Platformer",
-    "description": "A jay loses her nest and lands in a parallel universe. Collect keys and cross gravity-changing islands to find a new home in this interpretation of Sulka.",
+    "description": "Any ornithologist will tell you that jays never die. They move to other worlds. This one lost her nest and landed among floating islands where gravity can flip upside down. Collect keys and open passages between dimensions. Somewhere out there is a tree she can call home. My take on Sulka.",
     "date": "2026-08-26",
     "images": [
       {
@@ -2084,16 +2370,26 @@
       {
         "url": "https://atarionline.pl/forum/comments.php?DiscussionID=5520&page=8#Comment_203955",
         "date": "2026-08-26",
-        "title": "Nowe gry na Atari XL/XE"
+        "title": "Nowe gry na Atari XL/XE",
+        "original_pl": "Sójka straciła swoje ukochane gniazdo. Zagubiona rosyjska rakieta trafiła prosto w drzewo na którym się znajdowało. Jednak każdy co bardziej wtajemniczony znawca ptaków wie że ptaki nie umierają , a szczególnie nie sójki, po prostu trafiają w inne miejsca, nasza sójka przeniosła się do równoległego wszechświata — świata pełnego unoszących się wysp, odwróconej grawitacji i niebezpiecznych pułapek.\nNie ma już drogi powrotnej. Zbierając klucze, otwierając międzywymiarowe przejścia i pokonując kolejne przeszkody, Sójka przemierza obcy kosmos w poszukiwaniu bezpiecznego miejsca.\nJej celem nie jest już odnalezienie starego gniazda. Musi znaleźć tutaj nowy dom — gniazdo z widokiem na cały wszechświat."
+      },
+      {
+        "url": "https://atarionline.pl/forum/comments.php?DiscussionID=5520&Focus=203970#Comment_203970",
+        "title": "Nowe gry na Atari XL/XE",
+        "date": "2026-08-27",
+        "original_pl": "@mono: No tak bo ta sójka żyje w paru światach na raz. Sam gameplay też jest niejednoznaczny, aby przejść jeden z leveli trzeba użyć bugo sztuczki. Jakby co gra da się przejść."
       }
-    ]
+    ],
+    "description_pl": "Każdy znawca ptaków wie, że sójki nie giną. Przenoszą się do innych światów. Nasza straciła gniazdo i trafiła między wyspy, na których grawitacja potrafi odwrócić się do góry nogami. Zbieraj klucze i otwieraj przejścia. Gdzieś musi być drzewo, na którym da się zamieszkać. Moja interpretacja gry Sulka.",
+    "genre_pl": "Platformówka",
+    "note_pl": ""
   },
   {
     "slug": "boulder-dash",
     "name": "Boulder Dash · The Cyber Girl vs The World",
     "platform": "Browser",
     "genre": "Arcade",
-    "description": "A browser reimagining of Boulder Dash about an Atari fan, her Commodore-loving ex and an escalating encounter with RoboCop.",
+    "description": "I never bought the official Boulder Dash story. My theory involves an Atari fanatic, her Commodore-loving ex and a visit from RoboCop. Three sprites are a lot for one machine to handle. Keep shovelling coal into the Atari before the whole system crashes. Play it in your browser.",
     "date": "2026-07-23",
     "images": [
       {
@@ -2122,16 +2418,20 @@
       {
         "url": "https://atarionline.pl/forum/comments.php?DiscussionID=2645&page=1#Comment_203408",
         "date": "2026-07-23",
-        "title": "Boulder Dash"
+        "title": "Boulder Dash",
+        "original_pl": "Ta historia z Boulder Dasha wydaje mi się trochę mało wiarygodna. Pomyślmy, jak to mogło być naprawdę... Oczywiście bohaterką jest seksbomba, fanatyczka Atari. Oprócz seksbomby pojawia się jej były chłopak – oczywiście komodorowiec – który nie marzy o niczym innym, niż spuszczenie nam głazu na głowę albo uwolnienie krwiożerczego potwora. Jednak dziewczynę stać na o wiele więcej, niż jakikolwiek komodorowiec jest w stanie sobie wyobrazić. W drugim etapie rozsierdzony eks wzywa więc na pomoc Robocopa. Najpierw dworują sobie z dziewczyny, że na Atari nie ma Robocopa, a następnie przystępują do akcji, zakończonej oczywiście spektakularną porażką. Wtedy następuje nieoczekiwany moment: system zaczyna działać niestabilnie. Atari, mimo swoich zalet, nie jest w stanie pociągnąć generowania dziewczyny o tak wielu pozytywnych atrybutach i jeszcze dwóch pożeraczy sprite'ów – eksa i Robocopa. Aby uniknąć katastrofy, nasze trio łączy siły i w następnym etapie stara się pozbierać i dorzucić tyle węgla do naszego Atari, aby zachować stabilność systemu. Jak kończy się cała historia? Sprawdźcie sami! https://astroforgit.github.io/games/boulder.html"
       }
-    ]
+    ],
+    "description_pl": "Nie kupuję oficjalnej historii Boulder Dasha. Moim zdaniem zaczęło się od fanki Atari, jej byłego chłopaka komodorowca i interwencji RoboCopa. Trzy duszki to spore obciążenie. Zbieraj węgiel i dorzucaj do Atari, zanim cały system się posypie. Zagrasz w przeglądarce.",
+    "genre_pl": "Gra zręcznościowa",
+    "note_pl": ""
   },
   {
     "slug": "neon-drive",
     "name": "Neon Drive · Midnight City",
     "platform": "Browser",
     "genre": "Driving",
-    "description": "A late-night synthwave drive with a vocal soundtrack. Astrofor described it as an attempt to make the relaxing, Atari-inspired game he wanted to play.",
+    "description": "I wanted a game I could unwind with at the end of the day. After a long search I made my own. Night outside, an open stretch of asphalt ahead and an eighties synthwave soundtrack with vocals. Turn it up a little. Let’s drive.",
     "date": "2026-03-15",
     "images": [
       {
@@ -2160,16 +2460,20 @@
       {
         "url": "https://atarionline.pl/forum/comments.php?DiscussionID=221&page=114#Comment_200731",
         "date": "2026-03-15",
-        "title": "Ciekawostki"
+        "title": "Ciekawostki",
+        "original_pl": "Ostatnio jest sporo napięcia, więc postanowiłem zagrać w jakąś klimatyczną, chillującą grę. Niestety nie znalazłem nic wystarczająco chillującego, więc postanowiłem stworzyć własną gierkę.\nRetro synthwave, lata 80., styl Atari – wiadomo. Do tego muzyczka – wiadomo.\nZ tekstem trochę się jednak zagalopowałem, a Suno dodatkowo tak to zmontował, że zamiast chilloutu zrobiło się mega melodramatycznie… więc z chillu wyszła dupa. https://astroforgit.github.io/games/"
       }
-    ]
+    ],
+    "description_pl": "Chciałem wieczorem włączyć grę, przy której naprawdę da się odpocząć. Po długich poszukiwaniach zrobiłem ją sam. Za oknem noc, przed tobą pas asfaltu, w głośnikach wokal i synthwave z lat osiemdziesiątych. Podkręć trochę dźwięk. Jedziemy.",
+    "genre_pl": "Jazda samochodem",
+    "note_pl": ""
   },
   {
     "slug": "w-starym-kinie",
     "name": "W starym kinie",
     "platform": "XL/XE + VBXE editions",
     "genre": "Platformer",
-    "description": "Developed in public in the “Robimy grę z Astroforem” series. The workshop posts document the scrolling scenery and character movement, followed years later by a VBXE build.",
+    "description": "Tonight’s leading actor takes his cues from your joystick. The forum workshop followed the production from scrolling scenery to character movement. Years later I came back to the picture for a VBXE cut. Take your seat. The curtain’s going up.",
     "date": "2020-10-03",
     "images": [
       {
@@ -2212,7 +2516,8 @@
       {
         "url": "https://atarionline.pl/forum/comments.php?DiscussionID=5541&page=1#Comment_135508",
         "date": "2020-10-03",
-        "title": "Robimy grę z Astroforem - nowy cykl"
+        "title": "Robimy grę z Astroforem - nowy cykl",
+        "original_pl": "Można spokojnie chyba powiedzieć że \"w starym kinie\" to najbardziej zbliżona do oryginału gra filmowa. Ruchy postaci oraz tło niemal idealnie oddają pierwowzór. Jeszcze sporo pracy, która na razie nieco spowolniła, ale napewno niedługo znów przyspieszy.."
       },
       {
         "url": "https://atarionline.pl/forum/comments.php?DiscussionID=5619&page=1#Comment_138816",
@@ -2222,16 +2527,20 @@
       {
         "url": "https://atarionline.pl/forum/comments.php?DiscussionID=5541&page=2#Comment_206168",
         "date": "2026-10-25",
-        "title": "Robimy grę z Astroforem - nowy cykl"
+        "title": "Robimy grę z Astroforem - nowy cykl",
+        "original_pl": "Na razie wersja vbxe , ale gorąco obiecuje że wersja stockowa będzie 2x ładniejsza i fajniejsza\nedit: jeszcze uaktualniam creditsy za pare minute bedzie nowa wersja\ngotowe.. oczywiscie chodziło o pianino"
       }
-    ]
+    ],
+    "description_pl": "Zapraszam na seans, w którym sam prowadzisz bohatera. Na forum w cyklu „Robimy grę z Astroforem” można było zajrzeć za kulisy, od przewijania dekoracji po ruch postaci. Po latach wróciłem do tego filmu z wersją na VBXE. Kurtyna w górę!",
+    "genre_pl": "Platformówka",
+    "note_pl": "Kod źródłowy pochodzi z warsztatów, a plik VBXE z późniejszej aktualizacji na forum."
   },
   {
     "slug": "stary-dom",
     "name": "Stary Dom · Multiplayer",
     "platform": "Atari XL/XE",
     "genre": "Adventure",
-    "description": "A multiplayer modification of Stary Dom. Find the golden key to escape the mansion, or challenge the player carrying it to a duel.",
+    "description": "One golden key opens the way out of the Old House. There’s only one key and several of you. If a friend has it, step onto their square to challenge them. Losing costs two wounds. With four you can no longer attack. This multiplayer mod was the first thing I ever wrote for Atari.",
     "date": "2019-11-24",
     "images": [
       {
@@ -2262,8 +2571,12 @@
       {
         "url": "https://atarionline.pl/forum/comments.php?DiscussionID=195&page=3#Comment_117607",
         "date": "2019-11-24",
-        "title": "STARY DOM - Bajtek 4/87"
+        "title": "STARY DOM - Bajtek 4/87",
+        "original_pl": "Ok jest pierwsza w miare przetestowana wersja starego domu na wielu graczy.\nW skrócie, wersja na razie nie ma poprawek po wersji 5 (czyli wlasciwie zadnych).\nAby wejsc do wyjscia trzeba miec zloty klucz. Jezeli jakis gracz ma zlotu klucz , inny musi mu go odebrac poprzez pojedynek - wjechanie na pole innego gracza.\nPrzegrany pojedynek to 2 rany. Nie mozna atakowac gracza jesli sie ma 4+ rany.\nTo pierwsza rzecz jaką kiedykolwiek napisałem na atari, także proszę o wyrozumiałość.\nZrobiłem forka z orginalnego gita, jakby ktoś był zaineresowany :\nhttps://gitlab.com/astrofornew/oldmansion"
       }
-    ]
+    ],
+    "description_pl": "Złoty klucz otwiera wyjście ze Starego Domu. Jest tylko jeden, a was kilku. Jeśli ma go kolega, wejdź na jego pole i wyzwij go na pojedynek. Przegrany dostaje dwie rany, a z czterema nie można już atakować. To była moja pierwsza przygoda z programowaniem na Atari.",
+    "genre_pl": "Przygodówka",
+    "note_pl": "Moja modyfikacja oryginalnego Starego Domu dla wielu graczy."
   }
 ]
