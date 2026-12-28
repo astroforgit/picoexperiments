@@ -1,9 +1,19 @@
 """Street texture atlas conversion. Coordinates are relative to the 24px cells."""
 from PIL import Image,ImageFilter,ImageOps
 import numpy as np
+# 3x5 neon type, aligned to physical pixels even on the tiny kiosk.
+TYPE={'A':'25755','B':'65656','I':'72227','K':'55655','M':'57755','N':'57775','O':'75557','P':'75744','R':'75655','S':'74717','T':'72222'}
+def lettering(a,text,x,y,ink,bg):
+ a.paste(bg,(x-1,y-1,x+len(text)*4,y+6))
+ for c in text:
+  for row,bits in enumerate(TYPE[c]):
+   for col in range(3):
+    if int(bits)&(4>>col):a.putpixel((x+col,y+row),ink)
+  x+=4
+
 def street():
     atlas=Image.open('source/tiles.png').convert('L')
-    facades=Image.open('source/streets.png').convert('RGB')
+    facades=Image.open('source/facades.png').convert('RGB')
     for d in range(4):
         # Remove the light baked into the illustrated paving before VBXE's lighting pass.
         w=atlas.width//4
@@ -48,8 +58,7 @@ def street():
         for i,f in enumerate(frames):sheet.paste(f,(24*i,0))
         sheet.save('ground%d.png'%(d+1))
         s=facades.height//4
-        # Crop out character, use the lower storeys only. Side walls have no windows.
-        strip=facades.crop((int(facades.width*.405),d*s+s//3,facades.width-4,(d+1)*s-6)).resize((160,15))
+        strip=facades.crop((8,d*s+5,facades.width-8,(d+1)*s-4)).resize((160,15))
         front=np.array(strip.convert('L'),float)
         hue=np.array([.56,.60,.84])
         rgb=front[:,:,None]*hue*.56+np.array([10,10,16])
@@ -68,5 +77,7 @@ def street():
                 y=88+24*j
                 band=np.asarray(frames[2+2*j])[:,4:20,:]*[.45,.49,.69]
                 edge[y:y+24,x:x+16,:3]=band
-        Image.fromarray(edge).save('edge%d.png'%(d+1))
+        im=Image.fromarray(edge)
+        lettering(im,['BAR','SAM','KINO','PORT'][d],[131,146,193,70][d],4,[(190,87,86),(86,170,152),(164,103,170),(85,148,183)][d]+(255,),(20,21,40,255))
+        im.save('edge%d.png'%(d+1))
 if __name__=='__main__':street()

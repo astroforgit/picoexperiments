@@ -80,6 +80,18 @@ for r,n in enumerate(['down','up','side'],1):
 for n,ids in [('thug_idle',[0,0,0,1,1,0]),('thug_swing',[0,1,1,3,3,2])]:
  strip(n,[shade(body(C[j],W=24 if j!=2 else 29,H=[31,30,31,34,35,30][i] if n.endswith('swing') else [31,30,29,30,31,32][i],d=[0,1,0,-1,-2,-1][i])) for i,j in enumerate(ids)])
 town=parts('town',[0,415,828,1254],[0,373,766,1254])
+from street import lettering
+estate=parts('estate',[0,420,834,1254],[0,416,855])
+estate+=parts('estate',[0,526,852,1254],[855,1254])
+rug=[]
+for i,dx in enumerate([0,1,0,-1,0,2,-2,1]):
+ a=put(blank(32,48),scale(estate[0],24,27),16,47)
+ patch(a,(9,43,23,46),dx,[0,0,-1,0,1,-1,-2,0][i])
+ if i>=5:
+  patch(a,(9,25,23,42),dx,0,1,dx*3)
+  put(a,scale(estate[8],6+i%3,6),[25,26,27][i-5],40-(i-5)*4)
+ rug.append(a)
+strip('ob_trzepak',rug)
 yard=parts('yard',[0,625,1254],[0,375,860])
 parked=[]
 sedan=light(ImageEnhance.Color(scale(trim(src('tarp')),46,23)).enhance(.35),.74)
@@ -93,9 +105,9 @@ for i in range(8):
 strip('ob_parked',parked)
 for k,n in enumerate(('planter','stall','hedge','crates','lamp')):
  base=blank(32,48)
- if k==4:put(base,scale(town[4],14,42),16,46)
+ if k==4:put(base,scale(estate[2],11,43),16,46)
  else:
-  z=scale(yard[[0,2,1,3][k]],24,27)
+  z=scale(estate[1] if k==1 else yard[[0,2,1,3][k]],24,27)
   plant=light(ImageEnhance.Color(z).enhance(.66),.79)
   if k in (0,2):
    pixels=np.array(plant)
@@ -111,11 +123,14 @@ for k,n in enumerate(('planter','stall','hedge','crates','lamp')):
     for x0,y0 in [(9,7),(14,6),(18,4)]:
      pixels[y0:y0+2,x0:x0+2,:3]=(252,244,218)
    plant=Image.fromarray(pixels)
+  if k==1:
+   plant=ImageEnhance.Color(plant).enhance(.8)
+   lettering(plant,'KIOSK',3,2,(242,240,189,255),(31,68,64,255))
   put(base,plant,16,47)
  f=[]
  for i,dx in enumerate([0,0,0,0,0,-2,2,-1]):
   a=base.copy()
-  box=[(10,23,15,27),(14,26,18,30),(12,23,17,27),(11,22,16,24),(10,6,22,17)][k]
+  box=[(10,23,15,27),(10,31,16,34),(12,23,17,27),(11,22,16,24),(10,6,22,17)][k]
   b=[.92,1.16,1.32,1.1,.84,1.15,.42,1.22][i]
   a.paste(light(a.crop(box),b),box[:2])
   f.append(lean(a,dx*2))
@@ -160,18 +175,18 @@ def blink(a,box,i):
  a.paste(light(a.crop(box),[1,1.35,1.12,.66][i]),box)
  return a
 def building(j):
- a=body(town[6],48,40,44,y=2)
+ a=body(estate[3],48,40,44,y=2)
  if j in (1,2):
-  b=body(town[6+j],48,40,44,y=2)
-  a.paste(b.crop((17,27,36,46)),(17,27))
- if j==3:blink(a,(20,15,28,22),1)
+  b=body(estate[3+j],48,40,44,y=2)
+  a.paste(b.crop((19,29,30,46)),(19,29))
+ if j==3:blink(a,(10,14,19,21),1)
  return a
 def vehicle(j):
  a=body(E[12+min(j,1)],48,39,22)
  if j==2:put(a,scale(H[19],13,15),24,39)
  if j==3:put(a,scale(Z[1],9,7),25,31)
  return a
-strip('door',[blink(building(0),(11,29,16,34),i) for i in range(4)])
+strip('door',[blink(building(0),(22,27,26,30),i) for i in range(4)])
 
 def waiting(i):
  a=vehicle(0)
@@ -211,11 +226,25 @@ for i,j in enumerate([0,1,1,1,2,2,2,3]):
  if i==6:blink(a,(19,25,27,31),1)
  cars.append(a)
 strip('car_enter',cars)
-strip('cop_walk',[shade(body(C[4+j],W=w-2,H=35+B[i],d=S[i]//2)) for i,(j,w) in enumerate(zip([0,0,1,1,0,0,1,1],[21,17,18,22,20,16,19,21]))])
-strip('cop_knock',[shade(body(C[6+j],W=17,H=34,d=d)) for j,d in [(0,0),(0,4),(0,-1),(0,3),(1,-1),(1,1)]])
-strip('cop_arrest',[shade(body(Z[7],48,31+B[i]*2,31+B[i],d=S[i])) for i in range(8)])
+officers=parts('milicja',[0,441,885,1330,1774],[0,440,887])
+strip('cop_walk',[shade(body(officers[j],W=[15,21,19,17][j],H=35+B[i],d=S[i]//2)) for i,j in enumerate([0,1,2,3,0,2,1,3])])
+strip('cop_knock',[shade(body(officers[j],W=19 if j!=5 else 22,H=34,d=d)) for j,d in [(4,0),(5,3),(4,-1),(5,2),(6,-1),(6,2)]])
+def escort(pair,side):
+ row=[]
+ for i in range(8):
+  a=shade(body(pair,48,32+B[i]*2,32+B[i],d=S[i]))
+  pix=np.array(a)
+  y,x=np.indices((48,48))
+  coat=(x<24 if side=='left' else x>=24)&(y>=23)&(y<=40)&(pix[:,:,3]>0)&(pix[:,:,2]>pix[:,:,0])
+  brightness=pix[:,:,2].astype(float)
+  pix[coat,:3]=np.clip(brightness[coat,None]*[.62,.76,.9]+[10,12,16],0,255)
+  pix[coat&(y==28),:3]=(234,229,206)
+  row.append(Image.fromarray(pix))
+ return row
+strip('cop_arrest',escort(Z[7],'left'))
 P=parts('props',[0,307,633,942,1254],[0,323,636,975,1254])
 P[4:8]=parts('props',[0,298,643,944,1254],[323,636])
+P[0]=estate[7]
 for k,n in [(0,'granny'),(1,'accordion'),(6,'roadworks'),(10,'guard')]:
  w,h=[(20,25),(19,24),(21,25),(17,34),(18,21),(23,17),(21,18),(22,28),(17,28),(19,22),(17,27),(20,19)][k]
  f=[]
@@ -228,8 +257,8 @@ for k,n in [(0,'granny'),(1,'accordion'),(6,'roadworks'),(10,'guard')]:
    patch(a,t,dx,dy,b,angle)
   a2=blank(32,48)
   if k==0:
-   move(.63,.61,1,1,0,-max(0,j)-r)
-   move(.2,.55,.55,.86,r,-r,1,r*6)
+   move(0,.54,.36,.91,r,-max(j,0)-r,1,-r*5)
+   move(.35,.29,.88,.56,0,0,1+j*.05)
   elif k==1:
    u=a.crop((6,6,16,16));a.paste(scale(u,9+j,10),(6,6))
    if r:move(.16,0,.6,.35,0,0,.8,-r*5)

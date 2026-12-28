@@ -358,6 +358,10 @@ draw_goal1
         bne draw_none
         lda cop
         bne draw_none
+        lda tick                ; away for a moment: it may cover a manhole
+        and #$60
+        cmp #$60
+        beq draw_none
         lda #<F_MARK
         ldy #>F_MARK
         jsr fid_set
