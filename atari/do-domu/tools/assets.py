@@ -1,0 +1,297 @@
+#!/usr/bin/env python3
+"""Pictures of art/ (missing ones: plain stand-ins), texts and levels for the
+Atari: gen/groups.bin (picture groups for the cartridge) and gen/tables.asm."""
+import json
+import random
+import sys
+from collections import Counter
+from pathlib import Path
+import numpy as np
+from PIL import Image, ImageDraw, ImageFont
+
+ROOT = Path(__file__).resolve().parents[1]
+GEN, ART, OLD = ROOT / 'gen', ROOT / 'art', ROOT.parent / 'repeat' / 'original'
+sys.path.insert(0, str(ART))
+from spec import OBSTACLES, SPEC
+
+V_SHARED, V_END = 0x3C000, 0x7F000     # video memory for figures, in 4K blocks
+BLOCK = 4096
+PANEL, PAPER, DIM = (24, 26, 44), (250, 240, 214), (150, 150, 170)
+MAX_MOVES = 8
+FIX_MOVES = {22: 8}             # not solvable with 6 (see ../repeat/README.md)
+DISTRICT = {1: ('lamp', 'granny', 'bin'), 2: ('accordion', 'kebab', 'phonebox'),
+            3: ('tree', 'bench', 'guard'), 4: ('barrels', 'roadworks', 'hydrant')}
+CHARS = ' !"\'(),-.0123456789:?ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyzĄĆĘŁŃÓŚŹŻąćęłńóśźż'
+
+# texts: name -> alternatives; each one or two lines
+TEXTS = {
+    'menu': ['Etap: {level}     Tempo: x{speed}\nFIRE: idziemy do domu!'],
+    'intro': ['Pan Zenek wraca do domu. Pamięta tylko parę\nkroków i w kółko je powtarza. Ułóż mu drogę!'],
+    'hole': ['Studzienka! Znowu ktoś ukradł pokrywę.\nZenek próbuje jeszcze raz.',
+             'Plusk! Na dole pachniało jak w pracy.\nJeszcze raz.', 'Kanałami też można do domu, ale dłużej.\nJeszcze raz.'],
+    'fight': ['Poszło o krawat. Pan z kijem miał argument.\nJeszcze raz.',
+              'Zenek prawie wygrał. Prawie.\nJeszcze raz.', 'Trzeba było powiedzieć dobry wieczór.\nJeszcze raz.'],
+    'home': ['Klucz pasuje! Zenek zasnął w butach.\nEtap zaliczony.', 'Dom! Właściwe piętro, właściwe łóżko.\nEtap zaliczony.',
+             'Kot nie jest zachwycony.\nEtap zaliczony.'],
+    'jail': ['Po piwie się nie jeździ! Zenek śpi na dołku.\nEtap i tak zaliczony.', 'Pan władza odebrał kluczyki. I słusznie.\nEtap i tak zaliczony.',
+             'Nocleg ze śniadaniem, za kratkami.\nEtap i tak zaliczony.'],
+    'end': ['Dwadzieścia trzy noce i zawsze trafił!\nJutro Zenek pije tylko herbatę.'],
+}
+WORDS = {'w_plan': 'Ułóż', 'w_start': 'Start?', 'w_clear': 'Od nowa?', 'w_run': 'Idzie...', 'w_level': 'Etap'}
+
+
+def stand_in(name):
+    """A plain figure with its name, until the picture is there."""
+    w, h, n, kind = SPEC[name]
+    rnd = random.Random(name)
+    col = tuple(rnd.randrange(90, 240) for _ in range(3))
+    im = Image.new('RGBA', (w * n, h), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    f = ImageFont.load_default()
+    if kind in ('full', 'edge', 'ground', 'scene'):
+        base = {'ground': (52, 56, 72), 'edge': (36, 38, 56)}.get(kind, (40, 36, 60))
+        d.rectangle((0, 0, w * n, h), fill=base + (255,))
+        if kind == 'ground':
+            for i in range(n):
+                d.line((i * w, 0, i * w + w, 0), fill=(66, 70, 88, 255))
+                d.line((i * w, 0, i * w, h), fill=(66, 70, 88, 255))
+        if kind == 'edge':
+            im.paste((0, 0, 0, 0), (16, 16, 304, 208))
+        if kind == 'scene':
+            for i in range(n):
+                d.rectangle((i * w + 40 + i * 4, 40, i * w + 60 + i * 4, 60), fill=col + (255,))
+        if kind == 'full':
+            d.text((10, 4), name, fill=(255, 255, 255, 255), font=f)
+        return im
+    for i in range(n):
+        x, lean = i * w, (0, 1, 2, 1, 0, -1, -2, -1)[i % 8]
+        if kind == 'cut':
+            d.rectangle((0, 0, w - 1, h - 1), outline=col + (255,))
+        else:
+            top = 2 if h <= 24 else 12 + abs(lean)
+            d.rectangle((x + w // 2 - w // 4 + lean, top, x + w // 2 + w // 4 + lean, h - 5), fill=col + (255,), outline=(0, 0, 0, 255))
+        s = name.split('_')[-1][:4]
+        d.text((x + 3, max(0, h // 2 - 6)), s, fill=(0, 0, 0, 255), font=f)
+        d.text((x + 3, h - 12), str(i + 1), fill=(255, 255, 255, 255), font=f)
+    a = np.asarray(im).copy()
+    a[..., 3] = (a[..., 3] > 100) * 255
+    return Image.fromarray(a, 'RGBA')
+
+
+def load(name):
+    p = ART / (name + '.png')
+    w, h, n, kind = SPEC[name]
+    if p.exists():
+        im = Image.open(p).convert('RGBA')
+        if im.size == (w * n, h):
+            return im, True
+        print('!! %s has size %s: stand-in used' % (name, im.size))
+    return stand_in(name), False
+
+
+def main():
+    GEN.mkdir(exist_ok=True)
+    missing, pics = [], {}                  # name -> list of (rgb, solid, frame width)
+    raw = {}
+    for name in SPEC:
+        raw[name], real = load(name)
+        if not real:
+            missing.append(name)
+
+    def cut(im, x0, y0, x1, y1):
+        a = np.asarray(im.crop((x0, y0, x1, y1)))
+        return a[..., :3], a[..., 3] > 127, x1 - x0
+    for name, (w, h, n, kind) in SPEC.items():
+        im = raw[name]
+        if kind == 'edge':
+            pics[name] = [cut(im, 0, 0, 160, 16), cut(im, 160, 0, 320, 16), cut(im, 0, 16, 16, 208), cut(im, 304, 16, 320, 208)]
+        elif name == 'hud':
+            pics[name] = [cut(im, 0, 0, 160, 24), cut(im, 160, 0, 320, 24)]
+        elif name != 'title':
+            pics[name] = [cut(im, i * w, 0, i * w + w, h) for i in range(n)]
+            if kind == 'scene':             # frames 2.. only where they differ
+                first = pics[name][0]
+                out = [first]
+                for rgb, solid, fw in pics[name][1:]:
+                    d = (rgb != first[0]).any(2)
+                    if not d.any():
+                        d[0, 0] = True
+                    ys, xs = np.where(d)
+                    keep = np.zeros_like(solid)
+                    keep[ys.min():ys.max() + 1, xs.min():xs.max() + 1] = True
+                    out.append((rgb, keep, fw))
+                pics[name] = out
+    # ---- letters on the panel colour, 14 lines high
+    font = ImageFont.truetype(str(OLD / 'Montserrat-Medium.ttf'), 11)
+    glyphs = []
+    for ch in CHARS:
+        w = max(3, round(font.getlength(ch)))
+        g = Image.new('RGB', (w, 14), PANEL)
+        ImageDraw.Draw(g).text((0, 11), ch, fill=PAPER, font=font, anchor='ls')
+        a = np.asarray(g)
+        glyphs.append((a, np.ones(a.shape[:2], bool), w))
+    pics['glyph'] = glyphs
+
+    # ---- palette: 0 transparent, 1-254
+    count = Counter()
+    for name, fr in pics.items():
+        for rgb, solid, _ in fr:
+            count.update(map(tuple, (rgb[solid] & 0xFE)))
+    title = np.asarray(raw['title'].convert('RGB'))
+    count.update(map(tuple, (title & 0xFE).reshape(-1, 3)))
+    if len(count) <= 252:
+        pal = list(count)
+    else:                                   # frequent colours first, then an even spread
+        pal = [c for c, _ in count.most_common(60)]
+        left = np.array([c for c in count if c not in set(pal)], np.uint8)
+        weight = np.array([min(24, 1 + int(count[tuple(c)] ** .5 / 3)) for c in left])
+        q = Image.fromarray(np.repeat(left, weight, 0)[None], 'RGB').quantize(190, Image.MEDIANCUT)
+        pal += [tuple(x) for x in np.array(q.getpalette()[:570]).reshape(-1, 3)]
+    for c in (PANEL, PAPER):
+        if tuple(v & 0xFE for v in c) not in pal:
+            pal.append(tuple(v & 0xFE for v in c))
+    pal = np.array(pal[:254]).astype(int)
+
+    def index(a):
+        f = (a & 0xFE).reshape(-1, 3).astype(int)
+        u, inv = np.unique(f, axis=0, return_inverse=True)
+        near = np.array([(((pal - c) ** 2) * (3, 5, 2)).sum(1).argmin() + 1 for c in u], np.uint8)
+        return near[inv.ravel()].reshape(a.shape[:2])
+
+    # ---- crop, pack, frame table: address, w, h, ox, oy, frame width
+    # Groups: shared (always loaded), one per district, one per scene.  The
+    # districts share one region of video memory, the scenes another one.
+    def group(name):
+        for d, obs in DISTRICT.items():
+            if name in ('ground%d' % d, 'edge%d' % d) or name[3:] in obs and name.startswith('ob_'):
+                return 'district%d' % d
+        return name if name.startswith('scene') else 'shared'
+    packs = {g: bytearray() for g in ['shared'] + ['district%d' % d for d in DISTRICT] + ['scene_home', 'scene_jail']}
+    packs['shared'] += bytes(768)           # the palette comes first
+    table, first, seen, sizes = [], {}, {}, Counter()
+    for name, fr in pics.items():
+        g = group(name)
+        first[name] = len(table)
+        for rgb, solid, fw in fr:
+            if not solid.any():
+                solid = solid.copy()
+                solid[0, 0] = True
+                rgb = np.zeros_like(rgb)
+            ys, xs = np.where(solid)
+            y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1
+            a = index(rgb[y0:y1, x0:x1]).copy()
+            a[~solid[y0:y1, x0:x1]] = 0
+            key = g, a.tobytes(), a.shape
+            if key not in seen:
+                seen[key] = len(packs[g])
+                packs[g] += a.tobytes()
+                sizes[name] += a.size
+            table.append((g, seen[key], x1 - x0, y1 - y0, x0, y0, fw))
+    pb = np.zeros((256, 3), np.uint8)
+    pb[1:1 + len(pal)] = pal
+    blocks = lambda n: -(-n // BLOCK)
+    packs['shared'][:768] = pb.tobytes()
+    base = {'shared': V_SHARED}
+    base.update({g: V_SHARED + blocks(len(packs['shared'])) * BLOCK for g in packs if g.startswith('d')})
+    top = base['district1'] + max(blocks(len(p)) for g, p in packs.items() if g.startswith('d')) * BLOCK
+    base.update({g: top for g in packs if g.startswith('scene')})
+    used = top + max(blocks(len(p)) for g, p in packs.items() if g.startswith('scene')) * BLOCK
+    print({g: len(p) for g, p in packs.items()}, 'free video memory:', V_END - used)
+    assert used <= V_END, 'pictures need %d bytes too many: %s' % (used - V_END, sizes.most_common(12))
+    # the title picture has a palette of its own, behind the picture
+    ti = Image.fromarray(title & 0xFE).quantize(255, Image.MEDIANCUT)
+    tp = np.zeros((256, 3), np.uint8)
+    q = np.array(ti.getpalette()[:765], np.uint8).reshape(-1, 3)
+    tp[1:1 + len(q)] = q
+    packs['title'] = bytearray((np.asarray(ti).astype(np.uint8) + 1).tobytes() + tp.tobytes())
+    base['title'] = 0
+    out, dirs = bytearray(), []
+    for g, p in packs.items():
+        dirs.append((g, len(out) // BLOCK, base[g] // BLOCK, blocks(len(p))))
+        out += p + bytes(-len(p) % BLOCK)
+    (GEN / 'groups.bin').write_bytes(out)
+
+    # ---- tables
+    L = ['; generated by tools/assets.py']
+    for name in pics:
+        L.append('F_%s = %d' % (name.upper(), first[name]))
+    L.append('V_PAL = $%x' % base['shared'])
+    for i, d in enumerate(dirs):
+        L.append('G_%s = %d' % (d[0].upper(), i))
+    for k, lab in enumerate(('grp_src', 'grp_dst', 'grp_cnt'), 1):   # in 4K blocks
+        L.append(lab + ' dta ' + ','.join(str(d[k]) for d in dirs))
+    c = 1 + int((((pal - np.array(PANEL)) ** 2).sum(1)).argmin())
+    p = 1 + int((((pal - np.array(PAPER)) ** 2).sum(1)).argmin())
+    L += ['C_PANEL = %d' % c, 'C_PAPER = %d' % p, 'ftable']
+    for g, a, w, h, ox, oy, fw in table:
+        a += base[g]
+        L.append(' dta %d,%d,%d,%d,%d,%d,%d,%d' % (a & 255, a >> 8 & 255, a >> 16, w, h, ox, oy, fw))
+    for b in range(3):
+        L.append('mul320_%d' % b)
+        for r in range(0, 256, 16):
+            L.append(' dta ' + ','.join(str((y * 320 >> 8 * b) & 255) for y in range(r, r + 16)))
+
+    def enc(s):
+        out = []
+        for part in s.replace('{level}', '\1').replace('{speed}', '\2').replace('\n', '\3'):
+            out.append({'\1': 253, '\2': 252, '\3': 254}.get(part) or CHARS.index(part))
+        return out + [255]
+    for name, s in WORDS.items():
+        L.append('%s dta %s' % (name, ','.join(map(str, enc(s)))))
+    ids = {}
+    names = []
+    for name, alts in TEXTS.items():
+        ids[name] = len(names)
+        L.append('T_%s = %d' % (name.upper(), len(names)))
+        L.append('TN_%s = %d' % (name.upper(), len(alts)))
+        for i, s in enumerate(alts):
+            for line in s.split('\n'):
+                width = sum(glyphs[CHARS.index(ch)][2] for ch in line if ch not in '{}')
+                assert width <= 272, 'text too wide: ' + line
+            names.append('txt_%s%d' % (name, i))
+            L.append('%s dta %s' % (names[-1], ','.join(map(str, enc(s)))))
+    L.append('text_lo dta ' + ','.join('<' + n for n in names))
+    L.append('text_hi dta ' + ','.join('>' + n for n in names))
+    L.append('CH_0 = %d' % CHARS.index('0'))
+    levels(L, first)
+    (GEN / 'tables.asm').write_text('\n'.join(L) + '\n')
+    print('%d frames, %d colours, %d KB for the cartridge' % (len(table), len(pal), len(out) // 1024))
+    if missing:
+        print('stand-ins for %d pictures: %s' % (len(missing), ' '.join(missing)))
+
+
+def levels(L, first):
+    """The boards of Repeat.  Crates become people and things, saws become
+    manholes and hooligans, the die the keys, the flag the door or the car."""
+    data = json.loads((OLD / 'levels.json').read_text())['levels']
+    L.append('NLEVELS = %d' % len(data))
+    L.append('level_lo dta ' + ','.join('<level%d' % i for i in range(len(data))))
+    L.append('level_hi dta ' + ','.join('>level%d' % i for i in range(len(data))))
+    for n, lv in enumerate(data, 1):
+        m = ''.join(lv['map'])
+        dist = min(4, (n - 1) // 6 + 1)
+        rnd = random.Random(n)
+        cells = [0] * 96
+        saws = 0
+        for i, ch in enumerate(m):
+            if ch == '#':                   # 1-12: not the same as its neighbours
+                near = {cells[i - 1] if i % 12 else 0, cells[i - 12] if i > 11 else 0}
+                pick = [OBSTACLES.index(o) + 1 for o in DISTRICT[dist]]
+                cells[i] = rnd.choice([p for p in pick if p not in near] or pick)
+            elif ch == '*':                 # 13 manhole, 14 hooligan
+                cells[i] = 13 if saws % 2 == n % 2 else 14
+                saws += 1
+        home = n % 2
+        L.append('level%d dta %d,%d,%d,%d,%d,%d' % (
+            n - 1, FIX_MOVES.get(n, lv['moves']), m.index('R'), m.index('D'), m.index('F'), home, dist - 1))
+        for r in range(8):
+            L.append(' dta ' + ','.join(map(str, cells[r * 12:r * 12 + 12])))
+    L.append('ob_lo dta 0,' + ','.join('<F_OB_%s' % o.upper() for o in OBSTACLES) + ',<F_MANHOLE,<F_THUG_IDLE')
+    L.append('ob_hi dta 0,' + ','.join('>F_OB_%s' % o.upper() for o in OBSTACLES) + ',>F_MANHOLE,>F_THUG_IDLE')
+    for what in ('ground', 'edge'):
+        for b, ch in (('lo', '<'), ('hi', '>')):
+            L.append('%s_%s dta ' % (what, b) + ','.join('%sF_%s%d' % (ch, what.upper(), i) for i in range(1, 5)))
+
+
+if __name__ == '__main__':
+    main()

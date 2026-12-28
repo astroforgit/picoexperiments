@@ -1,0 +1,8 @@
+# built files; level data and font come from ../repeat/original (not in git)
+gen/
+shots/
+do-domu.car
+__pycache__/
+art/source/
+art/preview/
+art/preview.png
