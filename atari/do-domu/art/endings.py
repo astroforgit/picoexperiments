@@ -31,6 +31,7 @@ def scene_frames(base, jail):
             move(mouse,[0,0,1,2,1,0][i],int(i in (1,2)))
         else:
             # Anchor lower shirt edge to the blanket; translate the entire curled cat.
+            rise=min(1,rise)
             height=np.clip((65-yy)/9,0,1)
             dy=np.rint(height*rise).astype(int)
             y,x=np.where(shirt)
@@ -41,4 +42,10 @@ def scene_frames(base, jail):
                 y,x=np.where(shifted)
                 out[y,x]=base[y+rise-1,x+1]
                 out[y,x-1]=base[y+rise,x]
+            if i in (2,3):
+                # Hold the leading edge and the tail shadow. Move only the inner fur.
+                out[45:50,97:104]=base[45:50,97:104]
+                out[55:58,73:84]=base[55:58,73:84]
+                out[46:51,85:89]=out[46:51,86:90].copy()
+                out[44:49,80:84]=out[45:50,80:84].copy()
         yield Image.fromarray(out).convert('RGBA')
