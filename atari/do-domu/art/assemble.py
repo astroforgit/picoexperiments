@@ -96,7 +96,22 @@ for k,n in enumerate(('planter','stall','hedge','crates','lamp')):
  if k==4:put(base,scale(town[4],14,42),16,46)
  else:
   z=scale(yard[[0,2,1,3][k]],24,27)
-  put(base,light(ImageEnhance.Color(z).enhance(.66),.79),16,47)
+  plant=light(ImageEnhance.Color(z).enhance(.66),.79)
+  if k in (0,2):
+   pixels=np.array(plant)
+   # Use a compact green ramp shared by all idle and reaction frames.
+   colors=np.array([[22,86,52],[34,126,64],[62,166,78],[118,202,96]],dtype='uint8')
+   y,x=np.indices((27,24))
+   leaves=(y<(10 if k==0 else 15))&(pixels[:,:,3]>0)
+   rank=np.clip((np.asarray(z.convert('L'),int)+np.maximum(0,6-y)*12)//53,0,3)
+   pixels[leaves,:3]=colors[rank[leaves]]
+   if k==0:
+    for x0,y0 in [(6,6),(12,4),(16,7)]:
+     pixels[y0:y0+2,x0:x0+2,:3]=(244,58,50)
+    for x0,y0 in [(9,7),(14,6),(18,4)]:
+     pixels[y0:y0+2,x0:x0+2,:3]=(252,244,218)
+   plant=Image.fromarray(pixels)
+  put(base,plant,16,47)
  f=[]
  for i,dx in enumerate([0,0,0,0,0,-2,2,-1]):
   a=base.copy()
