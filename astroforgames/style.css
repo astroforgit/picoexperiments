@@ -10,11 +10,6 @@ nav .brand{margin-right:auto}
 .langs a{padding:7px 11px;font-weight:700;color:var(--muted)}
 .langs a:hover,.langs a:focus-visible{color:var(--accent);outline-offset:-3px}
 .langs [aria-current=page]{background:var(--accent);color:var(--bg)}
-.archive details,.archive .ref{border-bottom:1px solid var(--line);font-size:.93rem}
-.archive summary,.archive .ref{padding:11px 0;cursor:pointer;color:var(--muted)}
-.archive summary:hover,.archive details[open] summary,.archive a{color:var(--accent)}
-.archive details[open]{padding-bottom:16px}
-.letter{white-space:pre-line;overflow-wrap:anywhere;line-height:1.65;padding:0 0 0 14px;margin:6px 0 14px;border-left:2px solid var(--accent)}
 .cardinfo,.detail h1,.intro h1,.libraryhead h2,.resources a{overflow-wrap:anywhere}
 .libraryhead{flex-wrap:wrap}
 @media(max-width:540px){
@@ -26,3 +21,23 @@ nav .brand{margin-right:auto}
  .card h3{font-size:clamp(.85rem,3.8vw,1.04rem)}
  footer .wrap{flex-wrap:wrap}
 }
+.frame,.featurepic,.detailgrid figure a{display:flex;align-items:center;justify-content:center;min-width:0}
+.frame{width:100%;overflow:visible}
+.frame img,.featurepic img,.gallery picture{min-width:0;max-width:100%}
+.detailgrid .gallery figure a{overflow:visible}
+.detailgrid .gallery img{display:block;width:100%;max-width:100%;height:auto;max-height:none;object-fit:contain}
+.detailgrid .gallery a:focus-visible{outline-offset:3px}
+.jump,.video,.films a,.archive a{color:var(--accent);text-underline-offset:.2em}
+.jump{display:inline-block;margin-top:12px;font-size:.95rem}
+.films a{display:block;padding:9px 0}
+.films span{margin-right:5px}
+.archive{border-top:1px solid var(--line);margin:38px 0 0;padding-top:30px;scroll-margin-top:24px}
+.archive h2{font-size:clamp(1.45rem,3vw,2.1rem);letter-spacing:-.03em;margin:0 0 26px}
+.archive article,.refs{max-width:74ch;overflow-wrap:anywhere}
+.archive article+article,.refs{border-top:1px solid var(--line);padding-top:24px;margin-top:28px}
+.archive h3{margin:0 0 6px;font-size:1.28rem}
+.byline,.refs{font-size:.92rem;color:var(--muted);line-height:1.8}
+.letter{font-size:clamp(1.02rem,1.35vw,1.15rem);line-height:1.68;margin-top:12px}
+.letter p{white-space:pre-line;margin:0 0 1em}
+.letter pre{overflow:auto;line-height:1.25;font-size:.92rem}
+@media(min-width:950px){.archive{display:grid;grid-template-columns:minmax(210px,1fr) minmax(0,2.5fr);column-gap:5vw}.archive h2{grid-column:1}.archive article,.archive .refs{grid-column:2}.archive article:first-of-type{grid-row:1}}
