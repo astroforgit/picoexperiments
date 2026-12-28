@@ -1,0 +1,27 @@
+wait 450
+shot a_title
+key F
+wait 20
+shot b_intro
+key F
+wait 20
+key D
+wait 5
+key D
+wait 5
+key R
+wait 5
+key R
+wait 10
+shot c_plan
+key F
+wait 75
+shot d_run
+wait 105
+shot e_run2
+wait 20
+shot f_win
+wait 80
+shot g_level2
+log level 1
+raw r

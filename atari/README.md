@@ -49,3 +49,12 @@ and cutscene scripts, read from the `.pdx` bundle; the game rules were read
 from the demo's compiled Lua and rewritten in 6502 code. It needs a VBXE FX
 core. Build it with `./build.sh` in that folder, or build and start it in
 Altirra with `./run.sh`. The output is `DigPit/digpit.xex`.
+
+## Repeat (VBXE)
+
+A VBXE port of Coal Studio's puzzle game *Repeat* (Unity, 2021) is in
+[`repeat`](repeat). It has all 23 levels, the original graphics and rules, and
+the music arranged for POKEY. It needs a VBXE FX core and the files of the
+Windows version (see its README). Build it with `./build.sh` in that folder, or
+build and start it in Altirra with `./run.sh`. The output is
+`repeat/repeat.xex`.

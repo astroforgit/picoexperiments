@@ -1,0 +1,7 @@
+# The original game's files and everything made from them stay out of git.
+original/
+win/
+gen/
+shots/
+repeat.xex
+__pycache__/
