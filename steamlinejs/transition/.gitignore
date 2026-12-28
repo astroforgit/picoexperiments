@@ -3,3 +3,4 @@ art/source/
 art/preview/
 art/preview.png
 __pycache__/
+music/*.mp3

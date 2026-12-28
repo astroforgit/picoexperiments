@@ -8,13 +8,16 @@ const store = {
 };
 
 /* ---- sound ---- */
-let audio = null, muted = store.get('muted', false);
-function tone(freq, dur, type, to, delay = 0, loud = .1) {
-  if (muted) return;
+let audio = null, muted = store.get('muted', false), musicOn = store.get('music', true);
+function sound() {                           // browsers allow it only after a key or a click
   const Audio = window.AudioContext || window.webkitAudioContext;
   if (!audio && Audio) audio = new Audio();
-  if (!audio) return;
-  if (audio.state === 'suspended') audio.resume();
+  if (audio && audio.state === 'suspended' && !document.hidden) audio.resume();
+  return audio;
+}
+function tone(freq, dur, type, to, delay = 0, loud = .1) {
+  if (muted) return;
+  if (!sound()) return;
   const t = audio.currentTime + delay, osc = audio.createOscillator(), gain = audio.createGain();
   osc.type = type;
   osc.frequency.setValueAtTime(freq, t);
@@ -34,6 +37,15 @@ const SOUND = {
   flag: () => { tone(660, .1, 'triangle', 0, .1); tone(880, .16, 'triangle', 0, .2); },
   win: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, .2, 'triangle', 0, .15 + i * .09))
 };
+
+/* ---- music: music/romek.py as the Atari plays it ---- */
+const tunes = window.AtariMusic && window.ATARI_SONGS ? AtariMusic(ATARI_SONGS.romek) : null;
+function music() {
+  if (!tunes) return;
+  if (muted || !musicOn) tunes.stop();
+  else if (sound()) tunes.play(audio, playing ? 'game' : 'title', { gain: .35 });
+}
+document.addEventListener('visibilitychange', () => { if (audio) document.hidden ? audio.suspend() : audio.resume(); });
 
 /* ---- game ---- */
 const { Game } = window.Rules, LEVELS = window.LEVELS;
@@ -155,6 +167,7 @@ function play() {
   playing = true;
   $('title').hidden = true;
   start(level);
+  music();
 }
 function guide(show) { $('guide').hidden = !show; held.length = 0; }
 
@@ -168,6 +181,7 @@ window.addEventListener('keydown', e => {
     return;
   }
   if (e.code === 'Escape') { guide(false); return; }
+  if (e.code === 'KeyM' && !e.repeat) { if (!muted) toggleMusic(); return; }
   if (!playing) { if ((e.code === 'Space' || e.code === 'Enter') && e.target.tagName !== 'BUTTON' && e.target.tagName !== 'SELECT') play(); return; }
   if (e.code === 'KeyH' && !e.repeat) guide($('guide').hidden);
   if (!$('guide').hidden) return;
@@ -192,14 +206,25 @@ on('btn-undo', undo);
 on('btn-restart', restart);
 on('btn-guide', () => guide($('guide').hidden));
 on('btn-guide-close', () => guide(false));
-const showMute = () => { $('btn-mute').textContent = muted ? 'Sound off' : 'Sound on'; };
-on('btn-mute', () => { muted = !muted; store.set('muted', muted); showMute(); });
+const showMute = () => {
+  $('btn-mute').textContent = muted ? 'Sound off' : 'Sound on';
+  $('btn-music').textContent = musicOn ? 'Music on' : 'Music off';
+  $('btn-music').disabled = muted;
+};
+const toggleMusic = () => { musicOn = !musicOn; store.set('music', musicOn); showMute(); music(); };
+on('btn-mute', () => { muted = !muted; store.set('muted', muted); showMute(); music(); });
+on('btn-music', toggleMusic);
+// the title tune begins with the first key or click that does not start the game
+const first = e => { if (!playing && !(e.target.closest && e.target.closest('button, select'))) music(); };
+window.addEventListener('pointerup', first);
+window.addEventListener('keyup', first);
 $('level-select').addEventListener('change', e => {
   const n = +e.target.value;
   e.target.blur();                           // the arrow keys belong to Romek
   playing = true;
   $('title').hidden = true;
   start(n);
+  music();
 });
 window.addEventListener('resize', () => view.resize());
 
@@ -215,7 +240,7 @@ $('btn-play').textContent = level ? 'Continue with level ' + (level + 1) : 'Play
 showMute();
 listLevels();
 start(level);
-window.romek = { view, start: n => { playing = true; $('title').hidden = true; start(n); }, step, undo, restart, get game() { return game; } };
+window.romek = { view, tunes, start: n => { playing = true; $('title').hidden = true; start(n); }, step, undo, restart, get game() { return game; } };
 loadArt().then(() => requestAnimationFrame(function loop(now) {
   walk(now);
   view.draw(now);

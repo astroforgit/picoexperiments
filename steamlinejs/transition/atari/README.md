@@ -14,6 +14,7 @@ and a two-item menu for starting a new game or reading the game description.
 - Atari XL/XE with at least 48 KB RAM, or a compatible emulator
 - MADS 2.x
 - GNU Make (optional)
+- Python 3, only after a change in `../music/romek.py`
 
 ## Build
 
@@ -53,6 +54,7 @@ root:
 - Fire, SPACE, or START: begin/continue
 - Z or OPTION: undo one move
 - R or SELECT: restart the level
+- M: music on or off (in a level)
 
 ## Rule test
 
@@ -62,6 +64,12 @@ python3 tools/test_rules.py 18 19    # levels; needs py65
 
 runs the assembled move and rule code over `../tests/traces.json`, whose boards were
 compared with the official PuzzleScript engine. All levels together take several minutes.
+
+## Music
+
+`../music/romek.py`, built with `../../../makeatarimusic`. The player (505 bytes) is part of the program and runs in the
+deferred vertical blank; the data lies in the free memory at `$4A00`, `$8A60` and `$9B00` (`FREE` in the Makefile). Sound
+effects use voice 4 and silence the drums for that time (`mus_sfx`).
 
 ## Port details
 

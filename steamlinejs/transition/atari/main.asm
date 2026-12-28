@@ -29,8 +29,10 @@ RTCLOK2 = $0014
 CH      = $02fc
 
 ; Hardware registers
-AUDF1   = $d200
-AUDC1   = $d201
+AUDF4   = $d206               ; sound effects; voices 1-3 and the drums are music
+AUDC4   = $d207
+SETVBV  = $e45c
+XITVBV  = $e462
 SKSTAT  = $d20f
 CONSOL  = $d01f
 PRIOR   = $d01b
@@ -140,6 +142,7 @@ dest_ptr   = $82
 cell_ptr   = $84
 source_ptr = $86
 floor_ptr  = $88
+MUS_ZP     = $8a                ; two bytes, used in the vertical blank
 
         org $2000
 
@@ -147,7 +150,7 @@ Start
         sei
         lda #0
         sta SDMCTL
-        sta AUDC1
+        jsr mus_init
         jsr InitCharset
         mwa #DLIST_TEXT SDLSTL
         lda #>CHARSET
@@ -157,8 +160,16 @@ Start
         lda #$22
         sta SDMCTL
         cli
+        lda #MUS_TITLE
+        jsr mus_start
+        lda #7
+        ldx #>MusicVbi
+        ldy #<MusicVbi
+        jsr SETVBV
 
         jsr RunTitleMenu
+        lda #MUS_GAME
+        jsr mus_start
         lda #0
         sta level_no
 
@@ -195,6 +206,13 @@ ReadKeyboard
         jsr UndoMove
         rts
 rk_reset
+        cmp #$25                ; M
+        bne rk_restart
+        lda mus_mute
+        eor #1
+        sta mus_mute
+        rts
+rk_restart
         cmp #$28                ; R
         bne rk_up
         jsr ResetLevel
@@ -498,9 +516,10 @@ tm_finish
         jsr ApplyLateRules
         jsr DrawAfterMove
         lda #$98
-        sta AUDF1
+        sta AUDF4
         lda #$a6
-        sta AUDC1
+        sta AUDC4
+        sta mus_sfx
         lda #1
         sta move_sound_timer    ; non-blocking one-frame movement click
         rts
@@ -1175,7 +1194,8 @@ ResetLevel
         sta undo_valid
         sta player_frame
         sta move_sound_timer
-        sta AUDC1
+        sta AUDC4
+        sta mus_sfx
         lda #1                  ; face down when a level first appears
         sta direction
 
@@ -3120,15 +3140,17 @@ WaitRelease
         rts
 
 Tone
-        sta AUDF1
+        sta AUDF4
         lda #$a6
-        sta AUDC1
+        sta AUDC4
+        sta mus_sfx
 tone_wait
         jsr WaitFrame
         dex
         bne tone_wait
         lda #0
-        sta AUDC1
+        sta AUDC4
+        sta mus_sfx
         rts
 
 UpdateMoveSound
@@ -3137,7 +3159,8 @@ UpdateMoveSound
         dec move_sound_timer
         bne ums_done
         lda #0
-        sta AUDC1
+        sta AUDC4
+        sta mus_sfx
 ums_done
         rts
 
@@ -3508,6 +3531,20 @@ pixel_bits dta 0
 math_temp dta 0
 print_col dta 0
 text_color dta 0
+
+MusicVbi
+        cld
+        jsr mus_frame
+        jmp XITVBV
+
+        icl '../../../makeatarimusic/player/player.asm'
+
+        .if * > GAME_SCREEN1
+        .error "the program runs into the picture"
+        .endif
+
+; Music (../music/romek.py) in the free memory between the pictures and tables.
+        icl '../music/romek.asm'
 
 ; Original Romek title artwork, packed four pixels per byte for ANTIC mode D.
         org TITLE_BITMAP
