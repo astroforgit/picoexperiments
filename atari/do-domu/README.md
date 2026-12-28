@@ -15,27 +15,23 @@ his house or of his car.
   near. The level counts as finished anyway.
 
 The rules are those of [Repeat](../repeat). Story, texts, pictures and music are
-new, and the levels are changed (see below).
+new. Half of the 46 levels are new too (see below).
 
 ## Levels
 
-`levels.json` holds the 23 boards: `R` start, `D` keys, `F` goal, `#` block, `*`
-danger. A level is hard when the plan is long, when few plans solve it, when it
-must repeat often, and when he has to bump into a block to stay in step.
+The game starts with the first four levels of Repeat. The first new level is
+level 5, a very short plan. From there new and old levels come mixed, about one
+after the other, and slowly get harder. The last one needs 8 steps.
 
-| Levels | Steps in the plan | What is new |
-|---|---|---|
-| 1 | 2 | a plan repeats |
-| 2 | 3 | a longer way |
-| 3 | 3 | bumping into something can help |
-| 4 to 9 | 4 | from five solutions down to one |
-| 10 to 16 | 5 | the same again, up to seven bumps |
-| 17 to 21 | 6 | longer plans on open streets |
-| 22, 23 | 7 | the finale |
+A level is hard when the plan is long, when few plans solve it, when it must
+repeat often, and when he has to bump into a block to stay in step. No level can
+be won without repeating the plan.
 
-`tools/design.py` lists every level with its solutions. With `--make` it searches
-new boards: it starts from the boards of Repeat and changes them until they fit
-the rise in `GOALS`. No level can be won without repeating the plan.
+`levels.json` holds the 23 new boards (`R` start, `D` keys, `F` goal, `#` block,
+`*` danger) and the `order` of all 46. The old boards are read from
+`../repeat/original`, which is not in git. `tools/design.py` lists all levels with
+their solutions. `--make` searches new boards that fit the rise in `GOALS`, and
+`--order` mixes old and new again.
 
 ## Controls
 
@@ -52,8 +48,8 @@ the rise in `GOALS`. No level can be won without repeating the plan.
     ./build.sh      # do-domu.car, AtariMax 8 Mbit (CART type 42)
     ./run.sh        # build and start in Altirra
 
-Needs MADS, Python 3 with Pillow and numpy, and the font in `../repeat/original`,
-which is not in git (see the README of Repeat).
+Needs MADS, Python 3 with Pillow and numpy, and the levels and font in
+`../repeat/original`, which are not in git (see the README of Repeat).
 
 ## Pictures
 

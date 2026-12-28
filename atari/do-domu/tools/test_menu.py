@@ -34,7 +34,7 @@ def strip(name, n, every):
 
 
 g.press(stick=LEFT, rest=20)
-eq('level wraps to the last', g.peek('level'), 22)
+eq('level wraps to the last', g.peek('level'), len(rules.LEVELS) - 1)
 g.press(stick=RIGHT, rest=20)
 eq('and back', g.peek('level'), 0)
 for _ in range(3):
@@ -49,7 +49,7 @@ g.press(stick=UP)
 eq('it waits for fire', g.peek('nplan'), 0)
 g.press(fire=1, rest=20)
 g.press(consol=3, rest=30)
-g.poke('level', next(n for n in range(23) if rules.LEVELS[n]['moves'] == 4))
+g.poke('level', next(n for n in range(len(rules.LEVELS)) if rules.LEVELS[n]['moves'] == 4))
 g.press(fire=1, rest=60)                    # a level with four steps, without the story
 eq('no story again', (g.peek('panel'), g.peek('moves')), (0, 4))
 g.press(stick=DOWN, hold=60)
@@ -117,7 +117,7 @@ def leave():
 
 def has(kind):
     """the first level from 4 on where a longer way ends like this"""
-    for n in range(3, 23):
+    for n in range(3, len(rules.LEVELS)):
         cells = g.mem.ram[LAB['LEVEL%d' % n] + 6:][:96]
         from itertools import product
         for p in product(range(4), repeat=rules.LEVELS[n]['moves']):
@@ -128,9 +128,9 @@ def has(kind):
 
 reach(has(13), 13), strip('hole', 8, 14), leave()
 reach(has(14), 14), strip('fight', 8, 24), leave()
-is_home = [g.mem.ram[LAB['LEVEL%d' % n] + 4] for n in range(23)]
+is_home = [g.mem.ram[LAB['LEVEL%d' % n] + 4] for n in range(len(rules.LEVELS))]
 reach(is_home.index(1), 'win'), strip('home', 8, 20), leave()
-cars = [n for n in range(23) if not is_home[n]]
+cars = [n for n in range(len(rules.LEVELS)) if not is_home[n]]
 for n in cars:                       # the car stands in many columns
     reach(n, 'win')
     if n == cars[0]:
@@ -148,7 +148,7 @@ print('ok the policeman walks up to every car')
 
 # TV frames per picture (2 = 25 / 30 pictures per second) with everybody walking
 slow = 0
-for n in range(23):
+for n in range(len(rules.LEVELS)):
     g.poke('level', n), g.poke('speed', 3)
     g.press(stick=LEFT, rest=20), g.press(stick=RIGHT, rest=20)
     g.press(fire=1, rest=30)

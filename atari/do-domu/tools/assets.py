@@ -2,6 +2,7 @@
 """Pictures of art/ (missing ones: plain stand-ins), texts and levels for the
 Atari: gen/groups.bin (picture groups for the cartridge) and gen/tables.asm."""
 import json
+import rules
 import random
 import sys
 from collections import Counter
@@ -331,6 +332,11 @@ def main():
         print('stand-ins for %d pictures: %s' % (len(missing), ' '.join(missing)))
 
 
+def district(n):
+    """1-4, a quarter of the levels each"""
+    return min(4, (n - 1) * 4 // len(rules.LEVELS) + 1)
+
+
 def street(m, n, car):
     """Where things belong.  m: the 96 cells of Repeat, n: number of the level,
     car: whether the goal should be on the road.  Returns the row of the upper
@@ -338,7 +344,7 @@ def street(m, n, car):
 
     From top to bottom: yard, one row of pavement, two lanes, pavement, yard.
     The road goes where it fits best: manholes belong on it, blocks beside it."""
-    dist = min(4, (n - 1) // 6 + 1)
+    dist = district(n)
     block, person = DISTRICT[dist]
     rnd = random.Random(n)
     walls = [i for i, ch in enumerate(m) if ch == '#']
@@ -419,20 +425,20 @@ def street(m, n, car):
 
 
 def levels(L, first):
-    """The boards of levels.json (tools/design.py) as streets.  Crates become blocks, saws manholes and
+    """The boards of tools/rules.py (levels.json) as streets.  Crates become blocks, saws manholes and
     a hooligan, the die the keys, the flag the car (on the road) or the house."""
-    data = json.loads((ROOT / 'levels.json').read_text())['levels']
+    data = rules.LEVELS
     L.append('NLEVELS = %d' % len(data))
     L.append('level_lo dta ' + ','.join('<level%d' % i for i in range(len(data))))
     L.append('level_hi dta ' + ','.join('>level%d' % i for i in range(len(data))))
     kinds = ''
     for n, lv in enumerate(data, 1):
         m = ''.join(lv['map'])
-        road, cells, ground = street(m, n, n % 2 == 0)
+        road, cells, ground = street(m, n, n % 4 in (2, 3))
         home = int(m.index('F') // 12 not in (road, road + 1))
         kinds += 'CH'[home]
         L.append('level%d dta %d,%d,%d,%d,%d,%d' % (
-            n - 1, lv['moves'], m.index('R'), m.index('D'), m.index('F'), home, min(4, (n - 1) // 6 + 1) - 1))
+            n - 1, lv['moves'], m.index('R'), m.index('D'), m.index('F'), home, district(n) - 1))
         for part in (cells, ground):
             for r in range(8):
                 L.append(' dta ' + ','.join(map(str, part[r * 12:r * 12 + 12])))

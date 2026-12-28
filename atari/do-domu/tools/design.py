@@ -4,12 +4,12 @@
 A level is a short plan that repeats.  What makes it hard: how many steps the
 plan has, how few plans solve it, how often it must repeat and how often a
 block must be used to stay in step (a bump).  GOALS asks for a smooth rise; the
-search changes as few cells of the old board as it can.  Levels 1 and 2 are made
+search begins with mirrored boards of Repeat and changes many cells.  New boards 1 and 2 are made
 by hand.
 
     python3 tools/design.py          # list the levels of levels.json
-    python3 tools/design.py --hand   # put levels 1 and 2 in again
-    python3 tools/design.py --make   # search again (needs ../repeat/original)
+    python3 tools/design.py --make 4 9   # search new boards 4 and 9 again (no number: all)
+    python3 tools/design.py --order      # mix old and new levels again
 """
 import ctypes
 import json
@@ -61,6 +61,7 @@ def library():
 
 
 LIB = None
+APART = 16                                  # cells that differ from the board the search began with
 
 
 def solve(m, k):
@@ -76,14 +77,15 @@ def cost(m, old, goal):
     k, (s0, s1), loops, (b0, b1), holes = goal
     (n, steps, bumps, _, _, _, short), way = solve(m, k)
     if not n:
-        return 1000
+        return 1000 + 2 * (m.count('#') + m.count('*'))     # no way: clear the board
     c = 12 * abs(math.log2(n / min(max(n, s0), s1)))
     c += 10 * max(0, loops - steps / k) + 3 * max(0, steps / k - 4.2)
     c += 6 * (max(0, b0 - bumps) + max(0, bumps - b1)) + 15 * min(short, 3)
     c += 4 * max(0, m.count('*') - holes) + 4 * max(0, 2 - m.count('*')) + 2 * max(0, 4 - m.count('#')) + 2 * max(0, m.count('#') - 8)
     near = {i + d for i in way for d in (-12, 0, 12)} | {i + d for i in way for d in (-1, 1) if (i % 12 + d) in range(12)}
     c += sum(1.0 for i, ch in enumerate(m) if ch == '*' and i not in near)      # a hole far from the way only clutters
-    c += .6 * sum(a != b for a, b in zip(m, old))
+    d = sum(a != b for a, b in zip(m, old))     # a new board, not the old one with a new hole
+    c += 1.5 * max(0, APART - d) + .15 * d
     return c
 
 
@@ -108,7 +110,7 @@ def looks(m, n):
     """How well the street rules can place this board (tools/assets.py)."""
     sys.path.insert(0, str(ROOT / 'tools'))
     import assets
-    road, cells, _ = assets.street(m, n, n % 2 == 0)
+    road, cells, _ = assets.street(m, n, n % 4 in (2, 3))
     lanes, kerb = (road, road + 1), (road - 1, road + 2)
     goal, start = m.index('F') // 12, m.index('R') // 12
     v = 2 * (goal not in lanes and goal > road) + 3 * (start in lanes)
@@ -135,32 +137,49 @@ def search(job):
     return n, best[0] + 1.0 * looks(best[1], n), best[0], best[1]
 
 
+def mirror(m):
+    return ''.join(m[r:r + 12][::-1] for r in range(0, 96, 12))
+
+
 def show(levels):
     for n, lv in enumerate(levels, 1):
         (s, steps, bumps, plan, _, _, short), _ = solve(''.join(lv['map']), lv['moves'])
         k = lv['moves']
         p = ''.join('URDL'[plan >> 2 * (k - 1 - i) & 3] for i in range(k))
-        print('%2d: %d steps, %3d solutions of %5d, shortest %-7s %2d moves, %.1f repeats, %d bumps, %d holes%s' % (
-            n, k, s, 4 ** k, p, steps, steps / k, bumps, ''.join(lv['map']).count('*'), ', %d without repeating' % short if short else ''))
+        print('%2d (%s): %d steps, %3d solutions of %5d, shortest %-8s %2d moves, %.1f repeats, %d bumps, %d holes%s' % (
+            n, lv['name'], k, s, 4 ** k, p, steps, steps / k, bumps, ''.join(lv['map']).count('*'), ', %d without repeating' % short if short else ''))
+
+
+def order(new, old):
+    """The first four levels of Repeat, then new and old in turn, both from easy to hard."""
+    def hard(lv):
+        n, _, bumps = solve(''.join(lv['map']), lv['moves'])[0][:3]
+        return 2 * lv['moves'] - math.log2(n) + .3 * bumps
+    names = [('new', n) for n in sorted(range(23), key=lambda n: hard(new[n]))]
+    rest = [('old', n) for n in sorted(range(4, 23), key=lambda n: hard(old[n]))]
+    turn = [((i + .5) / len(names), a) for i, a in enumerate(names)] + [((i + .6) / len(rest), a) for i, a in enumerate(rest)]
+    return ['old %d' % n for n in range(1, 5)] + ['%s %d' % (kind, n + 1) for _, (kind, n) in sorted(turn)]
 
 
 if __name__ == '__main__':
-    if '--make' in sys.argv:
+    args = sys.argv[1:]
+    if args:                                # --make [numbers of new boards]; --order
         old = json.loads((ROOT.parent / 'repeat' / 'original' / 'levels.json').read_text())['levels']
-        library()
-        jobs = [(n, ''.join(old[n - 1]['map']), s) for n in GOALS for s in range(6 if GOALS[n][0] < 7 else 4)]
-        jobs.sort(key=lambda j: -GOALS[j[0]][0])
-        found = {}
-        with Pool(8) as pool:
-            for n, total, c, m in pool.imap_unordered(search, jobs):
-                found[n] = min(found.get(n, (1e9,)), (total, c, m))
-        levels = [{'moves': k, 'map': [m[r:r + 12] for r in range(0, 96, 12)]} for k, m in HAND]
-        for n in sorted(GOALS):
-            m = found[n][2]
-            levels.append({'moves': GOALS[n][0], 'map': [m[r:r + 12] for r in range(0, 96, 12)]})
-        FILE.write_text(json.dumps({'levels': levels}, indent=1) + '\n')
-    if '--hand' in sys.argv:                # only levels 1 and 2
+        old[21]['moves'] = 8                # see tools/rules.py
+        cut = lambda k, m: {'moves': k, 'map': [m[r:r + 12] for r in range(0, 96, 12)]}
         levels = json.loads(FILE.read_text())['levels']
-        levels[:2] = [{'moves': k, 'map': [m[r:r + 12] for r in range(0, 96, 12)]} for k, m in HAND]
-        FILE.write_text(json.dumps({'levels': levels}, indent=1) + '\n')
-    show(json.loads(FILE.read_text())['levels'])
+        if '--make' in args:
+            library()
+            pick = [int(a) for a in args if a.isdigit()] or list(GOALS)
+            jobs = [(n, mirror(''.join(old[(n + 7) % 21]['map'])), s) for n in pick for s in range(6 if GOALS[n][0] < 7 else 4)]
+            jobs.sort(key=lambda j: -GOALS[j[0]][0])
+            found = {}
+            with Pool(8) as pool:
+                for n, total, c, m in pool.imap_unordered(search, jobs):
+                    found[n] = min(found.get(n, (1e9,)), (total, c, m))
+            for n in found:
+                levels[n - 1] = cut(GOALS[n][0], found[n][2])
+            levels[:2] = [cut(k, m) for k, m in HAND]
+        FILE.write_text(json.dumps({'order': order(levels, old), 'levels': levels}, indent=1) + '\n')
+    import rules
+    show(rules.LEVELS)

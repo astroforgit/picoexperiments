@@ -6,7 +6,23 @@ from itertools import product
 from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 DIRS = ((0, -1), (1, 0), (0, 1), (-1, 0))     # up right down left = original button numbers
-LEVELS = json.loads((ROOT / 'levels.json').read_text())['levels']
+
+
+def load():
+    """The levels in the order of levels.json: 'new 3' is its own third board, 'old 3' the third
+    of Repeat, read from ../repeat/original (not in git).  Every level gets its name."""
+    data = json.loads((ROOT / 'levels.json').read_text())
+    old = json.loads((ROOT.parent / 'repeat' / 'original' / 'levels.json').read_text())['levels']
+    old[21] = dict(old[21], moves=8)            # cannot be won with its 6 steps
+    boards = {'new': data['levels'], 'old': old}
+    out = []
+    for name in data['order']:
+        kind, n = name.split()
+        out.append({'name': name, 'moves': boards[kind][int(n) - 1]['moves'], 'map': boards[kind][int(n) - 1]['map']})
+    return out
+
+
+LEVELS = load()
 
 
 def run(level, plan):
@@ -45,4 +61,4 @@ def solve(level):
 if __name__ == '__main__':
     for n, l in enumerate(LEVELS, 1):
         s = solve(l)
-        print(n, l['moves'], s and (''.join('URDL'[d] for d in s[0]), s[1]))
+        print(n, l['name'], l['moves'], s and (''.join('URDL'[d] for d in s[0]), s[1]))
