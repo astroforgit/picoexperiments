@@ -140,11 +140,13 @@ fold    .ds 1
 cold    .ds 1
 
 muson   .ds 1
-macc    .ds 1
-mrate   .ds 1
-mpos    .ds 1
-menv    .ds 3
-mdiv    .ds 1
+mrow    .ds 1               ; music: row of the tracks, line of the song
+mline   .ds 1
+mwait   .ds 1               ; frames to the next row
+mp      .ds 2
+mlen    .ds 1
+mctl    .ds 1
+mpit    .ds 1
 sfxp    .ds 2
 sfxt    .ds 1
 sfxi    .ds 1

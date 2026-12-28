@@ -51,6 +51,19 @@ their solutions. `--make` searches new boards that fit the rise in `GOALS`, and
 Needs MADS, Python 3 with Pillow and numpy, and the levels and font in
 `../repeat/original`, which are not in git (see the README of Repeat).
 
+## Music
+
+A disco polo song of our own: verses, chorus, a break, and the last chorus two
+half tones higher, 125 beats a minute. The instruments (lead, pluck, chords, bass
+and drums) come from the Raster Music Tracker module `ingame1.rmt` in
+`../../steamlinejs/atari/vbxe/examples/gacek`.
+
+- `tools/music.py` holds the notes and builds the data for the player in
+  `src/sound.asm`. The drums are silent while a sound effect plays.
+- `music/disco-polo.rmt` is the same song as an RMT module.
+- `python3 tools/rmt.py` writes the module and an mp3 again and compares the
+  module with the game, frame by frame (needs node and ffmpeg).
+
 ## Pictures
 
 The pictures are ordered from ART: [ART-BRIEF.md](ART-BRIEF.md) describes them,

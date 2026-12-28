@@ -6,3 +6,5 @@ __pycache__/
 art/source/
 art/preview/
 art/preview.png
+# to listen to: made by tools/rmt.py
+music/*.mp3

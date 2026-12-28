@@ -1,86 +1,181 @@
-; Music (a small tipsy waltz of our own, tools/music.py) on voices 1-3,
-; effects on voice 4.  Called from the deferred vertical blank.
+; Music (tools/music.py: our own disco polo with RMT instruments) on voices
+; 1-4; effects take voice 4 from the drums.  Called from the deferred
+; vertical blank.  A row is 6 frames, on NTSC 7 and at every beat 8.
 
 sound_init
         lda #3
         sta SKCTL
-        lda #0
         ldx #sound_z-1
-sound_c sta macc,x
+        lda #0
+        sta AUDCTL
+sound_c sta mrow,x
         dex
         bpl sound_c
-        sta AUDCTL
-        lda #28                 ; eighth notes: 256/28 frames NTSC
-        sta mrate
-        lda PALFLAG
-        and #$0e
-        bne sound_1
-        lda #34                 ; PAL
-        sta mrate
-sound_1 ldy #<vbi
+        ldx #3
+sound_v lda #$ff
+        sta vinst,x             ; silence
+        dex
+        bpl sound_v
+        jsr mus_line
+        lda #1
+        sta mwait
+        ldy #<vbi
         ldx #>vbi
         lda #7
         jmp SETVBV
-sound_z = sfxi+1-macc
+sound_z = sfxi+1-mrow
+
+; the tracks of song line mline
+mus_line
+        ldx mline
+        ldy mus_l0,x
+        lda mus_lo,y
+        sta vtlo
+        lda mus_hi,y
+        sta vthi
+        ldy mus_l1,x
+        lda mus_lo,y
+        sta vtlo+1
+        lda mus_hi,y
+        sta vthi+1
+        ldy mus_l2,x
+        lda mus_lo,y
+        sta vtlo+2
+        lda mus_hi,y
+        sta vthi+2
+        ldy mus_l3,x
+        lda mus_lo,y
+        sta vtlo+3
+        lda mus_hi,y
+        sta vthi+3
+        rts
 
 vbi     cld
         jsr effect
-        clc
-        lda macc
-        adc mrate
-        sta macc
-        bcc music_env
-        ldx mpos
-        ldy mus_v1,x
-        beq music_2
-        lda mus_pitch,y
-        sta AUDF1
-        lda #6*4
-        sta menv
-music_2 ldy mus_v2,x
-        beq music_3
-        lda mus_pitch,y
-        sta AUDF1+2
-        lda #5*4
-        sta menv+1
-music_3 ldy mus_v3,x
-        beq music_4
-        lda mus_pitch,y
-        sta AUDF1+4
-        lda #3*4
-        sta menv+2
-music_4 inx
-        cpx #MUS_STEPS
-        bcc music_5
-        ldx #0
-music_5 stx mpos
-music_env
-        inc mdiv
-        ldx #2
-music_e lda menv,x
-        beq music_h
-        cpx #0
-        beq music_s             ; the melody fades slowly
-        dec menv,x
-        jmp music_h
-music_s lda mdiv
-        and #1
-        beq music_h
-        dec menv
-music_h txa
-        asl
+        dec mwait
+        bne music_env
+        lda PALFLAG
+        and #$0e
+        beq music_pal
+        lda mrow
+        and #3
         tay
-        lda menv,x
-        lsr
-        lsr
-        ora #$a0
+        lda mus_ntsc,y
+        dta $2c                 ; (bit: skips the next one)
+music_pal
+        lda #6
+music_t sta mwait
+        ldx #3
+music_v lda vtlo,x
+        sta mp
+        lda vthi,x
+        sta mp+1
+        ldy mrow
+        lda (mp),y
+        beq music_n             ; the note goes on
+        cmp #$ff
+        beq music_o
+        pha
+        and #$3f
+        sta vnote,x
+        lda #0
+        sta vtime,x
+        pla
+        asl                     ; instrument of this voice
+        rol
+        rol
+        and #3
+        ora mus_4,x
+        tay
+        lda mus_band,y
+music_o sta vinst,x
+music_n dex
+        bpl music_v
+        inc mrow
+        lda mrow
+        cmp #64
+        bcc music_env
+        lda #0
+        sta mrow
+        ldx mline
+        inx
+        cpx #MUS_LINES
+        bcc music_l
+        ldx #0
+music_l stx mline
+        jsr mus_line
+
+music_env
+        ldx #3
+music_e lda vinst,x
+        bmi music_q
+        tay
+        lda ins_lo,y
+        sta mp
+        lda ins_hi,y
+        sta mp+1
+        lda ins_len,y
+        sta mlen
+        ldy vtime,x
+        iny
+        cpy mlen
+        bcs music_h             ; the last frame stays
+        inc vtime,x
+music_h dey
+        lda (mp),y
+        sta mctl
+        tya
+        clc
+        adc mlen
+        tay
+        lda (mp),y              ; half tones
+        cmp #$80
+        beq music_f
+        clc
+        adc vnote,x
+        sta mpit
+        tya
+        clc
+        adc mlen
+        tay
+        lda (mp),y              ; fine tune
+        ldy mpit
+        clc
+        adc mus_pitch,y
+        jmp music_p
+music_f tya
+        clc
+        adc mlen
+        tay
+        lda (mp),y
+music_p sta mpit
+        lda mctl
         bit muson
         bmi music_w
-        lda #0
-music_w sta AUDC1,y
-        dex
+music_q lda #0
+music_w cpx #3
+        bne music_a
+        ldy sfxp+1
+        bne music_x             ; an effect has the voice
+music_a pha
+        txa
+        asl
+        tay
+        lda mpit
+        sta AUDF1,y
+        pla
+        sta AUDC1,y
+music_x dex
         bpl music_e
         jmp XITVBV
+
+mus_4   dta 0,4,8,12
+mus_ntsc dta 8,7,7,7
+vtlo    dta 0,0,0,0             ; track, note, time since its start, instrument
+vthi    dta 0,0,0,0
+vnote   dta 0,0,0,0
+vtime   dta 0,0,0,0
+vinst   dta 0,0,0,0
 
 ; A = effect number
 play_sfx

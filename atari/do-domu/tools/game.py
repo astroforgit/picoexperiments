@@ -9,8 +9,10 @@ STICK = (14, 7, 13, 11)                     # up right down left
 
 
 class Game(FastAtari):
-    def __init__(self, pal=True, menu=True):
+    def __init__(self, pal=True, menu=True, boot=True):
         super().__init__(ROOT / 'do-domu.car', pal=pal)
+        if not boot:
+            return
         self.boot(ROOT / 'do-domu.car')
         self.until(lambda: self.peek('muson') == 255 and self.vregs[0x40] & 1, 400)
         self.run_frames(10)

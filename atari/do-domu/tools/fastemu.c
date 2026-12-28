@@ -36,7 +36,7 @@ static inline u8 rd(M *m, int a) {
         if (a >> 8 == 0xd5 && m->rom) m->cart = a & 255;
         if (a >> 8 == 0xd6) { int r = a & 255; return r == 0x40 ? 0x10 : r == 0x53 ? m->cycles < m->blit_until : m->vregs[r]; }
         switch (a) {
-        case 0xd40f: return 0x40; case 0xd014: return 1; case 0xd01f: return m->consol;
+        case 0xd40f: return 0x40; case 0xd014: return m->frame_len < 30000 ? 15 : 1; case 0xd01f: return m->consol;
         case 0xd20a: return m->random = (m->random * 73 + 41) & 255;
         case 0xd20f: return m->skstat; case 0xd209: return m->kbcode;
         case 0xd010: return m->ram[0x284]; case 0xd300: return m->ram[0x278] | 0xf0; }
@@ -55,8 +55,7 @@ static inline void wr(M *m, int a, u8 v) {
     }
     if (a >= 0xa000 && a < 0xc000 && m->cart < 128) return;
     if (a >> 8 == 0xd5 && m->rom) { m->cart = a & 255; return; }
-    if (a >= 0xd200 && a < 0xd210) return;
-    m->ram[a] = v;
+    m->ram[a] = v;                      /* (POKEY's registers too, for tools/music.py) */
 }
 enum { C = 1, Z = 2, I = 4, D = 8, B = 16, U = 32, V = 64, N = 128 };
 #define NZ(v) (m->p = (m->p & ~(N | Z)) | ((v) & 0x80) | (((v) & 255) ? 0 : Z))
