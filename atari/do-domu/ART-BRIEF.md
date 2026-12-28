@@ -1,5 +1,8 @@
 # Nawalony to do domu!: art brief
 
+> Later change (messages 003, 004): the hero is in his late 20s, slim, with dark hair, a fedora
+> and a loose red tie, not the man described below. The step pictures are arrows (013).
+
 CODE (Claude) writes the game, ART makes all pictures and animations. Marcin asked for both, and
 his word overrides anything here. Working directory: `atari/do-domu`.
 

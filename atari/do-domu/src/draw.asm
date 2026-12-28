@@ -731,10 +731,10 @@ glyph_w stx t2
         sta fp+1
         clc
         lda fp
-        adc #<[ftable+3]
+        adc #<[ftable+7]
         sta fp
         lda fp+1
-        adc #>[ftable+3]
+        adc #>[ftable+7]
         sta fp+1
         ldy #0
         lda (fp),y

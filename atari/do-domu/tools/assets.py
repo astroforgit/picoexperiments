@@ -89,6 +89,17 @@ def load(name):
     return stand_in(name), False
 
 
+def title_page(im, logo):
+    """The title picture with the logo and a line of text."""
+    im = im.convert('RGBA')
+    logo = logo.crop(logo.getbbox())
+    im.alpha_composite(logo, (im.width - logo.width - 4, 3))
+    d = ImageDraw.Draw(im)
+    d.text((im.width - 14, im.height - 14), 'Naciśnij FIRE', fill=PAPER, anchor='rs', stroke_width=2, stroke_fill=PANEL,
+           font=ImageFont.truetype(str(OLD / 'Montserrat-Medium.ttf'), 13))
+    return im.convert('RGB')
+
+
 def main():
     GEN.mkdir(exist_ok=True)
     missing, pics = [], {}                  # name -> list of (rgb, solid, frame width)
@@ -107,6 +118,8 @@ def main():
             pics[name] = [cut(im, 0, 0, 160, 16), cut(im, 160, 0, 320, 16), cut(im, 0, 16, 16, 208), cut(im, 304, 16, 320, 208)]
         elif name == 'hud':
             pics[name] = [cut(im, 0, 0, 160, 24), cut(im, 160, 0, 320, 24)]
+            # stone without places: behind the word, over the places that a level does not use
+            pics[name] += [cut(im, 248, 4, 316, 20)] + [cut(im, x, 2, x + 22, 22) for x in (244, 266, 288)]
         elif name != 'title':
             pics[name] = [cut(im, i * w, 0, i * w + w, h) for i in range(n)]
             if kind == 'scene':             # frames 2.. only where they differ
@@ -121,7 +134,7 @@ def main():
                     keep[ys.min():ys.max() + 1, xs.min():xs.max() + 1] = True
                     out.append((rgb, keep, fw))
                 pics[name] = out
-    # ---- letters on the panel colour, 14 lines high
+    # ---- letters with a fringe of the panel colour, 14 lines high
     font = ImageFont.truetype(str(OLD / 'Montserrat-Medium.ttf'), 11)
     glyphs = []
     for ch in CHARS:
@@ -129,7 +142,7 @@ def main():
         g = Image.new('RGB', (w, 14), PANEL)
         ImageDraw.Draw(g).text((0, 11), ch, fill=PAPER, font=font, anchor='ls')
         a = np.asarray(g)
-        glyphs.append((a, np.ones(a.shape[:2], bool), w))
+        glyphs.append((a, (a != PANEL).any(2), w))
     pics['glyph'] = glyphs
 
     # ---- palette: 0 transparent, 1-254
@@ -173,7 +186,8 @@ def main():
         g = group(name)
         first[name] = len(table)
         for rgb, solid, fw in fr:
-            if not solid.any():
+            empty = not solid.any()
+            if empty:
                 solid = solid.copy()
                 solid[0, 0] = True
                 rgb = np.zeros_like(rgb)
@@ -181,6 +195,8 @@ def main():
             y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1
             a = index(rgb[y0:y1, x0:x1]).copy()
             a[~solid[y0:y1, x0:x1]] = 0
+            if empty:
+                a[:] = 0
             key = g, a.tobytes(), a.shape
             if key not in seen:
                 seen[key] = len(packs[g])
@@ -199,7 +215,7 @@ def main():
     print({g: len(p) for g, p in packs.items()}, 'free video memory:', V_END - used)
     assert used <= V_END, 'pictures need %d bytes too many: %s' % (used - V_END, sizes.most_common(12))
     # the title picture has a palette of its own, behind the picture
-    ti = Image.fromarray(title & 0xFE).quantize(255, Image.MEDIANCUT)
+    ti = Image.fromarray(np.asarray(title_page(raw['title'], raw['logo'])) & 0xFE).quantize(255, Image.MEDIANCUT)
     tp = np.zeros((256, 3), np.uint8)
     q = np.array(ti.getpalette()[:765], np.uint8).reshape(-1, 3)
     tp[1:1 + len(q)] = q

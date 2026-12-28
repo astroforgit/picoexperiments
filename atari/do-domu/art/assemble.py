@@ -32,6 +32,9 @@ def lean(a,d,pivot=1):
 def body(s,w=32,W=22,H=34,x=0,y=0,d=0):
  a=blank(w,48)
  put(a,scale(s,W,H),w//2+x,44+y)
+ if any(s is t for t in hero_sources):
+  top=44+y-H; xs=np.where(np.asarray(a)[top:top+3,:,3]>0)[1]; cx=int(np.median(xs))
+  put(a,hat,cx,top+5)
  a=lean(a,d)
  return a
 def shade(a):
@@ -45,6 +48,9 @@ def shade(a):
 H=parts('hero',[0,290,530,767,1000,1240,1536],[0,255,510,764,1024])
 C=parts('cast',[0,300,610,945,1246],[0,325,664,888,1262])
 C[13:]=parts('cast',[300,563,871,1246],[888,1262])
+hero_sources=H
+hat=scale(C[12].crop((46,0,142,40)),12,5)
+hat.paste((225,165,83,255),(3,2,10,3));hat.paste((92,48,32,255),(0,3,12,4))
 S=[0,1,2,1,0,-1,-2,-1]
 B=[0,1,0,-1,0,1,0,-1]
 idle=[]
@@ -78,12 +84,13 @@ def grounds():
   f=[]
   for j in [0,1,0,1,0,2,3,2]:
    x,y=t.width//4,t.height//4
-   tile=t.crop((j*x+6,i*y+6,(j+1)*x-6,(i+1)*y-6)).resize((24,24))
+   tile=t.crop((j*x+20,i*y+20,(j+1)*x-20,(i+1)*y-20)).resize((24,24))
    if len(f) in [2,3,7]:tile=ImageOps.mirror(tile)
    if len(f)==4:tile=ImageOps.flip(tile)
    m=np.array(tile.convert('RGB'),float)
-   m=(m-m.mean((0,1)))*.58+[[62,69,92],[72,59,86],[44,73,71],[76,57,62]][i]
-   m[0]+=9;m[:,0]+=6;m[-1]-=11;m[:,-1]-=7
+   from PIL import ImageFilter
+   residual=m-np.asarray(tile.convert("RGB").filter(ImageFilter.GaussianBlur(2.1)),float)
+   m=(residual-residual.mean((0,1)))*.56+[[62,69,92],[72,59,86],[44,73,71],[76,57,62]][i]
    f.append(Image.fromarray(m.clip(0,255).astype('uint8')).convert('RGBA'))
   strip('ground'+str(i+1),f)
 grounds()
@@ -97,9 +104,6 @@ def patch(a,box,dx=0,dy=0,b=1,angle=0):
  a.paste((0,0,0,0),box)
  a.alpha_composite(light(t.rotate(angle),b),(box[0]+dx,box[1]+dy))
  return a
-strip('hero_hic',[idle[0],body(H[2],H=31)]+[shade(body(C[12],W=25,H=h,y=y,d=d)) for h,y,d in [(36,-2,-1),(37,-1,1),(33,0,1),(34,0,-1)]])
-strip('hero_keys',[idle[0]]+[shade(body(C[13],W=20,H=h,d=d)) for h,d in [(33,-1),(39,1),(38,0),(37,-1),(38,-2)]])
-strip('hero_bump',[idle[0],body(E[0],W=25,H=29),body(E[0],W=24,H=31,d=-3),body(H[4],d=1)])
 falls=[]
 for i in range(10):
  a=blank(48,48);put(a,holes[0],24,48)
@@ -205,3 +209,81 @@ for k,n in enumerate(['pigeon','cat','rat','paper','drone']):
     put(a,z,a.width//2,15-abs(B[i]) if k!=3 else 14+S[i])
   f.append(a)
  strip('am_'+n,f)
+def reaction(n,poses):
+ frames=[]
+ for i,(j,h,d) in enumerate(poses):
+  a=body(H[j],W=23,H=h,d=d)
+  if n=='hic' and i in (2,3,4):
+   top=44-h; a.paste((0,0,0,0),(0,top,32,top+4)); put(a,scale(H[j].crop((46,42,110,60)),8,3),16,top+5)
+   put(a,hat,16,5+abs(i-2)*2)
+   put(a,scale(C[12].crop((152,0,204,62)),6,6),26,9+i)
+  if n=='keys' and i:
+   arm=scale(C[13].crop((16,0,102,123)),9,16)
+   put(a,arm,6,24+[0,4,0,-2,-1,0][i])
+  if n=='bump' and i in [1,2]:put(a,scale(C[14].crop((29,0,184,54)),19,6),16+i,12)
+  frames.append(shade(a))
+ strip('hero_'+n,frames)
+reaction('hic',[(2,34,0),(2,30,0),(3,36,-1),(4,33,1),(3,32,0),(2,34,0)])
+reaction('keys',[(2,34,0),(3,32,0),(3,35,1),(4,36,0),(3,35,1),(3,34,0)])
+reaction('bump',[(3,34,0),(0,26,0),(5,30,0),(2,33,0)])
+T=src('type')
+button=scale(trim(T.crop((90,530,430,821))),20,20)
+hud=scale(T.crop((39,838,1490,1007)),320,24).convert('RGB').convert('RGBA')
+# Use an unmarked stone centre in the brass sockets
+socket=light(button,.5)
+socket.paste(light(hud.crop((12,5,26,19)),1.15),(3,3))
+for i in range(8):put(hud,socket,76+i*22,22)
+strip('hud',[hud])
+st=src('streets')
+for i in range(4):
+ y=st.height//4
+ t=st.crop((int(st.width*.401),y*i+4,st.width-2,y*(i+1)-4)).convert('RGB')
+ t=light(t.convert('RGBA'),.78)
+ edge=blank(320,208)
+ for x in [0,160]:edge.paste(t.resize((160,16)),(x,0))
+ for x in [0,304]:edge.paste(t.resize((192,16)).rotate(90 if x==0 else -90,expand=True),(x,16))
+ strip('edge'+str(i+1),[edge])
+logo=scale(trim(T.crop((0,0,1536,213))),238,37)
+strip('logo',[put(blank(240,56),logo,120,37)])
+cover=src('cover').convert('RGB').resize((320,232),Image.Resampling.LANCZOS)
+strip('title',[cover.convert('RGBA')])
+sc=src('scenes')
+for k,n in enumerate(['home','jail']):
+ z=sc.height//2
+ base=sc.crop((0,k*z+4,sc.width,(k+1)*z-4)).resize((160,96)).convert('RGB')
+ frames=[]
+ for i in range(6):
+  a=base.copy()
+  rise=[0,1,2,3,2,1][i]
+  def shift(x,y,u,v,dy):
+   # nearest-neighbour vertical displacement, zero on every seam
+   section=np.asarray(base.crop((x,y,u,v)))
+   yy,xx=np.indices(section.shape[:2])
+   field=np.sin(pi*xx/(u-x-1))*np.sin(pi*yy/(v-y-1))
+   a.paste(Image.fromarray(section[np.rint(yy+dy*field).astype(int).clip(0,v-y-1),xx]),(x,y))
+  if not k:
+   shift(56,24,110,89,rise)
+   a.paste(ImageEnhance.Brightness(base.crop((138,19,152,42))).enhance(1+.02*[0,1,2,0,-1,-2][i]),(138,19))
+  else:
+   shift(29,19,51,80,rise)
+   shift(96,17,116,79,rise)
+   shift(59,2,78,69,[0,1,0,4,1,-1][i])
+   shift(26,59,39,86,[0,0,2,1,0,2][i])
+  frames.append(a.convert('RGBA'))
+ strip('scene_'+n,frames)
+# Pixel lettering on the original generated brass socket
+glyph=Image.open('source/type.png').convert('RGBA').crop((163,574,199,618)).resize((14,14))
+glyph=light(glyph,.72)
+glyph.putalpha(255)
+arrows=[]
+for i in range(8):
+ active=i>=4
+ z=light(button,1.35 if active else .86)
+ z.paste(light(glyph,1.55 if active else .85),(3,3))
+ for y,row in enumerate(open('source/arrow.txt')):
+  for x,c in enumerate(row.strip()):
+   if c=='#':
+    z.putpixel((x+4,y+5),(10,15,40,255))
+    z.putpixel((x+4,y+4),(255,241,94,255) if active else (243,231,201,255))
+ arrows.append(z.rotate(-90*i))
+strip('steps',arrows)

@@ -300,17 +300,15 @@ load_u  cpx #8
         bcs load_w
         stx gcell
         jsr step_pos
-        lda fx
-        sta dl
-        lda #0
-        sta dl+1
-        sta rw+1
-        lda #20
-        sta rw
-        sta rh
-        ldx #HUDY+2
-        lda #C_PANEL
-        jsr fill
+        lda #HUDY+2+24
+        sta fy
+        lda gcell               ; three pieces of stone in turn
+load_u3 cmp #3
+        bcc load_u4
+        sbc #3
+        bcs load_u3
+load_u4 adc #F_HUD+3
+        jsr draw_a
         ldx gcell
         inx
         bne load_u
@@ -327,20 +325,19 @@ edgey   dta 24,24,40,40
 word    pha
         jsr list_begin
         jsr to_clean
-        lda #248
-        sta dl
+        lda #0
+        sta mirror
+        sta fx+1
+        lda #248                ; stone over the old word
+        sta fx
+        lda #HUDY+4+24
+        sta fy
+        lda #F_HUD+2
+        jsr draw_a
+        lda #250
         sta fx
         lda #0
-        sta dl+1
         sta fx+1
-        sta rw+1
-        lda #68
-        sta rw
-        lda #16
-        sta rh
-        ldx #HUDY+4
-        lda #C_PANEL
-        jsr fill
         lda #HUDY+5+24
         sta fy
         pla
