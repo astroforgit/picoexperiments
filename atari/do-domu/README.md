@@ -1,7 +1,7 @@
 # Nawalony to do domu! (VBXE, 1 MB cartridge)
 
 A puzzle game for the Atari XL/XE with VBXE. Pan Zenek is drunk and wants to go
-home, but he remembers only 4 to 8 steps and repeats them until something
+home, but he remembers only 2 to 7 steps and repeats them until something
 happens. Plan the steps so that he picks up his keys and reaches the door of
 his house or of his car.
 
@@ -14,9 +14,28 @@ his house or of his car.
 - House levels end in bed. Car levels end behind bars, because a policeman is
   near. The level counts as finished anyway.
 
-The rules and the 23 levels are those of [Repeat](../repeat). Story, texts,
-pictures and music are new. Level 22 has 8 steps instead of 6, because 6 cannot
-solve it.
+The rules are those of [Repeat](../repeat). Story, texts, pictures and music are
+new, and the levels are changed (see below).
+
+## Levels
+
+`levels.json` holds the 23 boards: `R` start, `D` keys, `F` goal, `#` block, `*`
+danger. A level is hard when the plan is long, when few plans solve it, when it
+must repeat often, and when he has to bump into a block to stay in step.
+
+| Levels | Steps in the plan | What is new |
+|---|---|---|
+| 1 | 2 | a plan repeats |
+| 2 | 3 | a longer way |
+| 3 | 3 | bumping into something can help |
+| 4 to 9 | 4 | from five solutions down to one |
+| 10 to 16 | 5 | the same again, up to seven bumps |
+| 17 to 21 | 6 | longer plans on open streets |
+| 22, 23 | 7 | the finale |
+
+`tools/design.py` lists every level with its solutions. With `--make` it searches
+new boards: it starts from the boards of Repeat and changes them until they fit
+the rise in `GOALS`. No level can be won without repeating the plan.
 
 ## Controls
 
@@ -33,8 +52,8 @@ solve it.
     ./build.sh      # do-domu.car, AtariMax 8 Mbit (CART type 42)
     ./run.sh        # build and start in Altirra
 
-Needs MADS, Python 3 with Pillow and numpy, and in `../repeat/original` the
-levels and the font, which are not in git (see the README of Repeat).
+Needs MADS, Python 3 with Pillow and numpy, and the font in `../repeat/original`,
+which is not in git (see the README of Repeat).
 
 ## Pictures
 
@@ -56,7 +75,7 @@ prints which ones are missing.
 
 ## Tests
 
-    python3 tools/test_levels.py [--ntsc]   # all levels against the rules of Repeat
+    python3 tools/test_levels.py [--ntsc]   # all levels against the rules
     python3 tools/test_menu.py [--ntsc]     # controls, scenes, pictures per second
     python3 tools/altirra.py OUT script.txt # Altirra, muted, with screenshots
 

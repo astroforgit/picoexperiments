@@ -61,8 +61,8 @@ build and start it in Altirra with `./run.sh`. The output is
 
 ## Nawalony to do domu! (VBXE, cartridge)
 
-A puzzle game with the rules and levels of *Repeat*, but its own story, pictures
-and music, is in [`do-domu`](do-domu): a drunk man remembers only a few steps and
+A puzzle game with the rules of *Repeat*, but its own story, levels, pictures and
+music, is in [`do-domu`](do-domu): a drunk man remembers only a few steps and
 wants to go home. It needs a VBXE FX core and an AtariMax 8 Mbit cartridge (or an
 emulator). Build it with `./build.sh` in that folder, or build and start it in
 Altirra with `./run.sh`. The output is `do-domu/do-domu.car`.

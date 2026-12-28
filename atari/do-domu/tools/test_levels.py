@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Play every level in the emulator and compare each step with the rules of
-Repeat (../repeat/tools/rules.py): a plan that loops, both ways to lose that
+the game (tools/rules.py): a plan that loops, both ways to lose that
 the level has, random plans and the shortest solution, then the ending.
 Counts the TV frames of every picture too.  Options: --ntsc, level numbers."""
 import ctypes
@@ -12,14 +12,11 @@ from itertools import product
 from multiprocessing import Pool
 from pathlib import Path
 from game import Game, LAB, ROOT
-sys.path.insert(1, str(ROOT.parent / 'repeat' / 'tools'))
 import rules
-import assets
+import assets                               # (for the path to art/spec.py)
 from spec import OBSTACLES
 
 PAL = '--ntsc' not in sys.argv
-for n, moves in assets.FIX_MOVES.items():
-    rules.LEVELS[n - 1]['moves'] = moves
 
 
 def follow(level, plan, count):

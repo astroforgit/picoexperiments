@@ -18,7 +18,6 @@ V_SHARED, V_END = 0x3C000, 0x7F000     # video memory for figures, in 4K blocks
 BLOCK = 4096
 PANEL, PAPER, DIM = (24, 26, 44), (250, 240, 214), (150, 150, 170)
 MAX_MOVES = 8
-FIX_MOVES = {22: 8}             # not solvable with 6 (see ../repeat/README.md)
 # district -> block of the yard, person on the pavement
 DISTRICT = {1: ('trzepak', 'granny'), 2: ('stall', 'accordion'), 3: ('hedge', 'guard'), 4: ('crates', None)}
 HALF = 12                       # right half of a parked car: nothing to draw
@@ -395,7 +394,9 @@ def street(m, n, car):
     # one hooligan, on the pavement if he can, near the light; all others are holes
     for i in saws:
         cells[i] = 13
-    where = lambda i: (0 if i // 12 in kerb else 1 if i // 12 not in lanes else 2, far(i, lamps), i)
+    # his head covers the cell above, the house and the car half of the cells beside them
+    hides = lambda i: (i > 11 and m[i - 12] in 'DFR') + (i // 12 == goal // 12 and abs(i - goal) == 1)
+    where = lambda i: (hides(i), 0 if i // 12 in kerb else 1 if i // 12 not in lanes else 2, far(i, lamps), i)
     cells[min(saws, key=where)] = 14
 
     # ground: the zebra leads to the house, or crosses where the road is free
@@ -418,9 +419,9 @@ def street(m, n, car):
 
 
 def levels(L, first):
-    """The boards of Repeat as streets.  Crates become blocks, saws manholes and
+    """The boards of levels.json (tools/design.py) as streets.  Crates become blocks, saws manholes and
     a hooligan, the die the keys, the flag the car (on the road) or the house."""
-    data = json.loads((OLD / 'levels.json').read_text())['levels']
+    data = json.loads((ROOT / 'levels.json').read_text())['levels']
     L.append('NLEVELS = %d' % len(data))
     L.append('level_lo dta ' + ','.join('<level%d' % i for i in range(len(data))))
     L.append('level_hi dta ' + ','.join('>level%d' % i for i in range(len(data))))
@@ -431,7 +432,7 @@ def levels(L, first):
         home = int(m.index('F') // 12 not in (road, road + 1))
         kinds += 'CH'[home]
         L.append('level%d dta %d,%d,%d,%d,%d,%d' % (
-            n - 1, FIX_MOVES.get(n, lv['moves']), m.index('R'), m.index('D'), m.index('F'), home, min(4, (n - 1) // 6 + 1) - 1))
+            n - 1, lv['moves'], m.index('R'), m.index('D'), m.index('F'), home, min(4, (n - 1) // 6 + 1) - 1))
         for part in (cells, ground):
             for r in range(8):
                 L.append(' dta ' + ','.join(map(str, part[r * 12:r * 12 + 12])))

@@ -48,6 +48,10 @@ eq('story text', (g.peek('menu'), g.peek('panel')), (0, 1))
 g.press(stick=UP)
 eq('it waits for fire', g.peek('nplan'), 0)
 g.press(fire=1, rest=20)
+g.press(consol=3, rest=30)
+g.poke('level', next(n for n in range(23) if rules.LEVELS[n]['moves'] == 4))
+g.press(fire=1, rest=60)                    # a level with four steps, without the story
+eq('no story again', (g.peek('panel'), g.peek('moves')), (0, 4))
 g.press(stick=DOWN, hold=60)
 eq('held stick gives one step', g.peek('nplan'), 1)
 g.press(stick=6)
@@ -111,8 +115,19 @@ def leave():
     assert g.peek('menu') == 1
 
 
-reach(3, 13), strip('hole', 8, 14), leave()
-reach(2, 14), strip('fight', 8, 24), leave()
+def has(kind):
+    """the first level from 4 on where a longer way ends like this"""
+    for n in range(3, 23):
+        cells = g.mem.ram[LAB['LEVEL%d' % n] + 6:][:96]
+        from itertools import product
+        for p in product(range(4), repeat=rules.LEVELS[n]['moves']):
+            end, k, t = rules.run(rules.LEVELS[n], p)
+            if end == 'saw' and k > 2 and cells[t[-1][0] + 12 * t[-1][1]] == kind:
+                return n
+
+
+reach(has(13), 13), strip('hole', 8, 14), leave()
+reach(has(14), 14), strip('fight', 8, 24), leave()
 is_home = [g.mem.ram[LAB['LEVEL%d' % n] + 4] for n in range(23)]
 reach(is_home.index(1), 'win'), strip('home', 8, 20), leave()
 cars = [n for n in range(23) if not is_home[n]]
