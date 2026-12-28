@@ -80,16 +80,27 @@ for r,n in enumerate(['down','up','side'],1):
 for n,ids in [('thug_idle',[0,0,0,1,1,0]),('thug_swing',[0,1,1,3,3,2])]:
  strip(n,[shade(body(C[j],W=24 if j!=2 else 29,H=[31,30,31,34,35,30][i] if n.endswith('swing') else [31,30,29,30,31,32][i],d=[0,1,0,-1,-2,-1][i])) for i,j in enumerate(ids)])
 town=parts('town',[0,415,828,1254],[0,373,766,1254])
+yard=parts('yard',[0,625,1254],[0,375,860])
+sedan=trim(src('yard').crop((0,860,1254,1254)))
+parked=[]
+for i in range(8):
+ car=light(scale(sedan,46,24),.78)
+ if i in (5,7):
+  for x in (1,43):
+   car.paste((255,193,59,255),(x,13,x+2,16))
+  car=car.rotate(3 if i==5 else -3,expand=True)
+ parked.append(put(blank(56,48),car,28,46))
+strip('ob_parked',parked)
 for k,n in enumerate(('planter','stall','hedge','crates','lamp')):
  base=blank(32,48)
  if k==4:put(base,scale(town[4],14,42),16,46)
  else:
-  z=scale(town[k],24,33)
+  z=scale(yard[[0,2,1,3][k]],24,27)
   put(base,light(ImageEnhance.Color(z).enhance(.66),.79),16,47)
  f=[]
  for i,dx in enumerate([0,0,0,0,0,-2,2,-1]):
   a=base.copy()
-  box=[(10,16,15,20),(14,22,18,24),(12,17,17,21),(11,18,16,20),(10,6,22,17)][k]
+  box=[(10,23,15,27),(14,26,18,30),(12,23,17,27),(11,22,16,24),(10,6,22,17)][k]
   b=[.92,1.16,1.32,1.1,.84,1.15,.42,1.22][i]
   a.paste(light(a.crop(box),b),box[:2])
   f.append(lean(a,dx*2))
@@ -260,26 +271,8 @@ sc=src('comic_sleep')
 for k,n in enumerate(['home','jail']):
  z=sc.height//2
  base=sc.crop((0,k*z+4,sc.width,(k+1)*z-4)).resize((160,96)).convert('RGB')
- frames=[]
- for i in range(6):
-  a=base.copy()
-  rise=[0,1,2,3,2,1][i]
-  def shift(x,y,u,v,dy):
-   # nearest-neighbour vertical displacement, zero on every seam
-   section=np.asarray(base.crop((x,y,u,v)))
-   yy,xx=np.indices(section.shape[:2])
-   field=np.sin(pi*xx/(u-x-1))*np.sin(pi*yy/(v-y-1))
-   a.paste(Image.fromarray(section[np.rint(yy+dy*field).astype(int).clip(0,v-y-1),xx]),(x,y))
-  if not k:
-   shift(47,22,97,69,rise)
-   a.paste(ImageEnhance.Brightness(base.crop((24,16,53,33))).enhance(1+.02*[0,1,2,0,-1,-2][i]),(24,16))
-  else:
-   shift(24,21,49,51,rise)
-   shift(98,21,121,54,rise)
-   shift(55,1,79,43,[0,1,0,4,1,-1][i])
-   shift(128,62,149,85,[0,0,2,1,0,2][i])
-  frames.append(a.convert('RGBA'))
- strip('scene_'+n,frames)
+ from endings import scene_frames
+ strip('scene_'+n,list(scene_frames(base,k)))
 # Pixel lettering on the original generated brass socket
 glyph=Image.open('source/type.png').convert('RGBA').crop((163,574,199,618)).resize((14,14))
 glyph=light(glyph,.72)

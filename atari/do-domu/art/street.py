@@ -27,7 +27,21 @@ def street():
                 else:m[22:,6:18]=191
                 if not upper:m=m[::-1]
             frames.append(Image.fromarray(m.astype('uint8')).convert('RGB'))
-        sheet=Image.new('RGB',(192,24))
+        # Two yard tiles, using the original grass, masonry and dock textures.
+        r=[2,1,2,3][d]
+        patch=atlas.crop((20,r*w+20,w-20,(r+1)*w-20)).resize((24,24))
+        detail=np.array(patch,float)-np.asarray(patch.filter(ImageFilter.GaussianBlur(2)))
+        tint=np.array([(89,126,82),(149,99,82),(64,100,69),(131,107,82)][d])
+        for j in range(2):
+            surf=tint+(detail[:,:,None]*[.55,.65,.65,.76][d])-j*15
+            if d==0:surf[::6]+=5
+            if d==1:
+                surf[::6]*=.66
+                for row in range(4):surf[6*row:6*row+6,5*(row%2)::11]*=.66
+            if d==3:surf[::6]*=.58
+            surf[[0,-1],:]=surf[:,[0,-1]]=(tint-j*15)*.57
+            frames.append(Image.fromarray(surf.clip(0,255).astype('uint8')))
+        sheet=Image.new('RGB',(240,24))
         for i,f in enumerate(frames):sheet.paste(f,(24*i,0))
         sheet.save('ground%d.png'%(d+1))
         s=facades.height//4
