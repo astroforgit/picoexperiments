@@ -60,21 +60,9 @@ def patch(a,box,dx=0,dy=0,b=1,angle=0):
  a.paste((0,0,0,0),box)
  a.alpha_composite(light(t.rotate(angle),b),(box[0]+dx,box[1]+dy))
  return a
-Z=parts('zenek',[0,416,833,1254],[0,354])
-Z+=parts('zenek',[0,386,795,1254],[354,783])
-Z+=parts('zenek',[0,345,753,1254],[783,1254])
-C[14:16]=Z[6:8]
-hat=scale(Z[0].crop((0,0,305,108)),14,5)
-# Register each new head to the old hat; keep the original silhouette and gait.
-for i,a in enumerate(H):
- if 12<=i<18:continue
- cx=int(np.median(np.where(np.asarray(a)[:24,:,3]>128)[1]))
- cx=max(62,min(cx,a.width-62))
- roll=[22,14,6,0,-12,-23,14,9,6,1,-7,-13,0,0,0,0,0,0,-8,-4,0,3,-4,7][i]
- head=Z[0 if i<12 else 2].resize((123,109),Image.Resampling.LANCZOS)
- a.paste((0,0,0,0),(cx-60,0,cx+60,70))
- put(a,head.rotate(roll,resample=Image.Resampling.BICUBIC,expand=True),cx,110+abs(roll)//4)
-
+# Keep the original drawn heads throughout the walk and sway cycles.
+Z=parts('comic_actions',[0,390,820,1254],[0,365,770,1254])
+hat=scale(Z[0],14,7)
 idle=[]
 for i,j in enumerate([2,4,5,4,3,1,0,1]):
  a=body(H[j],W=[26,26,28,26,26,26,28,26][i],H=34-abs(S[i])//2,d=S[i])
@@ -134,7 +122,12 @@ for i in range(10):
 strip('hero_fall',falls)
 
 strip('fight',[body((ImageOps.mirror if i>3 else lambda a:a)(E[4+i%4]),48,26+i%3*3,27+B[i]*4,S[i],B[i]) for i in range(8)])
-strip('beaten',[patch(body(C[14],48,23,25), (10,18,37,24),i-3,-i%2,1.15) for i in range(6)])
+beaten=[]
+for i in range(6):
+ a=body(Z[6].crop((0,75,Z[6].width,Z[6].height)),48,23,21)
+ put(a,scale(Z[2],13,6),21+round(3*cos(i*pi/3)),24+round(2*sin(i*pi/3)))
+ beaten.append(a)
+strip('beaten',beaten)
 for j,n in enumerate(['home','car']):
  strip('keys_'+n,[put(blank(16,16),light(scale(C[10+j],w,14),b),8,15+B[i]) for i,(w,b) in enumerate(zip([15,12,7,10,14,12,6,11],[1.3,1,.85,1,1.2,1,.8,1]))])
 def blink(a,box,i):
@@ -174,7 +167,7 @@ for i,j in enumerate([0,1,1,1,2,2,2,3]):
 strip('car_enter',cars)
 strip('cop_walk',[shade(body(C[4+j],W=w-2,H=35+B[i],d=S[i]//2)) for i,(j,w) in enumerate(zip([0,0,1,1,0,0,1,1],[21,17,18,22,20,16,19,21]))])
 strip('cop_knock',[shade(body(C[6+j],W=17,H=34,d=d)) for j,d in [(0,0),(0,4),(0,-1),(0,3),(1,-1),(1,1)]])
-strip('cop_arrest',[shade(body(C[15],48,31+B[i]*2,31+B[i],d=S[i])) for i in range(8)])
+strip('cop_arrest',[shade(body(Z[7],48,31+B[i]*2,31+B[i],d=S[i])) for i in range(8)])
 P=parts('props',[0,307,633,942,1254],[0,323,636,975,1254])
 P[4:8]=parts('props',[0,298,643,944,1254],[323,636])
 for k,n in [(0,'granny'),(1,'accordion'),(6,'roadworks'),(10,'guard')]:
@@ -244,9 +237,8 @@ def reaction(n,poses):
    put(a,hat,16,5+abs(i-2)*2)
    put(a,scale(C[12].crop((152,0,204,62)),6,6),26,9+i)
   if n=='keys' and i:
-   arm=scale(C[13].crop((16,0,102,123)),9,16)
-   put(a,arm,6,24+[0,4,0,-2,-1,0][i])
-  if n=='bump' and i in [1,2]:put(a,scale(C[14].crop((29,0,184,54)),19,6),16+i,12)
+   a=body(Z[8],W=26,H=h+4,d=d,y=[0,0,-1,-2,-1,0][i])
+  if n=='bump' and i in [1,2]:put(a,scale(Z[2],19,6),16+i,12)
   frames.append(shade(a))
  strip('hero_'+n,frames)
 reaction('hic',[(2,34,0),(2,30,0),(3,36,-1),(4,33,1),(3,32,0),(2,34,0)])
@@ -262,9 +254,9 @@ for i in range(8):put(hud,socket,76+i*22,22)
 strip('hud',[hud])
 logo=scale(trim(T.crop((0,0,1536,213))),238,37)
 strip('logo',[put(blank(240,56),logo,120,37)])
-cover=src('poster').convert('RGB').resize((320,232),Image.Resampling.LANCZOS)
+cover=src('comic_title').convert('RGB').resize((320,232),Image.Resampling.LANCZOS)
 strip('title',[cover.convert('RGBA')])
-sc=src('finale')
+sc=src('comic_sleep')
 for k,n in enumerate(['home','jail']):
  z=sc.height//2
  base=sc.crop((0,k*z+4,sc.width,(k+1)*z-4)).resize((160,96)).convert('RGB')
@@ -279,13 +271,13 @@ for k,n in enumerate(['home','jail']):
    field=np.sin(pi*xx/(u-x-1))*np.sin(pi*yy/(v-y-1))
    a.paste(Image.fromarray(section[np.rint(yy+dy*field).astype(int).clip(0,v-y-1),xx]),(x,y))
   if not k:
-   shift(48,20,91,67,rise)
-   a.paste(ImageEnhance.Brightness(base.crop((137,23,152,34))).enhance(1+.02*[0,1,2,0,-1,-2][i]),(137,23))
+   shift(47,22,97,69,rise)
+   a.paste(ImageEnhance.Brightness(base.crop((24,16,53,33))).enhance(1+.02*[0,1,2,0,-1,-2][i]),(24,16))
   else:
-   shift(24,20,46,54,rise)
-   shift(98,20,124,55,rise)
-   shift(68,4,91,51,[0,1,0,4,1,-1][i])
-   shift(132,59,149,82,[0,0,2,1,0,2][i])
+   shift(24,21,49,51,rise)
+   shift(98,21,121,54,rise)
+   shift(55,1,79,43,[0,1,0,4,1,-1][i])
+   shift(128,62,149,85,[0,0,2,1,0,2][i])
   frames.append(a.convert('RGBA'))
  strip('scene_'+n,frames)
 # Pixel lettering on the original generated brass socket

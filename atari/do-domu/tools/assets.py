@@ -19,8 +19,9 @@ BLOCK = 4096
 PANEL, PAPER, DIM = (24, 26, 44), (250, 240, 214), (150, 150, 170)
 MAX_MOVES = 8
 FIX_MOVES = {22: 8}             # not solvable with 6 (see ../repeat/README.md)
-DISTRICT = {1: ('planter', 'granny'), 2: ('stall', 'accordion'), 3: ('hedge', 'guard'), 4: ('crates',)}
-ROAD = 3, 4                     # rows of the two lanes, pavement above and below
+# district -> block of the yard, person on the pavement
+DISTRICT = {1: ('hedge', 'granny'), 2: ('stall', 'accordion'), 3: ('hedge', 'guard'), 4: ('crates', None)}
+HALF = 12                       # right half of a parked car: nothing to draw
 GROUND_COLOURS = 40
 LIGHT = (.50, .57, .78), (.72, .72, .80), (.98, .90, .80), (1.25, 1.10, .82)   # night ... under a lamp
 CHARS = ' !"\'(),-.0123456789:?ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyzĄĆĘŁŃÓŚŹŻąćęłńóśźż'
@@ -95,6 +96,12 @@ def load(name):
     w, h, n, kind = SPEC[name]
     if p.exists():
         im = Image.open(p).convert('RGBA')
+        if kind == 'ground' and im.size == (192, 24):       # until the yard is drawn
+            a = np.asarray(im.convert('RGB').crop((0, 0, 48, 24))) * np.array((.62, .95, .60))
+            both = Image.new('RGBA', (240, 24))
+            both.paste(im, (0, 0))
+            both.paste(Image.fromarray(a.astype(np.uint8)), (192, 0))
+            im = both
         if im.size == (w * n, h):
             return im, True
         print('!! %s has size %s: stand-in used' % (name, im.size))
@@ -127,7 +134,8 @@ def main():
     for name, (w, h, n, kind) in SPEC.items():
         im = raw[name]
         if kind == 'edge':
-            pics[name] = [cut(im, 0, 0, 160, 16), cut(im, 160, 0, 320, 16), cut(im, 0, 16, 16, 208), cut(im, 304, 16, 320, 208)]
+            pics[name] = [cut(im, 0, 0, 160, 16), cut(im, 160, 0, 320, 16)]
+            pics[name] += [cut(im, x, 16 + 24 * k, x + 16, 40 + 24 * k) for x in (0, 304) for k in range(8)]
         elif name == 'hud':
             pics[name] = [cut(im, 0, 0, 160, 24), cut(im, 160, 0, 320, 24)]
             # stone without places: behind the word, over the places that a level does not use
@@ -212,7 +220,7 @@ def main():
     # districts share one region of video memory, the scenes another one.
     def group(name):
         for d, obs in DISTRICT.items():
-            if name in ('ground%d' % d, 'edge%d' % d) or name[3:] in obs and name.startswith('ob_'):
+            if name in ('ground%d' % d, 'edge%d' % d) or name.startswith('ob_') and name[3:] in obs and name != 'ob_hedge':
                 return 'district%d' % d
         return name if name.startswith('scene') else 'shared'
     packs = {g: bytearray() for g in ['shared'] + ['district%d' % d for d in DISTRICT] + ['scene_home', 'scene_jail']}
@@ -318,58 +326,112 @@ def main():
         print('stand-ins for %d pictures: %s' % (len(missing), ' '.join(missing)))
 
 
+def street(m, n, car):
+    """Where things belong.  m: the 96 cells of Repeat, n: number of the level,
+    car: whether the goal should be on the road.  Returns the row of the upper
+    lane, the things and the ground tile (+ 10 * light) of every cell.
+
+    From top to bottom: yard, one row of pavement, two lanes, pavement, yard.
+    The road goes where it fits best: manholes belong on it, blocks beside it."""
+    dist = min(4, (n - 1) // 6 + 1)
+    block, person = DISTRICT[dist]
+    rnd = random.Random(n)
+    walls = [i for i, ch in enumerate(m) if ch == '#']
+    saws = [i for i, ch in enumerate(m) if ch == '*']
+    start, goal = m.index('R'), m.index('F')
+    beside = lambda i: [k for k in (i - 12, i + 12, i - 1 if i % 12 else -1, i + 1 if i % 12 < 11 else -1) if 0 <= k < 96]
+
+    def pairs(lanes):                       # parked cars: two blocks side by side
+        out, used = [], set()
+        for i in walls:
+            if i // 12 in lanes and i % 12 < 11 and i + 1 in walls and i not in used:
+                out.append(i)
+                used |= {i, i + 1}
+        return out, used
+
+    def fit(road):
+        lanes, kerb = (road, road + 1), (road - 1, road + 2)
+        _, used = pairs(lanes)
+        v = 4 if (goal // 12 in lanes) == car else 0
+        v += sum(1.0 for i in saws if i // 12 in lanes)
+        v += sum(1.2 for i in walls if i // 12 in kerb) + .8 * len(used)
+        v -= sum(.7 for i in walls if i // 12 in lanes and i not in used)
+        v -= 3 * (start // 12 in lanes)
+        if goal // 12 not in lanes:         # a house faces the street from above
+            v += {road - 1: 2, road - 2: 2.5}.get(goal // 12, 1 if goal // 12 < road else 0)
+        return v - (road in (0, 6))
+    road = max(range(7), key=fit)
+    lanes, kerb = (road, road + 1), (road - 1, road + 2)
+
+    cells = [0] * 96
+    kind = lambda name: OBSTACLES.index(name) + 1
+    cars, used = pairs(lanes)
+    for i in walls:
+        row = i // 12
+        cells[i] = kind('roadworks' if row in lanes else 'planter' if row in kerb else block)
+    for i in cars:
+        cells[i], cells[i + 1] = kind('parked'), HALF
+    # lamps: along the kerb, far from each other, never in front of anything
+    # but plain ground (they cover the cell above); in the yard only if needed
+    lamps = []
+    far = lambda i, others: min((abs(i % 12 - o % 12) + abs(i // 12 - o // 12) for o in others), default=9)
+    clear = lambda i: i < 12 or m[i - 12] == '.'
+    for zone, most in ((lambda i: i // 12 in kerb, 3), (lambda i: i // 12 not in lanes, 1)):
+        while len(lamps) < most:
+            c = [i for i in walls if zone(i) and clear(i) and far(i, lamps) >= 3]
+            if not c:
+                break
+            lamps.append(max(c, key=lambda i: (far(i, lamps), -i)))
+            cells[lamps[-1]] = kind('lamp')
+    people = [i for i in walls if cells[i] == kind('planter')]
+    if person and len(people) > 1:
+        cells[rnd.choice(people)] = kind(person)
+    # one hooligan, on the pavement if he can, near the light; all others are holes
+    for i in saws:
+        cells[i] = 13
+    where = lambda i: (0 if i // 12 in kerb else 1 if i // 12 not in lanes else 2, far(i, lamps), i)
+    cells[min(saws, key=where)] = 14
+
+    # ground: the zebra leads to the house, or crosses where the road is free
+    free = [c for c in range(1, 11) if all(m[r * 12 + c] == '.' for r in lanes)]
+    house = goal // 12 not in lanes
+    zebra = min(free, key=lambda c: abs(c - (goal % 12 if house else 5.5)), default=None)
+    ground = []
+    glow = [(o, 0) for o in lamps] + ([(goal, 1)] if house else [])
+    for i in range(96):
+        r, c = divmod(i, 12)
+        t = (r + c) % 2
+        path = house and c == goal % 12 and min(goal // 12, road) <= r <= max(goal // 12, road)
+        if r in lanes:
+            t = 6 + (r == lanes[1]) if c == zebra else t + 2 + 2 * (r == lanes[1])
+        elif r not in kerb and not path and m[i] != '*':    # holes have a paved edge
+            t += 8
+        d = min([(c - o % 12) ** 2 + (r - o // 12) ** 2 + dim for o, dim in glow] + [9])
+        ground.append(t + 10 * (3 if d == 0 else 2 if d <= 2 else 1 if d <= 5 else 0))
+    return road, cells, ground
+
+
 def levels(L, first):
-    """The boards of Repeat.  Crates become people and things, saws become
-    manholes and hooligans, the die the keys, the flag the door or the car."""
+    """The boards of Repeat as streets.  Crates become blocks, saws manholes and
+    a hooligan, the die the keys, the flag the car (on the road) or the house."""
     data = json.loads((OLD / 'levels.json').read_text())['levels']
     L.append('NLEVELS = %d' % len(data))
     L.append('level_lo dta ' + ','.join('<level%d' % i for i in range(len(data))))
     L.append('level_hi dta ' + ','.join('>level%d' % i for i in range(len(data))))
+    kinds = ''
     for n, lv in enumerate(data, 1):
         m = ''.join(lv['map'])
-        dist = min(4, (n - 1) // 6 + 1)
-        rnd = random.Random(n)
-        cells, walls = [0] * 96, [i for i, ch in enumerate(m) if ch == '#']
-        kind = lambda name: OBSTACLES.index(name) + 1
-        for i in walls:
-            cells[i] = kind('roadworks' if i // 12 in ROAD else DISTRICT[dist][0])
-        # lamps stand far from each other on the pavement; one person at most
-        # and never in front of anything: a lamp covers the cell above it
-        paved, lamps = [i for i in walls if i // 12 not in ROAD], []
-        clear = lambda i: i < 12 or m[i - 12] in '.#' and i - 12 not in lamps
-        far = lambda i, others: min((abs(i % 12 - o % 12) + abs(i // 12 - o // 12) for o in others), default=9)
-        rnd.shuffle(paved)
-        while any(map(clear, paved)) and len(lamps) < 4:
-            i = max(filter(clear, paved), key=lambda i: far(i, lamps))
-            if far(i, lamps) < 4:
-                break
-            lamps.append(i)
-            paved.remove(i)
-            cells[i] = kind('lamp')
-        if paved and len(DISTRICT[dist]) > 1:
-            cells[paved[0]] = kind(DISTRICT[dist][1])
-        saws = [i for i, ch in enumerate(m) if ch == '*']
-        thug = rnd.choice(saws)             # one hooligan, else manholes
-        for i in saws:
-            cells[i] = 14 if i == thug else 13
-        # ground: tile + 8 * light
-        free = [c for c in range(1, 11) if all(m[r * 12 + c] == '.' for r in ROAD)]
-        zebra = min(free, key=lambda c: abs(c - 5.5), default=None)
-        ground = []
-        for i in range(96):
-            r, c = divmod(i, 12)
-            t = (r + c) % 2
-            if r in ROAD:
-                t = 6 + (r == ROAD[1]) if c == zebra else t + 2 + 2 * (r == ROAD[1])
-            d = min([(c - o % 12) ** 2 + (r - o // 12) ** 2 for o in lamps] + [9])
-            ground.append(t + 8 * (3 if d == 0 else 2 if d <= 2 else 1 if d <= 5 else 0))
-        home = n % 2
+        road, cells, ground = street(m, n, n % 2 == 0)
+        home = int(m.index('F') // 12 not in (road, road + 1))
+        kinds += 'CH'[home]
         L.append('level%d dta %d,%d,%d,%d,%d,%d' % (
-            n - 1, FIX_MOVES.get(n, lv['moves']), m.index('R'), m.index('D'), m.index('F'), home, dist - 1))
-        for r in range(8):
-            L.append(' dta ' + ','.join(map(str, cells[r * 12:r * 12 + 12])))
-        for r in range(8):
-            L.append(' dta ' + ','.join(map(str, ground[r * 12:r * 12 + 12])))
+            n - 1, FIX_MOVES.get(n, lv['moves']), m.index('R'), m.index('D'), m.index('F'), home, min(4, (n - 1) // 6 + 1) - 1))
+        for part in (cells, ground):
+            for r in range(8):
+                L.append(' dta ' + ','.join(map(str, part[r * 12:r * 12 + 12])))
+        # pieces of the border: the road runs out of the picture
+        L.append(' dta ' + ','.join(str(3 if r == road else 4 if r == road + 1 else r if r not in (3, 4) else r - 3) for r in range(8)))
+    print('goals (house, car):', kinds)
     L.append('ob_lo dta 0,' + ','.join('<F_OB_%s' % o.upper() for o in OBSTACLES) + ',0' * (12 - len(OBSTACLES)) + ',<F_MANHOLE,<F_THUG_IDLE')
     L.append('ob_hi dta 0,' + ','.join('>F_OB_%s' % o.upper() for o in OBSTACLES) + ',0' * (12 - len(OBSTACLES)) + ',>F_MANHOLE,>F_THUG_IDLE')
     for what in ('ground', 'edge'):

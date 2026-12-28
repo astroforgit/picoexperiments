@@ -15,13 +15,14 @@ SPEC = {
     'title': (320, 232, 1, 'full'), 'logo': (240, 56, 1, 'cut'), 'hud': (320, 24, 1, 'full'),
     'steps': (20, 20, 8, 'tiles'), 'scene_home': (160, 96, 6, 'scene'), 'scene_jail': (160, 96, 6, 'scene'),
 }
-# planter, stall, hedge, crates: the one still block of each district (pavement);
-# roadworks: the block on the road; lamp: gives light; the others: one person per level
-OBSTACLES = ('planter', 'stall', 'hedge', 'crates', 'roadworks', 'lamp', 'granny', 'accordion', 'guard')
-# the 8 tiles of a street: pavement A, B; upper lane A, B (kerb above, dashes below);
-# lower lane A, B (dashes above, kerb below); zebra crossing on the upper, lower lane
+# Where they stand: planter, lamp and the people on the pavement; hedge, stall, crates in the
+# yard behind it; roadworks (one cell) and parked (a car, two cells wide) on the road
+OBSTACLES = ('planter', 'lamp', 'hedge', 'stall', 'crates', 'roadworks', 'parked', 'granny', 'accordion', 'guard')
+# the 10 tiles of a street: pavement A, B; upper lane A, B (kerb above, dashes below);
+# lower lane A, B (dashes above, kerb below); zebra crossing on the upper, lower lane; yard A, B
 for _n in OBSTACLES:
     SPEC['ob_' + _n] = (32, 48, 8, 'loop')          # 1-5 idle, 6-8 reaction
+SPEC['ob_parked'] = (56, 48, 8, 'still')             # cells: x 4-51
 for _n in range(1, 5):
-    SPEC['ground%d' % _n] = (24, 24, 8, 'ground')
+    SPEC['ground%d' % _n] = (24, 24, 10, 'ground')
     SPEC['edge%d' % _n] = (320, 208, 1, 'edge')

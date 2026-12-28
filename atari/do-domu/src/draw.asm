@@ -250,6 +250,10 @@ draw_obj1
         cmp #13
         beq draw_hole
         bcs draw_thug
+        cmp #12                 ; right half of a parked car
+        bne draw_ob1
+        rts
+draw_ob1
         lda ob_lo,y             ; people and things: 5 frames, 3 of reaction
         sta fid
         lda ob_hi,y
@@ -548,12 +552,28 @@ draw_scene1
         jsr scene_pos
         lda sbase
         jsr draw_a
-        lda cyc6
+        lda tick                ; calm: a new picture every 10 steps
+        cmp scenet
+        beq draw_scene3
+        sta scenet
+        dec scenec
+        bne draw_scene3
+        lda #10
+        sta scenec
+        ldx scenef
+        inx
+        cpx #6
+        bcc draw_scene4
+        ldx #0
+draw_scene4
+        stx scenef
+draw_scene3
+        lda scenef
         beq draw_scene2
         jsr scene_pos
         lda sbase
         clc
-        adc cyc6
+        adc scenef
         jmp draw_a
 scene_pos
         lda #PANX
@@ -783,6 +803,9 @@ sbase   dta 0
 panely  dta 0
 cyc5    dta 0
 cyc6    dta 0
+scenet  dta 0
+scenec  dta 10
+scenef  dta 0
 cyc8    dta 0
 tbuf    .rept 160
         dta 0

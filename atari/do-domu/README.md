@@ -7,7 +7,9 @@ his house or of his car.
 
 - Open manhole: he falls in. Hooligan with a bat: a cartoon fight. Both mean
   another try.
-- Street things (lamps, bins, grannies, kebab stands, road works) stop him: he
+- Everything stands where it belongs in a street (`street()` in `tools/assets.py`):
+  barriers, parked cars and the car to reach on the road, lamps, flower boxes and
+  people on the pavement, hedges, stalls, crates and the house behind it. Zenek
   bumps into them and the step is lost.
 - House levels end in bed. Car levels end behind bars, because a policeman is
   near. The level counts as finished anyway.

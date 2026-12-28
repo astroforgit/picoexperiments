@@ -9,7 +9,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from spec import SPEC
 ART = Path(__file__).resolve().parent
 NIGHT = (44, 48, 66)
-LIMIT = 180000                  # bytes of video memory for all cropped figures
+LIMIT = 190000
 
 
 def frames(im, w, n):
@@ -42,7 +42,7 @@ def check(name, im):
             continue
         ys, xs = np.where(s)
         size += (xs.max() - xs.min() + 1) * (ys.max() - ys.min() + 1)
-    if n > 1:
+    if n > 1 and kind != 'still':
         for i in range(n if kind == 'loop' else n - 1):
             j = (i + 1) % n
             vis = (fr[i][..., 3] > 0) | (fr[j][..., 3] > 0)

@@ -15,6 +15,7 @@ from game import Game, LAB, ROOT
 sys.path.insert(1, str(ROOT.parent / 'repeat' / 'tools'))
 import rules
 import assets
+from spec import OBSTACLES
 
 PAL = '--ntsc' not in sys.argv
 for n, moves in assets.FIX_MOVES.items():
@@ -83,6 +84,16 @@ def check_level(n):
         k = things.get(i, 0)
         assert {'#': 1 <= k <= 12, '*': k in (13, 14), 'D': k == 15, 'F': k == 16}.get(c, k == 0), (i, c, k)
 
+    # the goal is a car on the road and a house elsewhere; lanes are tiles 2-7
+    home = g.peek('home')
+    tile = lambda i: g.mem.ram[LAB['LEVEL%d' % n] + 6 + 96 + i] % 10
+    assert home == (tile(cells.index('F')) not in range(2, 8)), 'house on the road or car beside it'
+    for i, k in things.items():
+        road, name = tile(i) in range(2, 8), OBSTACLES[k - 1] if k <= len(OBSTACLES) else k
+        assert name not in ('roadworks', 'parked', 12) or road, (i, name)
+        assert not (name in ('lamp', 'planter', 'hedge', 'stall', 'crates', 'granny', 'accordion', 'guard') and road), (i, name)
+        assert name != 'lamp' or i < 12 or cells[i - 12] == '.', 'lamp hides something'
+
     def ending(plan):
         end, steps, trace = rules.run(level, plan)
         if end == 'saw':
@@ -113,7 +124,7 @@ def check_level(n):
             g.until(lambda: g.peek('panel') == 1, 1200)
             g.run_frames(20)
             if end == 'win':
-                assert g.peek('scene') == (1 if level_home(n) else 2)
+                assert g.peek('scene') == (1 if home else 2)
                 if n == len(rules.LEVELS) - 1:
                     g.press(fire=1)
                     g.until(lambda: g.peek('panel') == 1 and g.peek('scene') == 0, 200)
@@ -123,10 +134,6 @@ def check_level(n):
         g.run_frames(40)
         assert not g.peek('haskeys') and not g.peek('running') and not g.peek('scene') and not g.peek('cop')
     return 'ok ' + ' '.join(out)
-
-
-def level_home(n):
-    return n % 2 == 0
 
 
 if __name__ == '__main__':

@@ -248,21 +248,38 @@ load_g  lda gcell
         lda gcell
         cmp #96
         bne load_g
-        ldx #3                  ; border
-load_e  stx gcell
-        lda edgex,x
+        lda #0                  ; border: two pieces above
         sta fx
-        lda edgexh,x
         sta fx+1
-        lda edgey,x
+        lda #24
         sta fy
-        ldx district
-        lda edge_lo-1,x
-        ldy edge_hi-1,x
-        jsr fid_set
-        lda gcell
-        jsr fid_add
-        jsr draw
+        lda #0
+        jsr edge
+        lda #160
+        sta fx
+        lda #1
+        jsr edge
+        ldx #7                  ; and one on each side of every row
+load_e  stx gcell
+        lda rowy,x
+        clc
+        adc #24
+        sta fy
+        lda #0
+        sta fx
+        sta fx+1
+        jsr edge_row
+        clc
+        adc #2
+        jsr edge
+        lda #<304
+        sta fx
+        lda #>304
+        sta fx+1
+        jsr edge_row
+        clc
+        adc #10
+        jsr edge
         ldx gcell
         dex
         bpl load_e
@@ -316,9 +333,22 @@ load_w  jsr list_run
         lda #0
         jmp word
 gcell   dta 0
-edgex   dta 0,160,0,<304
-edgexh  dta 0,0,0,>304
-edgey   dta 24,24,40,40
+; piece A of the border at fx, fy
+edge    pha
+        ldx district
+        lda edge_lo-1,x
+        ldy edge_hi-1,x
+        jsr fid_set
+        pla
+        jsr fid_add
+        jmp draw
+edge_row
+        lda gcell               ; (behind things and ground)
+        clc
+        adc #6+96+96
+        tay
+        lda (lvp),y
+        rts
 
 ; word A (0 plan, 1 start, 2 clear, 3 running) into the bar
 word    pha
@@ -695,7 +725,10 @@ bump    lda #2
         lda tkind
         bmi bump_1              ; the edge of the board
         ldx tindex
-        stx react
+        cmp #12                 ; right half of a parked car: the car before it
+        bne bump_0
+        dex
+bump_0  stx react
         lda #0
         sta reactt
 bump_1  lda #A_BUMP

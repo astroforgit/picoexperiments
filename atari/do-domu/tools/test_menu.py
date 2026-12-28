@@ -96,6 +96,8 @@ def reach(n, kind, speed=3):
                 it = {g.peek('ocol', i) + 12 * g.peek('orow', i): g.peek('okind', i) for i in range(g.peek('nobj'))}
                 if it[c] == kind:
                     break
+        else:
+            raise AssertionError('no such end in level %d' % (n + 1))
     g.plan(plan)
     g.press(fire=1, hold=3, rest=0)
     g.until(lambda: g.peek('hanim') in (7, 8) or g.peek('goalan') != 255, 3000)
@@ -111,10 +113,12 @@ def leave():
 
 reach(3, 13), strip('hole', 8, 14), leave()
 reach(2, 14), strip('fight', 8, 24), leave()
-reach(0, 'win'), strip('home', 8, 20), leave()
-for n in range(1, 23, 2):                       # the car stands in many columns
+is_home = [g.mem.ram[LAB['LEVEL%d' % n] + 4] for n in range(23)]
+reach(is_home.index(1), 'win'), strip('home', 8, 20), leave()
+cars = [n for n in range(23) if not is_home[n]]
+for n in cars:                       # the car stands in many columns
     reach(n, 'win')
-    if n == 1:
+    if n == cars[0]:
         strip('car', 12, 32)
     met = None
     while g.peek('panel') == 0:
@@ -123,7 +127,7 @@ for n in range(1, 23, 2):                       # the car stands in many columns
             x = g.peek('copx') + 256 * g.peek('copx', 1)
             hx = g.peek('hx') + 256 * g.peek('hx', 1)
             met = abs(x - hx)
-    assert n == 1 or met is not None and met <= 33, (n, met)
+    assert n == cars[0] or met is not None and met <= 33, (n, met)
     leave()
 print('ok the policeman walks up to every car')
 
