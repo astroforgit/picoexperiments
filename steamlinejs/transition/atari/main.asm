@@ -1788,6 +1788,11 @@ ShowTitle
         ldx #2
         ldy #0
         jsr PrintAt
+        mwa #title_version str_ptr
+        lda #2
+        ldx #4
+        ldy #0
+        jsr PrintAt
         jsr DrawTitleMenu
         jmp SetTitleDisplay
 
@@ -2052,6 +2057,7 @@ row_offset_hi
         dta h(182),h(208),h(234),h(260),h(286),h(312)
 
 title_tagline dta c'KLON GRY TRANSITION Z PUZZLESCRIPT',0
+title_version dta c'ATARI VERSION BY ASTROFOR   V 2.0.1',0
 menu_start       dta c'NOWA GRA',0
 menu_description dta c'OPIS GRY',0
 
@@ -2218,7 +2224,7 @@ mv_nmi  stx NMIEN
         :19 dta $0e
         dta $30,$47,a(SCREEN)
         dta $20,$07
-        dta $30,$02                     ; the credit in small letters
+        dta $30,$02,$10,$02             ; the credits in small letters
         dta $41,a(DLIST_TITLE)
 
 ; DOS RUN address
