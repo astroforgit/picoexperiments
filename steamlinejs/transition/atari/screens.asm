@@ -569,6 +569,9 @@ wd_floor
 wd_stripe
         lda floor_colour,x
         sta WSYNC
+        nop                     ; until the right edge of the widest picture
+        nop
+        nop
         sta $d01a
         dex
         bpl wd_stripe

@@ -45,6 +45,7 @@ def main():
     ini = (REPO / 'atari' / 'babajaga' / 'altirra-standard.ini').read_text()
     ini = ini.replace('"Pause when inactive" = 1', '"Pause when inactive" = 0')
     ini = ini.replace('"Audio: Mute" = 0', '"Audio: Mute" = 1')       # tests are silent
+    ini = ini.replace('"GTIA: Overscan mode" = 0', '"GTIA: Overscan mode" = 2')     # the whole width, up to the edges
     ini = re.sub(r'"Audio: Volume" = \d+', '"Audio: Volume" = 0', ini)
     (ldir / 'altirra.ini').write_text(ini)
 

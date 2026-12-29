@@ -21,7 +21,7 @@ HERO_X0   = 49          ; HPOS of the first column
 HERO_Y0   = 15          ; first sprite line of row 0
 CHARSETS  = $4000       ; one KB per row; $280-$3ff of the first nine hold the tiles
 TILE_HOME = $c000       ; the tiles under the ROM
-GAME_MAP  = $8000       ; 26 lines of 48 characters, the board starts at the fourth
+GAME_MAP  = $8000       ; 26 lines of 40 characters: 39 for the board, one empty
 SLIDE     = 6           ; frames for one step
 CELL_ANIM = $9154       ; 169 bytes: not 0 = the tile is animated
 
@@ -74,7 +74,7 @@ sv_place
 sv_rise jsr WaitFrame           ; he wakes up: colour rises from the shoes
         dec hero_hide
         bne sv_rise
-sv_end  lda #$3b
+sv_end  lda #$3a
         sta SDMCTL
         rts
 
@@ -391,7 +391,7 @@ ps_1    ldy #0
         lda (dp),y
         and #$7f
         sta (dp),y
-        ldy #48
+        ldy #40
         lda (dp),y
         and #$7f
         sta (dp),y
@@ -571,7 +571,7 @@ dc_dark ldy char_place,x
         cpx #6
         bne dc_char
         rts
-char_place dta 0,48,1,49,2,50
+char_place dta 0,40,1,41,2,42
 
 ; Which fourth colour does each row of the room need?
 RowColours
@@ -976,8 +976,8 @@ sp_next lda palette,x
         rts
 palette dta $10,$2a,$16,$86
         dta $10,$ba,$0e,$b4
-board_colours dta $ec,$ca,$00,$86,$00           ; yellow, green, dark, blue, outside
-;                 the DLI sets the floor and blue or orange
+board_colours dta $ec,$ca,$00,$86,$12           ; yellow, green, dark, blue, floor and border
+;                 the DLI sets blue or orange
 
 SetGameDisplay
         ldx #4
@@ -986,9 +986,6 @@ gd_next lda board_colours,x
         sta COLOR0,x
         dex
         bpl gd_next
-        lda #$12
-        jsr Hue
-        sta tile_floor
         lda #$86
         jsr Hue
         sta tile_blue
@@ -1004,11 +1001,11 @@ gd_next lda board_colours,x
         sta GPRIOR
         mwa #GameDli VDSLST
         mwa #DLIST_GAME SDLSTL
-        lda #$3b                ; wide: dark characters at both sides
+        lda #$3a                ; not wide: ANTIC has no time for the last character of a wide line
         sta SDMCTL
         rts
 
-; The tiles from under the ROM to the ends of the character sets, and a dark map
+; The tiles from under the ROM to the ends of the character sets, and an empty map
 PrepareBoard
         jsr RomOff
         lda #0
@@ -1031,7 +1028,7 @@ pb_set  lda #$80
         jsr RomOn
         mwa #GAME_MAP dp
         ldx #6
-        lda #78
+        lda #79                 ; character 79 is empty, the board covers all but the last column
         ldy #0
 pb_map  sta (dp),y
         iny
@@ -1039,13 +1036,13 @@ pb_map  sta (dp),y
         inc dp+1
         dex
         bne pb_map
-        lda #<[CHARSETS+78*8]   ; character 78 is dark
+        lda #<[CHARSETS+79*8]   ; the empty character
         sta dp
-        lda #>[CHARSETS+78*8]
+        lda #>[CHARSETS+79*8]
         sta dp+1
         ldx #BOARD_H
-pb_dark ldy #7
-        lda #$ff
+pb_none ldy #7
+        lda #0
 pb_line sta (dp),y
         dey
         bpl pb_line
@@ -1054,7 +1051,7 @@ pb_line sta (dp),y
         adc #4
         sta dp+1
         dex
-        bne pb_dark
+        bne pb_none
         rts
 pb_half ldy #0
 pb_byte lda (ts),y
@@ -1081,22 +1078,14 @@ GameDli pha
         txa
         pha
         ldx dli_row
-        lda cell_set,x          ; no WSYNC: the wide picture leaves so few cycles that the line is nearly over,
-        sta $d409               ; CHBASE      and the characters still to come are the dark ones at the side
         lda row_colour,x
+        pha
+        lda cell_set,x
+        sta WSYNC               ; the last line of the row before is complete
+        sta $d409               ; CHBASE
+        pla
         sta $d019
         inc dli_row
-        txa
-        bne gd_inside
-        lda tile_floor          ; the first row starts after this empty line
-        sta WSYNC
-        sta $d01a
-gd_inside
-        cpx #BOARD_H
-        bne gd_floor
-        lda #0
-        sta $d01a
-gd_floor
         lda row_mix,x
         beq gd_done
         txa                     ; every other line has blue: wait for the third line of this row
@@ -1362,8 +1351,8 @@ cell_line  :13 dta 16*#
 cell_index :13 dta 13*#
 cell_set   :13 dta >[CHARSETS+$400*#]
         dta >[CHARSETS+$400*12]
-map_lo     :13 dta l(GAME_MAP+96*#+4)
-map_hi     :13 dta h(GAME_MAP+96*#+4)
+map_lo     :13 dta l(GAME_MAP+80*#)
+map_hi     :13 dta h(GAME_MAP+80*#)
 
         icl 'gfx.inc'
         icl 'screens.inc'
@@ -1375,7 +1364,6 @@ row_mix    :14 dta 0
 dli_row    dta 0
 vbi_busy   dta 0
 mix_line   dta 0
-tile_floor dta 0
 tile_blue  dta 0
 tile_orange dta 0
 c_attr     dta 0

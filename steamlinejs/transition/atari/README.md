@@ -124,3 +124,7 @@ A body that Romek left behind is a dark statue; its yellow or green heart shows 
   NTSC.
 - The work in the vertical blank can last longer than a frame when the title takes the processor for its colours.
   `vbi_busy` keeps it from starting inside itself.
+- The picture has the normal width and a border in the colour of the floor. A wide picture showed waste at the right edge
+  of emulators with overscan, because ANTIC has no time for the last character.
+- `MusicVbi` allows display list interrupts only while there is a picture. Without one ANTIC repeats its last instruction,
+  and with it perhaps the interrupt; about one start in twelve stayed black.

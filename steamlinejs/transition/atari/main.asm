@@ -140,6 +140,7 @@ MUS_ZP     = $8a                ; two bytes, used in the vertical blank
 ; The tile pictures lie under the BASIC ROM: switch it off before they are loaded.
         org $0600
 BasicOff
+        cld
         lda $d301
         ora #$02
         sta $d301
@@ -161,7 +162,7 @@ RomOn   lda $d301
         ora #1
         sta $d301
         cli
-        lda #$c0
+        lda #$40                ; MusicVbi allows the display list interrupts again
         sta NMIEN
         rts
 RomCopy                         ; X pages from wsp to wdp (high bytes are set) with the ROM switched off
@@ -211,13 +212,14 @@ load_go sta wdp+1
 
 Start
         sei
+        cld                     ; an interrupted BASIC may have left the decimal mode on
         lda #0
         sta SDMCTL
         jsr mus_init
         jsr InitScreens
         lda #>CHARSET
         sta CHBAS
-        lda #$c0
+        lda #$40
         sta NMIEN
         cli
         lda #MUS_TITLE
@@ -2173,6 +2175,11 @@ text_color dta 0
 
 MusicVbi
         cld
+        ldx #$40                ; without a picture ANTIC repeats its last instruction, and if that one asks for
+        lda SDMCTL              ; an interrupt, it does so all the time: only the picture may have them
+        beq mv_nmi
+        ldx #$c0
+mv_nmi  stx NMIEN
         jsr mus_frame
         jsr GameVbi
         jmp XITVBV
@@ -2199,7 +2206,6 @@ MusicVbi
         dta $30,$f0
         dta $44,a(GAME_MAP),$84
         :12 dta $04,$84
-        dta $04                         ; dark, the floor colour ends here
         dta $41,a(DLIST_GAME)
 
         org DLIST_TITLE
