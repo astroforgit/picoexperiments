@@ -2370,6 +2370,20 @@
     "date": "2026-09-02",
     "images": [
       {
+        "id": "romek-0",
+        "image": "Romek-menu.gif",
+        "url": "Romek-menu.gif",
+        "label": "Title and menu",
+        "origin": "Altirra · PAL"
+      },
+      {
+        "id": "romek-1",
+        "image": "Romek-gameplay.gif",
+        "url": "Romek-gameplay.gif",
+        "label": "Levels 1 and 11",
+        "origin": "Altirra · PAL"
+      },
+      {
         "id": "29918",
         "image": "29918.webp",
         "url": "https://atarionline.pl/forum/?PostBackAction=Download&AttachmentID=29918",
@@ -2379,11 +2393,11 @@
     ],
     "downloads": [
       {
-        "label": "romek.xex",
+        "label": "Romek 2.0.1 · XEX",
         "url": "romek.xex",
-        "origin": "Forum release",
-        "sha256": "c0f36cd209569a7d7810db12345936d53349e62daa5ec9c86e506fe0b6be8f71",
-        "bytes": 18633
+        "origin": "Atari XL/XE · 64 KB",
+        "sha256": "ab7254fa629ba2cb37676754b494ba1912b41a3fdce3bf9fc2d9c5a19365f7b9",
+        "bytes": 34769
       }
     ],
     "sources": [
@@ -2392,7 +2406,7 @@
         "url": "https://github.com/astroforgit/picoexperiments/tree/1162db78d7d0ebf1bd1034515fbd52c84ce96ed3/steamlinejs/transition"
       }
     ],
-    "note": "",
+    "note": "Push the crates onto the blue targets and reach the raised flag. When you leave a room, yellow objects return to their starting positions. Green ones stay where you left them. Got a yellow key stuck in a corner? Step into the next room and come back.",
     "posts": [
       {
         "url": "https://atarionline.pl/forum/comments.php?DiscussionID=5520&page=8#Comment_204105",
@@ -2403,7 +2417,7 @@
     ],
     "description_pl": "Pan Romek wrócił wcześniej z delegacji. W sypialni zastał żonę z nieznajomym, a na podłodze coś znacznie gorszego. Atari w resztkach jedzenia. Joysticki połamane. Dał domownikom kilka minut na przywrócenie porządku, a potem napisał o tym grę logiczną. Teraz twoja kolej posprzątać. Na podstawie gry NinaBirb z PuzzleScript.",
     "genre_pl": "Gra logiczna",
-    "note_pl": ""
+    "note_pl": "Wepchnij skrzynie na niebieskie pola i dotrzyj do rozwiniętej flagi. Kiedy wychodzisz z pokoju, żółte przedmioty wracają na swoje miejsca. Zielone zostają tam, gdzie je zostawisz. Czasem wystarczy więc wyjść i wrócić, żeby odzyskać klucz, który utknął w kącie."
   },
   {
     "slug": "sokoban-3d",
