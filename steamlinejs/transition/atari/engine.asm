@@ -1074,18 +1074,18 @@ pb_1    lda dp
 pb_2    rts
 
 ; At the last line before each row
-GameDli pha
-        txa
-        pha
-        ldx dli_row
-        lda row_colour,x
-        pha
-        lda cell_set,x
+GameDli pha                     ; 13 cycles are left before WSYNC, so the values were prepared one row before
+        lda next_set
         sta WSYNC               ; the last line of the row before is complete
         sta $d409               ; CHBASE
-        pla
+        lda next_colour
         sta $d019
+        txa
+        pha
         inc dli_row
+        ldx dli_row
+        jsr NextRow
+        dex
         lda row_mix,x
         beq gd_done
         txa                     ; every other line has blue: wait for the third line of this row
@@ -1132,10 +1132,17 @@ HideHero                        ; for the text screens
         rts
 
 ; ---- vertical blank -------------------------------------------------------
+NextRow lda cell_set,x          ; for the next GameDli
+        sta next_set
+        lda row_colour,x
+        sta next_colour
+        rts
+
 GameVbi
         inc tick
-        lda #0
-        sta dli_row
+        ldx #0
+        stx dli_row
+        jsr NextRow
         lda vbi_busy            ; the last one is still at work: not inside itself
         bne gv_done
         inc vbi_busy
@@ -1362,6 +1369,8 @@ SlideBuf   :64 dta 0       ; only 32-47 are ever used, the rest is empty
 row_colour :14 dta 0
 row_mix    :14 dta 0
 dli_row    dta 0
+next_set   dta 0
+next_colour dta 0
 vbi_busy   dta 0
 mix_line   dta 0
 tile_blue  dta 0
