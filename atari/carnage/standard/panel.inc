@@ -292,6 +292,12 @@ samebar
  ldx #60
 drawbar
  sta tmp
+ .ifdef STATION
+ cpx #60
+ bne notwave
+ sta wavecells
+notwave
+ .endif
  ldy #0
 barcell
  cpy tmp

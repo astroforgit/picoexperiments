@@ -42,7 +42,7 @@ for i in range(2200):
  if val('PHASE'):raise AssertionError('game over')
 assert val('LIVES') and not val('LIFE') and not val('WARDEN')
 assert phases=={0,1,2,3} and alerts=={0,8,16} and explosions>10
-assert r[0xd01d]==0 and r[0xd207]==0 and r[0x22f]==0x22
+assert pmoff()
 assert val('BOMBS')==3 and val('GUN')==0 and val('POWER')==0
 print('PASS: four phases, lock, surge and collapse, cannon only.',
       i+1,'frames, remaining lives/health',val('LIVES'),val('HP'),flush=True)
@@ -52,6 +52,6 @@ for i in range(230):
  until('INPUT')
  if val('ROOM')==9:break
 assert val('ROOM')==9 and val('SECTOR')==1 and not val('WARDEN')
-assert val('HP')==10 and val('BOMBS')==3 and r[0x22f]==0x22
+assert val('HP')==10 and val('BOMBS')==3 and r[0x22f]==video()
 if disk:assert [n for n in bus.reads if n>=533]==[549,550,551,552]
 print('PASS: room 2A loads, ordinary controls and graphics restored')

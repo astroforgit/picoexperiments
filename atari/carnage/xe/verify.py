@@ -59,6 +59,8 @@ def features():
  bus[0xd301]=0xe7
 def mapping():return r[0xd301]
 def remap(b):bus[0xd301]=b
+def video():return 0x22
+def pmoff():return r[0xd01d]==0 and r[0xd207]==0 and r[0x22f]==0x22
 def cleanroom():
  """The room picture that sprites are restored from."""
  return r[0xa000:0xaf00]

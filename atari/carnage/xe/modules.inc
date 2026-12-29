@@ -1209,6 +1209,21 @@ flare
  tay
  lda beamink,y
  sta tmp
+ .ifdef STATION
+ lda beamkeep,y
+ sta keepbits
+ lda beamtail,y
+ sta inkbits
+ ldy #40
+ lda (dst),y
+ and keepbits
+ ora inkbits
+ sta (dst),y
+ ldy #0
+ lda (dst),y
+ and keepbits
+ ora tmp
+ .else
  lda beamtail,y
  ldy #40
  ora (dst),y
@@ -1216,6 +1231,7 @@ flare
  ldy #0
  lda tmp
  ora (dst),y
+ .endif
  sta (dst),y
 extinguish rts
  .ifdef XE_MODE

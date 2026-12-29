@@ -9,11 +9,12 @@ Each name is a separate emulator with a patched copy of the cartridge.
     wait=N   run N frames                  shot=X   save OUTDIR/X.png
     joy=KEYS hold any of U D L R F, joy=- releases (only with room=N)
     poke=LABEL:VALUE   log=LABEL:COUNT
+EDITION=station python3 altirra.py ... runs the station edition.
 """
-import re,struct,subprocess,sys
+import os,re,struct,subprocess,sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-HERE=Path(__file__).resolve().parent
+HERE=Path(__file__).resolve().parents[1]/os.environ.get('EDITION','standard')
 LAB={s[2]:int(s[1],16) for l in (HERE/'gen/game.lab').read_text().splitlines() if len(s:=l.split())==3 and s[0]=='00'}
 EXE=r'$env:USERPROFILE\OneDrive\Desktop\atari\emulator\Altirra64.exe'
 STICK,TRIG=0x6f0,0x6f1
@@ -23,7 +24,7 @@ def run(temp,out,name,steps):
  win=f'{temp}\\maszynka-test-{name}'
  d=Path(shell('wslpath',win));d.mkdir(parents=True,exist_ok=True)
  for f in [*d.glob('*.png'),*d.glob('*.log')]:f.unlink()
- rom=bytearray((HERE/'maszynka-xl.car').read_bytes()[16:])
+ rom=bytearray(next(HERE.glob('maszynka-*.car')).read_bytes()[16:])
  def patch(a,data,old=None):
   p=where(a);assert old is None or rom[p:p+len(old)]==old,(hex(a),rom[p:p+len(data)].hex())
   rom[p:p+len(data)]=data

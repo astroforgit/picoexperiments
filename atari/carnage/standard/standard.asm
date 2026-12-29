@@ -29,8 +29,13 @@ desc ins '../xe/gen/desc.bin'
  icl '../xe/gen/xe.inc'
  icl '../xe/compiler.inc'
  .else
+ .ifdef STATION
+desc ins '../station/gen/desc.bin'
+ icl '../station/gen/data.inc'
+ .else
 desc ins 'gen/desc.bin'
  icl 'gen/data.inc'
+ .endif
  icl '../xe/warden.inc'
  .endif
  .if *>$2000
@@ -89,6 +94,9 @@ title
 menuinit
  lda #$96
  sta $2c6
+ .ifdef STATION
+ jsr menucolours
+ .endif
  lda #0
  sta $d201
  sta $d203
@@ -187,17 +195,31 @@ clearshot
  bpl clearshot
  lda #60
  sta inv
+ .ifdef STATION
+ jsr roomcolours
+ .else
  ldx entry+3
  lda tones-1,x
  sta $2c6
+ .endif
  lda #255
  sta laststatus
  jsr startfoes
  jsr initwarden
  jsr bankplus
+ .ifdef STATION
+ lda warden
+ bne herochecked
+ jsr prepareroom
+herochecked
+ .endif
  jsr roomplus
  jsr draw
  jsr status
+ .ifdef STATION
+ jsr bankplus
+ jsr preparepanel
+ .endif
  jsr show
  lda $14
  sta lastframe
@@ -254,6 +276,9 @@ msgloop
  bpl msgloop
  jsr bankplus
  jsr pausecode
+ .ifdef STATION
+ jsr panelpause
+ .endif
  jmp stalled
 upkey
  lda #0
@@ -373,9 +398,15 @@ put1 sta $6100,y
  ldx #>display
  bne setdl
 field
+ .ifdef STATION
+ lda #<stationdli
+ sta $200
+ lda #>stationdli
+ .else
  lda #<accent
  sta $200
  lda #>accent
+ .endif
  sta $201
  lda #$c0
  sta $d40e
@@ -393,6 +424,13 @@ show
  lda #$2e
  bne setvideo
 stdvideo
+ .ifdef STATION
+ lda phase
+ bne menuvideo
+ lda #$3e
+ bne setvideo
+menuvideo
+ .endif
  lda #$22
 setvideo
  sta $22f
@@ -415,9 +453,17 @@ swap
  sta dirty+1
  lda warden
  beq swapped
+ .ifdef STATION
+ jsr wardenframe
+ .else
  jmp wardenframe
+ .endif
 swapped
+ .ifdef STATION
+ jmp herostep
+ .else
  rts
+ .endif
 
 ; Dirty spans are separate for the two frames. Restore from banked ROM.
 restore
@@ -701,6 +747,18 @@ screen2 dta $4e,a($5000)
  dta $10,$42,a(hud),$41,a(display)
  .align $100
 gamedl
+ .ifdef STATION
+ dta $70,$b0
+playscreen dta $4d,a($4100)
+ :94 dta $0d
+ dta $8d
+ ; Status panel, with another interrupt between its two strips.
+ dta $10,$4e,a(panelram)
+ :10 dta $0e
+ dta $8e
+ :14 dta $0e
+ dta $41,a(gamedl)
+ .else
  dta $70,$30
 playscreen dta $4d,a($4100)
  :14 dta $0d
@@ -709,12 +767,16 @@ playscreen dta $4d,a($4100)
  dta $8d
  :17 dta $0d
  dta $10,$42,a(hud),$02,$41,a(gamedl)
+ .endif
  icl 'panel.inc'
  .ifdef XE_MODE
  icl '../xe/field.inc'
  .endif
  icl '../xe/wardenfx.inc'
  icl '../xe/plus.inc'
+ .ifdef STATION
+ icl '../station/hero.inc'
+ .endif
  .ifdef XE_MODE
  .if *>$4000
  .error "code overflow"
@@ -736,6 +798,12 @@ playscreen dta $4d,a($4100)
 ; Feature code runs in place from its own cartridge bank.
  org $a000
  icl '../xe/modules.inc'
+ .ifdef STATION
+ icl '../station/herobank.inc'
+ icl '../station/gen/hero.inc'
+ icl '../station/panel.inc'
+ icl '../station/gen/panel.inc'
+ .endif
  .if *>$bf00
  .error "Feature bank overflow"
  .endif

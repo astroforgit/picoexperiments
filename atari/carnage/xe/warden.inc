@@ -69,6 +69,9 @@ blankpm
  sta wclock
  sta wcycle
  sta wrow
+ .ifdef STATION
+ sta heroline
+ .endif
  sta beamshape
  sta wlabel
  lda #1

@@ -2,7 +2,7 @@
 import struct,os,zipfile
 from pathlib import Path
 from py65.devices.mpu6502 import MPU
-image=Path('maszynka-xl.car').read_bytes()
+image=next(Path().glob('maszynka-*.car')).read_bytes()
 rom=image[16:]
 assert len(rom)==1048576 and struct.unpack('>4sIII',image[:16])==(b'CART',42,sum(rom),0)
 labels={s[2]:int(s[1],16) for l in Path('gen/game.lab').read_text().splitlines() if len(s:=l.split())==3 and s[0]=='00'}
@@ -39,6 +39,13 @@ def features():
  bus.bank=120
 def mapping():return bus.bank
 def remap(b):bus.bank=b
+def video():
+ """Screen DMA of a normal room. The station edition shows the hero with players and missiles."""
+ return 0x3e if 'HEROLINE' in labels else 0x22
+def pmoff():
+ """The boss players are gone. In the station edition the hero has taken them over."""
+ mine=r[0xd01d]==3 and r[0x26f]==0x31 and r[0xd008]==r[0xd009]==0 if 'HEROLINE' in labels else r[0xd01d]==0
+ return mine and r[0xd207]==0 and r[0x22f]==video()
 def cleanroom():
  """The room picture that sprites are restored from."""
  off=(val('ROOM')+1)*8192

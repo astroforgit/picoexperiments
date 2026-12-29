@@ -119,6 +119,11 @@ playerpic
  and #7
  beq shots
 visible
+ .ifdef STATION
+ ; Players and missiles show the hero, except in boss rooms.
+ lda warden
+ beq shots
+ .endif
  lda px
  sec
  sbc #4
@@ -167,6 +172,22 @@ shade
  tay
  lda beamtail,y
  sta tmp
+ .ifdef STATION
+ ; Black is a drawn colour here, so clear the pixels first.
+ lda beamkeep,y
+ sta keepbits
+ lda beamink,y
+ sta inkbits
+ ldy #0
+ lda (dst),y
+ and keepbits
+ ora inkbits
+ sta (dst),y
+ ldy #40
+ lda (dst),y
+ and keepbits
+ ora tmp
+ .else
  lda beamink,y
  ldy #0
  ora (dst),y
@@ -174,6 +195,7 @@ shade
  lda tmp
  ldy #40
  ora (dst),y
+ .endif
  sta (dst),y
 nextpic
  dex
@@ -213,5 +235,12 @@ drawn
 
 ; Two-row projectiles, indexed by class then horizontal alignment.
 ; White cannon, amber hostile round, blue plasma, orange flame.
+ .ifdef STATION
+; Light plasma with a tail in the enemy colour.
+beamink  dta $80,$20,$08,$02, $50,$14,$05,$05, $a0,$28,$0a,$0a, $64,$19,$19,$16
+beamtail dta $80,$20,$08,$02, $50,$14,$05,$05, $90,$24,$09,$06, $54,$15,$15,$15
+beamkeep dta $3f,$cf,$f3,$fc, $0f,$c3,$f0,$f0, $0f,$c3,$f0,$f0, $03,$c0,$c0,$c0
+ .else
 beamink  dta $80,$20,$08,$02, $50,$14,$05,$05, $e0,$38,$0e,$0b, $64,$19,$19,$16
 beamtail dta $80,$20,$08,$02, $60,$18,$06,$06, $b0,$2c,$0b,$0e, $54,$15,$15,$15
+ .endif

@@ -66,10 +66,19 @@ paintorb
  dec tmp
  bne paintorb
  ldy wphase
+ .ifdef STATION
+ ldx wtype
+ lda stagetone,y
+ bne stagefloor
+ lda floortone-1,x
+stagefloor
+ sta floorcol
+ .else
  lda arena,y
  ldx wtype
  eor tint,x
  sta $2c6
+ .endif
  lda glow,y
  cpx #7
  bne normalglow
@@ -153,12 +162,20 @@ finishwarden
  jsr clearwarden
  lda #48
  sta wcollapse
+ .ifdef STATION
+ lda #$3e
+ sta $22f
+ jsr roomcolours
+ jsr bankplus
+ jmp prepareroom
+ .else
  lda #$22
  sta $22f
  ldy wtype
  lda tones-1,y
  sta $2c6
  rts
+ .endif
 tint dta 0,0,$10,$30,$f0,$20,$e0,$d0,0
 arena dta $96,$86,$66,$46
 glow dta $ba,$ca,$da,$ea

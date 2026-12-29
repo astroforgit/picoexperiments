@@ -65,7 +65,7 @@ def test(s):
  assert stages=={0,1,2,3} and attacks=={0,8,16} and collapse,(s,stages,attacks,collapse)
  assert not val('LEFT') and not val('WARDEN') and not val('SLOTS'),(s,val('LEFT'))
  assert val('BOMBS')==3 and val('GUN')==0
- assert not r[0xd01d] and not r[0xd207] and r[0x22f]==0x22
+ assert pmoff()
  bus.fire=1
  for step in range(230):
   bus.joy=7 if val('PX')<76 else 11 if val('PX')>80 else 14

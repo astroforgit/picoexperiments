@@ -9,3 +9,6 @@ __pycache__/
 # Large art originals
 art/source/large/
 art/preview.png
+
+# Another author's game, only a style reference
+/alien/

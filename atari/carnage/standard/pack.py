@@ -1,5 +1,6 @@
 from pathlib import Path
-import struct
+import struct,sys
+NAME=sys.argv[1] if len(sys.argv)>1 else 'maszynka-xl.car'
 r=bytearray(Path('gen/cart.bin').read_bytes())
 data=Path('gen/game.xex').read_bytes()
 p=0
@@ -21,4 +22,4 @@ while p<len(data):
   pos=125*8192+a-0x1000 if a<0x2000 else 126*8192+a-0x2000
   r[pos:pos+len(chunk)]=chunk
 assert len(r)==1048576
-Path('maszynka-xl.car').write_bytes(struct.pack('>4sIII',b'CART',42,sum(r),0)+r)
+Path(NAME).write_bytes(struct.pack('>4sIII',b'CART',42,sum(r),0)+r)

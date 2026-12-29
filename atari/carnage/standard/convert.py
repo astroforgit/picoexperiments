@@ -25,7 +25,8 @@ def color(rgb):
  return min(range(1,256),key=lambda j:sum((pal[j*3+k]-rgb[k])**2 for k in range(3)))
 white=color((255,255,255));gold=color((255,196,40));green=color((0,255,128));red=color((255,32,12))
 xe='--xe' in sys.argv
-root=Path('../xe/gen' if xe else 'gen');root.mkdir(exist_ok=True)
+station='--station' in sys.argv
+root=Path('../xe/gen' if xe else '../station/gen' if station else 'gen');root.mkdir(exist_ok=True)
 inc=(root/'data.inc').open('w')
 def table(name,values):
  print(name,file=inc)
@@ -196,12 +197,16 @@ def inks(im):
 def monster(kind,frame,w,h):
  """A drawing made for this monster, or None. See ART-BRIEF.md."""
  p=ART/'monsters'/('m%02d.png'%kind)
+ if station and (ART/'station'/'monsters'/p.name).exists():p=ART/'station'/'monsters'/p.name
  if not p.exists():return None
  im=Image.open(p).convert('RGBA')
  frame=min(frame,im.width//w-1)
  im=im.crop((frame*w,0,frame*w+w,h));assert im.size==(w,h)
  solid=np.asarray(im)[:,:,3]>0
- return np.where(solid,inks(im),0).astype('uint8'),solid
+ a=np.where(solid,inks(im),0).astype('uint8')
+ # A steel body of the first edition would vanish on the dark floor: make it flesh.
+ if station and 'station' not in p.parts and (a==1).sum()>(a==2).sum():a=np.choose(a,[0,2,1,3]).astype('uint8')
+ return a,solid
 # The marine aiming up-right. Turning the upright figure by 45 degrees breaks it into single
 # pixels, so this one is drawn. Quarter turns give the other diagonals. T, A, W as in pickups.py.
 DIAGONAL=['......WW','..WW.WWW','.TWTWWW.','.WWWTW..','..WWWTW.','TWTWWWW.','..W.WT..','..T.....']
@@ -209,6 +214,10 @@ DIAGONAL=['......WW','..WW.WWW','.TWTWWW.','.WWWTW..','..WWWTW.','TWTWWWW.','..W
 HERO=os.environ.get('HERO','')
 def rompic(a):
  return pack(np.choose(a,[0,3,1,2]))
+if station:
+ sys.path.insert(0,'../station')
+ import look
+roomink=[3,0,1,2] if station else [0,3,1,2]
 walltiles=[icon(k,12,12) for k in range(12,16)]
 for tile in walltiles:
  tile[0,:]=0;tile[:,0]=0
@@ -268,7 +277,10 @@ for j,(ids,meta) in enumerate(rooms):
     bg[cy+(1 if y>82 else -1)*(2-abs(z)),x+z]=2
  if j in [8,22,51,60,93]:
   bg[4:84,8:152]=0
- put(j+1,0,rompic(bg)+bytes(3840)+meta)
+ if station:
+  exits=[(meta[128+k*3],meta[129+k*3]) for k in range(3) if meta[128+k*3]]
+  bg=look.room(free,j,meta[123],exits,j in [8,22,51,60,93])
+ put(j+1,0,pack(np.choose(bg,roomink))+bytes(3840)+meta)
 def font(size):
  return ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf',size)
 for j,title in enumerate(['FIRE TO START','GAME OVER','MISSION COMPLETE']):
@@ -290,6 +302,7 @@ for j,title in enumerate(['FIRE TO START','GAME OVER','MISSION COMPLETE']):
  for x,y in [(19,69),(45,77),(113,65),(137,79),(53,119),(104,104)]:
   dr.point((x,y),fill=3)
  picture=ART/'title'/'title.png'
+ if station and (ART/'station'/'title'/'title.png').exists():picture=ART/'station'/'title'/'title.png'
  if picture.exists():im.paste(Image.fromarray(inks(Image.open(picture))),(0,0))
  dr.line((12,137,147,137),fill=1)
  centered(151,title,12,2)
@@ -344,6 +357,7 @@ for n,im in enumerate(sprites):
    sheet=sheet.crop((n%8*8,n//8*8,n%8*8+8,n//8*8+8))
    solid=np.asarray(sheet)[:,:,3]>0
    drawn=np.where(solid,inks(sheet),0).astype('uint8'),solid
+  if station:drawn=look.hero_boss(n)[1:]
  elif n in (34,count-1):
   ink=np.array([[int(v) for v in row] for row in
    ['00222200','02033020','00333300','03300330',
@@ -381,9 +395,19 @@ for n,im in enumerate(sprites):
  selfclean=35<=n<80 and kind in (35,36,42,47,50)
  if selfclean:
   ink=np.pad(drawn[0] if drawn else icon(variant,ww-8,h-4),((2,2),(4,4)))
+  if station:
+   # The border must stay plain floor: it erases the trail. The outline ends at the edge of the drawing.
+   body=np.pad(drawn[1] if drawn else ink[2:-2,4:-4]!=0,((2,2),(4,4)));q=np.pad(body,1)
+   keep=body|q[:-2,1:-1]|q[2:,1:-1]|q[1:-1,:-2]|q[1:-1,2:]
+   keep[:2]=keep[-2:]=False;keep[:,:4]=keep[:,-4:]=False
+   ink[~keep]=1
  elif drawn:ink=drawn[0]
  opaque=drawn[1] if drawn and not selfclean else ink!=0
- ink=np.choose(ink,[0,3,1,2])
+ if station and (20<=n<28 or n>=80 and n!=count-1):
+  ink=np.where(ink==1,3,ink);opaque=np.ones_like(opaque)
+  for cy in (0,-1):
+   for cx in (0,-1):opaque[cy,cx]=False
+ ink=np.choose(ink,roomink)
  # Black outline masks out the walls where silhouettes cross a door.
  p=np.pad(opaque,1)
  opaque=opaque|p[:-2,1:-1]|p[2:,1:-1]|p[1:-1,:-2]|p[1:-1,2:]
@@ -392,7 +416,8 @@ for n,im in enumerate(sprites):
   width=(w//2+align+3)//4
   pad=((0,0),(align,width*4-w//2-align))
   mask=pack(np.pad((~opaque)*3,pad,constant_values=3))
-  pixels=pack(np.pad(ink,pad))
+  # Pixels outside the figure must add nothing.
+  pixels=pack(np.pad(np.where(opaque,ink,0),pad))
   if 35<=n<80:
    assert (width>=11)==selfclean
    if selfclean:mask=bytes(len(mask))
@@ -432,6 +457,14 @@ print('extra_stride =',(count-64)*4,file=inc)
 print('Sprites:',sum(ends),'bytes in',sum(bool(e) for e in ends),'banks')
 (root/'cart.bin').write_bytes(rom)
 (root/'desc.bin').write_bytes(desc)
+if station:
+ with (root/'hero.inc').open('w') as out:
+  frames16=[look.hero_players(n) for n in range(16)]
+  print('herolo\n :16 dta <(heroframes+#*54)\nherohi\n :16 dta >(heroframes+#*54)\nheroframes',file=out)
+  for f in frames16:
+   for col in f:print(' dta '+','.join(map(str,col)),file=out)
+  print('herobits',file=out)
+  for n in range(16):print(' dta '+','.join(map(str,look.hero_boss(n)[0])),file=out)
 inc.close()
 
 if xe:
