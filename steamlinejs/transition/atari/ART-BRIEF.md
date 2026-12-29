@@ -1,5 +1,7 @@
 # Romek on the standard Atari: art brief
 
+**Only the part about Romek himself is still valid.** The board is described in `tiles/ART-BRIEF.md`.
+
 Marcin wants the new look also on a plain Atari XL/XE, **without VBXE**. Your browser pictures cannot
 simply be reduced: `art/shrunk-example.png` shows what happens to the faces. Please **draw them again
 for these few pixels**, with your browser pictures as the model. Colour is the rule, exactly as in

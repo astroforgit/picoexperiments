@@ -6,29 +6,25 @@ import numpy as np
 from PIL import Image
 ART = Path(__file__).resolve().parent
 sys.path.insert(0, str(ART))
-from spec import COLOURS, HERO, SPEC
-FLOOR = COLOURS['brown']
+from spec import HERO, SPEC
+FLOOR = (92, 52, 20)
 
 
 def check(name, a):
     w, h, n = SPEC[name]
     if a.shape[:2] != (h, w * n):
         return ['size %dx%d, wanted %dx%d' % (a.shape[1], a.shape[0], w * n, h)]
-    allowed = HERO if name.startswith('hero_') else COLOURS
     bad, see = [], a[..., 3] > 0
     if set(np.unique(a[..., 3])) - {0, 255}:
         bad.append('alpha must be 0 or 255')
-    wrong = {tuple(int(v) for v in p[:3]) for p in a[see]} - set(allowed.values())
+    wrong = {tuple(int(v) for v in p[:3]) for p in a[see]} - set(HERO.values())
     if wrong:
         bad.append('%d colours that are not in the list, for example %s' % (len(wrong), sorted(wrong)[0]))
-    if name.startswith(('wall', 'floor')) and not see.all():
-        bad.append('must be opaque')
-    if name.startswith('hero_'):
-        for i in range(n):
-            for c, rgb in allowed.items():
-                cols = np.where((see & (a[..., :3] == rgb).all(2))[:, i * w:i * w + w].any(0))[0]
-                if len(cols) and cols.max() - cols.min() > 7:
-                    bad.append('frame %d: %s is %d pixels wide, at most 8' % (i + 1, c, cols.max() - cols.min() + 1))
+    for i in range(n):
+        for c, rgb in HERO.items():
+            cols = np.where((see & (a[..., :3] == rgb).all(2))[:, i * w:i * w + w].any(0))[0]
+            if len(cols) and cols.max() - cols.min() > 7:
+                bad.append('frame %d: %s is %d pixels wide, at most 8' % (i + 1, c, cols.max() - cols.min() + 1))
     for i in range(n - 1):
         if (a[:, i * w:i * w + w] == a[:, i * w + w:i * w + 2 * w]).all():
             bad.append('frames %d and %d are equal' % (i + 1, i + 2))
@@ -48,8 +44,7 @@ for name in sys.argv[1:] or SPEC:
     w, h, n = SPEC[name]
     if im.size != (w * n, h):
         continue
-    dot = 2 if name.startswith('hero_') else 4             # a pixel is 2 (hero) or 4 (tile) times as wide as high
-    gap = 0 if name.startswith('wall') else 1
+    dot, gap = 2, 1                        # a pixel is 2 times as wide as high
     row = Image.new('RGBA', (n * (w + gap) * dot, h + 2), FLOOR + (255,))
     for i in range(n):
         f = im.crop((i * w, 0, i * w + w, h)).resize((w * dot, h), Image.NEAREST)
