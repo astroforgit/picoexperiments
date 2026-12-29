@@ -107,16 +107,9 @@ WALL_EDGE_LEFT   = 4
 WALL_EDGE_RIGHT  = 8
 
 SCREEN       = $8000
-CHARSET      = $8400
-DLIST_TEXT   = $89d0
-DLIST_GAME   = $8900
-DLIST_TITLE  = $8a00
-GAME_SCREEN1 = $4000
-GAME_SCREEN2 = $5000
-GAME_SCREEN3 = $6000
-DESCRIPTION_TEXT = $7a00
-GAME_SCREEN1_END = GAME_SCREEN1+$0a00
-GAME_SCREEN2_END = GAME_SCREEN2+$0a00
+CHARSET      = $8800
+DLIST_GAME   = $8c00
+DLIST_TITLE  = $8c30
 ENTITY_GRID  = $9000
 SPAWN_GRID   = $9200
 FLOOR_GRID   = $9400
@@ -135,7 +128,6 @@ SPRITE_SIZE = SPRITE_W*SPRITE_H
 BOARD_Y = 5
 GAME_ROW_BYTES = 40
 LEVEL_COUNT = 21
-DESCRIPTION_PAGE_COUNT = 5
 
 ; Zero-page pointers
 str_ptr    = $80
@@ -156,28 +148,28 @@ BasicOff
         rts
         ini BasicOff
 
-; ---- loading: moves the title from $4000 to the memory under the ROM ------
-        org $4000
-        ins 'assets/title.bin'
+; ---- loading: moves the title and the hidden things from $4000 to the memory under the ROM ------
         org $0620
-TitleLoad
-        lda #$40
-        sta wsp+1
-        lda #>TITLE_ROM
-        sta wdp+1
-        ldx #28
-RomCopy                         ; X pages with the ROM switched off
+RomOff  lda #0
+        sta NMIEN
+        sei
+        lda $d301
+        and #$fe
+        sta $d301
+        rts
+RomOn   lda $d301
+        ora #1
+        sta $d301
+        cli
+        lda #$c0
+        sta NMIEN
+        rts
+RomCopy                         ; X pages from wsp to wdp (high bytes are set) with the ROM switched off
+        jsr RomOff
         lda #0
         sta wsp
         sta wdp
-        sta NMIEN
         tay
-        php
-        sei
-        lda $d301
-        pha
-        and #$fe
-        sta $d301
 rc_byte lda (wsp),y
         sta (wdp),y
         iny
@@ -186,13 +178,34 @@ rc_byte lda (wsp),y
         inc wdp+1
         dex
         bne rc_byte
-        pla
-        sta $d301
-        plp
+        jmp RomOn
+TitleLoad
+        lda #>TITLE_ROM
+        ldx #28
+        bne load_go
+HiddenLoad
+        lda #$4e
+        sta wsp+1
+        lda #>FONT_ROM
+        sta wdp+1
+        ldx #12
+        jsr RomCopy
+        lda #>TILE_HOME
+        ldx #14
+load_go sta wdp+1
         lda #$40
+        sta wsp+1
+        jsr RomCopy
+        lda #$40                ; no display list interrupts while loading
         sta NMIEN
         rts
+
+        org $4000
+        ins 'assets/title.bin'
         ini TitleLoad
+        org $4000
+        ins 'assets/hidden.bin'
+        ini HiddenLoad
 
         org $2000
 
@@ -202,13 +215,10 @@ Start
         sta SDMCTL
         jsr mus_init
         jsr InitScreens
-        mwa #DLIST_TEXT SDLSTL
         lda #>CHARSET
         sta CHBAS
         lda #$c0
         sta NMIEN
-        lda #$22
-        sta SDMCTL
         cli
         lda #MUS_TITLE
         jsr mus_start
@@ -1721,15 +1731,6 @@ ftr_found
 ; ---------------------------------------------------------------------------
 
         icl 'engine.asm'
-ClearGameBitmap
-        mwa #GAME_SCREEN1 dest_ptr
-        ldx #10
-        jsr ClearGamePages
-        mwa #GAME_SCREEN2 dest_ptr
-        ldx #10
-        jsr ClearGamePages
-        mwa #GAME_SCREEN3 dest_ptr
-        ldx #10
 ClearGamePages
 cgb_page
         ldy #0
@@ -1751,15 +1752,6 @@ cts_loop
         sta SCREEN+$100,x
         inx
         bne cts_loop
-        rts
-
-SetTextDisplay
-        jsr HideHero
-        lda #0
-        sta GPRIOR
-        sta PRIOR
-        mwa #DLIST_TEXT SDLSTL
-        jsr TextColours
         rts
 
 PrintAt
@@ -1797,32 +1789,24 @@ ShowTitle
         jsr DrawTitleMenu
         jmp SetTitleDisplay
 
-DrawTitleMenu
-        lda title_choice
-        bne dtm_description
-        mwa #menu_start_selected str_ptr
-        lda #5
+DrawTitleMenu                   ; the chosen line in colour 2, which the DLI makes a rainbow
         ldx #0
-        ldy #$80
-        jsr PrintAt
-        mwa #menu_description str_ptr
-        lda #5
+        jsr dtm_line
         ldx #1
-        ldy #$40
-        jsr PrintAt
-        rts
-dtm_description
-        mwa #menu_start str_ptr
-        lda #5
-        ldx #0
-        ldy #$40
-        jsr PrintAt
-        mwa #menu_description_selected str_ptr
-        lda #5
-        ldx #1
+dtm_line
+        ldy #$c0
+        cpx title_choice
+        bne dtm_white
         ldy #$80
-        jsr PrintAt
-        rts
+dtm_white
+        lda menu_lo,x
+        sta str_ptr
+        lda menu_hi,x
+        sta str_ptr+1
+        lda #6
+        jmp PrintAt
+menu_lo dta l(menu_start),l(menu_description)
+menu_hi dta h(menu_start),h(menu_description)
 
 RunTitleMenu
         lda #0
@@ -1884,11 +1868,13 @@ rtm_move
         eor #1
         sta title_choice
         jsr DrawTitleMenu
+        jsr PointAtMenu
         lda #$b0
         ldx #1
         jsr Tone
 rtm_wait_direction
         jsr WaitFrame
+        jsr AnimateTitle
         lda #0
         sta ATRACT
         lda STICK0
@@ -1900,74 +1886,15 @@ rtm_wait_direction
         lda SKSTAT
         and #4                  ; wait for a keyboard cursor key to be released
         beq rtm_wait_direction
-        lda #$ff                ; discard any OS keyboard autorepeat event
+        lda CH                  ; forget a repeated cursor key, but not a quick FIRE
+        and #$3e
+        cmp #$0e
+        bne rtm_kept
+        lda #$ff
         sta CH
+rtm_kept
         jmp rtm_loop
 
-
-ShowDescription
-        lda #0
-        sta description_page
-sd_page
-        jsr SetTextDisplay
-        jsr ClearTextScreen
-        mwa #description_title str_ptr
-        lda #3
-        ldx #0
-        ldy #$00
-        jsr PrintAt
-
-        ldx description_page
-        lda description_page_lo,x
-        sta str_ptr
-        lda description_page_hi,x
-        sta str_ptr+1
-        lda #2
-        sta description_row
-        jsr PrintDescriptionLines
-
-        ldx description_page
-        cpx #DESCRIPTION_PAGE_COUNT-1
-        beq sd_menu_prompt
-        mwa #description_next str_ptr
-        lda #4
-        bne sd_print_prompt
-sd_menu_prompt
-        mwa #description_menu str_ptr
-        lda #4
-sd_print_prompt
-        ldx #22
-        ldy #$c0
-        jsr PrintAt
-        jsr WaitFire
-        inc description_page
-        lda description_page
-        cmp #DESCRIPTION_PAGE_COUNT
-        bcc sd_page
-        rts
-
-PrintDescriptionLines
-pdl_next
-        ldy #0
-        lda (str_ptr),y
-        cmp #$ff
-        beq pdl_done
-        ldy #$c0
-        lda #0
-        ldx description_row
-        jsr PrintAt
-        iny
-        tya
-        clc
-        adc str_ptr
-        sta str_ptr
-        bcc pdl_advance_row
-        inc str_ptr+1
-pdl_advance_row
-        inc description_row
-        jmp pdl_next
-pdl_done
-        rts
 
 ShowIntro
         lda #0
@@ -2054,27 +1981,6 @@ wf_loop
         beq wf_loop
         rts
 
-WaitFire
-        jsr WaitRelease
-wf_press
-        lda #0
-        sta ATRACT
-        lda CH
-        cmp #$ff
-        beq wf_joystick
-        pha
-        lda #$ff
-        sta CH
-        pla
-        and #$3f
-        cmp #$21
-        beq wf_got
-wf_joystick
-        lda STRIG0
-        beq wf_got
-        lda CONSOL
-        and #1
-        bne wf_press
 wf_got
         lda #$80
         ldx #2
@@ -2144,22 +2050,8 @@ row_offset_hi
         dta h(182),h(208),h(234),h(260),h(286),h(312)
 
 title_tagline dta c'KLON GRY TRANSITION Z PUZZLESCRIPT',0
-menu_start_selected dta c'> NOWA GRA',0
-menu_start          dta c'  NOWA GRA',0
-menu_description_selected dta c'> OPIS GRY',0
-menu_description          dta c'  OPIS GRY',0
-description_title dta c'HISTORIA ROMKA',0
-description_next  dta c'FIRE - DALEJ',0
-description_menu  dta c'FIRE - MENU',0
-
-description_page_lo
-        dta l(description_page_1),l(description_page_2)
-        dta l(description_page_3),l(description_page_4)
-        dta l(description_page_5)
-description_page_hi
-        dta h(description_page_1),h(description_page_2)
-        dta h(description_page_3),h(description_page_4)
-        dta h(description_page_5)
+menu_start       dta c'NOWA GRA',0
+menu_description dta c'OPIS GRY',0
 
 fire_text     dta c'FIRE OR START',0
 level_text    dta c'LEVEL',0
@@ -2215,8 +2107,6 @@ screen_row_hi
         :24 dta h(SCREEN+#*20)
 
 title_choice dta 0
-description_page dta 0
-description_row dta 0
 level_no dta 0
 player_x dta 0
 player_y dta 0
@@ -2289,7 +2179,7 @@ MusicVbi
 
         icl '../../../makeatarimusic/player/player.asm'
 
-        .if * > GAME_SCREEN1
+        .if * > $4000
         .error "the program runs into the picture"
         .endif
 
@@ -2298,94 +2188,6 @@ MusicVbi
 
         icl 'screens.asm'
 
-; Description pages live in the unused tail of the title bitmap bank. Keeping
-; this large block out of the main code segment prevents it from crossing into
-; GAME_SCREEN1 at $4000.
-        org DESCRIPTION_TEXT
-description_page_1
-        dta c'PAN ROMEK WROCIL Z',0
-        dta c'DELEGACJI WCZESNIEJ,',0
-        dta c'NIZ KTOKOLWIEK SIE',0
-        dta c'SPODZIEWAL.',0
-        dta c'GDY OTWORZYL DRZWI,',0
-        dta c'ZAMARL - WIDOK',0
-        dta c'PRZYPOMINAL SCENE Z',0
-        dta c'TANIEGO FILMU',0
-        dta c'EROTYCZNEGO.',0
-        dta c'UBRANIA POROZRZUCANE',0
-        dta c'PO KATACH, ZONA W',0
-        dta c'LOZKU Z ROSLYM',0
-        dta c'CZARNOSKORYM',0
-        dta c'MIESNIAKIEM, A NA',0
-        dta c'ZIEMI...',0
-        dta $ff
-
-description_page_2
-        dta c'JEGO UKOCHANE ATARI',0
-        dta c'LEZALO PORZUCONE NA',0
-        dta c'PODLODZE W RESZTKACH',0
-        dta c'JEDZENIA. JOYSTICKI',0
-        dta c'POLAMANE, STAN',0
-        dta c'SPRZETU - NIEZNANY.',0
-        dta c'- CO TU SIE, DO',0
-        dta c'DIABLA, WYRABIA?!',0
-        dta c'- WYRYCZAL WSCIEKLY',0
-        dta c'ROMEK.',0
-        dta c'JEDNAK WRZASK NIE',0
-        dta c'ZROBIL NA PARZE',0
-        dta c'WIEKSZEGO WRAZENIA.',0
-        dta $ff
-
-description_page_3
-        dta c'SPOCONY NIEZNAJOMY',0
-        dta c'WCIAZ MOCNO',0
-        dta c'PONIEWIERAL JEGO',0
-        dta c'ZONE, CZEMU',0
-        dta c'TOWARZYSZYL ODGLOS',0
-        dta c'MIAROWEGO, GLOSNEGO',0
-        dta c'KLASKANIA.',0
-        dta c'- DOSYC TEGO! -',0
-        dta c'WRZASNAL ROMEK. -',0
-        dta c'IDE DO LAZIENKI. I',0
-        dta c'BIADA WAM, JESLI PO',0
-        dta c'MOIM POWROCIE',0
-        dta c'ZOSTANIE TU TEN',0
-        dta c'BURDEL!',0
-        dta $ff
-
-description_page_4
-        dta c'GDY PO PARU MINUTACH',0
-        dta c'ROMEK OSTROZNIE',0
-        dta c'UCHYLIL DRZWI, POKOJ',0
-        dta c'LSNIL CZYSTOSCIA.',0
-        dta c'LOZKO BYLO',0
-        dta c'NIENAGANNIE ZASLANE,',0
-        dta c'ATARI SPOCZYWALO',0
-        dta c'BEZPIECZNIE NA',0
-        dta c'BLACIE, A Z KUCHNI',0
-        dta c'WYLONILA SIE ZONA Z',0
-        dta c'TACA PELNA',0
-        dta c'PARUJACYCH',0
-        dta c'PYSZNOSCI,',0
-        dta c'POSYLAJAC MU',0
-        dta c'NIEWINNY USMIECH.',0
-        dta $ff
-
-description_page_5
-        dta c'ROMEK BYL TAK',0
-        dta c'ZACHWYCONY SWOIM',0
-        dta c'GENIALNYM SPOSOBEM',0
-        dta c'NA GASZENIE',0
-        dta c'KRYZYSOW',0
-        dta c'MALZENSKICH, ZE',0
-        dta c'NATYCHMIAST',0
-        dta c'ZAPROGRAMOWAL O TYM',0
-        dta c'GRE NA SWOJ UKOCHANY',0
-        dta c'KOMPUTER.',0
-        dta c'OTO I ONA, DROGI',0
-        dta c'GRACZU!',0
-        dta $ff
-
 ; Level data occupies its own high-memory XEX segment.
         icl 'gfxdata.inc'
 
@@ -2393,35 +2195,24 @@ description_page_5
 ; Display lists
 ; ---------------------------------------------------------------------------
 
-        org DLIST_TEXT                  ; the story: free lines between the rows
-        dta $70,$70,$70
-        dta $46,a(SCREEN)
-        dta $70,$46,a(SCREEN+2*20)
-        :14 dta $20,$06
-        dta $70,$46,a(SCREEN+22*20)
-        dta $41,a(DLIST_TEXT)
-
         org DLIST_GAME
-        dta $70,$70,$70
-        dta $4f,a(GAME_SCREEN1)
-        :63 dta $0f
-        dta $4f,a(GAME_SCREEN2)
-        :63 dta $0f
-        dta $4f,a(GAME_SCREEN3)
-        :63 dta $0f
+        dta $30,$f0
+        dta $44,a(GAME_MAP),$84
+        :12 dta $04,$84
+        dta $04                         ; dark, the floor colour ends here
         dta $41,a(DLIST_GAME)
 
         org DLIST_TITLE
-        dta $70,$70,$f0
+        dta $70,$f0
         dta $4e,a($4000)
         :63 dta $0e
         dta $4e,a($5000)
         :63 dta $0e
         dta $4e,a($6000)
         :19 dta $0e
-        dta $30,$46,a(SCREEN)
-        dta $20,$06
-        dta $c0,$02                     ; the credit in small letters
+        dta $30,$47,a(SCREEN)
+        dta $20,$07
+        dta $30,$02                     ; the credit in small letters
         dta $41,a(DLIST_TITLE)
 
 ; DOS RUN address

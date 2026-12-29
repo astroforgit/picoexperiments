@@ -1,34 +1,36 @@
 # Romek on the standard Atari: title picture and letters
 
-The title screen (`assets/romek-title-altirra.png`) is not good enough, and the texts between the levels use the plain
-letters of the Atari system. `python3 atari/art/check_screens.py` checks the files and writes `art/preview-screens.png`
-in the real proportions. Judge only there. One pixel in a file is one Atari pixel, **2 times as wide as high**.
+Marcin about the title screen: *"It looks bad. Please make a new one and ignore the design of the old one. The title of
+the game and everything else could be different."* The picture that is in `art/title.png` now is only a stand-in of mine,
+reduced by a program. Do not look at it, nor at `assets/romek-title-source.png`.
 
-## `art/title.png`, 160x148
+`python3 atari/art/check_screens.py` checks the files and writes `art/preview-screens.png` in the real proportions. Judge
+only there. One pixel in a file is one Atari pixel, **2 times as wide as high**.
 
-Colours are free, but **no row may have more than 4 different colours** (background and outline count too). The next row
-may have four completely different ones. So plan in horizontal bands and use this: it makes the picture rich.
+## `art/title.png`, 160x148: a free hand
 
-- **Rows 0-51: the logo ROMEK**, one word over almost the full width, fat, a little crooked and funny, as in
-  `assets/romek-title-source.png`. The faces of the letters are exactly `(255, 0, 255)`: the program fills them with a
-  moving rainbow. Give them a dark outline, a thick shadow down to the right, and a light edge at the top left.
-- **Rows 52-147: the scene.** Romek large, from the head to the hips, at the left or in the middle: thick dark hair, two eyes
-  with white, big grin, brown jacket open over a blue shirt, hands on the hips. In front of him or beside him his beloved
-  beige Atari 65XE with the rainbow stripes and dark keys. Behind them a calm brown wall with a few joints and a
-  meander, as in the game. The face decides: draw it by hand for these pixels, do not reduce a picture.
-- Romek may reach over the logo border by a few rows if the rows keep to 4 colours.
-- Below the picture the program writes the menu on a dark ground. Let the last rows get dark.
-- No magenta in the scene. No text in the scene.
+The game in one sentence: Romek pushes crates and keys through two rooms, and whenever he leaves one, everything yellow in
+it jumps back, so he has to trick the rooms. He exists as a brown, mortal man, as a green, immune one, and as statues in
+which he wakes up. That is a good subject: **two rooms, two Romeks, one passage.** A poster, not a screenshot.
+
+- One strong idea, few large shapes, a clear silhouette, dark ground, light from one side. Draw for these pixels, by hand.
+- The name may change too. Propose one that fits the picture (short, up to about 10 letters, must work in Polish) and
+  say in your note why. "Romek" may stay as a part of it or alone if you find nothing better.
+- Colours are free, but **no row may have more than 4 different colours**. The next row may have four other ones.
+- `(255, 0, 255)` is filled by the program with a moving rainbow, in rows 0-63 only. Use it for the letters if you like it.
+- Below the picture the program writes the menu on black. Let the last rows get dark.
+- Please send **two or three quick sketches first** as `art/title-idea-1.png` ... (same size and rules), I show them to Marcin.
 
 ## `art/font_big.png`, 336x16
 
-42 letters of 8x16, in this order: `ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789?!.:->` (the space is made by the program).
-For the names of the levels; each letter swings up and down on a wave. Fat, playful, in the style of the logo, but
-easy to read. Four colours: black `(0,0,0)` = nothing, `(255,0,255)` = face (rainbow), `(240,240,240)` = small light edge
-at the top, `(40,60,140)` = shadow at the right and below. Leave the last column free or only shadow, so that letters
-do not touch.
+42 letters of 8x16, in this order: `ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789?!.:->`. For the names of the levels; each letter
+swings on a wave. Fat, playful, matching the new title, easy to read. Four colours: black `(0,0,0)` = nothing,
+`(255,0,255)` = face (rainbow), `(240,240,240)` = light edge at the top, `(40,60,140)` = shadow at the right and below.
+Leave the last column free or only shadow.
 
-## `art/font_small.png`, 512x8
+`font_small.png` is not needed any more: menus and story use the clear letters of the Atari system.
 
-64 characters of 8x8, ASCII 32 to 95 in order, white on black. For menus and the story. Same family: strong strokes
-(2 pixels wide where possible), round, friendly, very easy to read. `>` is the menu pointer: draw a small key or hand there.
+## What the program adds to the title
+
+The lines appear one after another from black, the rainbow moves, now and then a band of light runs down the picture, and
+below it the small dancing Romek (`hero_win`) points at the chosen menu line. So leave the lower edge calm.

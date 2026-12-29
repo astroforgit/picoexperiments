@@ -1,6 +1,9 @@
 ; ---------------------------------------------------------------------------
-; Picture of the game: tiles in GTIA mode 10, Romek as four hardware players.
-; The player sprite moves in the vertical blank; the rules run in the meantime.
+; Picture of the game.  ANTIC mode 4 with a character set for each of the 13 rows of the board, so that every
+; field has six characters of its own: a bitmap of 156x208 with 12x16 pixels for a field and five colours.
+; Characters are numbered downwards, so a field is 48 bytes in one piece: three strips of 16 lines.
+; Pixel 0 floor, 1 yellow, 2 green, 3 dark; in characters with bit 7 pixel 3 is blue or orange, one per row.
+; Romek is made of four hardware players and moves in the vertical blank; the rules run in the meantime.
 ; ---------------------------------------------------------------------------
 
 ; zero page
@@ -13,9 +16,12 @@ hs   = $96              ;   one plane of it
 hp   = $98              ;   player memory
 hq   = $9a
 
-PM_BASE   = $5800       ; players at $5c00-$5fff
-HERO_X0   = 50          ; HPOS of the first column
-HERO_Y0   = 30          ; first sprite line of row 0
+PM_BASE   = $7800       ; players at $7c00-$7fff
+HERO_X0   = 49          ; HPOS of the first column
+HERO_Y0   = 15          ; first sprite line of row 0
+CHARSETS  = $4000       ; one KB per row; $280-$3ff of the first nine hold the tiles
+TILE_HOME = $c000       ; the tiles under the ROM
+GAME_MAP  = $8000       ; 26 lines of 48 characters, the board starts at the fourth
 SLIDE     = 6           ; frames for one step
 CELL_ANIM = $9154       ; 169 bytes: not 0 = the tile is animated
 
@@ -24,7 +30,9 @@ DrawBoard                       ; new level: everything
         sta hero_show
         jsr WaitFrame
         jsr SetGameDisplay
-        jsr ClearGameBitmap
+        jsr PrepareBoard
+        lda #0
+        sta anim_pos
         lda #$ff
         sta drawn_room_start
 SyncView                        ; show the present state of the grids
@@ -38,14 +46,7 @@ SyncView                        ; show the present state of the grids
 sv_mode cpx tile_mode
         beq sv_same_mode
         stx tile_mode           ; green and brown Romek need other colour registers
-        lda #0
-        sta SDMCTL
-        sta hero_show
-        jsr WaitFrame
-        jsr RemapTiles
         jsr SetPalette
-        lda #$ff
-        sta drawn_room_start
 sv_same_mode
         lda #0
         ldx player_x
@@ -73,7 +74,7 @@ sv_place
 sv_rise jsr WaitFrame           ; he wakes up: colour rises from the shoes
         dec hero_hide
         bne sv_rise
-sv_end  lda #$3a
+sv_end  lda #$3b
         sta SDMCTL
         rts
 
@@ -92,7 +93,7 @@ PlaceHero
         ldx player_y
         lda cell_line,x
         clc
-        adc #HERO_Y0-BOARD_Y
+        adc #HERO_Y0
         cmp hero_line
         beq ph_line
         sta hero_line
@@ -175,15 +176,15 @@ fs_gone jsr WaitFrame           ; dead or sent back: he crumbles from the head d
 ; Pushed things on their way, A = 1 or 2 thirds of a cell.
 SlideTiles
         sta slide_step
-        asl
-        asl
-        adc slide_step
-        sta slide_lines         ; 5 or 10
+        tax
+        lda slide_part-1,x
+        sta slide_lines         ; 5 or 11
         lda slide_count
         sta slide_index
 st_next dec slide_index
         bpl st_thing
         rts
+slide_part dta 5,11
 st_thing
         ldx slide_index
         lda chain_x,x
@@ -197,74 +198,216 @@ st_thing
         adc dx_table,y
         cmp #ROOM_W             ; the next cell lies in the other room
         bcs st_next
-        ldy chain_y,x
-        lda cell_line,y
+        lda chain_y,x
         sta slide_y
         ldy chain_entity,x
         lda ent_tile,y
         jsr LoadTile
-        ldx slide_x
-        lda cell_byte,x
-        sta slide_x
         lda direction
         cmp #2
-        bcs st_side
-        lsr                     ; 0 up, 1 down
-        lda slide_lines
-        bcs st_down
-        eor #$ff
-        adc #1
-st_down clc
-        adc slide_y
-        ldx slide_x
-        jsr BlitTile
-        lda #3
-        sta fill_w
-        lda slide_lines
-        sta fill_h
-        ldx slide_x
-        lda direction
-        bne st_top
-        lda #14                 ; upwards: the lowest lines become free
-        sec
-        sbc slide_lines
-        clc
-        adc slide_y
-        jsr FillRect
+        bcc st_vertical
+        jsr SlideSide
         jmp st_next
-st_top  lda slide_y
-        jsr FillRect
+st_vertical
+        jsr SlideUpDown
         jmp st_next
-st_side lsr                     ; 2 left, 3 right
-        lda slide_step
-        sta fill_w
-        bcs st_right
-        eor #$ff
-        adc #1
-st_right
-        clc
-        adc slide_x
-        tax
-        lda slide_y
-        jsr BlitTile
-        lda #14
-        sta fill_h
+
+; To the side by whole characters
+SlideSide
         lda slide_x
-        ldx direction
-        cpx #3
-        beq st_strip
+        asl
+        adc slide_x
+        sta strip               ; its first strip
+        ldy direction
+        cpy #3
+        beq ss_right
+        sec
+        sbc slide_step
+        jsr ss_tile
+        lda strip               ; the strips behind it become floor
         clc
         adc #3
         sec
         sbc slide_step
-st_strip
+        jmp ss_floor
+ss_right
+        clc
+        adc slide_step
+        jsr ss_tile
+        lda strip
+ss_floor
+        sta strip
+        lda slide_step
+        sta strips
+ss_f1   ldx strip
+        ldy slide_y
+        jsr StripPtr
+        lda #0
+        ldy #15
+ss_f2   sta (dp),y
+        dey
+        bpl ss_f2
+        inc strip
+        dec strips
+        bne ss_f1
+        rts
+ss_tile pha
         tax
-        lda slide_y
-        jsr FillRect
-        jmp st_next
+        ldy slide_y
+        jsr StripPtr
+        ldy #47
+ss_t1   lda TileBuf,y
+        sta (dp),y
+        dey
+        bpl ss_t1
+        pla
+        tax
+        lda #3
+        sta strips
+ss_t2   ldy slide_y
+        jsr PlainStrip
+        inx
+        dec strips
+        bne ss_t2
+        rts
+
+; Up or down by lines.  The thing in front of all others also clears the rest of the next cell.
+SlideUpDown
+        ldx slide_y
+        lda direction
+        bne sd_low
+        dex
+sd_low  stx upper_row           ; the upper one of the two cells
+        lda slide_lines
+        ldy direction
+        bne sd_down
+        lda #16                 ; upwards: from below
+        sec
+        sbc slide_lines
+sd_down sta slide_from          ; first line of the thing in the pair of cells
+        lda #0
+        sta strips
+        sta sd_first
+        lda #32
+        sta sd_last
+        ldx slide_index         ; the next one in the chain has already been drawn
+        inx
+        cpx slide_count
+        beq sd_strip
+        lda direction
+        beq sd_up_part
+        lda #16
+        clc
+        adc slide_lines
+        sta sd_last
+        bne sd_strip
+sd_up_part
+        lda slide_from
+        sta sd_first
+sd_strip
+        ldx #15                 ; strip with empty lines around it
+        lda strips
+        asl
+        asl
+        asl
+        asl
+        ora #15
+        tay
+sd_copy lda TileBuf,y
+        sta SlideBuf+32,x
+        dey
+        dex
+        bpl sd_copy
+        lda slide_x
+        asl
+        adc slide_x
+        adc strips
+        sta strip
+        tax
+        ldy upper_row
+        jsr PlainStrip
+        iny
+        jsr PlainStrip
+        ldx strip
+        ldy upper_row
+        jsr StripPtr
+        lda #32
+        sec
+        sbc slide_from
+        clc
+        adc sd_first
+        tax
+        ldy sd_first
+sd_line cpy #16
+        bne sd_same
+        lda dp                  ; the lower cell: next character set, 16 lines are counted already
+        sec
+        sbc #16
+        sta dp
+        lda dp+1
+        sbc #0
+        clc
+        adc #4
+        sta dp+1
+sd_same lda SlideBuf,x
+        sta (dp),y
+        inx
+        iny
+        cpy sd_last
+        bne sd_line
+        inc strips
+        lda strips
+        cmp #3
+        bne sd_strip
+        rts
+
+StripPtr                        ; X = strip 0-38, Y = row -> dp; keeps X, Y
+        txa
+        asl
+        asl
+        asl
+        asl
+        sta dp
+        txa
+        lsr
+        lsr
+        lsr
+        lsr
+        clc
+        adc cell_set,y
+        sta dp+1
+        rts
+
+PlainStrip                      ; pixel 3 of this strip is dark; keeps X, Y
+        sty math_temp
+        jsr MapPtr
+        txa
+        clc
+        adc dp
+        sta dp
+        bcc ps_1
+        inc dp+1
+ps_1    ldy #0
+        lda (dp),y
+        and #$7f
+        sta (dp),y
+        ldy #48
+        lda (dp),y
+        and #$7f
+        sta (dp),y
+        ldy math_temp
+        rts
+
+MapPtr  lda map_lo,y            ; first character of row Y; keeps X, Y
+        sta dp
+        lda map_hi,y
+        sta dp+1
+        rts
 
 ; ---- cells ----------------------------------------------------------------
 DrawAllCells                    ; column by column, in the direction of the walk
+        ldx #0
+        jsr RowColours
         ldx #0
         lda room_start
         bne da_first
@@ -395,80 +538,103 @@ DrawCell
         sta VISIBLE_FLOOR,x
         lda c_anim
         sta CELL_ANIM,x
-        ldx board_pos_x
-        lda cell_byte,x
+        lda board_pos_x         ; TileBuf to the character set
+        asl
+        adc board_pos_x
         tax
-        lda cell_line,y         ; goes on into BlitTile
-
-; TileBuf to the screen: A = line, X = byte
-BlitTile
-        stx blit_x
-        jsr SetLine
+        jsr StripPtr
+        ldy #47
+dc_byte lda TileBuf,y
+        sta (dp),y
+        dey
+        bpl dc_byte
+        ldy board_pos_y         ; and the six characters to the map
+        jsr MapPtr
+        txa
+        clc
+        adc dp
+        sta dp
+        bcc dc_map
+        inc dp+1
+dc_map  txa
+        asl
+        sta c_tile              ; number of the first character
         ldx #0
-bt_row  ldy #0
-        lda TileBuf,x
+dc_char lsr c_attr
+        lda c_tile
+        bcc dc_dark
+        ora #$80
+dc_dark ldy char_place,x
         sta (dp),y
-        iny
+        inc c_tile
         inx
-        lda TileBuf,x
-        sta (dp),y
-        iny
-        inx
-        lda TileBuf,x
-        sta (dp),y
-        inx
-        jsr NextLine
-        cpx #42
-        bne bt_row
+        cpx #6
+        bne dc_char
+        rts
+char_place dta 0,48,1,49,2,50
+
+; Which fourth colour does each row of the room need?
+RowColours
+        lda room_start
+        sta frow
+        lda #>FLOOR_GRID
+        sta frow+1
+        ldx #0
+rc_row  lda #0
+        sta row_mix,x
+        sta math_temp
+        ldy #ROOM_W-1
+rc_cell lda (frow),y
+        ora math_temp
+        sta math_temp
+        dey
+        bpl rc_cell
+        lda tile_blue
+        sta row_colour,x
+        lda math_temp
+        and #F_DEATH
+        beq rc_next
+        lda tile_orange
+        sta row_colour,x
+        lda math_temp
+        and #F_TARGET
+        beq rc_next
+        inc row_mix,x           ; both: the colours change from line to line
+rc_next lda frow
+        clc
+        adc #BOARD_W
+        sta frow
+        bcc rc_same
+        inc frow+1
+rc_same inx
+        cpx #BOARD_H
+        bne rc_row
         rts
 
-FillRect                        ; the same place rules, fill_w bytes and fill_h lines of floor
-        stx blit_x
-        jsr SetLine
-        ldx fill_h
-fr_row  ldy fill_w
-        dey
-        lda #$88
-fr_byte sta (dp),y
-        dey
-        bpl fr_byte
-        jsr NextLine
-        dex
-        bne fr_row
-        rts
-
-NextLine
-        inc blit_line
-        lda blit_line
-        and #63
-        beq nl_bank
-        lda dp
-        clc
-        adc #GAME_ROW_BYTES
-        sta dp
-        bcc nl_done
-        inc dp+1
-nl_done rts
-nl_bank lda blit_line
-SetLine                         ; keeps X
-        sta blit_line
-        and #63
-        tay
-        lda blit_line
+; The row has targets and deadly tiles: A = 0 keeps the even lines of pixel 3, A = 1 the odd ones
+MixLines
+        sta math_temp
+        ldx board_pos_y
+        lda row_mix,x
+        beq ml_done
+        ldy #47
+ml_line tya
+        eor math_temp
+        and #1
+        beq ml_next
+        lda TileBuf,y           ; removes the pixels with the value 3
         lsr
-        lsr
-        and #$30
-        ora #$40
-        clc
-        adc line_hi,y
-        sta dp+1
-        lda line_lo,y
-        clc
-        adc blit_x
-        sta dp
-        bcc sl_done
-        inc dp+1
-sl_done rts
+        and TileBuf,y
+        and #$55
+        sta c_tile
+        asl
+        ora c_tile
+        eor #$ff
+        and TileBuf,y
+        sta TileBuf,y
+ml_next dey
+        bpl ml_line
+ml_done rts
 
 ; Romek is no tile.  Result in TileBuf, c_ent, c_floor, c_anim.
 ComposeCell
@@ -506,9 +672,17 @@ cc_open lda c_floor
         ldx #T_CRATE_YELLOW_ON
         cmp #E_GCRATE
         bne cc_on
-        inx
-cc_on   txa
-        jmp LoadTile
+        ldx #T_CRATE_GREEN_ON
+cc_on   stx c_tile
+        lda anim_phase
+        lsr
+        lsr
+        and #1
+        clc
+        adc c_tile
+        jsr LoadTile
+        lda #1
+        jmp MixLines
 cc_plate
         lda anim_phase
         lsr
@@ -577,6 +751,18 @@ cc_floor
 cc_mark clc
         adc #1+T_FLOOR
 cc_base jsr LoadTile
+        lda c_floor
+        and #F_DEATH
+        beq cc_no_death
+        lda #0
+        beq cc_mix
+cc_no_death
+        lda c_floor
+        and #F_TARGET
+        beq cc_thing
+        lda #1
+cc_mix  jsr MixLines
+cc_thing
         ldy c_ent
         lda ent_tile,y
         bmi cc_done
@@ -645,26 +831,6 @@ cw_d    lda wall_edges
 cw_tile lda c_ent
         cmp #E_WALL2
         beq cw_two
-        lda wall_edges
-        cmp #6
-        bne cw_one
-        lda board_pos_y         ; lamps, only on the back wall
-        bne cw_one
-        lda board_pos_x
-        cmp #3
-        beq cw_lamp
-        cmp #9
-        bne cw_one
-cw_lamp inc c_anim
-        lda anim_phase
-        and #3
-        cmp #3
-        bne cw_flame
-        lda #1
-cw_flame
-        clc
-        adc #T_TORCH
-        jmp LoadTile
 cw_one  lda wall_edges
         clc
         adc #T_WALL1
@@ -685,45 +851,71 @@ cw_no   clc
         rts
 
 LoadTile
+        tax
+        lda tile_attr,x
+        sta c_attr
+        txa
         jsr TilePtr
-        ldy #41
+        ldy #47
 lt_byte lda (ts),y
         sta TileBuf,y
         dey
         bpl lt_byte
         rts
 
-TilePtr tax
-        lda tile_lo,x
-        sta ts
-        lda tile_hi,x
+TilePtr tax                     ; eight tiles at the end of each character set
+        lsr
+        lsr
+        lsr
+        asl
+        asl
+        adc #>[CHARSETS+$280]
         sta ts+1
-        rts
+        txa
+        and #7
+        tax
+        lda tile_offset,x
+        sta ts
+        cpx #3                  ; $280+3*48 is in the next page
+        bcc tp_done
+        inc ts+1
+tp_done rts
+tile_offset dta $80,$b0,$e0,$10,$40,$70,$a0,$d0
 
-OverlayTile                     ; brown pixels show what lies below
+; A thing on the floor: each of the six characters comes from the thing, if it has pixels there
+OverlayTile
+        tax
+        lda tile_attr,x
+        sta thing_attr
+        txa
         jsr TilePtr
-        ldy #41
-ot_byte lda (ts),y
-        cmp #$88
+        lda #1
+        sta char_bit
+        ldy #0
+ot_char sty math_temp
+        ldx #8
+        lda #0
+ot_any  ora (ts),y
+        iny
+        dex
+        bne ot_any
+        tax
         beq ot_next
-        sta c_tile
-        and #$f0
-        cmp #$80
-        bne ot_left
-        lda TileBuf,y
-        and #$f0
-ot_left sta math_temp
-        lda c_tile
-        and #$0f
-        cmp #8
-        bne ot_right
-        lda TileBuf,y
-        and #$0f
-ot_right
-        ora math_temp
+        ldy math_temp
+        ldx #8
+ot_byte lda (ts),y
         sta TileBuf,y
-ot_next dey
-        bpl ot_byte
+        iny
+        dex
+        bne ot_byte
+        lda c_attr              ; its colour, too
+        eor thing_attr
+        and char_bit
+        eor c_attr
+        sta c_attr
+ot_next asl char_bit
+        cpy #48
+        bne ot_char
         rts
 
 ; A few animated cells in every frame.
@@ -768,89 +960,172 @@ ac_div  iny
         rts
 
 ; ---- colours --------------------------------------------------------------
-; The players use colours 0-3.  Brown Romek: outline, skin, jacket, jeans.  Green Romek: outline,
-; light green, white, dark green; orange, white and blue of the tiles move to other numbers.
-RemapTiles
-        lda #0
-        sta remap_tile
-rm_tile lda remap_tile
-        jsr TilePtr
-        ldy #41
-rm_byte lda (ts),y
-        pha
-        jsr rm_nibble
-        sta math_temp
-        pla
-        lsr
-        lsr
-        lsr
-        lsr
-        jsr rm_nibble
-        asl
-        asl
-        asl
-        asl
-        ora math_temp
-        sta (ts),y
-        dey
-        bpl rm_byte
-        inc remap_tile
-        lda remap_tile
-        cmp #TILE_COUNT
-        bne rm_tile
-        rts
-rm_nibble
-        and #$0f
-        ldx tile_mode
-        beq rm_brown
-        clc
-        adc #9
-rm_brown
-        tax
-        lda remap,x
-        rts
-;             0 1 2 3 4 5 6 7 8
-remap   dta   0,5,6,3,4,1,3,7,8         ; to brown: white 2-6, blue 6-3, orange 5-1, green 1-5
-        dta   0,5,2,6,4,1,2,7,8         ; to green: orange 1-5, blue 3-6, green 5-1, white 6-2
-
+; Players 0-3.  Brown Romek: outline, skin, jacket, jeans.  Green Romek: outline, light green, white, dark green.
 SetPalette
-        ldx #0
+        ldx #3
         lda tile_mode
-        beq sp_brown
-        ldx #9
-sp_brown
-        lda $d014               ; PAL flag: the hues are different on NTSC machines
-        and #$0e
-        beq sp_pal
-        txa
-        clc
-        adc #18
-        tax
-sp_pal
-        ldy #0
-sp_copy lda palette,x
+        beq sp_copy
+        ldx #7
+sp_copy ldy #3
+sp_next lda palette,x
+        jsr Hue
         sta PCOLR0,y
-        inx
-        iny
-        cpy #9
-        bne sp_copy
+        dex
+        dey
+        bpl sp_next
         rts
-palette dta $10,$2a,$16,$86,$08,$ba,$0e,$ec,$12
-        dta $10,$ba,$0e,$b4,$08,$28,$86,$ec,$12
-        dta $20,$3a,$26,$96,$08,$ca,$0e,$1c,$22      ; NTSC
-        dta $20,$ca,$0e,$c4,$08,$38,$96,$1c,$22
+palette dta $10,$2a,$16,$86
+        dta $10,$ba,$0e,$b4
+board_colours dta $ec,$ca,$00,$86,$00           ; yellow, green, dark, blue, outside
+;                 the DLI sets the floor and blue or orange
 
 SetGameDisplay
+        ldx #4
+gd_next lda board_colours,x
+        jsr Hue
+        sta COLOR0,x
+        dex
+        bpl gd_next
+        lda #$12
+        jsr Hue
+        sta tile_floor
+        lda #$86
+        jsr Hue
+        sta tile_blue
+        lda #$28
+        jsr Hue
+        sta tile_orange
         jsr SetPalette
         lda #>PM_BASE
         sta $d407               ; PMBASE
         lda #2
         sta $d01d               ; GRACTL: players
-        lda #$81                ; mode 10, players in front
+        lda #1                  ; players in front
         sta GPRIOR
+        mwa #GameDli VDSLST
         mwa #DLIST_GAME SDLSTL
-        lda #$3a
+        lda #$3b                ; wide: dark characters at both sides
         sta SDMCTL
+        rts
+
+; The tiles from under the ROM to the ends of the character sets, and a dark map
+PrepareBoard
+        jsr RomOff
+        lda #0
+        sta ts
+        lda #>TILE_HOME
+        sta ts+1
+        lda #>[CHARSETS+$280]
+        sta dp+1
+        ldx #9
+pb_set  lda #$80
+        sta dp
+        jsr pb_half
+        jsr pb_half
+        lda dp+1                ; $400 -> $680
+        clc
+        adc #2
+        sta dp+1
+        dex
+        bne pb_set
+        jsr RomOn
+        mwa #GAME_MAP dp
+        ldx #6
+        lda #78
+        ldy #0
+pb_map  sta (dp),y
+        iny
+        bne pb_map
+        inc dp+1
+        dex
+        bne pb_map
+        lda #<[CHARSETS+78*8]   ; character 78 is dark
+        sta dp
+        lda #>[CHARSETS+78*8]
+        sta dp+1
+        ldx #BOARD_H
+pb_dark ldy #7
+        lda #$ff
+pb_line sta (dp),y
+        dey
+        bpl pb_line
+        lda dp+1
+        clc
+        adc #4
+        sta dp+1
+        dex
+        bne pb_dark
+        rts
+pb_half ldy #0
+pb_byte lda (ts),y
+        sta (dp),y
+        iny
+        cpy #192
+        bne pb_byte
+        lda ts
+        clc
+        adc #192
+        sta ts
+        bcc pb_1
+        inc ts+1
+pb_1    lda dp
+        clc
+        adc #192
+        sta dp
+        bcc pb_2
+        inc dp+1
+pb_2    rts
+
+; At the last line before each row
+GameDli pha
+        txa
+        pha
+        ldx dli_row
+        lda cell_set,x          ; no WSYNC: the wide picture leaves so few cycles that the line is nearly over,
+        sta $d409               ; CHBASE      and the characters still to come are the dark ones at the side
+        lda row_colour,x
+        sta $d019
+        inc dli_row
+        txa
+        bne gd_inside
+        lda tile_floor          ; the first row starts after this empty line
+        sta WSYNC
+        sta $d01a
+gd_inside
+        cpx #BOARD_H
+        bne gd_floor
+        lda #0
+        sta $d01a
+gd_floor
+        lda row_mix,x
+        beq gd_done
+        txa                     ; every other line has blue: wait for the third line of this row
+        asl
+        asl
+        asl
+        adc #11
+        ldx #3
+        jsr gd_lines
+        lda mix_line            ; the ninth line has no time for the processor: start again behind it
+        adc #3                  ; carry is set
+        ldx #2
+        jsr gd_lines
+gd_done pla
+        tax
+        pla
+        rti
+gd_lines
+        sta mix_line
+gd_wait cmp VCOUNT
+        bne gd_wait
+gd_line lda tile_blue
+        sta WSYNC
+        sta $d019
+        lda tile_orange
+        sta WSYNC
+        sta $d019
+        dex
+        bne gd_line
         rts
 
 HideHero                        ; for the text screens
@@ -870,7 +1145,15 @@ HideHero                        ; for the text screens
 ; ---- vertical blank -------------------------------------------------------
 GameVbi
         inc tick
-        lda move_sound_timer
+        lda #0
+        sta dli_row
+        lda vbi_busy            ; the last one is still at work: not inside itself
+        bne gv_done
+        inc vbi_busy
+        jsr gv_work
+        dec vbi_busy
+        rts
+gv_work lda move_sound_timer
         beq gv_hero
         dec move_sound_timer
         bne gv_hero
@@ -883,12 +1166,18 @@ gv_hero lda hero_lock
         beq gv_show
         lda #0
         sta hero_clear
+        lda hp                  ; the lines where he stood
+        sec
+        sbc #3
         tax
+        ldy #26
+        lda #0
 gv_wipe sta PM_BASE+$400,x
         sta PM_BASE+$500,x
         sta PM_BASE+$600,x
         sta PM_BASE+$700,x
         inx
+        dey
         bne gv_wipe
 gv_show lda hero_show
         bne gv_slide
@@ -1060,7 +1349,7 @@ gv_n    inc hero_plane
 
 hero_player dta 0,1,2,3, 0,2,3,1        ; outline, skin, jacket, jeans -> player
 slide_dx  dta 0,0,$fe,2
-slide_dy  dta 3,2,2,3,2,2
+slide_dy  dta 3,2,3,3,2,3
 walk_base dta H_UP,H_DOWN,H_SIDE_LEFT,H_SIDE
 push_base dta H_PUSH_UP,H_PUSH_DOWN,H_PUSH_SIDE_LEFT,H_PUSH_SIDE
 
@@ -1069,29 +1358,44 @@ ent_tile dta $ff,$ff,$ff,$ff,T_LOCK_YELLOW,T_LOCK_YELLOW,T_LOCK_GREEN,$ff,$ff,$f
         dta T_CRATE_YELLOW,T_CRATE_YELLOW,T_CRATE_GREEN,T_CRATE_YELLOW,T_CRATE_YELLOW
         dta T_KEY_YELLOW,T_KEY_YELLOW,T_KEY_GREEN,T_KEY_YELLOW,T_KEY_YELLOW,T_BODY,T_BODY,T_BODY_GREEN
 ent_frames dta 0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,3,3,3,3,3,1,1,1
-cell_line  :13 dta BOARD_Y+14*#
-cell_byte  :13 dta 3*#
+cell_line  :13 dta 16*#
 cell_index :13 dta 13*#
-line_lo    :64 dta l(GAME_ROW_BYTES*#)
-line_hi    :64 dta h(GAME_ROW_BYTES*#)
+cell_set   :13 dta >[CHARSETS+$400*#]
+        dta >[CHARSETS+$400*12]
+map_lo     :13 dta l(GAME_MAP+96*#+4)
+map_hi     :13 dta h(GAME_MAP+96*#+4)
 
         icl 'gfx.inc'
+        icl 'screens.inc'
 
-TileBuf    :42 dta 0
+TileBuf    :48 dta 0
+SlideBuf   :64 dta 0       ; only 32-47 are ever used, the rest is empty
+row_colour :14 dta 0
+row_mix    :14 dta 0
+dli_row    dta 0
+vbi_busy   dta 0
+mix_line   dta 0
+tile_floor dta 0
+tile_blue  dta 0
+tile_orange dta 0
+c_attr     dta 0
+thing_attr dta 0
+char_bit   dta 0
+strip      dta 0
+strips     dta 0
+upper_row  dta 0
+slide_from dta 0
+sd_first   dta 0
+sd_last    dta 0
 c_x        dta 0
 c_ent      dta 0
 c_floor    dta 0
 c_anim     dta 0
 c_tile     dta 0
-blit_x     dta 0
-blit_line  dta 0
-fill_w     dta 0
-fill_h     dta 0
 anim_phase dta 0
 anim_pos   dta 0
 anim_left  dta 0
 anim_scan  dta 0
-remap_tile dta 0
 tile_mode  dta 0
 slide_step  dta 0
 slide_lines dta 0

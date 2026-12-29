@@ -6,7 +6,7 @@ TARGET := bin/transition.xex
 all: $(TARGET)
 
 MUSIC := ../../../makeatarimusic
-FREE := 4a00-4e7f,8a60-8fff,9b00-9fff
+FREE := 9b00-9fff,b500-bfff
 ART := $(wildcard art/*.png)
 
 ../music/romek.asm: ../music/romek.py
@@ -15,7 +15,7 @@ ART := $(wildcard art/*.png)
 gfxdata.inc: tools/make_graphics.py art/spec.py levels.inc $(ART)
 	python3 tools/make_graphics.py
 
-assets/title.bin: tools/make_screens.py tools/pal_colours.txt art/title.png art/font_big.png art/font_small.png
+assets/title.bin: tools/make_screens.py tools/pal_colours.txt story.txt art/title.png art/font_big.png tiles/spec.py $(wildcard tiles/*.png)
 	python3 tools/make_screens.py
 
 $(TARGET): main.asm engine.asm screens.asm gfxdata.inc assets/title.bin ../music/romek.asm $(MUSIC)/player/player.asm | bin

@@ -1,14 +1,16 @@
 #!/usr/bin/env python3
-"""Packs art/title.png, art/font_big.png and art/font_small.png into assets/title.bin and assets/font-*.bin.
+"""Packs art/title.png into assets/title.bin; tiles/*.png, art/font_big.png and story.txt into assets/hidden.bin.
 
 title.bin is loaded under the operating system ROM: 24 pages picture (ANTIC mode E, 148 lines), then four pages of
 colours, one byte per line: COLPF0, COLPF1, COLPF2, COLBK.  COLPF0 = 0 marks a line whose rainbow the program makes."""
+import sys
+import textwrap
 from pathlib import Path
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parent.parent
 ART, OUT = ROOT / 'art', ROOT / 'assets'
-W, H, LOGO_ROWS = 160, 148, 52
+W, H = 160, 148
 LOGO = (255, 0, 255)
 PAL = [[tuple(bytes.fromhex(c)) for c in line.split()] for line in (ROOT / 'tools/pal_colours.txt').read_text().splitlines()[1:]]
 
@@ -78,15 +80,62 @@ def font_big():
             v = [code[im.getpixel((g * 8 + x, y))] for x in range(8)]
             out += bytes((v[0] << 6 | v[1] << 4 | v[2] << 2 | v[3], v[4] << 6 | v[5] << 4 | v[6] << 2 | v[7]))
     assert len(out) == 42 * 32
-    (OUT / 'font-big.bin').write_bytes(out)
+    return out
 
 
-def font_small():
-    im = Image.open(ART / 'font_small.png').convert('L')
-    out = bytes(sum((im.getpixel((g * 8 + x, y)) > 127) << 7 - x for x in range(8)) for g in range(64) for y in range(8))
-    (OUT / 'font-small.bin').write_bytes(out)
+POLISH = 'ąćęłńóśźżĄĆĘŁŃÓŚŹŻ'                   # characters 64-81 of the text font, made by TextFont in screens.asm
+
+
+def code(c):
+    return 64 + POLISH.index(c) if c in POLISH else ord(c) - 32 if ord(c) < 96 else ord(c)
+
+
+def story():
+    """Pages of at most 8 lines with 38 letters: screen codes, $FE = next line, $FF = end of the page."""
+    pages = (ROOT / 'story.txt').read_text(encoding='utf-8').strip().split('\n\n')
+    out, at = bytearray(), []
+    for page in pages:
+        lines = [l for part in page.split('\n') for l in textwrap.wrap(part, 38, break_on_hyphens=False)]
+        assert len(lines) <= 8, (len(lines), page)
+        at.append(len(out))
+        out += b'\xfe'.join(bytes(map(code, l)) for l in lines) + b'\xff'
+    return out, at
+
+
+def tiles():
+    """72 tiles: 48 bytes each, three strips of 16 lines; and a bit for each block of 4x8 that needs the fourth colour."""
+    sys.path.insert(0, str(ROOT / 'tiles'))
+    from spec import COLOURS, TILES
+    value = {COLOURS[n]: v for n, v in (('floor', 0), ('yellow', 1), ('green', 2), ('dark', 3), ('blue', 3), ('orange', 3))}
+    special = {COLOURS['blue'], COLOURS['orange']}
+    data, attr, inc, n = bytearray(), [], [], 0
+    for name, frames in TILES.items():
+        inc.append('T_%s = %d' % (name.upper(), n))
+        im = Image.open(ROOT / 'tiles' / (name + '.png')).convert('RGB')
+        for f in range(frames):
+            bits = 0
+            for strip in range(3):
+                for y in range(16):
+                    p = [im.getpixel((f * 12 + strip * 4 + x, y)) for x in range(4)]
+                    if special & set(p):
+                        bits |= 1 << strip * 2 + y // 8
+                    data.append(value[p[0]] << 6 | value[p[1]] << 4 | value[p[2]] << 2 | value[p[3]])
+            attr.append(bits)
+            n += 1
+    assert n == 72, n
+    return data, attr, inc
 
 
 title()
-font_big()
-font_small()
+font = font_big()
+data, attr, inc = tiles()
+text, pages = story()
+assert len(font) + len(text) <= 0xbf0
+# loaded to $4000, moved under the ROM: tiles to $C000, letters to $F400, the story behind them
+(OUT / 'hidden.bin').write_bytes(bytes(data).ljust(0xe00, b'\0') + (font + text).ljust(0xc00, b'\0'))
+with open(ROOT / 'screens.inc', 'w') as f:
+    f.write('; made by tools/make_screens.py\n' + '\n'.join(inc) + '\nSTORY_PAGES = %d\n' % len(pages))
+    f.write('tile_attr dta ' + ','.join(map(str, attr)) + '\n')
+    for part, op in (('lo', 'l'), ('hi', 'h')):
+        f.write('story_%s dta %s\n' % (part, ','.join('%s(STORY+%d)' % (op, a + len(font) - 0x500) for a in pages)))
+print('%d tiles, story %d bytes' % (len(attr), len(text)))

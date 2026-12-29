@@ -5,15 +5,16 @@ A native 6502 adaptation of NinaBirb's PuzzleScript game in
 MADS/XEX layout used by `atari/sokoban-3d`, while keeping that reference
 project unchanged.
 
-The title screen has its own four colours in every line and a rainbow that moves through the logo. Between the levels the
-name of the level swings on a sine wave, and Romek walks in below it; after a win he dances.
+The title opens from the middle, a rainbow and a band of light move through the logo, and Romek dances beside the chosen
+line of the menu. Between the levels the name of the level swings on a sine wave, and Romek walks in below it; after a win
+he dances. The story is typed letter by letter below a waving heading.
 
 ## Requirements
 
 - Atari XL/XE with 64 KB RAM (PAL or NTSC), or a compatible emulator. No VBXE. The program switches BASIC off itself.
 - MADS 2.x
 - GNU Make (optional)
-- Python 3 with Pillow, only after a change of a picture in `art/`, of a level, or of `../music/romek.py`
+- Python 3 with Pillow, only after a change of a picture, of `story.txt`, of a level, or of `../music/romek.py`
 
 ## Build
 
@@ -73,41 +74,53 @@ one with BASIC switched on.
 ## Music
 
 `../music/romek.py`, built with `../../../makeatarimusic`. The player (505 bytes) is part of the program and runs in the
-deferred vertical blank; the data lies in the free memory at `$4A00`, `$8A60` and `$9B00` (`FREE` in the Makefile). Sound
+deferred vertical blank; the data lies in the free memory at `$9B00` and `$B500` (`FREE` in the Makefile). Sound
 effects use voice 4 and silence the drums for that time (`mus_sfx`).
 
 ## Graphics
 
-All game pictures are hand-made pixel sheets in `art/`; `ART-BRIEF.md` is the order for the artist, `art/spec.py` lists
-names, sizes and frames, and `python3 art/check_art.py` checks the sheets. `tools/make_graphics.py` packs them, together
-with the maps of `levels.inc`, into `gfx.inc` and `gfxdata.inc` (generated, do not edit).
+All pictures are hand-made pixel sheets.
 
-The title and the two fonts are `art/title.png`, `art/font_big.png` and `art/font_small.png` (order: `ART-BRIEF-SCREENS.md`,
-check: `python3 art/check_screens.py`). `tools/make_screens.py` converts them to `assets/*.bin`; `tools/pal_colours.txt`
-holds the colours measured in Altirra.
+| Pictures | Order for the artist | List | Check |
+| --- | --- | --- | --- |
+| `tiles/`: the board, 12x16 pixels | `tiles/ART-BRIEF.md` | `tiles/spec.py` | `python3 tiles/check_tiles.py` |
+| `art/hero_*.png`: Romek, 10x20 pixels | `ART-BRIEF.md` | `art/spec.py` | `python3 art/check_art.py` |
+| `art/title.png`, `art/font_big.png` | `ART-BRIEF-SCREENS.md` | | `python3 art/check_screens.py` |
+
+`tools/make_screens.py` packs the title, the tiles, the big letters and `story.txt` into `assets/*.bin` and `screens.inc`;
+`tools/make_graphics.py` packs Romek and the maps of `levels.inc` into `gfx.inc` and `gfxdata.inc` (generated, do not
+edit). `tools/pal_colours.txt` holds the colours measured in Altirra. Menu and story use the letters of the Atari system;
+the program adds the Polish ones.
 
 Colour is a rule of the game, so every colour has one meaning:
 
 | Colour | Meaning |
 | --- | --- |
 | Yellow | goes back to its place when Romek leaves the room |
-| Light green | stays where it is |
+| Green | stays where it is |
 | Romek in full colour | can die and wakes up at the start |
-| Grey | a body that Romek left behind |
 | Blue | target for a crate |
 | Orange | deadly |
+| Dark brown | walls: they never move, so they have no colour |
 | Brown | floor, no meaning |
+
+A body that Romek left behind is a dark statue; its yellow or green heart shows which rule it follows.
 
 ## Port details
 
 - All 21 maps with the original two rooms of 13x13 fields.
 - `engine.asm` draws, `main.asm` holds the rules, the menus and the texts.
-- GTIA mode 10: 80 pixels per line, nine colours, tiles of 6x14 pixels. There are two palettes, because brown Romek and
-  green Romek need different colours; both exist for PAL and for NTSC, whose hues differ.
+- ANTIC mode 4 with a character set of its own for every row of the board, so the board is a picture of 156x208 pixels.
+  Five colours: floor, dark, yellow, green, and a fourth one that is blue or orange in each row. Row 6 of level 11 needs
+  both, there the lines alternate. The hues of PAL and NTSC differ, so both have their palette.
 - Romek is made of four players lying on top of each other, 10x20 pixels, single-line resolution. He breathes, walks,
   pushes, dies, wakes up and dances after a win.
 - Romek and a pushed object slide to the next field in six frames, in the vertical blank. Input is not blocked for longer.
-- Lamps, flag, target, deadly tiles, the passage and bodies are animated, a few fields per frame.
+- Flag, target, keys, deadly tiles, the passage and bodies are animated, a few fields per frame.
 - Only changed fields are drawn after a move or a change of the room, so the picture does not flash.
-- `screens.asm`: the title waits in the memory under the ROM (`$D800`) and is copied over the game picture when it is
-  needed. The waving letters are drawn by the processor behind the beam, all 20 in one frame on PAL and in two on NTSC.
+- Under the ROM wait the title (`$D800`), the tiles (`$C000`), the big letters and the story (`$F400`). The title is copied
+  over the board when it is needed.
+- `screens.asm`: the waving letters are drawn by the processor behind the beam, all 20 in one frame on PAL and in two on
+  NTSC.
+- The work in the vertical blank can last longer than a frame when the title takes the processor for its colours.
+  `vbi_busy` keeps it from starting inside itself.

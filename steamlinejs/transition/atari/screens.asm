@@ -10,20 +10,26 @@ wsp  = $a2              ; source of a letter
 
 TITLE_LINES = 148
 TITLE_ROM   = $d800     ; the title waits under the ROM: 24 pages picture, 4 pages colours
-TITLE_COL   = $6400     ; colours while the title is visible: COLPF0-2, COLBK
-FONT_BIG    = $7000     ; 42 letters of 2x16 bytes
-RAINBOW     = $8600     ; 128 bytes, the second half repeats the first
+TITLE_COL   = $5a00     ; colours while the title is visible: COLPF0-2, COLBK
+TITLE_SRC   = $4a00     ; the same without effects
+TITLE_HALF  = 74
+FONT_ROM    = $f400     ; 42 letters of 2x16 bytes, then the story
+FONT_BIG    = $6000     ; letters while a wave is prepared
+STORY       = $5800     ; pages of the story while it is told
+RAINBOW     = $8e00     ; 128 bytes, the second half repeats the first
 WAVE_BUF    = $4000     ; prepared letters: for each of 16 lines 20 left bytes, then 20 right bytes
 WAVE_MAP    = $5000     ; 48 lines of 40 bytes
-DLIST_WAVE  = $8820
+DLIST_WAVE  = $8d00
+DLIST_STORY = $8d80
 WAVE_LINES  = 48
+STORY_LINES = 8
 WAVE_END    = 61        ; VCOUNT just below the letters
 WAVE_BEGIN  = 34        ;   just above them
 HERO_FLOOR  = 133
 HERO_MIDDLE = 123
+HERO_STORY  = 0+8+16+48+8+STORY_LINES*11+24-19
 
-        org FONT_BIG
-        ins 'assets/font-big.bin'
+        org $7400
 
 ; ---- colours --------------------------------------------------------------
 ; PAL colour in A -> the same colour on this machine: on NTSC the hues are one step further
@@ -69,10 +75,8 @@ text_palette dta $ec,$8c,$ca,$0e,$00
 
 ; ---- title ----------------------------------------------------------------
 SetTitleDisplay
-        jsr HideHero
         lda #0
         sta SDMCTL
-        sta GPRIOR
         jsr WaitFrame
         lda #>TITLE_ROM
         sta wsp+1
@@ -88,54 +92,183 @@ st_part tya
         iny
         cpy #4
         bne st_part
-        lda #$c0
-        sta NMIEN
         ldx #0
-st_hue
-        lda TITLE_COL,x
+st_hue  lda TITLE_SRC,x         ; 0 is the mark for the rainbow
         beq st_logo
         jsr Hue
+        sta TITLE_SRC,x
+st_logo
+        .rept 3,#
+        lda TITLE_SRC+$100*[#+1],x
+        jsr Hue
+        sta TITLE_SRC+$100*[#+1],x
+        .endr
+        lda #0
         sta TITLE_COL,x
-st_logo lda TITLE_COL+$100,x
-        jsr Hue
         sta TITLE_COL+$100,x
-        lda TITLE_COL+$200,x
-        jsr Hue
         sta TITLE_COL+$200,x
-        lda TITLE_COL+$300,x
-        jsr Hue
         sta TITLE_COL+$300,x
         inx
         cpx #TITLE_LINES
         bne st_hue
-        ldx #51                 ; which lines get the rainbow?
-st_mark lda TITLE_COL,x
-        sta TITLE_COL+$c0,x     ; behind the 148 colours
-        dex
-        bpl st_mark
         jsr TextColours
-        jsr AnimateTitle
+        lda #0
+        sta title_open
+        sta title_shine
+        sta hero_push
+        sta hero_bump
+        sta hero_hide
+        sta slide_left
+        jsr BrownHero
+        lda #1
+        sta level_won           ; he dances
+        jsr PointAtMenu
+        lda #82
+        sta hero_x
         mwa #TitleDli VDSLST
         mwa #DLIST_TITLE SDLSTL
-        lda #$22
+        lda #$3a
         sta SDMCTL
         rts
-st_target dta $40,$50,$60,$64
+st_target dta $40,$50,$60,>TITLE_SRC
 st_pages  dta 10,10,4,4
 
+BrownHero                       ; sprites on a text screen
+        ldx #3
+bh_next lda palette,x
+        jsr Hue
+        sta PCOLR0,x
+        dex
+        bpl bh_next
+        lda #0
+        sta hero_type
+        lda #1
+        sta GPRIOR
+        lda #>PM_BASE
+        sta $d407
+        lda #2
+        sta $d01d
+        sta hero_show
+        rts
+
+PointAtMenu                     ; Romek stands beside the chosen line
+        inc hero_lock
+        ldx title_choice
+        lda menu_line,x
+        sta hero_line
+        sta hero_clear
+        dec hero_lock
+        rts
+menu_line dta 175,194
+
+; The picture opens from the middle, then the rainbow moves and sometimes a light runs down.
 AnimateTitle
-        lda RTCLOK2
+        inc title_time
+        ldx title_open
+        cpx #TITLE_HALF
+        bcs at_open
+        lda #3
+        sta title_count
+at_wide txa
+        clc
+        adc #TITLE_HALF
+        tax
+        jsr TitleLine           ; line 74+n
+        lda #TITLE_HALF-1
+        sec
+        sbc title_open
+        tax
+        jsr TitleLine           ; line 73-n
+        inc title_open
+        ldx title_open
+        cpx #TITLE_HALF
+        bcs at_open
+        dec title_count
+        bne at_wide
+        rts
+at_open lda title_time          ; one effect per frame: the picture leaves little time on NTSC
         lsr @
+        bcs at_sweep
         and #63
         tay
-        ldx #51
-at_line lda TITLE_COL+$c0,x
+        ldx #63
+at_line lda TITLE_SRC,x
         bne at_next
         lda RAINBOW,y
         sta TITLE_COL,x
 at_next iny
         dex
         bpl at_line
+        rts
+at_sweep
+        inc title_shine         ; a light runs down every ten seconds
+        lda title_shine
+        cmp #TITLE_LINES/3+6
+        bcs at_done
+        sta title_count
+        asl @
+        adc title_count         ; three lines per frame
+        sta title_count
+        ldy #3
+at_dark sec                     ; the lines behind the light
+        sbc #13
+        bcs at_restore
+        lda title_count
+        jmp at_light
+at_restore
+        tax
+        cpx #TITLE_LINES
+        bcs at_skip
+        jsr TitleLine
+at_skip inc title_count
+        lda title_count
+        dey
+        bne at_dark
+at_light
+        lda title_count
+        sec
+        sbc #3
+        tax
+        ldy #10
+at_bright
+        cpx #TITLE_LINES
+        bcs at_no_line
+        lda TITLE_SRC,x
+        beq at_b1
+        jsr Brighter
+        sta TITLE_COL,x
+at_b1   lda TITLE_SRC+$100,x
+        jsr Brighter
+        sta TITLE_COL+$100,x
+        lda TITLE_SRC+$200,x
+        jsr Brighter
+        sta TITLE_COL+$200,x
+at_no_line
+        dex
+        dey
+        bne at_bright
+at_done rts
+
+Brighter
+        cmp #2
+        bcc br_done             ; black stays black
+        sta wdp
+        and #$0f
+        cmp #$0b
+        bcs br_white
+        lda wdp
+        adc #4
+        rts
+br_white
+        lda wdp
+        ora #$0e
+br_done rts
+
+TitleLine                       ; line X in its normal colours
+        .rept 4,#
+        lda TITLE_SRC+$100*#,x
+        sta TITLE_COL+$100*#,x
+        .endr
         rts
 
 TitleDli
@@ -144,9 +277,6 @@ TitleDli
         pha
         tya
         pha
-        lda VCOUNT
-        cmp #60
-        bcs td_credit
         ldx #0
 td_line lda TITLE_COL+$300,x
         ldy TITLE_COL,x
@@ -160,17 +290,27 @@ td_line lda TITLE_COL+$300,x
         inx
         cpx #TITLE_LINES
         bne td_line
+        lda title_time
+        lsr @
+        and #63
+        tay
         sta WSYNC
-        lda COLBK
-        sta $d01a
-        jmp dli_end
-td_credit
-        lda #$08                ; grey on black
-        sta WSYNC
-        sta $d017
         lda #0
+        sta $d01a
+        lda COLOR3
+        sta $d019
+        ldx #40                 ; the two lines of the menu
+td_menu lda RAINBOW,y
+        sta WSYNC
         sta $d018
-        beq dli_ret
+        iny
+        dex
+        bne td_menu
+        sta WSYNC
+        ldy #$08                ; the credit: grey on black
+        sty $d017
+        stx $d018
+        jmp dli_ret
 dli_end lda COLOR0
         sta $d016
         lda COLOR0+1
@@ -189,9 +329,14 @@ dli_ret pla
 WaveScreen
         jsr HideHero
         lda #0
-        sta GPRIOR
         sta SDMCTL
         jsr WaitFrame
+        lda #>FONT_ROM
+        sta wsp+1
+        lda #>FONT_BIG
+        sta wdp+1
+        ldx #6
+        jsr RomCopy
         jsr ClearTextScreen
         mwa #WAVE_MAP dest_ptr
         ldx #8
@@ -251,25 +396,18 @@ ws_end
         sta wave_time
 
         jsr TextColours
-        ldx #3                  ; brown Romek
-ws_hero lda palette,x
-        jsr Hue
-        sta PCOLR0,x
-        dex
-        bpl ws_hero
+        jsr BrownHero
         lda #0
-        sta hero_type
         sta hero_push
         sta hero_bump
         sta hero_hide
         sta idle_lo
         sta idle_hi
         sta slide_left
-        lda #1
-        sta GPRIOR
-        sta hero_clear
+        sta wave_story
         lda #3
         sta hero_dir
+        sta hero_clear
         lda #HERO_FLOOR
         sta hero_line
         lda #15
@@ -277,11 +415,6 @@ ws_hero lda palette,x
         beq ws_walk
         lda #HERO_MIDDLE        ; he is already there and dances
 ws_walk sta hero_x
-        lda #>PM_BASE
-        sta $d407
-        lda #2
-        sta $d01d
-        sta hero_show
         mwa #WaveDli VDSLST
         mwa #DLIST_WAVE SDLSTL
         lda #$3a
@@ -293,7 +426,10 @@ WaveWait
         lda #0
         sta wave_armed
 ww_loop jsr WaveFrame
-        lda wave_armed
+        lda wave_story
+        beq ww_poll
+        jsr TypeStory
+ww_poll lda wave_armed
         bne ww_press
         lda STRIG0              ; first everything must be released
         beq ww_loop
@@ -334,6 +470,8 @@ wv_off  lda VCOUNT
         cmp #WAVE_END
         beq wv_off
         inc wave_time
+        lda wave_story
+        bne wv_grow
         lda wave_time           ; "FIRE" breathes
         lsr @
         lsr @
@@ -342,7 +480,7 @@ wv_off  lda VCOUNT
         lda wave_pulse,x
         jsr Hue
         sta COLOR0+2
-        lda wave_time           ; one more letter every third frame
+wv_grow lda wave_time           ; one more letter every third frame
         and #3
         bne wv_hero
         lda wave_shown
@@ -392,9 +530,9 @@ DrawLetter
         lda wave_char
         asl @
         adc wave_left
-        adc line_lo,y
+        adc wave_lo,y
         sta wdp
-        lda line_hi,y
+        lda wave_hi,y
         adc #>WAVE_MAP
         sta wdp+1
         ldx wave_char
@@ -437,6 +575,8 @@ wd_stripe
         jmp dli_end
 
         .align 64
+wave_lo :24 dta l(40*#)
+wave_hi :24 dta h(40*#)
 wave_sine dta b(sin(12,11,64))
 big_letters dta c'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789?!.:->'
 wave_pulse dta $c6,$c8,$ca,$cc,$ce,$cc,$ca,$c8
@@ -449,8 +589,166 @@ wave_shown dta 0
 wave_char  dta 0
 wave_time  dta 0
 wave_armed dta 0
+wave_story dta 0
+title_time dta 0
+title_open dta 0
+title_shine dta 0
+title_count dta 0
+story_page dta 0
+story_row dta 0
+story_col dta 0
+story_text dta c'HISTORIA ROMKA',0
+story_next dta c'FIRE - DALEJ',0
+story_menu dta c'FIRE - MENU',0
+
+; ---- the story: a page is typed letter by letter below the waving headline ----
+ShowDescription
+        lda #0
+        sta story_page
+        sta level_won
+        mwa #story_text str_ptr
+        jsr WaveScreen
+        lda #>[FONT_ROM+$500]
+        sta wsp+1
+        lda #>STORY
+        sta wdp+1
+        ldx #7
+        jsr RomCopy
+        inc wave_story
+        lda #0                  ; white letters on black
+        sta COLOR0+2
+        lda #$0c
+        sta COLOR0+1
+        lda #HERO_STORY
+        sta hero_line
+        mwa #DLIST_STORY SDLSTL
+sd_page jsr ClearTextScreen
+        lda #0
+        sta story_row
+        sta story_col
+        ldx story_page
+        lda story_lo,x
+        sta wsp
+        lda story_hi,x
+        sta wsp+1
+        cpx #STORY_PAGES-1
+        beq sd_last_page
+        mwa #story_next str_ptr
+        jmp sd_foot
+sd_last_page
+        mwa #story_menu str_ptr
+sd_foot lda #4
+        ldx #16                 ; behind the eight lines of 40 letters
+        ldy #0
+        jsr PrintAt
+        jsr WaveWait
+        lda story_row           ; the first FIRE shows the whole page
+        bmi sd_next
+sd_all  jsr TypeStory
+        lda story_row
+        bpl sd_all
+        jsr WaveWait
+sd_next inc story_page
+        lda story_page
+        cmp #STORY_PAGES
+        bcc sd_page
+        rts
+
+TypeStory                       ; one letter, wsp = the text
+        ldx story_row
+        bmi ts_done
+        ldy #0
+        lda (wsp),y
+        inc wsp
+        bne ts_same
+        inc wsp+1
+ts_same cmp #$fe
+        beq ts_line
+        bcs ts_end
+        pha
+        lda story_col
+        clc
+        adc wave_lo,x
+        sta wdp
+        lda wave_hi,x
+        adc #>SCREEN
+        sta wdp+1
+        pla
+        iny
+        sta (wdp),y
+        inc story_col
+ts_done rts
+ts_line lda #0
+        sta story_col
+        inc story_row
+        rts
+ts_end  lda #$ff
+        sta story_row
+        rts
+
+; The letters of the system and 18 Polish ones as characters 64-81
+TextFont
+        ldx #0
+tf_copy
+        .rept 4,#
+        lda $e000+$100*#,x
+        sta CHARSET+$100*#,x
+        .endr
+        inx
+        bne tf_copy
+        stx wsp                 ; x = number of the letter
+        mwa #[CHARSET+64*8] wdp
+tf_next ldx wsp
+        lda polish_base,x
+        sta math_temp
+        lda #0
+        asl math_temp
+        rol @
+        asl math_temp
+        rol @
+        asl math_temp
+        rol @
+        adc #>CHARSET
+        sta tf_from+2
+        lda math_temp
+        sta tf_from+1
+        ldy #7
+tf_from lda CHARSET,y
+        sta (wdp),y
+        dey
+        bpl tf_from
+        ldy polish_line,x
+        lda (wdp),y
+        ora polish_bits,x
+        sta (wdp),y
+        cpx #3                  ; the stroke of the l goes over two lines
+        beq tf_stroke
+        cpx #12
+        bne tf_step
+tf_stroke
+        iny
+        lda (wdp),y
+        ora #$70
+        sta (wdp),y
+tf_step lda wdp
+        clc
+        adc #8
+        sta wdp
+        inc wsp
+        lda wsp
+        cmp #18
+        bne tf_next
+        rts
+;                 a c e l n o s z z  A C E L N O S Z Z, bits and line of the mark
+polish_base dta c'acelnoszz',33,35,37,44,46,47,51,58,58
+polish_line dta 7,1,7,3,1,1,1,1,0,7,0,7,3,0,0,0,0,0
+polish_bits dta $06,$0c,$0c,$1e,$0c,$0c,$0c,$0c,$18,$06,$0c,$0c,$78,$0c,$0c,$0c,$0c,$18
 
 InitScreens
+        mwa #[PM_BASE+$400] dest_ptr
+        ldx #4
+        jsr ClearGamePages
+        jsr TextFont
         jsr MakeRainbow
         ldx #15
 is_next lda floor_pal,x
@@ -463,13 +761,13 @@ is_next lda floor_pal,x
         sta wave_shadow
         rts
 
-        .if * > $7a00
-        .error "the screens run into the story"
+        .if * > $7c00
+        .error "the screens run into the players"
         .endif
 
 ; One letter, X = its number, wdp = its first line: three empty lines, 16 lines, three empty lines.
 ; Six lines fit into one page of the index, then wdp moves on.
-        org $ba00
+        org $8e80
 CopyLetter
         .rept 22,#
         .if #<>0 .and #%6=0
@@ -496,9 +794,6 @@ CopyLetter
         .endr
         rts
 
-        org CHARSET
-        ins 'assets/font-small.bin'
-
         org DLIST_WAVE
         dta $70,$70,$70,$70
         dta $47,a(SCREEN)               ; LEVEL 7
@@ -511,3 +806,14 @@ CopyLetter
         dta $46,a(SCREEN+20)
         dta $20,$06,$70,$06
         dta $41,a(DLIST_WAVE)
+
+        org DLIST_STORY
+        dta $70,$f0
+        dta $4e,a(WAVE_MAP)
+        :WAVE_LINES-1 dta $0e
+        dta $70,$42,a(SCREEN)
+        :STORY_LINES-1 dta $20,$02
+        dta $20,$70,$70,$f0             ; Romek
+        dta $70,$70                     ; floor
+        dta $20,$46,a(SCREEN+320)
+        dta $41,a(DLIST_STORY)

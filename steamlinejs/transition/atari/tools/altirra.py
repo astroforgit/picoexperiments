@@ -36,7 +36,7 @@ def main():
     outdir.mkdir(parents=True, exist_ok=True)
     script = Path(args[1]).read_text() if len(args) > 1 else sys.stdin.read()
     lab = labels()
-    wdir = run(['powershell.exe', '-NoProfile', '-Command', '$env:TEMP']) + '\\romek-' + tv
+    wdir = run(['powershell.exe', '-NoProfile', '-Command', '$env:TEMP']) + '\\romek-' + tv + basic[1:]
     ldir = Path(run(['wslpath', wdir]))
     ldir.mkdir(parents=True, exist_ok=True)
     for f in list(ldir.glob('*.png')) + list(ldir.glob('debug.log')):
