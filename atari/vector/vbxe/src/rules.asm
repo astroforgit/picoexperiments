@@ -46,7 +46,7 @@ up      lda rt_v_l-1,y
 .proc run_start
         sta run_idx,x
         tay
-        lda #123
+        lda #120                ; (a beat of the music is 20)
         sta run_left,x
         lda #0
         sta run_left+1,x
@@ -61,9 +61,9 @@ up      lda rt_v_l-1,y
         sta run_dist+2,x
         sta run_turn,x
         sta run_turn+1,x
-        lda #<533
+        lda #<546
         sta run_inv,x
-        lda #>533
+        lda #>546
         sta run_inv+1,x
         lda rt_v_l,y
         sta run_v0,x
@@ -72,7 +72,10 @@ up      lda rt_v_l-1,y
         sta run_v0+1,x
         sta run_v+1,x
         ldy practice
-        lda start_len_l,y
+        cpy #ENDLESS
+        bne rs1
+        ldy #2
+rs1     lda start_len_l,y
         sta run_rem+1,x
         lda start_len_h,y
         sta run_rem+2,x
@@ -172,22 +175,66 @@ w3      dec run_left,x
 no      rts
 .endp
 
+ENDLESS = 6                     ; practice: nothing but waves
+
 ; the runner goes to the next obstacle
 .proc run_next
-        inc run_idx,x
-        lda run_idx,x
-        cmp #ROUTE_END
-        bne ok
-        lda #ROUTE_BACK
-        sta run_idx,x
+        lda run_turn
+        sta stt
+        lda run_turn+1
+        sta stt+1
+        ldx run_idx
+        jsr next_idx
+        stx run_idx
+        lda stt
+        sta run_turn
+        lda stt+1
+        sta run_turn+1
+        ldx #0
+        jmp run_load
+.endp
+; X = the obstacle after X; stt = turn of the course
+.proc next_idx
+        jsr one
+        lda practice
+        cmp #ENDLESS
+        bne done
+        lda mode
+        beq done
+        lda rt_theme,x
+        cmp #8
+        beq done
+        clc                     ; everything else is skipped; the goals go on from here
+        lda stt
+        adc rt_goal_l-1,x
+        sta stt
+        lda stt+1
+        adc rt_goal_h-1,x
+        sta stt+1
+n1      jsr one
+        lda rt_theme,x
+        cmp #8
+        bne n1
+        sec
+        lda stt
+        sbc rt_goal_l-1,x
+        sta stt
+        lda stt+1
+        sbc rt_goal_h-1,x
+        sta stt+1
+done    rts
+one     inx
+        cpx #ROUTE_END
+        bne done
+        ldx #ROUTE_BACK
         clc
-        lda run_turn,x
+        lda stt
         adc #<ROUTE_TURN
-        sta run_turn,x
-        lda run_turn+1,x
+        sta stt
+        lda stt+1
         adc #>ROUTE_TURN
-        sta run_turn+1,x
-ok      jmp run_load
+        sta stt+1
+        rts
 .endp
 
 .proc fly_start                 ; practice = first stage - 1
@@ -218,7 +265,11 @@ ok      jmp run_load
         asl @
         asl @
         adc practice
-        ldx #0
+        cmp #ENDLESS*5
+        bne fs1
+        lda #10                 ; the first wave
+fs1     ldx #0
+        stx flashq
         jmp run_start
 .endp
 
@@ -263,6 +314,7 @@ s       asl t0
 big     rts
 .endp
 
+ORBIT = 43                      ; .83 of the radius
 ; one step of the game
 .proc rules_step
         inc ticks
@@ -307,7 +359,19 @@ level   lda bank
         dec bank
         jmp h2
 l1      inc bank
-h2      lda stick
+h2      ldx run_idx             ; waves: the ship is held on one orbit, as in Super Hexagon
+        lda rt_theme,x
+        cmp #8
+        bne unheld
+        lda rk
+        cmp #ORBIT
+        beq h4
+        bcs inward
+        inc rk
+        bcc h4
+inward  dec rk
+        bcs h4
+unheld  lda stick
         and #1
         beq h3
         lda rk
@@ -427,7 +491,12 @@ b1      lsr t1
         lda #SFX_CRASH
         jmp sfx_start
 free    ldx run_idx
-        lda rt_kind,x
+        lda rt_theme,x
+        cmp #8
+        bne f0
+        lda #3                  ; the lines flash with every wall of a wave
+        sta flashq
+f0      lda rt_kind,x
         cmp #K_HOLE
         bne f1
         lda #SFX_GATE
@@ -705,7 +774,7 @@ no      clc
 .endp
 
 ; ------------------------------------------------------------ camera: bends of the tunnel
-WARPBEND = 110
+WARPBEND = 140
 .proc camera
         sec                     ; faster than the stage: 0..255 for 135 %
         ldx run_idx
@@ -740,8 +809,12 @@ b1      lsr @
         rol @
         bcc b2
 full    lda #255
-b2      ldy rt_slot,x           ; a warp and the end of it: smaller bends, to see what comes
-        cpy #10
+b2      ldy rt_slot,x
+        cpy #12                 ; the roller coaster has its own track
+        bcc b2_
+        lda #0
+        beq b3
+b2_     cpy #10                 ; a warp and the end of it: smaller bends, to see what comes
         bcc b3
         cmp #WARPBEND
         bcc b3
@@ -799,12 +872,12 @@ c9      lda boost               ; soft = what is left for the calm bends
         sta soft
         ldx bend1+1
         lda sin8+64,x           ; cos (sin8 is a table of 256 + 64)
-        ldy #56
+        ldy #96
         jsr smul
         sta xa
         ldx bend2+1
         lda sin8,x
-        ldy #24
+        ldy #44
         jsr smul
         clc
         adc xa
@@ -814,7 +887,7 @@ c9      lda boost               ; soft = what is left for the calm bends
         sbc #28
         tax
         lda sin8,x
-        ldy #50
+        ldy #90
         jsr smul
         sta ya
         ldx angle+1             ; turned with the tunnel
@@ -853,10 +926,10 @@ c9      lda boost               ; soft = what is left for the calm bends
         jsr smul
         sta bendy
         ldy boost
-        beq done
+        beq track
         ldx bend3+1             ; a dive: it drops away below, up and down
         lda sin8,x
-        ldy #34
+        ldy #58
         jsr smul
         clc
         adc #46
@@ -867,12 +940,12 @@ c9      lda boost               ; soft = what is left for the calm bends
         sta bendy
         ldx bend1+1             ; and from side to side, with a faster swing in it
         lda sin8,x
-        ldy #78
+        ldy #110
         jsr smul
         sta xa
         ldx bend2+1
         lda sin8,x
-        ldy #26
+        ldy #50
         jsr smul
         clc
         adc xa
@@ -881,5 +954,79 @@ c9      lda boost               ; soft = what is left for the calm bends
         clc
         adc bendx
         sta bendx
-done    rts
+; the track that the course gives: from the last obstacle's bend to the next one's
+track   ldx run_idx
+        ldy run_acc+1
+        lda smooth,y
+        sta t3
+        eor #$ff
+        tay
+        lda rt_bx-1,x
+        jsr smul
+        sta xa
+        ldx run_idx
+        ldy t3
+        lda rt_bx,x
+        jsr smul
+        clc
+        adc xa
+        ldy bendx
+        ldx #112
+        jsr limited
+        sta bendx
+        ldx run_idx
+        lda t3
+        eor #$ff
+        tay
+        lda rt_by-1,x
+        jsr smul
+        sta xa
+        ldx run_idx
+        ldy t3
+        lda rt_by,x
+        jsr smul
+        clc
+        adc xa
+        ldy bendy
+        ldx #88
+        jsr limited
+        sta bendy
+        ldx run_idx             ; the loop: the sky turns once around
+        lda rt_slot,x
+        cmp #13
+        lda #0
+        bcc noloop
+        lda t3
+        lsr @
+        ldy rt_slot,x
+        cpy #14
+        bne noloop
+        ora #$80
+noloop  clc
+        adc angle+1
+        sta skyang
+        rts
+; A + Y (signed), at most +-X
+limited stx xb
+        sty yb
+        clc
+        adc yb
+        bvc lim1
+        bmi lim2                ; too large: (the sign is wrong)
+        bpl lim3
+lim1    bmi lim4
+        cmp xb
+        bcc lim5
+lim2    lda xb
+        rts
+lim4    eor #$ff
+        clc
+        adc #1
+        cmp xb
+        bcc lim6
+lim3    lda xb
+lim6    eor #$ff
+        clc
+        adc #1
+lim5    rts
 .endp

@@ -2,7 +2,7 @@
 //   A pilot sees an obstacle when the last one is behind the ship and it is near enough, needs time to react, aims
 //   for the nearest way through that looks wide enough, and makes mistakes: in the angle, in the radius and about where
 //   a moving part will be.  (With the marks on,
-//   the argument "marks", 40 % less of the last kind.)  Time that is left is used to correct them.  Two more never make mistakes but never leave the wall or the middle.
+//   the argument "marks", 40 % less of the last kind.)  Inside a wave the next wall is seen before the last one is passed.  Time that is left is used to correct them.  Two more never make mistakes but never leave the wall or the middle.
 const marks = process.argv.includes('marks');      // the marks of the title menu, off as in the game
 const X = require('../tools/reference.cjs');
 const flights = +process.argv[2] || 600, N = 100, route = X.route(0, 260);
@@ -43,11 +43,12 @@ function fly(p, first, died, seen, inner, count = N) {
   let angle = 0, rad = .83;
   for (let n = first; n < first + count; n++) {
     const g = route[n], f = free(n), sight = Math.min(g.delay, SIGHT / ((g.speed + (n ? route[n - 1].speed : g.speed)) / 2));
-    const ticks = Math.max(0, (Math.min(g.delay, sight) - p.react * (.8 + .4 * rnd())) * 50);
+    const ticks = Math.max(0, (Math.min(g.delay, sight) - p.react * (.8 + .4 * rnd()) * (g.wave && route[n - 1].wave ? .4 : 1)) * 50);
     let best = 1e9, to = null, used = 0;
     const now = angle + g.goal;
     for (const c of f) {
-      if (c[1] < p.lo * .92 || c[1] > p.hi * .92) continue;
+      if (g.held && Math.abs(c[1] - .805) > .01) continue;         // held on the orbit
+      if (!g.held && c[1] < p.lo * .92 || c[1] > p.hi * .92) continue;
       const need = Math.max(Math.abs(wrap(c[0] - now)) / SPIN, Math.abs(c[1] - rad) / CLIMB), cost = need + c[2] + (need > ticks ? 200 : 0);
       if (cost < best) { best = cost; to = c; used = need }
     }
@@ -59,7 +60,8 @@ function fly(p, first, died, seen, inner, count = N) {
     if (rnd() < p.slip) { died[n]++; return n - first }          // not looking
     angle += Math.sign(turn) * Math.min(Math.abs(turn), ticks * SPIN);
     rad = Math.min(.92, Math.max(0, rad + Math.sign(climb) * Math.min(Math.abs(climb), ticks * CLIMB)));
-    inner[0] += rad < .45; inner[1]++;
+    if (g.held) rad = .83;
+    if (!g.held) { inner[0] += rad < .45; inner[1]++ }
     if (X.hit(n, rad, angle, 0)) { died[n]++; return n - first }
   }
   return count;
@@ -88,6 +90,7 @@ if (!only) {                    // every pilot is a process of its own
     console.log('   survives a stage (%):', result[name].stages.map(x => Math.round(100 * x)).join(' '));
     result[name].warp = Math.max(...[...Array(N).keys()].filter(n => route[n].warp).map(risk));
     if (name === 'beginner') console.log('   risk in the warps (%):', [...Array(N).keys()].filter(n => route[n].warp).map(n => Math.round(risk(n))).join(' '));
+    if (name !== 'good') console.log('   risk in the waves (%):', [...Array(N).keys()].filter(n => route[n].wave).map(n => Math.round(risk(n))).join(' '));
     if (name === 'beginner') console.log('   risk of the first ten (%):', [...Array(10).keys()].map(n => Math.round(risk(n))).join(' '));
     console.log('   hardest:', [...Array(N).keys()].sort((a, b) => risk(b) - risk(a)).slice(0, 12)
       .map(n => `${n} ${route[n].kind}${route[n].hole ? route[n].gate : ''} ${risk(n).toFixed(0)}%`).join(', '));
@@ -95,14 +98,16 @@ if (!only) {                    // every pilot is a process of its own
   delete result[name].far; console.log(JSON.stringify(result[name]));
 }
 function judge() {
-const b = result.beginner, a = result.average, mean = (x, from) => x.slice(from, from + 4).reduce((p, q) => p + q) / 4;
+const b = result.beginner, a = result.average, mean = (x, from) => x.slice(from, from + 5).reduce((p, q) => p + q) / 5;
 const checks = {
   'a flight along the wall ends soon': result['at the wall'].median < 6,
   'a flight in the middle ends soon': result['in the middle'].median < 6,
   'the first stage is easy (beginner >= 78 %)': b.stages[0] >= .78,
   'every obstacle in a warp is easy (beginner: at most 12 % risk)': b.warp <= 12,
-  'every round is harder than the one before': [0, 4, 8].every(k => mean(b.stages, k) > mean(b.stages, k + 4)),
-  'the ship is near the middle for a quarter to two thirds of the obstacles': a.inner > .25 && a.inner < .67 };
+  'on the roller coaster the middle is never safe twice running': route.slice(0, 240).every((g, n) => !g.coaster || !route[n + 1].coaster
+    || [n, n + 1].some(k => [...Array(12).keys()].every(i => X.hit(k, 0, i * TAU / 12, 0)))) ,
+  'every round is harder than the one before': [0, 5, 10].every(k => mean(b.stages, k) > mean(b.stages, k + 5)),
+  'the ship is near the middle for a quarter to two thirds of the free flight': a.inner > .25 && a.inner < .67 };
 let bad = 0;
 for (const k in checks) { console.log(checks[k] ? 'ok    ' : 'FAILED', k); bad |= !checks[k] }
 process.exit(bad);

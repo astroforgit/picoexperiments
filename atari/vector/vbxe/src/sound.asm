@@ -24,9 +24,17 @@ no      rts
         lda mode                ; pause: silence
         cmp #2
         beq quiet
+        lda ahead               ; the silent frame at the start of a pause is given back
+        beq go
         lda #0
+        sta ahead
+        rts
+go      lda #0
         beq set
-quiet   lda #1
+quiet   lda mus_mute            ; the music waits too: it has to stay on the beat of the walls
+        bne still
+        lda #1
+        sta ahead
 set     ora muted
         sta mus_mute
         lda mus_sfx
@@ -44,8 +52,10 @@ set     ora muted
 end     sta AUDC4
         sta mus_sfx
 music   jmp mus_frame
+still   rts
 .endp
 muted   dta 0
+ahead   dta 0
 sfx_from dta 0,fx_gate-sfx_data,fx_crash-sfx_data,fx_begin-sfx_data,fx_warp-sfx_data
 sfx_data                        ; pairs AUDF, AUDC, 0 = end
         dta 40,$84, 30,$85, 22,$84, 30,$83, 42,$82, 60,$81, 0

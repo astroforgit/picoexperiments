@@ -58,10 +58,16 @@ The shapes of the obstacles and the tables of collisions come from the JavaScrip
 and a crossing is judged at exactly its tick.
 
 The course itself is the Atari version's own: `tools/balance.cjs` says which obstacle comes when (`rounds`), what the
-tunnel does there (`state`: calm, narrow, dive, carousel, warp), the speeds, the time and the walls with holes (`gates`).
+tunnel does there (`state`: calm, narrow, dive, carousel, warp, wave), the speeds, the time and the walls with holes (`gates`).
 Something always closes the edge for a while, then something else the middle, so neither place is safe for long.
 The calm parts are as fast as the dives of the first version were (318 km/h); a dive is half as fast again and more.
-Twice in 20 obstacles comes a **warp**: 2.5 times the normal speed in a yellow tunnel, with few and easy obstacles that
+Most of the course is made of **waves** (`waves`, state `v`) as in Super Hexagon: walls in a steady beat whose way through
+moves by a pattern (spiral, left and right, zigzag, leap). The ship is held on one orbit there, so only left and right
+count, and the next walls are visible inside each other. All walls come on the beat of the music (20 ticks) or half of it,
+and the lines flash with each one. The title also offers waves without end (`FALE BEZ KONCA`), with a record of their own.
+The **roller coaster** (`coaster`, states `u d s l L e`) climbs slowly, falls fast, throws the tunnel aside and flies loops, in
+which the sky turns once around; the ship flies freely there. `bx`, `by` give the track of every obstacle.
+Once in 25 obstacles comes a **warp**: 2.5 times the normal speed in a yellow tunnel, with few and easy obstacles that
 need only a small move (`warp`, state `w`). It cannot be much faster: above 300 m/s the rings would seem to run backwards.
 If chosen on the title, four marks show the nearest safe opening of the next obstacle: gold, and white when the ship will pass.
 Change the numbers there and build again; drawing, collisions and tests follow.
@@ -72,6 +78,8 @@ Change the numbers there and build again; drawing, collisions and tests follow.
   degree, half a step of the radius) they may differ; elsewhere at most 0.2 % may.
 - `test_flight.py STAGE FRAMES [ntsc] [idx=N]`: the game flies itself: no crash, no streaks, nothing written outside of
   its own memory, and how many pictures were late.
+- `test_drawing.py FIRST COUNT`: is the way through where it is drawn? (The collisions alone would not notice.)
+- `test_waves.py SECONDS OUT.png`: the endless waves, the beat of walls and music, also after a pause.
 - `test_screens.py OUT.png`: title, pause, crash, end panel, new starts.
 - `simulate.cjs [FLIGHTS] [marks]`: simulated pilots (beginner, average, good, one who stays at the wall, one in the middle)
   fly the course. Shows how likely they survive each stage and which obstacles are hardest, and checks that the

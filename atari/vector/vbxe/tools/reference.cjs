@@ -20,13 +20,17 @@ const X = vm.runInContext(code + `;({
     const [a, b] = point([0, 0, 1], da, depth);
     return !hull.some(([x, y]) => Math.hypot(x - a, y + rad - b) > size) },
   at: n => route[n], hull })`, world);
-const B = require('./balance.cjs'), plain = X.route, one = X.gate, hits = X.hit;
+const B = require('./balance.cjs'), plain = X.route, one = X.gate, one1 = X.one, hits = X.hit;
 X.route = (first, n) => { const r = plain(first, n); B.apply(r, first); return r };
 X.gate = (type, rad, da) => {       // a wall: is the whole ship inside one of its holes
   const g = B.gates[type];
   for (let i = 0; i < g.count; i++) if (X.hole1(g, rad, da + i * Math.PI * 2 / g.count)) return true;
   return false };
-X.hit = (n, rad, a, dt) => X.at(n).hole ? !X.gate(X.at(n).gate, rad, a + X.at(n).goal) : hits(n, rad, a, dt);
+// the walls of the waves: parts like those of the prototype's 'wall'
+X.slices = (w, goal, rad, a) => {
+  for (let i = 0; i < w.count; i++) if (one1({ a: a + goal + (i + .5) * Math.PI * 2 / w.count, half: w.half, style: 'wall' }, rad, 0)) return true;
+  return false };
+X.hit = (n, rad, a, dt) => B.sectors[X.at(n).kind] ? X.slices(B.sectors[X.at(n).kind], X.at(n).goal, rad, a) : X.at(n).hole ? !X.gate(X.at(n).gate, rad, a + X.at(n).goal) : hits(n, rad, a, dt);
 X.hole1 = (g, rad, da) => {         // one hole with its middle at angle da
   if (!g.web) return one(g.depth, g.size, rad, da);
   const h = Math.PI / g.count;      // the field between two threads, outside of the cross thread
@@ -55,8 +59,8 @@ if (require.main === module) {
   out.maze = ks.map(k => edge(d => X.one({ a: d, half: Math.PI - .62, style: 'wall' }, rad(k), 0)));
   out.gate = Object.fromEntries(X.gates.map((g, s) => [s, ks.map(k => edge(d => X.hole1(g, rad(k), d)))]));
   out.gates = X.gates;
-  out.route = route.map(({ hole, kind, lv, sign, goal, t, delay, speed, v0, base, slot, fall, ride, core, gate, warp }) =>
-    ({ hole, kind, lv, sign, goal, t, delay, speed, v0, base, slot, fall, ride, core, gate, warp }));
+  out.route = route.map(({ hole, kind, lv, sign, goal, t, delay, speed, v0, base, slot, fall, ride, core, gate, warp, wave, coaster, bx, by }) =>
+    ({ hole, kind, lv, sign, goal, t, delay, speed, v0, base, slot, fall, ride, core, gate, warp, wave, coaster, bx, by }));
   fs.writeFileSync(path.join(__dirname, '../gen/reference.json'), JSON.stringify(out));
   if (process.argv[2]) {
     for (const k of ['blade', 'wall', 'tooth']) out[k].forEach((r, i) => console.log(k, out[k + 'Halves'][i],

@@ -10,7 +10,7 @@ seed, count = (sys.argv[1:] + ['1', '3000'][len(sys.argv) - 1:])[:2]
 cases = json.loads(subprocess.run(['node', str(ROOT / 'tests/hits.cjs'), seed, count], capture_output=True, text=True, check=True).stdout)
 a = game(); a.run_frames(240)
 r, L = a.mem.ram, a.L
-kinds = 'fan rim wall swing iris teeth split slalom maze pulse wide arch debris hole'.split()
+kinds = 'fan rim wall swing iris teeth split slalom maze pulse wide arch debris hole claw trio duo'.split()
 r[0xd40e] = 0
 bad, soft, seen = [], 0, Counter()
 r[L['RUN_TURN']] = r[L['RUN_TURN'] + 1] = 0

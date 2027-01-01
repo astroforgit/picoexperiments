@@ -183,6 +183,11 @@ sfx     .ds 1
 sfxt    .ds 1
 hint    .ds 1
 control .ds 1                   ; chosen on the title: 1 left and right, 2 up and down are turned over
+roll    .ds 1                   ; the sky turns in a loop
+skyang  .ds 1
+flashq  .ds 1                   ; pictures until the flash of the lines ends
+stt     .ds 2
+best2   .ds 2                   ; record of the endless waves
 marksw  .ds 1                   ; chosen on the title: 1 = marks at the way through (0 at the start)
 menurow .ds 1                   ; line of the title that left and right change
 mkon    .ds 1                   ; marks at the way through: shown, place, distance, colour

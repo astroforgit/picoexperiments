@@ -205,7 +205,7 @@ c0_     tya
         bpl c2_
         clc                     ; line 0: first stage
         adc practice
-        cmp #6
+        cmp #ENDLESS+1
         bcs t3_
         sta practice
         bcc t2_
@@ -250,7 +250,11 @@ f1_     ora t1
         lda #$1c
         jsr newkey
         bcc steps
-halt    lda #2
+halt    jsr steps               ; the time until now still counts, or the music would be ahead
+        lda mode
+        cmp #1
+        bne nostep
+        lda #2
         sta mode
         jsr panel_pause
         jmp panel_on

@@ -154,8 +154,9 @@ M_TIME  = 7
 M_KEYS  = 8
 M_STEER = 9
 M_MARKS = 13
-msg_l   dta l(m0),l(m1),l(m2),l(m3),l(m4),l(m5),l(m6),l(endtext),l(m8),l(m9),l(m10),l(m11),l(m12),l(m13),l(m14)
-msg_h   dta h(m0),h(m1),h(m2),h(m3),h(m4),h(m5),h(m6),h(endtext),h(m8),h(m9),h(m10),h(m11),h(m12),h(m13),h(m14)
+M_ENDLESS = 15
+msg_l   dta l(m0),l(m1),l(m2),l(m3),l(m4),l(m5),l(m6),l(endtext),l(m8),l(m9),l(m10),l(m11),l(m12),l(m13),l(m14),l(m15)
+msg_h   dta h(m0),h(m1),h(m2),h(m3),h(m4),h(m5),h(m6),h(endtext),h(m8),h(m9),h(m10),h(m11),h(m12),h(m13),h(m14),h(m15)
 m0      dta d'START',$ff
 m1      dta d'PE',PL_L,d'NY LOT',$ff
 m2      dta d'TRENING: ETAP '
@@ -166,6 +167,7 @@ m10     dta d'ODWR',PL_O,d'CONE: ',$5e,$5f,$ff
 m11     dta d'ODWR',PL_O,d'CONE: ',$5c,$5d,$ff
 m12     dta d'ODWR',PL_O,d'CONE: ',$5e,$5f,d' ',$5c,$5d,$ff
 m13     dta d'ZNACZNIKI: NIE',$ff
+m15     dta d'FALE BEZ KO',PL_N,d'CA',$ff
 m14     dta d'ZNACZNIKI: TAK',$ff
 m4      dta d'PAUZA',$ff
 m5      dta d'FIRE: DALEJ   ESC: KONIEC',$ff
@@ -275,6 +277,9 @@ s1      sta ps_w+3,x
         ldx #M_FULL
         lda practice
         beq t1_
+        ldx #M_ENDLESS
+        cmp #ENDLESS
+        beq t1_
         clc
         adc #$11
         sta m2n
@@ -343,27 +348,38 @@ rowy    dta 67,76,85
         jmp par_bank
 .endp
 .proc panel_end
-        lda practice            ; a full flight counts for the record
+        ldy #0                  ; a full flight and the endless waves have records
+        lda practice
+        beq e0
+        cmp #ENDLESS
         bne e1
-        lda best
+        ldy #best2-best
+e0      lda best,y
         cmp secs
-        lda best+1
+        lda best+1,y
         sbc mins
         bcs e1
         lda secs
-        sta best
+        sta best,y
         lda mins
-        sta best+1
-e1      lda mins
+        sta best+1,y
+e1      tya
+        pha
+        lda mins
         ldx #5
         jsr two
         lda secs
         ldx #8
         jsr two
-        lda best+1
+        pla
+        pha
+        tay
+        lda best+1,y
         ldx #19
         jsr two
-        lda best
+        pla
+        tay
+        lda best,y
         ldx #22
         jsr two
         jsr panel_clear
@@ -584,8 +600,9 @@ turn    ldy #9
 say     ldx run_idx
         lda rt_theme,x
         cmp #7
-        bne say2
-        ldy #10
+        bcc say2
+        adc #2                  ; (C = 1) warp 10, wave 11
+        tay
 say2    lda sec_l,y
         sta p0
         lda sec_h,y
@@ -606,13 +623,16 @@ y1      lda (p0),y
         jsr two
 y2      lda practice
         beq y3
+        cmp #ENDLESS
+        beq y4
         lda #$34
         sta hudnew+7
         rts
+y4      lda #0
 y3      sta hudnew+7
         rts
-sec_l   dta l(sec0),l(sec1),l(sec2),l(sec3),l(sec4),l(sec5),l(sec6),l(sec7),l(sec8),l(sec9),l(sec10)
-sec_h   dta h(sec0),h(sec1),h(sec2),h(sec3),h(sec4),h(sec5),h(sec6),h(sec7),h(sec8),h(sec9),h(sec10)
+sec_l   dta l(sec0),l(sec1),l(sec2),l(sec3),l(sec4),l(sec5),l(sec6),l(sec7),l(sec8),l(sec9),l(sec10),l(sec11),l(sec12)
+sec_h   dta h(sec0),h(sec1),h(sec2),h(sec3),h(sec4),h(sec5),h(sec6),h(sec7),h(sec8),h(sec9),h(sec10),h(sec11),h(sec12)
 sec0    dta d'    ETAP      '
 sec1    dta d'    GARD',PL_L,d'O    '
 sec2    dta d'   KARUZELA   '
@@ -622,6 +642,8 @@ sec5    dta d'    PROSTA    '
 sec6    dta d'    GOTOWY    '
 sec7    dta d'   ',$5c,d' ',PL_S,d'RODEK   '
 sec8    dta d'   ',$5d,d' BRZEG    '
+sec12   dta d'    KOLEJKA   '
+sec11   dta d'     FALA     '
 sec10   dta d'     WARP     '
 sec9    dta d'  ',$5e,d' OBR',PL_O,d'T ',$5f,d'   '
 .endp
@@ -728,8 +750,13 @@ hudcol  dta 0,0,4, 0,0,4, 240,248,255, 255,210,74       ; border; 1 background, 
         beq same
         sta theme
         cmp #7
-        bne nowarp
-        lda #SFX_WARP
+        bcc nowarp
+        lda #SFX_WARP           ; a wave begins with the sound of the start
+        ldx theme
+        cpx #7
+        beq snd
+        lda #SFX_BEGIN
+snd
         jsr sfx_start
 nowarp  lda #0
         sta thpos
@@ -818,7 +845,30 @@ markcol ldx mkcol
 mkold   dta 0
 marktab dta 255,98,52, 255,200,60, 255,255,255
 ; a pulse of light runs along the lines, from the far end to the ship
-light   lda ticks
+light   lda flashq              ; a wall of a wave: all lines flash for two pictures
+        beq li0
+        dec flashq
+        cmp #2
+        jeq li9
+        ldy theme
+        bcc lf1
+        lda fl,y
+        sta p0
+        lda #>[WINDOW+(V_FLASH&$fff)]
+        sta p0+1
+        bne lf2
+lf1     lda th_l,y
+        adc #C_RIM*3            ; (C = 0)
+        sta p0
+        lda th_h,y
+        adc #0
+        sta p0+1
+lf2     lda #255
+        sta pulse
+        lda #C_RIM
+        ldx #5
+        bne li6
+li0     lda ticks
         lsr @
         lsr @
         and #15
@@ -858,7 +908,9 @@ li2     lda pulse
         sta p0+1
         lda pulse
         adc #C_RIM
-li5     pha
+li5     ldx #1
+li6     stx lin
+        pha
         ldy #VB_PSEL
         lda #1
         sta (VB),y
@@ -867,14 +919,15 @@ li5     pha
         sta (VB),y
         lda #V_THEMES >> 12
         jsr setbank
-        ldx #1
+        ldx lin
         jsr colours_init.copy
         jmp par_bank
 li9     rts
-fl      :8 dta l([V_FLASH+#*15])
+lin     dta 1
+fl      :10 dta l([V_FLASH+#*15])
 outcol  dta 7,9,30, 255,255,255, 80,255,110
-th_l    dta l([WINDOW+(V_THEMES&$fff)]),l([WINDOW+(V_THEMES&$fff)]+384),l([WINDOW+(V_THEMES&$fff)]+768),l([WINDOW+(V_THEMES&$fff)]+1152),l([WINDOW+(V_THEMES&$fff)]+1536),l([WINDOW+(V_THEMES&$fff)]+1920),l([WINDOW+(V_THEMES&$fff)]+2304),l([WINDOW+(V_THEMES&$fff)]+2688)
-th_h    dta h([WINDOW+(V_THEMES&$fff)]),h([WINDOW+(V_THEMES&$fff)]+384),h([WINDOW+(V_THEMES&$fff)]+768),h([WINDOW+(V_THEMES&$fff)]+1152),h([WINDOW+(V_THEMES&$fff)]+1536),h([WINDOW+(V_THEMES&$fff)]+1920),h([WINDOW+(V_THEMES&$fff)]+2304),h([WINDOW+(V_THEMES&$fff)]+2688)
+th_l    dta l([WINDOW+(V_THEMES&$fff)]),l([WINDOW+(V_THEMES&$fff)]+384),l([WINDOW+(V_THEMES&$fff)]+768),l([WINDOW+(V_THEMES&$fff)]+1152),l([WINDOW+(V_THEMES&$fff)]+1536),l([WINDOW+(V_THEMES&$fff)]+1920),l([WINDOW+(V_THEMES&$fff)]+2304),l([WINDOW+(V_THEMES&$fff)]+2688),l([WINDOW+(V_THEMES&$fff)]+3072),l([WINDOW+(V_THEMES&$fff)]+3456)
+th_h    dta h([WINDOW+(V_THEMES&$fff)]),h([WINDOW+(V_THEMES&$fff)]+384),h([WINDOW+(V_THEMES&$fff)]+768),h([WINDOW+(V_THEMES&$fff)]+1152),h([WINDOW+(V_THEMES&$fff)]+1536),h([WINDOW+(V_THEMES&$fff)]+1920),h([WINDOW+(V_THEMES&$fff)]+2304),h([WINDOW+(V_THEMES&$fff)]+2688),h([WINDOW+(V_THEMES&$fff)]+3072),h([WINDOW+(V_THEMES&$fff)]+3456)
 .endp
 
 ; ------------------------------------------------------------ input

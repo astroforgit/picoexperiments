@@ -350,12 +350,12 @@ s4      sec
         sbc #38
         sta ceny
         ldx theme               ; which one, and where
-        cpx #8
+        cpx #10
         bcc s5
         ldx #0
 s5      lda angle
         sta ang
-        lda angle+1
+        lda skyang
         clc
         adc gdir,x
         sta ang+1
@@ -386,7 +386,7 @@ s6      lda skyl,y
         cpx #2
         bne s6
 ; the turn: cosine and sine without signs, and the signs of the four products
-        lda angle+1
+        lda skyang
         sta t0
         lda angle
         asl @
@@ -396,13 +396,13 @@ s6      lda skyl,y
         ldy t0
         lda costab,y
         ldx sintab,y
-        bit angle+1
+        bit skyang
         bvc s7                  ; odd quarters: the other way round
         txa
         ldx costab,y
 s7      sta turnc
         stx turns
-        lda angle+1
+        lda skyang
         rol @
         rol @
         rol @
@@ -465,8 +465,8 @@ s8      ldy t2
         lda #C_SKY+2
         sta pt_col+NLAYERS-1
         rts
-gdir    dta 150,40,128,200,100,128,20,128           ; by theme
-gpic    dta 4,0,2,0,2,4,0,2
+gdir    dta 150,40,128,200,100,128,20,128,60,128           ; by theme
+gpic    dta 4,0,2,0,2,4,0,2,4,0
 cneg    dta 0,255,255,0
 sneg    dta 0,0,255,255
 starcol dta C_SKY+1,C_SKY+1,C_SKY+2,C_SKY+2,C_SKY+2,C_SKY+3,C_SKY+3,C_SKY+3
@@ -519,8 +519,10 @@ spokecol dta C_RIM+1,C_RIM+2,C_RIM+3,C_RIM+4
 .proc streaks
         ldx theme
         cpx #7
+        bne sn
         lda #7
-        bcs s0
+        bne s0
+sn
         lda boost
         cmp #24
         lda #5
@@ -635,18 +637,16 @@ skip    jsr batch_end
         lda ring
         cmp #3
         beq done
-        ldx oidx                ; the one after it
-        inx
-        cpx #ROUTE_END
-        bne o3
-        clc
-        lda oturn
-        adc #<ROUTE_TURN
-        sta oturn
+        lda oturn               ; the one after it
+        sta stt
         lda oturn+1
-        adc #>ROUTE_TURN
+        sta stt+1
+        ldx oidx
+        jsr next_idx
+        lda stt
+        sta oturn
+        lda stt+1
         sta oturn+1
-        ldx #ROUTE_BACK
 o3      stx oidx
         clc
         lda oz
@@ -997,12 +997,16 @@ l1      ldx #0
 around  ldy ocount
         sty part
         lda sp_h,y
+        lsr @
         sta stepa+1
         lda sp_l,y
+        ror @
         sta stepa
-        lsr stepa+1             ; p0 = middle of the part
-        ror stepa
-        clc
+        cpy #1                  ; one part is opposite: half of a whole turn
+        bne ar1
+        lda #$80
+        sta stepa+1
+ar1     clc                     ; p0 = middle of the part
         lda base
         adc stepa
         sta p0
@@ -1553,13 +1557,13 @@ g3      rts
 .endp
 
 ; kinds: fan rim wall swing iris teeth split slalom maze pulse wide arch debris hole
-k_style dta 0,1,1,0,1,2,0,1,1,2,0,1,3,4
-k_count dta 4,3,2,3,3,5,2,2,1,4,2,2,1,1
-k_half_l dta <1617,<5111,<10535,<4068,<7093,<2451,<2555,<10952,<26301,<4537,<1930,<4902,0,0
-k_half_h dta >1617,>5111,>10535,>4068,>7093,>2451,>2555,>10952,>26301,>4537,>1930,>4902,0,0
-k_rate_l dta 96,<[-58],88,0,81,138,0,0,79,181,0,0,0,0
-k_rate_h dta 0,>[-58],0,0,0,0,0,0,0,0,0,0,0,0
-k_sign  dta $80,0,$80,$80,$80,$80,0,0,0,$80,0,0,0,0
+k_style dta 0,1,1,0,1,2,0,1,1,2,0,1,3,4,1,1,1
+k_count dta 4,3,2,3,3,5,2,2,1,4,2,2,1,1,1,3,2
+k_half_l dta <1617,<5111,<10535,<4068,<7093,<2451,<2555,<10952,<26301,<4537,<1930,<4902,0,0,<23902,<4902,<9909
+k_half_h dta >1617,>5111,>10535,>4068,>7093,>2451,>2555,>10952,>26301,>4537,>1930,>4902,0,0,>23902,>4902,>9909
+k_rate_l dta 96,<[-58],88,0,81,138,0,0,79,181,0,0,0,0,0,0,0
+k_rate_h dta 0,>[-58],0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+k_sign  dta $80,0,$80,$80,$80,$80,0,0,0,$80,0,0,0,0,0,0,0
 
 ; ------------------------------------------------------------ explosion
 

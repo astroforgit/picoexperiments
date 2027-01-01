@@ -29,7 +29,8 @@ CHAIN_A = 0x6a800
 CHAIN_B2 = 0x40000
 PAR = 0x7e000           # parameters; the 6502 sees this 4 KB bank all the time
 XDL = 0x7e800
-THEME_AT = 0x7d000        # 8 * 128 colours
+THEME_AT = 0x7d000        # 10 * 128 colours
+FLASH_AT = 0x7df00
 
 # ---------------------------------------------------------------- capacity
 RINGS = 9               # discs: rim and inside of each ring
@@ -417,7 +418,7 @@ def rgb(s):
 
 # lines of the tunnel: near and far colour
 THEMES = [('#22e8ff', '#7a3cff'), ('#a89cff', '#254cff'), ('#3d8bff', '#19ffe0'), ('#d9a6ff', '#4a38ff'),     # stages
-          ('#ffa13d', '#355aff'), ('#d8fbff', '#1f7dff'), ('#4dffc3', '#7a4dff'), ('#fff27a', '#8a3cff')]       # narrow part, descent, carousel, warp
+          ('#ffa13d', '#355aff'), ('#d8fbff', '#1f7dff'), ('#4dffc3', '#7a4dff'), ('#fff27a', '#8a3cff'), ('#b4ff4a', '#1c7dff'), ('#ff9df5', '#2a6bff')]       # narrow part, descent, carousel, warp, wave, roller coaster
 SHIP_COLS = [0x84 + i for i in range(12)] + [0x94 + i for i in range(12)]
 TEXT_COLS = [0xa4 + i for i in range(12)]                   # panel: 0 frame, 1 background, 2.. text
 LOGO_COLS = [0xb4 + i for i in range(12)] + [0xc4 + i for i in range(12)]
@@ -514,7 +515,7 @@ def sprite_art():
 U = 24 / 256                # metres in a length unit: the distance of two rings is 256 units
 TICK = .02
 A16 = 65536 / TAU
-KINDS = ['fan', 'rim', 'wall', 'swing', 'iris', 'teeth', 'split', 'slalom', 'maze', 'pulse', 'wide', 'arch', 'debris', 'hole']
+KINDS = ['fan', 'rim', 'wall', 'swing', 'iris', 'teeth', 'split', 'slalom', 'maze', 'pulse', 'wide', 'arch', 'debris', 'hole', 'claw', 'trio', 'duo']
 BLADE, WALL, TOOTH, ROCK, GATE = range(5)
 R0 = 79                     # radius of the tunnel in the plane of the ship
 ROUTE_END, ROUTE_BACK = 242, 142
@@ -560,9 +561,10 @@ def route_tables(ref):
     flags = [(1 if g['fall'] else 0) | (2 if g['ride'] else 0) | (8 if g['hole'] else 0) |
              (128 if g['sign'] < 0 else 0) for g in r]
     # a new speed is reached after half a second, not only at the next obstacle
-    quick = [min(d, d if v[i] == v[max(0, i - 1)] else SWITCH) for i, d in enumerate(dl)]
+    # (but the roller coaster changes it all the way)
+    quick = [min(d, d if v[i] == v[max(0, i - 1)] or r[i]['coaster'] else SWITCH) for i, d in enumerate(dl)]
     length = [speed_profile(v[max(0, i - 1)], v[i], dl[i], quick[i]) for i in range(n)]
-    start = [speed_profile(v[i], v[i], 123, 123) for i in range(0, 30, 5)]
+    start = [speed_profile(v[i], v[i], 120, 120) for i in range(0, 30, 5)]
     n = ROUTE_END + 3
     out += dta('rt_kind', [KINDS.index(g['kind']) for g in r[:n]])
     out += dta('rt_ticks', dl[:n])
@@ -572,9 +574,11 @@ def route_tables(ref):
     out += dta('rt_goal', [round(g['goal'] * A16) & 0xffff for g in r[:n]], True)
     out += dta('rt_flags', flags[:n])
     out += dta('rt_slot', [g['slot'] for g in r[:n]])
+    for k in ('bx', 'by'):                                  # (one more in front: the obstacle before the first)
+        out += dta(f'rt_{k}0', [0]) + dta(f'rt_{k}', [round(g[k]) & 255 for g in r[:n]])
     out += dta('rt_gate', [g['gate'] for g in r[:n]])
     out += dta('rt_lv', [g['lv'] for g in r[:n]])
-    out += dta('rt_theme', [7 if g['warp'] else 4 if g['core'] else 5 if g['fall'] else 6 if g['ride'] else i // 5 % 4 for i, g in enumerate(r[:n])])
+    out += dta('rt_theme', [7 if g['warp'] else 8 if g['wave'] else 9 if g['coaster'] else 4 if g['core'] else 5 if g['fall'] else 6 if g['ride'] else i // 5 % 4 for i, g in enumerate(r[:n])])
     bases = [round(g['base'] * TICK / U * 256) for g in r]
     out += dta('rt_base', bases[:n], True)
     out += dta('rt_ib', [min(255, round(255 * 64 / ((BOOST * b) / 32))) for b in bases[:n]])
@@ -664,7 +668,7 @@ def main():
     for k, v in par.names.items():
         s += f'{k} = ${0x9000 + v - PAR:04x}\n'
     for k, v in dict(CHAIN_A=a.base, CHAIN_B1=b1.base, CHAIN_B2=b2.base, CHAIN_C=c.base, V_TM=TM, V_DX=DX, V_DY=DY, V_RAMP=RAMP, V_SPR=SPR,
-                     V_HUD=HUD, V_PAR=PAR, V_XDL=XDL, V_THEMES=THEME_AT, V_FLASH=THEME_AT + 8 * 384, NLAYERS=LAYERS, NRINGS=RINGS, MAXLINES=LINES, NCOMET=COMET,
+                     V_HUD=HUD, V_PAR=PAR, V_XDL=XDL, V_THEMES=THEME_AT, V_FLASH=FLASH_AT, NLAYERS=LAYERS, NRINGS=RINGS, MAXLINES=LINES, NCOMET=COMET,
                      NDISCS=len(B2CAP), D_FAR2=D_FAR2, D_FAR1=D_FAR1, D_NEAR=D_NEAR, RADIUS0=R0, STEPS=ref['steps'], C_OUTLINE=C_OUTLINE, TXT_FRAME=TEXT_COLS[0],
                      TXT_BACK=TEXT_COLS[1], TXT_WHITE=TEXT_COLS[2], TXT_BLUE=TEXT_COLS[3], TXT_GOLD=TEXT_COLS[4]).items():
         s += f'{k} = ${v:x}\n'
@@ -710,7 +714,8 @@ def main():
         for y in range(76):
             raw(at + y * 256, img[152 + y, left:left + w].tobytes())
         left += w
-    raw(THEME_AT, b''.join(t.tobytes() for t in themes) + b''.join(flash(c).tobytes() for c in THEMES))
+    raw(THEME_AT, b''.join(t.tobytes() for t in themes))
+    raw(FLASH_AT, b''.join(flash(c).tobytes() for c in THEMES))            # (inside one page)
     raw(GLOW, glow_table().tobytes())
     stars = star_list()
     raw(SIGNS, bytes(255 if v[k] < 0 else 0 for k in (0, 1) for v in stars))

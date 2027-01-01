@@ -19,49 +19,83 @@ exports.gates = [
   { depth: .50, size: .50, count: 1 }];           // 12: a ring beside the middle, for the warps
 const G = { side: 0, one: 1, tiny: 2, middle: 3, large: 4, web: 5, four: 6, three: 7, two: 8, turn3: 9, turnweb: 10, huge: 11, ring: 12 };
 
-// A round is 20 obstacles, four stages:  calm, a dive | warp | a dive, carousel | warp.
-// In each stage something closes the edge ('large', 'middle', 'tiny') and something else the middle (blades, webs).
-// Only in the warps nothing does: everything there is easy and close to the way the ship already flies.
+// A round is 25 obstacles, five stages.  Two kinds of rounds take turns (A, B):
+//   A: calm and a dive | roller coaster with a loop | wave | warp | wave
+//   B: roller coaster with sharp bends | warp | dive, carousel | a long wave of ten walls
+// In calm parts something closes the edge ('large', 'middle', 'tiny') and something else the middle (blades, webs).
+// The roller coaster mixes both, and never two walls with an open middle after each other.  Only in waves the ship is held
+// on its orbit.
+// Waves, as in Super Hexagon: walls in a steady beat, the music's; the way through moves by a pattern.  Through the open
+// middle the next walls can be seen.
+//   kind: claw = one way through, trio = three, duo = two;  steps: turns from wall to wall in 1/6 of the circle
+//   (the first one: from the obstacle before the wave)
+const waves = [
+  { kind: 'claw', steps: [1, 1, 1, 1, 1] },         // 0: a spiral: keep turning
+  { kind: 'trio', steps: [1, 1, -1, 1, -1] },       // 1: open and closed change places: left, right, left
+  { kind: 'claw', steps: [1, 1, 1, -1, -1] },       // 2: a spiral that turns back
+  { kind: 'duo', steps: [1, 1.5, -1.5, 1.5, 1.5] }, // 3: a quarter each time
+  { kind: 'claw', steps: [1, 2, -2, 2, -2] },       // 4: a zigzag, far
+  { kind: 'claw', steps: [-1, -1, 2, -1, -1] },     // 5: a spiral with a leap
+  { kind: 'claw', steps: [1, 3, 1, 1, 3] }];        // 6: to the other side
+// by round: the two waves (in B rounds they are one of ten walls)
+const program = [[0, 1], [0, 2], [3, 4], [1, 5], [2, 6], [5, 4]];
+const slack = [.60, .42, .32, .22, .20, .18];      // seconds between two walls at least, besides the time for turning
+exports.sectors = { claw: { count: 1, half: Math.PI - .85 }, trio: { count: 3, half: .47 }, duo: { count: 2, half: .95 } };
+const W = '- - - - -';                            // a wave
 const rounds = [
-  ['fan web huge web huge', 'web wide arch wide arch', 'huge web huge web arch', 'huge ring wide ring arch'],
-  ['fan large web rim four', 'large wide arch wide arch', 'large wide huge web swing', 'large ring wide ring arch'],
-  ['swing large turnweb rim three', 'large wide arch wide arch', 'middle split large fan wall', 'middle ring wide ring arch'],
-  ['split middle teeth fan turn3', 'middle wide arch wide arch', 'middle split middle swing iris', 'middle ring wide ring arch'],
-  ['teeth middle swing wall two', 'middle wide arch wide arch', 'tiny split middle maze turn3', 'tiny ring wide ring arch'],
-  ['pulse middle split iris side', 'tiny wide arch wide arch', 'middle split tiny swing slalom', 'tiny ring wide ring arch']];
-//         0        5        10       15        what the course does: f falls, b brakes, c carousel, n narrow part,
-//                                            w warp, x brakes after it
-const state = '...fbnwwwxfBCcE.wwwx';
+  ['fan web huge web huge', 'web duo web huge wide', W, 'web wide arch wide arch', W],
+  ['web huge web trio web', 'large ring wide ring arch', 'large wide large web swing', W, W],
+  ['fan large turnweb rim three', 'fan large web duo web', W, 'large wide arch wide arch', W],
+  ['middle fan large web trio', 'middle ring wide ring arch', 'middle split large fan wall', W, W],
+  ['teeth middle swing wall two', 'web trio web large turnweb', W, 'middle wide arch wide arch', W],
+  ['pulse large web duo turnweb', 'tiny ring wide ring arch', 'middle split tiny swing slalom', W, W]];
+// what the course does: f falls, b brakes, c carousel, n narrow part, w warp, x brakes after it, v wave,
+//   roller coaster: u up, d down, s a sharp bend, l L the two halves of a loop, e its end
+const states = ['...fbudlLevvvvvnwwwxvvvvv', '.usde.wwwxfBCcEvvvvvvvvvv'];
 const calm = [88, 95, 102, 107, 111, 114, 116, 118];     // speeds (the prototype: 36 to 70, in a fall up to 164)
 const fall = [145, 153, 161, 168, 174, 179, 182, 185];
 const warp = [225, 229, 233, 237, 241, 244, 247, 250];   // (faster, and the rings would seem to run backwards)
 const time = [1.6, 1.34, 1.14, 1.04, .97, .92, .89, .87];     // how much time there is, against 'pace'
 const pace = { '.': 1.75, n: 1.95, f: 1.45, B: 2, C: 1.9, c: 1.75, E: 2.1, b: 2, w: 1, x: 1.3 };
 const shortest = 1.05;                            // in a warp there is always time to see and turn
+// the roller coaster: speed against 'calm', time, and where the tunnel goes at the next obstacle (right, down; 128 = out of sight)
+const coaster = { u: [.62, 2.0, 0, -66], d: [2.15, 1.5, 48, 78], l: [1.25, 1.7, 0, -84], L: [1.95, 1.5, 0, -84], s: [1.5, 1.5, 104, -24], e: [1, 1.6, 0, 0] };
+const hurry = [1.1, 1, .95, .9, .86, .84];
 const turn = [.3, .55, .8, 1, 1, 1, 1, 1];       // how far it is around the tunnel from one way through to the next
-const slots = { B: 4, C: 5, c: 7, E: 9, w: 10, x: 11 };         // for the camera: straight on, carousel begins, goes on, ends
+const slots = { B: 4, C: 5, c: 7, E: 9, w: 10, x: 11, u: 12, d: 12, s: 12, e: 12, l: 13, L: 14 };         // for the camera: straight on, carousel begins, goes on, ends
 
 exports.apply = (route, from) => {
   if (from) throw Error('the course is made from its start');
   let t = 0, goal = 0;
   const at = (a, n) => a[Math.min(a.length - 1, n)];
   route.forEach((g, n) => {
-    const round = Math.floor(n / 20), q = n % 20, s = state[q];
+    const round = Math.floor(n / 25), q = n % 25, state = states[round % 2], s = state[q];
     // after the six rounds the hard ones take turns
-    const name = rounds[round < 6 ? round : 3 + (round + 1) % 3][Math.floor(q / 5)].split(' ')[q % 5];
+    const row = round < 6 ? round : [4, 5, 2, 3][round % 4];
+    const wave = waves[program[row][s !== 'v' ? 0 : round % 2 ? Math.floor(q / 5) - 3 : q < 15 ? 0 : 1]];
+    const name = s === 'v' ? wave.kind : rounds[row][Math.floor(q / 5)].split(' ')[q % 5];
+    const ride = coaster[s];
     g.hole = name in G; g.gate = g.hole ? G[name] : 0; g.kind = g.hole ? 'hole' : name;
     g.lv = Math.min(5, round + (q > 9 ? 1 : 0));
     g.sign = [1, 1, -1, 1, -1, -1, 1][n % 7];
     g.warp = s === 'w' || s === 'x';
     if (g.warp) g.lv = 0;
-    const far = (g.warp ? .3 : 1) * (.76 + n * 17 % 9 * .113) * at(turn, round);
-    goal = n ? goal + g.sign * far : .8;
+    g.coaster = !!ride; g.held = s === 'v';
+    const far = (g.warp ? .3 : ride ? .5 : 1) * (.76 + n * 17 % 9 * .113) * at(turn, round);
+    g.wave = s === 'v';
+    const step = g.wave ? wave.steps[q % 5] * Math.PI / 3 : g.sign * far;
+    goal = n ? goal + step : .8;
     g.goal = goal;
     g.fall = s === 'f' || s === 'b' || s === 'B'; g.ride = 'CcE'.includes(s); g.core = s === 'n';
-    g.base = at(calm, round); g.speed = s === 'f' ? at(fall, round) : s === 'w' ? at(warp, round) : g.base;
+    g.base = at(calm, round); g.speed = s === 'f' ? at(fall, round) : s === 'w' ? at(warp, round) : ride ? g.base * ride[0] : g.base;
     g.slot = slots[s] || (s === 'f' ? (state[q - 1] === 'f' ? 3 : 2) : 0);
-    g.delay = n ? pace[s] * at(time, round) : 2.45;
-    if (g.warp) g.delay = Math.max(shortest, g.delay);
-    t += g.delay; g.t = t;
+    g.delay = !n ? 2.4 : g.wave ? q % 5 ? Math.abs(step) / .056 / 50 + at(slack, round) : 1.8 : ride ? ride[1] * at(hurry, round) : pace[s] * at(time, round);
+    if (g.warp) g.delay = Math.max(shortest, g.delay) + (route[n - 1].warp ? 0 : .35);
+    g.bx = ride ? ride[2] * g.sign : g.wave && round && state[q + 1] === 'v' ? (q % 2 ? 40 : -40) : 0;
+    g.by = ride ? ride[3] : 0;
+    // everything comes on the beat of the music (20 ticks) or half of it; a stage starts on a whole one
+    const grid = n % 5 ? .2 : .4;
+    g.delay = Math.ceil((t + g.delay) / grid - 1e-6) * grid - t;
+    t = Math.round((t + g.delay) * 5) / 5; g.t = t;
   });
 };
