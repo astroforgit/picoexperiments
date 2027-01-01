@@ -1,0 +1,7 @@
+# somebody else's cartridge and its screenshots stay on this computer
+alien/
+art/reference/
+bin/
+__pycache__/
+*.mp3
+gen/
