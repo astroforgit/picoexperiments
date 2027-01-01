@@ -23,6 +23,7 @@ import lichdata as LD
 import lairs as LR
 sys.path.insert(0, str(LICH / 'cartridge'))
 import epilogue
+from musicbank import player
 
 BANK = 8192
 # name, banks; bank 0 and 127 hold the loader
@@ -249,21 +250,6 @@ def mads(source, *args):
     if r.returncode:
         sys.exit('\n'.join((r.stdout + r.stderr).splitlines()[:60]))
     return r.stdout
-
-
-def player():
-    """makeatarimusic's player, whose variables must leave the cartridge, and both voices of the effects."""
-    s = (LICH.parents[1] / 'makeatarimusic/player/player.asm').read_text()
-    at = s.index('mus_on    dta 0')
-    lines, off = [], 0
-    for name, values in re.findall(r'^(mus_\w+) +dta ([\d,]+)', s[at:], re.M):
-        lines.append(f'{name} = MUSRAM+{off}' if off else '; mus_on = MUSRAM')
-        off += values.count(',') + 1
-    s = s[:at] + '\n'.join(lines) + f'\nmus_vars_end = MUSRAM+{off}\n'
-    for a, b in (('mus_w   cpx #3\n        bne mus_w1\n        ldy mus_sfx\n', 'mus_w   ldy lent,x\n'),):
-        assert s.count(a) == 1
-        s = s.replace(a, b)
-    (GEN / 'player.asm').write_text(s)
 
 
 def main():

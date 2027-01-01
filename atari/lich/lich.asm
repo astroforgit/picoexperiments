@@ -138,6 +138,7 @@ lp2     = $d6
 snd_t   = $e0       ; sound scratch (VBI only) 8 bytes
 snd_p   = $e8       ; 2 bytes (VBI only)
 nmi_a   = $ea
+hwb     = $eb       ; the cartridge bank that is switched on, $80 none: the interrupt brings it back
 
 ; ------------------------------------------------------------ RAM map
 ; $0400-$07ff particles, floaters
@@ -152,6 +153,8 @@ OCC     = $e800
 at_zero = $fa00               ; 128 zero bytes (a map row outside the map)
 sq_lo   = $fb00               ; squares 0..127
 sq_hi   = $fc00
+lent    = $fef8               ; per voice: a sound effect has it
+MUSRAM  = $ff00               ; variables of the music, the first is mus_on
 
 ; particles
 pa_xf   = $0400
@@ -439,17 +442,10 @@ ch_pitch = G+120
 ch_vol  = G+124
 ch_fx   = G+128
 ch_noise = G+132
-ch_lead = G+136
-mus_on  = G+137
-mus_pat = G+138
-mus_loop = G+139
-mus_len = G+140
-mus_cnt = G+141
 snd_frame = G+142
 ch_sfx  = G+144     ; 4 bytes: channel plays a sound effect
 snd_addl = G+148
 snd_addh = G+149
-pat_done = G+150
 rtclok  = G+151
 fx_dirty = G+152
 VARS_END = G+160
@@ -529,6 +525,13 @@ is_ntsc lda #60
         sta snd_add
 hz_done
         jsr sound_init
+        lda #$80
+        sta hwb
+        ldx #$7f                ; no music without the cartridge
+        lda #0
+mu_clr  sta lent,x
+        dex
+        bpl mu_clr
         jsr make_squares
         jsr vbxe_setup
         jsr pics_pal
@@ -665,6 +668,14 @@ vbi_noTick
         sta tick_acc
         .if SOUND
         jsr sound_tick
+        lda cart_on             ; the music is in the cartridge
+        beq vbi_nomus
+        lda #MUS_BANK
+        sta $d500+MUS_BANK
+        jsr $a000
+        ldx hwb
+        sta $d500,x
+vbi_nomus
         .endif
         sta POTGO
         pla

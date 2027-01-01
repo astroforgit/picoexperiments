@@ -90,8 +90,10 @@ def main():
         b = next(i for i, l in enumerate(lines) if i > a and l.startswith(after))
         lines[a:b] = [new]
     for name, place in OWNS:
-        if (OWN / f'{name}.asm').exists():
-            mods.append((name, place, (OWN / f'{name}.asm').read_text().splitlines(), True))
+        for folder in (OWN, SRC):               # (the sound is the same in both versions)
+            if (folder / f'{name}.asm').exists():
+                mods.append((name, place, (folder / f'{name}.asm').read_text().splitlines(), True))
+                break
     mods.append(('people_tab', P, (HERE.parent / 'gen/people.asm').read_text().splitlines(), True))
     mods.append(('quests_tab', Q, (HERE.parent / 'gen/quests.asm').read_text().splitlines(), True))
     written = set()

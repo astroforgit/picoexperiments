@@ -14,6 +14,7 @@ cartridge needs a 64K XL/XE and VBXE with 512 KB.
 ```sh
 ./cartridge/build.sh                # data, game and Dusiolek.car (+ .rom without header)
 ./cartridge/run.sh                  # play it in Altirra
+python3 cartridge/test_music.py     # the music against the song, with death (--won: victory)
 python3 cartridge/test_cart.py      # headless: loader, memory image, game, no VBXE
 python3 cartridge/altirra.py OUT    # muted Altirra run with screenshots
 ```
@@ -194,8 +195,8 @@ audio by Gruber. The source is the PICO-8 cartridge `[RPG]/Curse of the Lich Kin
 
 The whole game is ported: the title screen, the procedurally generated floors (eight in the original, twelve here),
 monsters and their AI, fog of war, props, items, the backpack, the altar, anvil and well,
-the boss of the last floor, death and victory. POKEY plays the sound effects. The music is not
-played (see *Sound*).
+the boss of the last floor, death and victory. POKEY plays the sound effects. The original music is
+not played; the cartridge has a score of its own (see *Sound*).
 
 It needs an Atari XL/XE (64K) with a VBXE FX core at `$D600` or `$D700`.
 
@@ -625,8 +626,14 @@ library carts).
 effects on channels 3 and 2, with PICO-8's timing and its pitch, volume, noise, slide,
 fade and arpeggio effects. Only the sound effects (6 and 32 to 63) are kept in
 `data/sfx.bin`; they are copied into the RAM under the OS ROM ($C900, $FD00) while the
-program loads. `music()` does nothing, and `SOUND = 0` in `lich.asm` silences
-everything.
+program loads. `SOUND = 0` in `lich.asm` silences everything.
+
+The cartridge plays "Wyprawa", the adventure score of the [stock version](vanilla/README.md#music): title, floors 1 to 6,
+floors 7 to 12, victory and death. **OPTION turns the music off and on.** Player and song are in cartridge bank 76
+(`MUS_BANK`), built by `cartridge/make_cart.py` from `cartridge/music.asm` and `vanilla/src/music.asm`. The vertical blank
+switches the bank in and brings back the one in `hwb`, so every other switch of the bank writes `hwb` first. `music()`
+reports the start, death, victory and the title; the floor is read from `pl_depth`. An effect takes a voice only while it
+can be heard. The plain XEX has no room for the song and plays the effects only.
 
 A second joystick button on POT 0 can be enabled with `USE_POT = 1`. It is off because
 Altirra's paddle readings are not stable enough to use without a paddle attached.

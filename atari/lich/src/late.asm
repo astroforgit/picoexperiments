@@ -12,6 +12,7 @@ EP_TEXT = EP_BANK+32            ; five text pages of two
 EP_PALS = EP_TEXT+10            ; and all their colours
 EP_FIRST = 15
 EP_COUNT = 9
+MUS_BANK = 76                   ; the music, played by the vertical blank (cartridge/music.asm)
 ep_page dta 0
 cart_on dta 0
 entry_show                      ; A = picture
@@ -65,6 +66,7 @@ en_4k   lda en_v
         lda #>MEMW
         sta ptr2+1
         ldx en_b
+        stx hwb
         sta $d500,x
         ldy #0
 en_c    lda (ptr),y
@@ -206,6 +208,8 @@ hi_xdl  pha                     ; display list at X, A, 0
 hi_pal  stx hi_k                ; palette 2, darker by step X
         lda title_dark,x
         sta hi_d
+        lda #EP_PALS
+        sta hwb
         sta $d500+EP_PALS
         lda hi_n
         asl
@@ -238,6 +242,8 @@ hi_2    inc hi_r
         bne hi_b
         inx
         bne hi_c
+        lda #$80
+        sta hwb
         sta $d580
         jmp fl_bank
 hi_n    dta 0
@@ -254,11 +260,13 @@ entry_pal
         cmp #EP_FIRST
         bcc ep_normal
         sbc #EP_FIRST
-        sta $d500+EP_PALS
-        jmp ep_addr
+        ldx #EP_PALS
+        jmp ep_rom
 ep_normal
-        sta $d500+ENTRY_BANK+28
-ep_addr asl
+        ldx #ENTRY_BANK+28
+ep_rom stx hwb
+        sta $d500,x
+        asl
         adc #$a0
         sta ptr+1
         lda #0
@@ -274,6 +282,8 @@ ep_2    lda (ptr),y
         iny
         cpy #32
         bne ep_2
+        lda #$80
+        sta hwb
         sta $d580
         jmp fl_bank
 en_b    dta 0
@@ -323,7 +333,7 @@ ib_load cmp #ITEM_PICS+1
 ; picture A -> VRAM $0cc00
 pic_load
         cmp itp_vr
-        beq pl_have
+        jeq pl_have
         sta itp_vr
         and #31
         ora #$a0
@@ -349,6 +359,7 @@ pic_load
         sty ptr
         sty ptr2
         ldx en_b
+        stx hwb
         sta $d500,x
         ldx #4
 ib_c    lda (ptr),y
@@ -365,8 +376,11 @@ ib_c    lda (ptr),y
         lsr
         lsr
         lsr
+        clc
+        adc #PIC_BANK+16
         tax
-        sta $d500+PIC_BANK+16,x
+        stx hwb
+        sta $d500,x
         ldy #VB_PSEL
         lda #1
         sta (vb),y
@@ -383,6 +397,8 @@ ib_p3   lda $a000,x
         bne ib_p3
         cpx #96
         bne ib_p
+        lda #$80
+        sta hwb
         sta $d580
         jsr fl_bank
 pl_have rts

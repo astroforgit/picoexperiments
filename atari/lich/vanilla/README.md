@@ -59,7 +59,7 @@ sound effects borrow voice 4 or 3 while they can be heard.
 | `src/video.asm` | display lists, display interrupts, colours, players |
 | `src/vgame.asm`, `src/vturn.asm` | entities on the screen; the quicker loops over all entities |
 | `src/vwin.asm`, `src/title.asm` | windows and messages; title, floor pictures, epilogue |
-| `src/sound.asm`, `src/music.asm` | sound effects; the music and which section plays when |
+| `../src/sound.asm`, `src/music.asm` | sound effects; the music and which section plays when |
 | `src/floor.asm` | the remembered floor in the RAM under the cartridge, copies out of the cartridge |
 | `tools/compat.py` | runs a test of `../tools` on this version |
 

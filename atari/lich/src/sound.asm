@@ -1,12 +1,8 @@
 ; ------------------------------------------------------------------
-; PICO-8 sfx/music player on POKEY, run from the vertical blank
-; (from the Celeste port).  Music uses the channels its patterns
-; enable; a sound effect takes channel 3 or 2 when free, else 3.
-; sfx(A) and music(A) queue requests for the next vertical blank.  One PICO-8 sfx "speed" unit is
-; 183/22050 s; snd_addl/h is that many units per VBL in 8.8.
+; The sound effects of ../src/sound.asm (PICO-8 sfx on POKEY, run from the vertical blank).  An
+; effect takes voice 4 or, when that is busy, voice 3 away from the music for as long as it lasts.
+; One PICO-8 "speed" unit is 183/22050 s; snd_addl/h is that many units per frame in 8.8.
 ; ------------------------------------------------------------------
-
-
 sound_init
         lda snd_add
         sta snd_addl
@@ -24,7 +20,6 @@ si_ch   sta ch_on,x
         sta ch_pitch,x
         dex
         bpl si_ch
-        sta mus_on
         lda #$ff
         sta sfx_q
         sta sfx_q+1
@@ -33,20 +28,6 @@ si_ch   sta ch_on,x
         rts
 
 sound_tick
-        lda mus_req
-        cmp #$ff
-        beq st_nm
-        ldx #$ff
-        stx mus_req
-        cmp #$fe
-        bne st_ms
-        jsr music_stop
-        jmp st_nm
-st_ms   sta mus_pat
-        sta mus_loop
-        lda #1
-        sta mus_on
-        jsr pattern_start
 st_nm   lda sfx_q
         cmp #$ff
         beq st_s2
@@ -59,35 +40,19 @@ st_s2   lda sfx_q+1
         ldx #$ff
         stx sfx_q+1
         jsr sfx_start
-st_ns   lda #0
-        sta pat_done
-        ldx #0
+st_ns   ldx #0
 st_adv  lda ch_on,x
         beq st_a1
         jsr chan_advance
 st_a1   inx
         cpx #4
         bne st_adv
-        lda pat_done
-        beq st_out
-        jsr pattern_next
 st_out  ldx #0
 st_o    jsr chan_output
         inx
         cpx #4
         bne st_o
         inc snd_frame
-        rts
-
-music_stop
-        lda #0
-        sta mus_on
-        ldx #3
-ms_l    lda ch_sfx,x
-        bne ms_n
-        sta ch_on,x
-ms_n    dex
-        bpl ms_l
         rts
 
 ; start sound effect A on a free channel (3, then 2), else on 3
@@ -117,8 +82,9 @@ sfx_2   pla
         sta sfx_q+1
         rts
 
-; music(A): the music is not played in this port (keeps X, Y)
-music   rts
+; music(A): 24 the hero has died, $fe he has won; src/music.asm finds the rest out by itself
+music   sta mus_req
+        rts
 
 ; X = channel, A = sfx number
 chan_start
@@ -189,17 +155,6 @@ ca_loop lda ch_acch,x
         bcc ca_done
         sbc ch_spd,x
         sta ch_acch,x
-        ; the pattern leader counts notes
-        lda mus_on
-        beq ca_nl
-        cpx ch_lead
-        bne ca_nl
-        inc mus_cnt
-        lda mus_cnt
-        cmp mus_len
-        bcc ca_nl
-        lda #1
-        sta pat_done
 ca_nl   inc ch_note,x
         lda ch_le,x
         cmp ch_ls,x
@@ -254,15 +209,19 @@ std_s   dey
         rts
 
 chan_output
+        lda #0
+        sta lent,x
         txa
         asl
         sta snd_t+4         ; register offset
         lda ch_on,x
         bne co_on
+        lda MUSRAM              ; the music has this voice (mus_on)
+        bne co_off
         ldy snd_t+4
         lda #0
         sta AUDC1,y
-        rts
+co_off  rts
 co_on   lda ch_pitch,x
         sta snd_p
         lda ch_vol,x
@@ -366,10 +325,17 @@ co_out  ldy snd_p
 co_vm   lda snd_t
         sec
         sbc snd_t+1
-co_nv   ldy snd_t+4
-        sta AUDF1,y
+co_nv   sta snd_t
         lda snd_p+1
         asl
+        sta lent,x
+        bne co_loud
+        lda MUSRAM              ; the silent end of an effect: the music may go on
+        bne co_lent
+co_loud lda snd_t
+        ldy snd_t+4
+        sta AUDF1,y
+        lda lent,x
         ora #$a0
         ldy ch_noise,x
         beq co_pure
@@ -377,92 +343,5 @@ co_nv   ldy snd_t+4
         ora #$80
 co_pure ldy snd_t+4
         sta AUDC1,y
-        rts
+co_lent rts
 
-; start music pattern mus_pat on its enabled channels
-pattern_start
-        lda mus_pat
-        asl
-        asl
-        sta snd_t+5
-        tay
-        lda music_data,y
-        bpl ps_1
-        lda mus_pat
-        sta mus_loop
-ps_1    lda #$ff
-        sta ch_lead
-        sta snd_t+6         ; first enabled channel
-        ldx #0
-ps_ch   stx snd_t+7
-        lda snd_t+5
-        clc
-        adc snd_t+7
-        tay
-        lda music_data,y
-        and #$40
-        beq ps_on
-        lda ch_sfx,x
-        bne ps_next
-        lda #0
-        sta ch_on,x
-        jmp ps_next
-ps_on   lda #0
-        sta ch_sfx,x
-        lda music_data,y
-        and #$3f
-        jsr chan_start
-        ldx snd_t+7
-        lda snd_t+6
-        bpl ps_2
-        stx snd_t+6
-ps_2    lda ch_lead
-        bpl ps_next
-        lda ch_le,x
-        cmp ch_ls,x
-        beq ps_lead
-        bcs ps_next
-ps_lead stx ch_lead
-ps_next ldx snd_t+7
-        inx
-        cpx #4
-        bne ps_ch
-        lda snd_t+6
-        bpl ps_3
-        jmp music_stop
-ps_3    lda ch_lead
-        bpl ps_4
-        lda snd_t+6
-        sta ch_lead
-ps_4    ldx ch_lead
-        lda #32
-        ldy ch_le,x
-        tya
-        cmp ch_ls,x
-        beq ps_5
-        bcs ps_6
-ps_5    lda #32
-ps_6    sta mus_len
-        lda #0
-        sta mus_cnt
-        rts
-
-pattern_next
-        lda mus_pat
-        asl
-        asl
-        tay
-        lda music_data+1,y
-        bpl pn_1
-        lda mus_loop
-        sta mus_pat
-        jmp pattern_start
-pn_1    lda music_data+2,y
-        bpl pn_2
-        jmp music_stop
-pn_2    inc mus_pat
-        lda mus_pat
-        cmp #64
-        bcc pn_3
-        jmp music_stop
-pn_3    jmp pattern_start

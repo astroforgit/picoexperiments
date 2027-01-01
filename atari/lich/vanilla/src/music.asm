@@ -33,12 +33,25 @@ be_2    ldx #$ff                ; what the game says
         beq be_ev
         cmp #$fe
         bne be_3
-        lda pl_win
+        ldx pl_win
         beq be_3
         ldy #MUS_WON
 be_ev   sty event
         jmp be_4
-be_3    lda state
+be_3    ldx #$ff
+        .ifdef VBXE             ; (a picture of a floor borrows the state of the title there)
+        cmp #2
+        bne be_5
+        sta playing             ; the first floor is ready
+        stx event
+be_5    cmp #$fe
+        bne be_6
+        lda #0                  ; back to the title
+        sta playing
+be_6    lda playing
+        .else
+        lda state
+        .endif
         bne be_4
         ldy #MUS_TITLE
         stx event               ; the title again
@@ -61,7 +74,8 @@ ready   = mus_vars_end
 now     = ready+1               ; the section that plays
 event   = ready+2               ; death or victory, $ff none
 option  = ready+3
-        .if option >= $fff8
+playing = ready+4
+        .if playing >= $fff8
         .error "the music's variables do not fit"
         .endif
         icl 'music/wyprawa.asm'

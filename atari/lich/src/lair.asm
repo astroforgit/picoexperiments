@@ -99,6 +99,8 @@ ll_rom  lda #$40
         sty ptr
         sty ptr2
         ldx #8
+        lda #LAIR_ROM
+        sta hwb
         sta $d500+LAIR_ROM
 ll_rc   lda (ptr),y
         sta (ptr2),y
@@ -108,6 +110,8 @@ ll_rc   lda (ptr),y
         inc ptr2+1
         dex
         bne ll_rc
+        lda #$80
+        sta hwb
         sta $d580
         rts
 
