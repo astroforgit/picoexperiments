@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="pl">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Orbita • Tunel</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#010306;color:white;overflow:hidden;touch-action:none;user-select:none;font: bold 16px monospace;text-align:center}
+canvas{display:block;width:100vw;height:100dvh;image-rendering:pixelated}
+header,section{position:absolute;left:50%;transform:translateX(-50%);white-space:nowrap;background:#010306;padding:.45em 1em}
+header{top:3%;font-size:clamp(18px,3.8vh,38px);letter-spacing:.07em}
+section{bottom:2%;font-size:clamp(12px,2.2vh,24px);padding:.75em 1.4em;border:2px solid #fff;cursor:pointer}
+strong{font-size:1.55em;letter-spacing:.09em}small{display:block;margin-top:.45em;color:#adefff}
+</style>
+<canvas></canvas><header>00:00</header>
+<section><strong>▶ START</strong><small>← → &nbsp; OMIJAJ CZERWONE ŁOPATKI</small></section>
+<script>
+const cv=document.querySelector('canvas'),ctx=cv.getContext('2d'),hud=document.querySelector('header'),menu=document.querySelector('section'),tau=Math.PI*2;
+let w,h,R,low=false,mode='intro',time=0,dist=0,angle=0,gate,idx,record=0;
+try{record=Number(localStorage.orbitaBest)||0}catch{}
+const keys=new Set(),touch=new Map();
+function resize(){
+ w=cv.width=low?320:Math.min(1920,Math.round(innerWidth*devicePixelRatio));
+ h=cv.height=Math.round(w*innerHeight/innerWidth);R=Math.min(h*.395,w*.42)
+}
+onresize=resize;resize();
+function clock(t){return [Math.floor(t/60),Math.floor(t%60)].map(n=>String(n).padStart(2,'0')).join(':')}
+function reset(){time=dist=angle=idx=0;gate=80;mode='run';menu.hidden=true}
+function stop(p){
+ mode=p;keys.clear();touch.clear();menu.hidden=false;
+ if(p==='end'){
+ record=Math.max(time,record);try{localStorage.orbitaBest=record}catch{}
+ }
+ menu.innerHTML=p==='pause'?'<strong>▶ WZNÓW</strong>':'<strong>↻ JESZCZE RAZ</strong><small>REKORD &nbsp; '+clock(record)+'</small>'
+}
+function play(){if(mode==='pause'){mode='run';menu.hidden=true}else if(mode!=='run')reset()}
+onkeydown=e=>{
+ if(e.repeat)return;
+ let k=e.code;
+ if(k==='KeyV'){low=!low;resize();return}
+ if(k==='KeyP'||k==='Escape'){if(mode==='run')stop('pause');else if(mode==='pause')play();return}
+ if(k==='Space'||k==='Enter'||['ArrowLeft','ArrowRight','KeyA','KeyD'].includes(k)){e.preventDefault();play();keys.add(k)}
+}
+onkeyup=e=>keys.delete(e.code);
+onpointerdown=e=>{if(mode!=='run'){play();return}touch.set(e.pointerId,e.clientX<innerWidth/2?-1:1)};
+onpointerup=onpointercancel=e=>touch.delete(e.pointerId);
+onblur=()=>{if(mode==='run')stop('pause')};
+// Angles are measured clockwise from the bottom. The camera rolls around the tunnel.
+function rotor(n){
+ const count=[3,2,4,3,2,4,5,3][n%8],spin=[0,.55,-.34,.72,-.8,.46,-.3,-.6][n%8];
+ return {count,a:angle+n*2.39+spin*time,half:.16}
+}
+function step(){
+ if(mode!=='run')return;
+ let dir=Number(keys.has('ArrowRight')||keys.has('KeyD'))-Number(keys.has('ArrowLeft')||keys.has('KeyA'));
+ for(let val of touch.values())dir+=val;
+ angle+=Math.sign(dir)*.056;time+=.02;dist+=Math.min(68,31+time*.72)*.02;
+ if(dist>=gate){
+ let {count,a,half}=rotor(idx);
+ if(Math.abs(Math.atan2(Math.sin(a*count),Math.cos(a*count))/count)<half+.043){stop('end');return}
+ gate+=80;idx++
+ }
+}
+function path(points,color,width=0){
+ ctx.beginPath();for(let point of points)ctx.lineTo(...point);
+ if(width){ctx.lineWidth=width;ctx.strokeStyle=color;ctx.stroke()}else{ctx.fillStyle=color;ctx.fill()}
+}
+function draw(){
+ ctx.fillStyle='#010306';ctx.fillRect(0,0,w,h);
+ const bendX=.64*Math.cos(dist/62)+.22*Math.sin(dist/27),bendY=.39*Math.sin(dist/51-.7);
+ let co=Math.cos(angle),si=Math.sin(angle);
+ function ring(z){
+ let q=48/(48+z),f=Math.max(0,1-q),s=R*f*f;
+ return [w/2+s*(bendX*co-bendY*si),h/2+s*(bendY*co+bendX*si),R*q]
+ }
+ function point(r,a,k=1){return [r[0]-Math.sin(a)*r[2]*k,r[1]+Math.cos(a)*r[2]*k]}
+ const color=['#35eaff','#aeff32','#b591ff','#ffbf32'][Math.floor(idx/5)%4];
+ const N=low?16:24,spacing=low?24:16;
+ let last;
+ for(let j=low?12:19;j>=-2;j--){
+ let z=j*spacing-dist%spacing;
+ z=Math.max(-44,z);
+ let r=ring(z),row=[];
+ for(let i=0;i<N;i++)row.push(point(r,angle+i*tau/N));
+ ctx.globalAlpha=Math.min(1,.17+2.6*r[2]/R);
+ if(last)for(let i=0;i<N;i++)path([row[i],last[i]],color,Math.max(1,r[2]*.008));
+ path([...row,row[0]],color,Math.max(1,r[2]*.014));last=row
+ }
+ ctx.globalAlpha=1;
+ for(let j=2;j>=0;j--){
+ let z=gate-dist+j*80;if(z>176)continue;
+ let r=ring(z),{count,a,half}=rotor(idx+j);
+ ctx.globalAlpha=j===0?1:Math.max(0,.65*(176-z)/96);
+ for(let i=0;i<count;i++){
+ let b=a+i*tau/count,P=(u,k)=>point(r,b+u,k);
+ path([P(-.52,.11),P(-half,.94),P(0,1),P(half,.94),P(.52,.11)],'#ff3049');
+ path([P(-half,.94),P(0,1),P(half,.94),P(half,.82),P(-half,.82)],'#ff9898')
+ }
+ path(Array.from({length:10},(_,i)=>point(r,a+i*tau/10,.16)),'#ff3049')
+ }
+ ctx.globalAlpha=1;
+ let x=w/2,y=h/2+R*.83,k=Math.max(5,R*.057);
+ path([[x,y-k],[x-k,y+k],[x,y+k*.6],[x+k,y+k],[x,y-k]],'#010306',k*.43);
+ path([[x,y-k],[x-k,y+k],[x,y+k*.6],[x+k,y+k]],'white');
+ hud.textContent=clock(time)
+}
+let prev=performance.now(),acc=0;
+function frame(now){acc+=Math.min(100,now-prev);prev=now;while(acc>=20){step();acc-=20}draw();requestAnimationFrame(frame)}
+gate=80;idx=0;requestAnimationFrame(frame)
+</script></html>
+

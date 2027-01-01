@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# All tests, side by side (about a minute).
+cd "$(dirname "$0")/.."
+out=$(mktemp -d); trap 'rm -rf "$out"' EXIT
+pids=()
+t() { local n=$1; shift; (timeout 110 python3 "$@" > "$out/$n" 2>&1 || { echo "FAILED: $*" >> "$out/$n"; exit 1; }) & pids+=($!); }
+for s in 1 2; do t "hits$s" tests/test_hits.py $s 2500; done
+for s in 0 1 2 3 4 5; do t "stage$s" tests/test_flight.py $s 1500; done
+t ntsc tests/test_flight.py 0 1500 ntsc
+for i in 36 54 72 90 108 126 144 162 180 198 216 234; do t "from$i" tests/test_flight.py 0 1400 idx=$i; done
+t screens tests/test_screens.py shots/screens.png
+t controls tests/test_controls.py shots/controls.png
+(node tests/simulate.cjs 300 > "$out/pilots" 2>&1 || { echo 'FAILED: tests/simulate.cjs' >> "$out/pilots"; exit 1; }) & pids+=($!)
+bad=0; for p in "${pids[@]}"; do wait "$p" || bad=1; done
+cat "$out"/*; exit $bad

@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="pl">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Vector Rush • Próba czasowa</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#050317;color:white;overflow:hidden;font-family:Arial,sans-serif;user-select:none;touch-action:none}
+canvas,main{position:absolute;inset:0;width:100%;height:100%}canvas{image-rendering:pixelated}
+main{background:linear-gradient(#040318e8,transparent 23%,transparent 73%,#040318f5);--l:#ceff32;padding:3vw;font-size:clamp(11px,1.1vw,22px);pointer-events:none}
+header,footer,.row{display:flex;align-items:center;justify-content:space-between}
+b,.num,button{font-weight:1000;font-style:italic;letter-spacing:-.05em}
+.logo{font-size:2em;transform:skew(-6deg);white-space:nowrap}.logo:before{content:"";display:inline-block;width:1em;height:.72em;transform:skew(-19deg);background:repeating-linear-gradient(90deg,var(--l) 0 23%,transparent 23% 34%);margin-right:.22em}
+i{color:var(--l)}small{font:bold .82em monospace;letter-spacing:.14em;color:#d4d1f6;display:block;margin:.5em 0}
+.track{width:31%;position:absolute;left:34.5%}.bar{height:.38em;background:#494663;transform:skew(-22deg);position:relative}.bar div{background:var(--l);height:100%;width:0}
+#progress:after{content:"";position:absolute;right:0;top:-.25em;height:.9em;width:.6em;background:white}
+.clock{text-align:right;font-variant-numeric:tabular-nums}.num{font-size:2.1em}
+footer{position:absolute;bottom:3vw;left:3vw;right:3vw;align-items:end}
+.meter{width:19%}.meter .bar{height:.78em;margin:.55em 0;mask:repeating-linear-gradient(90deg,black 0 4%,transparent 4% 5%)}
+#speed{font-size:4.7em;line-height:.9}#fuel{background:#49faff;width:100%}
+#panel{position:absolute;bottom:4.1vw;left:50%;transform:translateX(-50%);text-align:center;white-space:nowrap}
+button{pointer-events:auto;color:#100b24;background:var(--l);border:0;font-size:1.35em;padding:.75em 2.4em;cursor:pointer;clip-path:polygon(7% 0,100% 0,93% 100%,0 100%)}
+button:hover{background:white}kbd{font:bold .95em monospace;letter-spacing:0;border:1px solid #8781ab;border-radius:4px;padding:.2em .46em;color:white;background:#15102c}
+#keys{margin-top:1.35em;color:#e5e3ff;font-size:.92em}#status{font-size:1.7em;margin-bottom:.6em;text-shadow:0 2px 6px black}
+#tools{position:absolute;right:3vw;top:calc(3vw + 5.2em);display:flex;gap:.45em}
+#tools button,#touch button{color:white;background:#120d32bb;border:1px solid #79759b;clip-path:none;border-radius:5px;padding:.48em .73em;font: bold .92em monospace}
+#tools button:hover{border-color:white}#tools .on{color:var(--l)}
+#touch{display:none}#hint{position:absolute;top:19%;left:50%;transform:translateX(-50%);font-size:1.45em;text-shadow:0 1px 5px #000}
+@media(pointer:coarse),(max-width:760px){#keys{display:none}#touch.play{display:flex;position:absolute;bottom:2vh;left:3%;right:3%;justify-content:space-between}#touch button{font-size:1.35em;width:20vw;height:10vh}main:has(.play) footer{bottom:14vh}.meter{width:23%}#speed{font-size:3em}.logo{font-size:1.4em}small{letter-spacing:.04em}.track{top:2vw}#panel{bottom:5vh}#tools{top:17vh}}
+@media(max-aspect-ratio:1/1){.track{top:12%;width:54%;left:23%}#tools{top:6%}#panel{bottom:18%}.meter{width:35%}#hint{top:21%}}
+</style>
+<canvas></canvas><main>
+<header><div><b class="logo">VECTOR<i>RUSH</i></b><small>01 &nbsp; / &nbsp; NEONOWA PĘTLA</small></div>
+<div class="track"><div class="row"><small id="dist">0 M</small><small>4 800 M</small></div><div class="bar"><div id="progress"></div></div></div>
+<div class="clock"><span id="time" class="num">00:00.00</span><small id="best"></small></div></header>
+<div id="tools"><button id="mode" title="Uproszczony obraz (V)">RETRO</button><button id="sound" title="Dźwięk (M)">DŹW. +</button><button id="pause" title="Pauza (P)">Ⅱ</button><button id="reset" title="Od nowa (R)">↻</button></div>
+<b id="hint"></b>
+<footer><div class="meter"><b id="speed">000</b> <b>KM/H</b><div class="bar"><div id="rpm"></div></div></div>
+<div class="meter"><div class="row"><b style="font-size:1.45em;color:#49faff">ϟ TURBO</b><b id="pct">100%</b></div><div class="bar"><div id="fuel"></div></div></div></footer>
+<div id="panel"><div id="status" class="num"></div><button id="start">START &nbsp; ▸</button>
+<div id="keys"><kbd>←</kbd> <kbd>→</kbd> Skręt &nbsp; &nbsp; <kbd>↓</kbd> Hamulec &nbsp; &nbsp; <kbd>SPACJA</kbd> Turbo</div></div>
+<div id="touch"><button data-k="ArrowLeft">◀</button><button data-k="ArrowRight">▶</button><button data-k="ArrowDown">HAMUJ</button><button data-k="Space">TURBO</button></div>
+</main>
+<script>
+'use strict';
+const $=s=>document.querySelector(s), canvas=$('canvas'),c=canvas.getContext('2d'),K=new Set(),L=4800;
+let W,H,retro=false,phase='ready',d,v,x,vx,fuel,t,hit,boost,steer,locked,record=0,muted=false,ac,osc,gain;
+try{record=+localStorage.vectorRush01||0}catch{}
+const pad=n=>String(n).padStart(2,'0'),fmt=a=>pad(Math.floor(a/60))+':'+pad(Math.floor(a%60))+'.'+pad(Math.floor(a*100)%100);
+function size(){
+ W=1280;H=W*innerHeight/innerWidth;
+ canvas.width=retro?320:Math.min(innerWidth*devicePixelRatio,1920);
+ canvas.height=Math.round(canvas.width*H/W);c.setTransform(canvas.width/W,0,0,canvas.height/H,0,0)
+}
+onresize=size;size();
+function state(p){
+ phase=p;K.clear();$('#panel').hidden=p==='race';$('#touch').className=p==='race'?'play':'';
+ $('#pause').textContent=p==='paused'?'▶':'Ⅱ';
+ $('#start').textContent=({ready:'START   ▸',paused:'WZNÓW   ▸',done:'JESZCZE RAZ   ▸'})[p]||'';
+ $('#status').textContent=p==='done'?(t===record?'NOWY REKORD  ':'META  ')+fmt(t):p==='paused'?'PAUZA':'';
+ $('#best').textContent='REKORD  '+(record?fmt(record):'--:--.--')
+}
+function reset(){d=v=x=vx=t=hit=steer=0;fuel=1;locked=boost=false;state('ready')}
+reset();
+function audio(){
+ if(!ac&&window.AudioContext){ac=new AudioContext();osc=ac.createOscillator();gain=ac.createGain();osc.type='triangle';gain.gain.value=0;osc.connect(gain).connect(ac.destination);osc.start()}
+ ac?.resume()
+}
+function start(){if(phase==='done')reset();audio();state('race')}
+function pause(){if(phase==='race')state('paused');else if(phase==='paused')start()}
+$('#start').onclick=start;$('#reset').onclick=reset;$('#pause').onclick=pause;
+$('#mode').onclick=()=>{$('#mode').classList.toggle('on',retro=!retro);size()};
+$('#sound').onclick=()=>{muted=!muted;$('#sound').textContent=muted?'DŹW. −':'DŹW. +';audio()};
+onkeydown=e=>{
+ let k=e.code;if(['Space','Enter','ArrowLeft','ArrowRight','ArrowDown','ArrowUp'].includes(k))e.preventDefault();
+ if(e.repeat)return;
+ if(k==='KeyR')return reset();if(k==='KeyP'||k==='Escape')return pause();
+ if(k==='KeyV')return $('#mode').click();if(k==='KeyM')return $('#sound').click();
+ if(phase!=='race'&&['Enter','Space','ArrowUp'].includes(k))return start();K.add(k)
+};
+onkeyup=e=>K.delete(e.code);onblur=()=>{if(phase==='race')pause()};
+for(const b of document.querySelectorAll('[data-k]')){
+ b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);K.add(b.dataset.k)};
+ b.onlostpointercapture=()=>K.delete(b.dataset.k)
+}
+// Signed curvature at 150 m intervals
+const path=[0,.8,1,.1,-.95,-.8,.4,1,-.65,-1,0,.8,.9,.1,-1,.3,1,0,-.8,-1,.6,.95,0,-1,.1,1,-.9,-.6,.7,1,-.6,-.4,0];
+function bend(s){let i=Math.floor(s/150),u=s/150-i;return (path[i]||0)*(1-u)+(path[i+1]||0)*u}
+function step(){
+ if(phase!=='race')return;
+ const dt=.02,brake=K.has('ArrowDown')||K.has('KeyS');
+ steer=+(K.has('ArrowRight')||K.has('KeyD'))-(K.has('ArrowLeft')||K.has('KeyA'));
+ if(fuel>.24)locked=false;
+ boost=K.has('Space')&&!brake&&!locked;
+ fuel=Math.max(0,Math.min(1,fuel+dt*(boost?-.39:.105)));if(!fuel)locked=true;
+ v+=((brake?135:boost?680:425)-v)*dt*(brake?3:boost?2.3:1.1);
+ vx+=(steer*1.48-bend(d)*(v/420)**2*.95-vx)*dt*6;x+=vx*dt;hit=Math.max(0,hit-dt);
+ if(Math.abs(x)>1){x=Math.sign(x)*.985;vx=-x*.48;if(!hit)v*=.59;hit=.38}
+ d+=v/3.6*dt;t+=dt;
+ if(d>=L){d=L;if(!record||t<record){record=t;try{localStorage.vectorRush01=t}catch{}}state('done')}
+}
+function line(a,b,color,w=2){c.strokeStyle=color;c.lineWidth=retro?Math.max(w,3):w;c.beginPath();c.moveTo(...a);c.lineTo(...b);c.stroke()}
+function poly(pts,color){c.fillStyle=color;c.beginPath();for(let p of pts)c.lineTo(...p);c.closePath();c.fill()}
+function mix(a,b,u){return [a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u]}
+function ship(now){
+ c.save();c.translate(640+x*340,H*.715+Math.sin(now*.004)*2);c.scale(Math.min(1,H/670),Math.min(1,H/670));c.rotate(vx*.115);
+ for(let s of [-1,1]){
+ c.save();c.scale(s,1);
+ let len=(boost?210:42+v*.085)*(1+.12*Math.sin(now*.08));
+ if(!retro){let g=c.createLinearGradient(0,12,0,len+14);g.addColorStop(0,boost?'#41ffff':'#ff0986');g.addColorStop(1,'#ff0af000');poly([[23,9],[61,12],[82,len],[42,len]],g)}
+ poly([[0,-60],[22,-14],[104,17],[92,28],[15,26],[0,38]],'#130e36');
+ poly([[11,-21],[44,-11],[105,17],[64,14],[16,5]],'#ecefff');
+ poly([[37,-10],[98,12],[63,7]],'#9596ef');
+ poly([[64,14],[105,17],[92,23],[66,21]],'#544ab2');
+ poly([[64,16],[101,18],[89,20],[65,19]],'#dcff39');
+ poly([[21,4],[49,-23],[65,18],[17,17]],'#5543af');
+ poly([[29,3],[49,-23],[56,4]],'#fff');
+ poly([[49,-23],[53,-31],[61,6],[56,5]],'#cfff22');
+ poly([[18,5],[59,6],[64,23],[16,23]],'#090627');
+ c.shadowColor=boost?'cyan':'#ff077e';c.shadowBlur=retro?0:18;
+ poly([[24,9],[56,10],[59,20],[21,20]],boost?'cyan':'#ff178f');
+ line([26,14],[55,15],'#fff',4);c.shadowBlur=0;
+ poly([[0,-64],[17,-27],[23,7],[12,26],[0,34]],'#a4a8f4');
+ poly([[0,-64],[10,-28],[0,-9]],'#fff');
+ poly([[0,-41],[12,-17],[13,-4],[0,-9]],'#282269');
+ poly([[0,-38],[9,-17],[0,-22]],'#49efff');
+ poly([[0,-6],[15,3],[7,21],[0,25]],'#332780');line([0,5],[8,7],'#ceff32',3);
+ c.restore()
+ }c.restore()
+}
+function draw(now){
+ let pos=d+(phase==='ready'?8*Math.sin(now*.0005):0),turn=bend(d+100),N=retro?12:20,spacing=retro?30:20;
+ c.fillStyle='#080720';c.fillRect(0,0,W,H);c.save();
+ if(hit&&phase==='race')c.translate(Math.sin(now*.14)*hit*18,Math.cos(now*.12)*hit*12);
+ let rings=[],scale=Math.max(1,H/900),cy=H*.46;
+ for(let j=0;j<=(retro?14:33);j++){
+ let z=j*spacing+(!retro&&j>23?Math.pow(j-23,3)*3:0)-((pos%spacing+spacing)%spacing),q=32/(32+z),f=1-q,r=850*q*scale;
+ let cx=640-x*155*q+f*f*f*435*turn,yy=cy+f*f*H*.095*Math.sin(d/190-1.6);
+ let ring=[];
+ for(let i=0;i<N;i++){let a=(i+.5)*Math.PI*2/N+f*(.22*turn+.065*Math.sin(pos/130))-vx*.045;
+ ring.push([cx+r*Math.cos(a),yy+r*Math.sin(a)*.76])}
+ rings.push(ring)
+ }
+ for(let j=rings.length-2;j>=0;j--){
+ let A=rings[j],B=rings[j+1],id=Math.floor(pos/spacing)+j;
+ for(let i=0;i<N;i++){
+ let k=(i+1)%N,a=A[i],b=A[k],e=B[i],h=B[k],sector=(i+1)%(N/2),side=sector===0,roof=sector===N/4;
+ poly([a,b,h,e],side?'#201152':roof?'#15113e':sector%2?'#100a32':'#0a0926');
+ line(a,e,'#37278b',2);
+ line(a,b,id%4===0?'#9761ff':'#4932a1',id%4===0?3:1.6);
+ if(side||roof){
+ for(let u of [.1,.9])line(mix(a,b,u),mix(e,h,u),side?'#ff38c7':'#535afa',3);
+ if(id%3!==0&&j<24){
+ let p=mix(a,b,.5),l=mix(e,h,.5);
+ if(!retro){c.shadowBlur=18;c.shadowColor=side?'#ff15ef':'#37bcff'}
+ line(mix(p,l,.04),mix(p,l,.84),side?'#ff63e1':'#62dcff',Math.max(3,380/(j+1.6)*.12));
+ line(mix(p,l,.07),mix(p,l,.81),'#fff',Math.max(1,17/(j+1)));c.shadowBlur=0
+ }}
+ if(sector===2||sector===N/2-2){
+ line(a,e,'#7760fe',3);
+ if(id%4===1)line(mix(a,b,.08),mix(a,b,.92),'#68eaff',5)
+ }
+ if(side&&j<13&&id%4===2&&Math.abs(turn)>.27&&((turn>0)===(i===N/2-1))){
+ for(let u of [.28,.63]){
+ let m=mix(mix(a,b,.5),mix(e,h,.5),u+.2);
+ for(let y of [.23,.77])line(mix(mix(a,b,y),mix(e,h,y),u),m,'#d7ff32',Math.max(3,30/(j+1)))
+ }}
+ }
+ }
+ if(!retro){
+ let g=c.createRadialGradient(640+turn*330,cy,0,640+turn*330,cy,440);
+ g.addColorStop(0,'#651add80');g.addColorStop(.55,'#350fc424');g.addColorStop(1,'#13072c00');c.fillStyle=g;c.fillRect(0,0,W,H);
+ for(let i=0;i<62;i++){let a=i*13.39,r=(i*117+pos*3.1)%740;
+ if(r<170)continue;
+ let p=[Math.cos(a),Math.sin(a)*.65],l=boost?120:12+v*.055;
+ line([640+p[0]*r,cy+p[1]*r],[640+p[0]*(r+l),cy+p[1]*(r+l)],boost?'#9ffaffaa':'#d7caff72',1.7)}
+ }
+ ship(now);c.restore();
+ if(hit&&phase==='race'){c.fillStyle='rgba(255,20,67,'+hit*.52+')';c.fillRect(0,0,W,H)}
+ $('#dist').textContent=Math.floor(d)+' M';$('#progress').style.width=d/L*100+'%';$('#time').textContent=fmt(t);
+ $('#speed').textContent=String(Math.round(v)).padStart(3,'0');$('#rpm').style.width=v/6.8+'%';$('#fuel').style.width=fuel*100+'%';$('#pct').textContent=Math.round(fuel*100)+'%';
+ $('#hint').textContent=phase!=='race'?'':hit?'KONTAKT':d>4600?'META  '+Math.ceil(L-d)+' M':Math.abs(turn)>.47?(turn>0?'❯ ❯ ❯':'❮ ❮ ❮'):'';
+ $('#hint').style.color=hit?'#ff6888':'#ceff32';
+ if(ac){osc.frequency.setTargetAtTime(hit?40:48+v*.29,ac.currentTime,.04);gain.gain.setTargetAtTime(muted||phase!=='race'?0:hit?.15:boost?.09:.055,ac.currentTime,.04)}
+}
+let last=performance.now(),acc=0;
+function frame(now){acc+=Math.min(120,now-last);last=now;while(acc>=20){step();acc-=20}draw(now);requestAnimationFrame(frame)}
+requestAnimationFrame(frame)
+</script></html>
+

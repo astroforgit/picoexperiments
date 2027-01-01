@@ -1,0 +1,885 @@
+; The rules of browser/Orbita.html, 50 steps a second.
+
+; runner X (0 or RUNSIZE) goes on to the obstacle run_idx,x: its speeds and ticks
+.proc run_load
+        ldy run_idx,x
+        lda rt_ticks,y
+        sta run_left,x
+        lda rt_inv_l,y
+        sta run_inv,x
+        lda rt_inv_h,y
+        sta run_inv+1,x
+        lda #0
+        sta run_left+1,x
+        sta run_acc,x
+        sta run_acc+1,x
+        sta run_neg,x
+        sta run_rem,x
+        lda rt_len_l,y
+        sta run_rem+1,x
+        lda rt_len_h,y
+        sta run_rem+2,x
+        sec                     ; from the speed of the last one to the new speed
+        lda rt_v_l,y
+        sbc rt_v_l-1,y
+        sta run_dv,x
+        lda rt_v_h,y
+        sbc rt_v_h-1,y
+        sta run_dv+1,x
+        bcs up
+        sec
+        lda #0
+        sbc run_dv,x
+        sta run_dv,x
+        lda #0
+        sbc run_dv+1,x
+        sta run_dv+1,x
+        dec run_neg,x
+up      lda rt_v_l-1,y
+        sta run_v0,x
+        lda rt_v_h-1,y
+        sta run_v0+1,x
+        rts
+.endp
+
+; start at obstacle A (a multiple of 5)
+.proc run_start
+        sta run_idx,x
+        tay
+        lda #123
+        sta run_left,x
+        lda #0
+        sta run_left+1,x
+        sta run_acc,x
+        sta run_acc+1,x
+        sta run_neg,x
+        sta run_dv,x
+        sta run_dv+1,x
+        sta run_rem,x
+        sta run_dist,x
+        sta run_dist+1,x
+        sta run_dist+2,x
+        sta run_turn,x
+        sta run_turn+1,x
+        lda #<533
+        sta run_inv,x
+        lda #>533
+        sta run_inv+1,x
+        lda rt_v_l,y
+        sta run_v0,x
+        sta run_v,x
+        lda rt_v_h,y
+        sta run_v0+1,x
+        sta run_v+1,x
+        ldy practice
+        lda start_len_l,y
+        sta run_rem+1,x
+        lda start_len_h,y
+        sta run_rem+2,x
+        rts
+.endp
+
+; one tick; C=1: the obstacle is reached
+.proc advance
+        clc
+        lda run_acc,x
+        adc run_inv,x
+        sta run_acc,x
+        lda run_acc+1,x
+        adc run_inv+1,x
+        bcc a1
+        lda #255
+        sta run_acc,x
+a1      sta run_acc+1,x
+        tay
+        lda run_dv,x            ; speed = v0 +- dv * smooth / 256
+        ora run_dv+1,x
+        beq same
+        lda smooth,y
+        setmul
+        ldy run_dv,x
+        mulhi
+        sta t0
+        ldy run_dv+1,x
+        sec
+        lda (ma),y
+        sbc (mc),y
+        sta t1
+        lda (mb),y
+        sbc (md),y
+        sta t2
+        clc
+        lda t1
+        adc t0
+        sta t1
+        bcc a2
+        inc t2
+a2      lda run_neg,x
+        bmi slower
+        clc
+        lda run_v0,x
+        adc t1
+        sta run_v,x
+        lda run_v0+1,x
+        adc t2
+        sta run_v+1,x
+        jmp way
+slower  sec
+        lda run_v0,x
+        sbc t1
+        sta run_v,x
+        lda run_v0+1,x
+        sbc t2
+        sta run_v+1,x
+        jmp way
+same    lda run_v0,x
+        sta run_v,x
+        lda run_v0+1,x
+        sta run_v+1,x
+way     clc
+        lda run_dist,x
+        adc run_v,x
+        sta run_dist,x
+        lda run_dist+1,x
+        adc run_v+1,x
+        sta run_dist+1,x
+        bcc w1
+        inc run_dist+2,x
+w1      sec
+        lda run_rem,x
+        sbc run_v,x
+        sta run_rem,x
+        lda run_rem+1,x
+        sbc run_v+1,x
+        sta run_rem+1,x
+        lda run_rem+2,x
+        sbc #0
+        sta run_rem+2,x
+        bcs w2
+        lda #0                  ; (rounding)
+        sta run_rem,x
+        sta run_rem+1,x
+        sta run_rem+2,x
+w2      lda run_left,x
+        bne w3
+        dec run_left+1,x
+w3      dec run_left,x
+        lda run_left,x
+        ora run_left+1,x
+        clc
+        bne no
+        sec
+no      rts
+.endp
+
+; the runner goes to the next obstacle
+.proc run_next
+        inc run_idx,x
+        lda run_idx,x
+        cmp #ROUTE_END
+        bne ok
+        lda #ROUTE_BACK
+        sta run_idx,x
+        clc
+        lda run_turn,x
+        adc #<ROUTE_TURN
+        sta run_turn,x
+        lda run_turn+1,x
+        adc #>ROUTE_TURN
+        sta run_turn+1,x
+ok      jmp run_load
+.endp
+
+.proc fly_start                 ; practice = first stage - 1
+        lda #0
+        sta angle
+        sta angle+1
+        sta ticks
+        sta ticks+1
+        sta secs
+        sta mins
+        sta sub50
+        sta boomt
+        sta boost
+        sta wild
+        sta time8
+        sta time8+1
+        sta bend1
+        sta bend1+1
+        sta bend2
+        sta bend2+1
+        sta bend3
+        sta bend3+1
+        lda #43
+        sta rk
+        lda #16
+        sta bank
+        lda practice
+        asl @
+        asl @
+        adc practice
+        ldx #0
+        jmp run_start
+.endp
+
+; ang = goal of the next obstacle + angle
+.proc goal_angle
+        ldx run_idx
+        clc
+        lda rt_goal_l,x
+        adc run_turn
+        sta ang
+        lda rt_goal_h,x
+        adc run_turn+1
+        sta ang+1
+        clc
+        lda ang
+        adc angle
+        sta ang
+        lda ang+1
+        adc angle+1
+        sta ang+1
+        rts
+.endp
+
+; ang -> A = size without sign in 1/1024 turns, low byte; C=1: more than 255
+.proc angle10
+        lda ang+1
+        bpl p
+        sec
+        lda #0
+        sbc ang
+        sta t0
+        lda #0
+        sbc ang+1
+        jmp s
+p       ldx ang
+        stx t0
+s       asl t0
+        rol @
+        bcs big
+        asl t0
+        rol @
+big     rts
+.endp
+
+; one step of the game
+.proc rules_step
+        inc ticks
+        bne s0
+        inc ticks+1
+s0      lda demo
+        beq human
+        jsr autopilot
+human   lda stick               ; left, right turn the tunnel: .056
+        and #4
+        beq h1
+        sec
+        lda angle
+        sbc #<584
+        sta angle
+        lda angle+1
+        sbc #>584
+        sta angle+1
+        lda bank                ; the ship leans
+        beq h2
+        dec bank
+        jmp h2
+h1      lda stick
+        and #8
+        beq level
+        clc
+        lda angle
+        adc #<584
+        sta angle
+        lda angle+1
+        adc #>584
+        sta angle+1
+        lda bank
+        cmp #39
+        bcs h2
+        inc bank
+        jmp h2
+level   lda bank
+        cmp #19
+        beq h2
+        bcc l1
+        dec bank
+        jmp h2
+l1      inc bank
+h2      lda stick
+        and #1
+        beq h3
+        lda rk
+        beq h3
+        dec rk
+h3      lda stick
+        and #2
+        beq h4
+        lda rk
+        cmp #STEPS
+        bcs h4
+        inc rk
+h4      inc sub50               ; clock
+        lda sub50
+        cmp #50
+        bne h5
+        lda #0
+        sta sub50
+        inc secs
+        lda secs
+        cmp #60
+        bne h5
+        lda #0
+        sta secs
+        inc mins
+h5      clc                     ; phases of the time
+        lda time8
+        adc #<438
+        sta time8
+        lda time8+1
+        adc #>438
+        sta time8+1
+        clc
+        lda tw1
+        adc #<476
+        sta tw1
+        lda tw1+1
+        adc #>476
+        sta tw1+1
+        clc
+        lda tw2
+        adc #<1284
+        sta tw2
+        lda tw2+1
+        adc #>1284
+        sta tw2+1
+        clc
+        lda tw3
+        adc #<747
+        sta tw3
+        lda tw3+1
+        adc #>747
+        sta tw3+1
+        ldx #0
+        jsr advance
+        php
+        lda run_v+1             ; phases of the way: 16, 36, 20 for a unit
+        sta t1
+        lda run_v
+        ldx #4
+b1      lsr t1
+        ror @
+        dex
+        bne b1
+        sta t0                  ; speed / 16
+        clc
+        adc bend1
+        sta bend1
+        lda bend1+1
+        adc t1
+        sta bend1+1
+        lda t1                  ; / 64
+        sta t3
+        lda t0
+        lsr t3
+        ror @
+        lsr t3
+        ror @
+        sta t2
+        clc
+        adc t0
+        sta t2
+        lda t3
+        adc t1
+        sta t3                  ; 20
+        clc
+        lda bend3
+        adc t2
+        sta bend3
+        lda bend3+1
+        adc t3
+        sta bend3+1
+        clc
+        lda t2
+        adc t0
+        sta t2
+        lda t3
+        adc t1
+        sta t3                  ; 36
+        clc
+        lda bend2
+        adc t2
+        sta bend2
+        lda bend2+1
+        adc t3
+        sta bend2+1
+        plp
+        bcc on
+        lda nohit
+        bne free
+        jsr crossing
+        bcc free
+        lda #0                  ; crash
+        sta boomt
+        lda #3
+        sta mode
+        lda #SFX_CRASH
+        jmp sfx_start
+free    ldx run_idx
+        lda rt_kind,x
+        cmp #K_HOLE
+        bne f1
+        lda #SFX_GATE
+        jsr sfx_start
+        jmp f2
+f1      lda #SFX_PASS
+        jsr sfx_start
+f2      ldx #0
+        jsr run_next
+on      rts
+.endp
+
+; It flies itself (title, tests): towards the goal as tests/verify.cjs of the prototype does.
+.proc autopilot
+        lda #0
+        sta stick
+        jsr goal_angle
+        ldx run_idx
+        lda rt_kind,x
+        cmp #K_HOLE
+        bne a1
+        ldy rt_gate,x
+        jsr nearest
+a1      jsr angle10
+        bcs turn
+        cmp #5
+        bcc radius
+turn    lda ang+1
+        bmi right
+        lda #4
+        dta $2c
+right   lda #8
+        sta stick
+radius  ldx run_idx
+        ldy #43                 ; .83
+        lda rt_kind,x
+        cmp #K_HOLE
+        bne r1
+        ldy rt_gate,x
+        lda gk,y
+        tay
+r1      cpy rk
+        beq done
+        bcs out
+        lda stick
+        ora #1
+        sta stick
+        rts
+out     lda stick
+        ora #2
+        sta stick
+done    rts
+.endp
+
+; Does the ship hit obstacle run_idx in this moment?  C=1: yes.  All turning is 0 at the crossing.
+.proc crossing
+        ldx run_idx
+        ldy rt_kind,x
+        sty okind
+        lda k_style,y
+        cmp #S_GATE
+        jeq gate
+        jsr goal_angle
+        ldy okind
+        lda k_half_l,y          ; half width in 1/1024 turns
+        sta t0
+        lda k_half_h,y
+        asl t0
+        rol @
+        rol t1
+        asl t0
+        rol @
+        rol t1
+        sta t0
+        lda t1
+        and #3
+        sta t1                  ; t1.t0
+        lda k_style,y
+        ldy rk
+        cmp #S_WALL
+        beq wall
+        cmp #S_TOOTH
+        beq tooth
+        lda hit_blade,y
+        cmp #255                ; the hub
+        jeq hit
+add     clc
+        adc t0
+        sta t0
+        bcc a1
+        inc t1
+a1      jmp each
+wall    lda hit_wall,y
+        beq clear
+        bne add
+tooth   lda okind
+        cmp #9
+        beq tpulse
+        lda hit_tooth1,y
+        jmp t1_
+tpulse  lda hit_tooth9,y
+t1_     beq clear
+        sta t0
+        lda #0
+        sta t1
+each    ldx okind
+        lda k_count,x
+        ldx run_idx
+        bne n0
+        lda #3
+n0      sta part
+        sta ocount
+        tay
+        lda okind
+        cmp #K_SPLIT
+        beq split
+        lda obstacle.sp_h,y     ; first part: half a step on
+        lsr @
+        pha
+        lda obstacle.sp_l,y
+        ror @
+        clc
+        adc ang
+        sta ang
+        pla
+        adc ang+1
+        sta ang+1
+        ldx ocount
+        cpx #1
+        bne loop
+        lda ang+1               ; maze: one wall opposite the goal
+        eor #$80
+        sta ang+1
+loop    jsr test
+        bcs hit
+        ldy ocount
+        clc
+        lda ang
+        adc obstacle.sp_l,y
+        sta ang
+        lda ang+1
+        adc obstacle.sp_h,y
+        sta ang+1
+        dec part
+        bne loop
+clear   clc
+        rts
+hit     sec
+        rts
+split   lda #3                  ; blades at goal +-90 degrees +-.77
+        sta part
+s1      ldx part
+        lda ang
+        pha
+        lda ang+1
+        pha
+        clc
+        adc sph,x
+        sta ang+1
+        jsr test
+        pla
+        sta ang+1
+        pla
+        sta ang
+        bcs hit
+        dec part
+        bpl s1
+        bmi clear
+sph     dta $5f,$21,$df,$a1     ; 64+31.4, 64-31.4 ... (in 1/256 turns)
+; |ang| < t1.t0 ?
+test    jsr angle16
+        lda t2
+        cmp t0
+        lda t3
+        sbc t1
+        bcs away
+        sec
+        rts
+away    clc
+        rts
+angle16 lda ang+1               ; |ang| / 64 -> t3.t2
+        bpl p
+        sec
+        lda #0
+        sbc ang
+        sta t2
+        lda #0
+        sbc ang+1
+        jmp q
+p       ldx ang
+        stx t2
+q       ldx #0
+        stx t3
+        asl t2
+        rol @
+        rol t3
+        asl t2
+        rol @
+        rol t3
+        sta t2
+        rts
+
+gate    jsr goal_angle          ; (slot 16 has turned to its place now)
+        jsr gate_fits
+        bcc hit
+        clc
+        rts
+
+.endp
+
+
+; wall type Y: ang = the middle of the nearest hole instead of the first one
+.proc nearest
+        lda gcount,y
+        cmp #2
+        bcc done
+loop    lda ang+1
+        bmi neg
+        sec
+        lda ang
+        sbc ghalf_l,y
+        lda ang+1
+        sbc ghalf_h,y
+        bcc done
+        sec
+        lda ang
+        sbc gstep_l,y
+        sta ang
+        lda ang+1
+        sbc gstep_h,y
+        sta ang+1
+        jmp loop
+neg     clc
+        lda ang
+        adc ghalf_l,y
+        lda ang+1
+        adc ghalf_h,y
+        bcs done                ; not below -half
+        lda ang
+        adc gstep_l,y
+        sta ang
+        lda ang+1
+        adc gstep_h,y
+        sta ang+1
+        jmp loop
+done    rts
+.endp
+
+; gate run_idx: ang = middle of the hole.  C=1: the whole ship fits
+.proc gate_fits
+        ldx run_idx
+        ldy rt_gate,x
+        sty oslot
+        jsr nearest
+        ldy oslot
+        lda gate_ok_l,y
+        sta p0
+        lda gate_ok_h,y
+        sta p0+1
+        ldy rk
+        lda (p0),y
+        beq no
+        cmp #255
+        beq yes
+        sta t4
+        jsr angle10
+        bcs no
+        cmp t4
+        beq yes
+        bcs no
+yes     sec
+        rts
+no      clc
+        rts
+.endp
+
+; ------------------------------------------------------------ camera: bends of the tunnel
+WARPBEND = 110
+.proc camera
+        sec                     ; faster than the stage: 0..255 for 135 %
+        ldx run_idx
+        lda run_v
+        sbc rt_base_l,x
+        sta t0
+        lda run_v+1
+        sbc rt_base_h,x
+        bcs b0
+        lda #0
+        sta t0
+b0      ldy #5
+b1      lsr @
+        ror t0
+        dey
+        bne b1
+        cmp #0                  ; a warp: far more than that
+        bne full
+        lda rt_ib,x
+        setmul
+        ldy t0
+        sec
+        lda (ma),y
+        sbc (mc),y
+        sta t0
+        lda (mb),y
+        sbc (md),y
+        asl t0
+        rol @
+        bcs full
+        asl t0
+        rol @
+        bcc b2
+full    lda #255
+b2      ldy rt_slot,x           ; a warp and the end of it: smaller bends, to see what comes
+        cpy #10
+        bcc b3
+        cmp #WARPBEND
+        bcc b3
+        lda #WARPBEND
+b3      sta boost
+        lda #0                  ; carousel and straight part
+        sta wild
+        sta stight
+        ldy run_acc+1
+        lda rt_slot,x
+        cmp #4
+        bne c1
+        lda smooth,y
+        sta stight
+        jmp c9
+c1      cmp #5
+        bcc c9
+        cmp #10
+        bcs c9
+        cmp #5
+        bne c2
+        lda smooth,y
+        eor #255
+        sta stight
+        tya                     ; 1.3 * part
+        lsr @
+        lsr @
+        sta t0
+        tya
+        adc t0
+        bcc c3
+        lda #255
+c3      tay
+        lda smooth,y
+        jmp c8
+c2      cmp #9
+        bne c4
+        lda smooth,y
+        eor #255
+        jmp c8
+c4      lda #255
+c8      sta wild
+c9      lda boost               ; soft = what is left for the calm bends
+        eor #255
+        setmul
+        lda stight
+        eor #255
+        tay
+        mulhi
+        setmul
+        lda wild
+        eor #255
+        tay
+        mulhi
+        sta soft
+        ldx bend1+1
+        lda sin8+64,x           ; cos (sin8 is a table of 256 + 64)
+        ldy #56
+        jsr smul
+        sta xa
+        ldx bend2+1
+        lda sin8,x
+        ldy #24
+        jsr smul
+        clc
+        adc xa
+        sta xa                  ; across
+        lda bend3+1
+        sec
+        sbc #28
+        tax
+        lda sin8,x
+        ldy #50
+        jsr smul
+        sta ya
+        ldx angle+1             ; turned with the tunnel
+        lda sin8+64,x
+        sta xb                  ; cos
+        lda sin8,x
+        sta yb                  ; sin
+        lda xa
+        ldx xb
+        jsr smul2
+        sta bendx
+        lda ya
+        ldx yb
+        jsr smul2
+        sta bendy
+        sec
+        lda bendx
+        sbc bendy
+        sta bendx
+        lda ya
+        ldx xb
+        jsr smul2
+        sta bendy
+        lda xa
+        ldx yb
+        jsr smul2
+        clc
+        adc bendy
+        sta bendy
+        lda bendx
+        ldy soft
+        jsr smul
+        sta bendx
+        lda bendy
+        ldy soft
+        jsr smul
+        sta bendy
+        ldy boost
+        beq done
+        ldx bend3+1             ; a dive: it drops away below, up and down
+        lda sin8,x
+        ldy #34
+        jsr smul
+        clc
+        adc #46
+        ldy boost
+        jsr smul
+        clc
+        adc bendy
+        sta bendy
+        ldx bend1+1             ; and from side to side, with a faster swing in it
+        lda sin8,x
+        ldy #78
+        jsr smul
+        sta xa
+        ldx bend2+1
+        lda sin8,x
+        ldy #26
+        jsr smul
+        clc
+        adc xa
+        ldy boost
+        jsr smul
+        clc
+        adc bendx
+        sta bendx
+done    rts
+.endp

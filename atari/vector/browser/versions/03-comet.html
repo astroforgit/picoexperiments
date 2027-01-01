@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="pl">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Orbita • Tunel</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#010306;color:white;overflow:hidden;touch-action:none;user-select:none;font: bold 16px monospace;text-align:center}
+canvas{display:block;width:100vw;height:100dvh;image-rendering:pixelated}
+header,section{position:absolute;left:50%;transform:translateX(-50%);white-space:nowrap;background:#010306;padding:.45em 1em}
+header{top:3%;font-size:clamp(18px,3.8vh,38px);letter-spacing:.07em}
+section{bottom:2%;font-size:clamp(12px,2.2vh,24px);padding:.75em 1.4em;border:2px solid #fff;cursor:pointer}
+strong{font-size:1.55em;letter-spacing:.09em}small{display:block;margin-top:.45em;color:#adefff}
+</style>
+<canvas></canvas><header>00:00</header>
+<section><strong>▶ START</strong><small>← → &nbsp; OMIJAJ CZERWONE POLA</small></section>
+<script>
+const cv=document.querySelector('canvas'),ctx=cv.getContext('2d'),hud=document.querySelector('header'),menu=document.querySelector('section'),tau=Math.PI*2;
+let w,h,R,low=false,mode='intro',time=0,dist=0,angle=0,idx,record=0;
+try{record=Number(localStorage.orbitaCometBest)||0}catch{}
+const keys=new Set(),touch=new Map();
+function resize(){
+ w=cv.width=low?320:Math.min(1920,Math.round(innerWidth*devicePixelRatio));
+ h=cv.height=Math.round(w*innerHeight/innerWidth);R=Math.min(h*.395,w*.42)
+}
+onresize=resize;resize();
+function clock(t){return [Math.floor(t/60),Math.floor(t%60)].map(n=>String(n).padStart(2,'0')).join(':')}
+let practice=0;
+function reset(level=0){practice=level;time=dist=angle=0;idx=level*5;build(idx);mode='run';menu.hidden=true}
+function stop(p){
+ mode=p;keys.clear();touch.clear();menu.hidden=false;
+ if(p==='end'&&!practice){
+ record=Math.max(time,record);try{localStorage.orbitaCometBest=record}catch{}
+ }
+ menu.innerHTML=p==='pause'?'<strong>▶ WZNÓW</strong>':'<strong>↻ JESZCZE RAZ</strong><small>ETAP '+(1+Math.floor(idx/5))+' · '+(practice?'TRENING':'REKORD '+clock(record))+'</small>'
+}
+function play(){if(mode==='pause'){mode='run';menu.hidden=true}else if(mode!=='run')reset(practice)}
+onkeydown=e=>{
+ if(e.repeat)return;
+ let k=e.code;
+ if(k==='Digit0'){reset();return}if(/^Digit[1-6]$/.test(k)){keys.clear();reset(+k.slice(-1)-1);return}
+ if(k==='KeyV'){low=!low;resize();return}
+ if(k==='KeyP'||k==='Escape'){if(mode==='run')stop('pause');else if(mode==='pause')play();return}
+ if(k==='Space'||k==='Enter'||['ArrowLeft','ArrowRight','KeyA','KeyD'].includes(k)){e.preventDefault();play();keys.add(k)}
+}
+onkeyup=e=>keys.delete(e.code);
+onpointerdown=e=>{if(mode!=='run'){play();return}touch.set(e.pointerId,e.clientX<innerWidth/2?-1:1)};
+onpointerup=onpointercancel=e=>touch.delete(e.pointerId);
+onblur=()=>{if(mode==='run')stop('pause')};
+// Angles are measured clockwise from the bottom. The camera rolls around the tunnel.
+
+const patterns=[
+ ['fan','rim','fan','wall','fan'],
+ ['swing','wall','iris','swing','teeth'],
+ ['split','iris','split','slalom','slalom'],
+ ['teeth','swing','maze','maze','maze'],
+ ['iris','split','pulse','pulse','teeth'],
+ ['maze','split','swing','iris','pulse']
+];
+let route=[],goal=0;
+function build(first){
+ route=[];goal=0;
+ for(let n=first;n<first+5;n++)append(n)
+}
+function append(n){
+ const prev=route[n-1],stage=Math.floor(n/5),lv=Math.min(5,stage);
+ 
+ const slot=n%20,fall=slot>=2&&slot<=4,ride=slot>=5&&slot<10,chase=slot>=10&&slot<15;
+ const kind=chase?'debris':fall?(slot===3?'arch':'wide'):ride?['rim','fan','arch','swing','wide'][slot-5]:patterns[stage===0?0:1+(Math.floor(stage/4)+2)%5][n%5];
+ const pair=(kind==='maze'||kind==='slalom'||kind==='pulse')&&prev?.kind===kind;
+ const delay=!prev?2.45:fall?1.32:ride?1.64:chase?(slot===10?2.45:1.04):pair?.87:Math.max(1.34,2.1-.14*lv);
+ const base=36+lv*5+Math.min(9,Math.max(0,stage-5)*1.5);
+ const speed=fall?(slot===4?base:base*2.35):base;
+ const v0=prev?.speed||base;
+ const sign=pair?(n%2?1:-1):[1,1,-1,1,-1,-1,1][n%7];
+ if(prev)goal+=pair?(kind==='maze'?.64:sign*.84):sign*(.76+((n*17)%9)*.113);
+ else goal=1.05;
+ const t=(prev?.t||0)+delay;
+ const drop=chase?(prev?.kind==='debris'?prev.drop+sign*(1.15+.35*Math.cos(n)):goal-1.1):0;
+ if(chase)goal=drop+1.1;
+ route[n]={kind,lv,sign,goal,t,delay,z:(prev?.z||0)+delay*(speed+v0)/2,speed,v0,base,slot,fall,ride,chase,drop}
+}
+// Integrated smoothstep keeps the scenery and the collision planes in sync.
+const clamp=u=>Math.max(0,Math.min(1,u)),smooth=u=>u*u*(3-2*u);
+function distanceAt(g,t){
+ const u=clamp((g.t-t)/g.delay);
+ return g.z-g.delay*(g.speed*u+(g.v0-g.speed)*u*u*u*(1-u*.5))
+}
+function speedAt(g){return g.speed+(g.v0-g.speed)*smooth(clamp((g.t-time)/g.delay))}
+const lead=1.48;
+function cometAt(t){
+ let n=idx;
+ while(route[n+1]&&route[n].t<t+lead)n++;
+ const g=route[n],p=route[n-1];
+ if(!g.chase){if(p?.chase&&t+lead-p.t<.85){const exit=(t+lead-p.t)/.85;return [p.z-dist+exit*260,p.drop+exit*1.6]}return null}
+ let u=clamp(1-(g.t-t-lead)/g.delay);
+ let a=p?.chase?p.drop:g.drop-1.8;
+ return [distanceAt(g,t+lead)-dist,a+(g.drop-a)*smooth(u)]
+}
+function shapes(n){
+ const {kind,lv,sign,goal,t}=route[n],dt=time-t;
+ let center=goal+angle,parts=[];
+ function repeat(num,half,style,offset=0){
+  for(let i=0;i<num;i++)parts.push({a:center+offset+(i+.5)*tau/num,half,style})
+ }
+ switch(kind){
+ case 'wide':repeat(2,.185,'blade');break;
+ case 'arch':repeat(2,.47,'wall');break;
+ case 'debris':parts.push({a:route[n].drop+angle,half:.43,style:'rock'});break;
+ case 'fan':repeat(n===0?3:4,.155,'blade',n?dt*.46*sign:0);break;
+ case 'rim':repeat(3,.49,'wall',-.28*dt);break;
+ case 'wall':repeat(2,1.01,'wall',sign*.42*dt);break;
+ case 'swing':repeat(3,.39,'blade',(.52+lv*.045)*Math.sin(dt*2.35)*sign);break;
+ case 'iris':repeat(3,.515+.165*Math.cos(dt*4.4),'wall',dt*sign*.39);break;
+ case 'teeth':repeat(5,.235,'tooth',dt*sign*.66);break;
+ case 'split':
+  for(let i of [-1,1])repeat(2,.245,'blade',i*(.77+.22*Math.sin(dt*3)));
+  break;
+ case 'slalom':repeat(2,1.05,'wall');break;
+ case 'maze':repeat(1,Math.PI-.62,'wall',dt*.38);break;
+ case 'pulse':repeat(4,.33+.105*Math.cos(dt*5),'tooth',sign*dt*.87);break;
+ }
+ return parts
+}
+function blocked(n){return shapes(n).some(p=>Math.abs(Math.atan2(Math.sin(p.a),Math.cos(p.a)))<p.half+.043)}
+function step(){
+ if(mode!=='run')return;
+ let dir=Number(keys.has('ArrowRight')||keys.has('KeyD'))-Number(keys.has('ArrowLeft')||keys.has('KeyA'));
+ for(let val of touch.values())dir+=val;
+ angle+=Math.sign(dir)*.056;time+=.02;let current=route[idx];
+ dist=distanceAt(current,time);
+ if(time+1e-8>=current.t){
+ if(blocked(idx)){stop('end');return}
+ idx++;append(idx+4);
+ }
+}
+function path(points,color,width=0){
+ ctx.beginPath();for(let point of points)ctx.lineTo(...point);
+ if(width){ctx.lineWidth=width;ctx.strokeStyle=color;ctx.stroke()}else{ctx.fillStyle=color;ctx.fill()}
+}
+function draw(){
+ ctx.fillStyle='#010306';ctx.fillRect(0,0,w,h);
+ const g=route[idx],u=clamp(1-(g.t-time)/g.delay),phase=g.slot+u;
+ const boost=clamp((speedAt(g)/g.base-1)/1.35);
+ const wild=smooth(clamp((phase-5)*1.3))*smooth(clamp(10-phase));
+ const straight=g.slot===4?smooth(u):g.slot===5?1-smooth(u):0;
+ const co=Math.cos(angle),si=Math.sin(angle);
+ const bx=.57*Math.cos(dist/62)+.19*Math.sin(dist/27),by=.39*Math.sin(dist/51-.7);
+ const soft=(1-wild)*(1-boost)*(1-straight);
+ const dx=soft*(bx*co-by*si)+boost*.21*Math.sin(time*2.1);
+ const dy=soft*(by*co+bx*si)+boost*.86;
+ function ring(z){
+ let q=48/(48+z),f=Math.max(0,1-q),s=R*f*f;
+ const a=time*2.28+f*.92;
+ return [w/2+s*(dx+wild*(.91*Math.sin(a)+.21*Math.sin(a*2.7))),h/2+s*(dy+wild*.81*Math.sin(a*1.57)),R*q]
+ }
+ function point(r,a,k=1){return [r[0]-Math.sin(a)*r[2]*k,r[1]+Math.cos(a)*r[2]*k]}
+ const color=g.chase?"#a592ff":g.fall?"#69faff":g.ride?"#98ff42":['#35eaff','#aeff32','#b591ff','#ffbf32'][Math.floor(idx/5)%4];
+ const N=low?16:24,spacing=low?24:16;
+ let last;
+ for(let j=low?12:19;j>=-2;j--){
+ let z=j*spacing-dist%spacing;
+ z=Math.max(-44,z);
+ let r=ring(z),row=[];
+ for(let i=0;i<N;i++)row.push(point(r,angle+i*tau/N));
+ ctx.globalAlpha=Math.min(1,.17+2.6*r[2]/R);
+ if(last)for(let i=0;i<N;i++)path([row[i],last[i]],color,Math.max(1,r[2]*.008));
+ path([...row,row[0]],color,Math.max(1,r[2]*.014));last=row
+ }
+ ctx.globalAlpha=1;
+
+
+ if(boost>.02){
+ ctx.globalAlpha=boost*.85;
+ for(let i=0;i<24;i++){
+ let z=(dist*1.35+i*31)%82-32,a=i*tau/24+angle;
+ path([point(ring(z),a),point(ring(z+12),a)],'#fff',Math.max(1,R*.009))
+ }
+ ctx.globalAlpha=1
+ }
+ // The tail runs through the future release position of each fragment.
+ const comet=cometAt(time+.24);
+ if(comet){
+ let prev=null,head;
+ for(let i=16;i>=0;i--){
+ const sample=cometAt(time+.24-i*.04);if(!sample)continue;
+ const [z,a]=sample,r=ring(z),p=point(r,a+angle,.83);
+ if(i>4&&!low){let spark=point(r,a+angle+.085*Math.sin(i*9+time*17),.83+.08*Math.cos(i*5));path([spark,[spark[0]+2,spark[1]+1]],'#ffdb57',Math.max(1,R*.012))}if(prev)path([prev,p],i<5?'#fff39c':i<10?'#ffb326':'#ff6234',Math.max(1,r[2]*(17-i)*.014));
+ prev=p;head=p
+ }
+ const rad=ring(comet[0])[2]*.16;
+ for(let [k,col] of [[1.45,'#ff9126'],[1,'#ffe246'],[.64,'#fff']]){
+ path(Array.from({length:12},(_,i)=>[head[0]+Math.cos(i*tau/12)*rad*k,head[1]+Math.sin(i*tau/12)*rad*k]),col)
+ }
+ }
+ for(let j=2;j>=0;j--){
+ let n=idx+j,z=route[n].z-dist;if(z>180)continue;
+ let r=ring(z),parts=shapes(n);
+ if(route[n].chase&&route[n].t-time>lead)continue;
+ ctx.globalAlpha=j===0?1:Math.min(.52,(180-z)/130);
+ for(let {a,half,style} of parts){
+  const P=(u,k)=>point(r,a+u,k);
+  function arc(radius,span=half){
+   let count=Math.max(2,Math.ceil(span*(low?5:9)));
+   return Array.from({length:count+1},(_,i)=>P(span*(2*i/count-1),radius))
+  }
+  if(style==='rock'){
+   const grow=clamp((lead+time-route[n].t)*3.2);
+   for(let i of [-1,0,1]){
+    let m=i*.27*grow,b=.83+i*.04,l=i?.156:.21;
+    path([P(m-l,b),P(m-l*.55,b-.15),P(m+l*.36,b-.18),P(m+l,b+.02),P(m+.04,b+.16),P(m-.11,b+.09)],'#ff3049');
+    path([P(m-l,b),P(m-l*.55,b-.15),P(m+l*.36,b-.18),P(m,b)],'#ff9981')
+   }
+  }else if(style==='blade'){
+   path([P(-half,.14),...arc(.99),P(half,.14)],'#ff3049');
+   path([...arc(.99),...arc(.89).reverse()],'#ff9990')
+  }else if(style==='wall'){
+   path([...arc(1),...arc(.56).reverse()],'#ff3049');
+   path([...arc(.64),...arc(.56).reverse()],'#ff9b91');
+   for(let side of [-1,1])path([P(side*half,.56),P(side*half,1)],'#ffe1b9',Math.max(1,r[2]*.019))
+  }else{
+   path([P(0,.35),P(-half,.72),...arc(1),P(half,.72)],'#ff3049');
+   path([P(0,.35),P(-half,.72),P(0,.6),P(half,.72)],'#ff9990')
+  }
+ }
+ if(parts[0].style==='blade')path(Array.from({length:12},(_,i)=>point(r,i*tau/12,.16)),'#ff3049')
+ }
+ ctx.globalAlpha=1;
+ let x=w/2,y=h/2+R*.83,k=Math.max(5,R*.057);
+ path([[x,y-k],[x-k,y+k],[x,y+k*.6],[x+k,y+k],[x,y-k]],'#010306',k*.43);
+ path([[x,y-k],[x-k,y+k],[x,y+k*.6],[x+k,y+k]],'white');
+ const section=g.chase?'KOMETA':g.ride?'KARUZELA':g.fall?(g.slot===4?'PROSTA':g.slot===2?'ZJAZD':'TURBO'):'ETAP '+(1+Math.floor(idx/5));
+ hud.innerHTML=clock(time)+'<small style="font-size:.46em;color:'+color+'">'+(practice?'T · ':'')+section+' · '+Math.round(speedAt(g)*3.6)+' KM/H</small>'
+}
+let prev=performance.now(),acc=0;
+function frame(now){acc+=Math.min(100,now-prev);prev=now;while(acc>=20){step();acc-=20}draw();requestAnimationFrame(frame)}
+build(0);idx=0;requestAnimationFrame(frame)
+</script></html>
+
+
+
+
+

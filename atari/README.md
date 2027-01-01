@@ -66,3 +66,11 @@ music, is in [`do-domu`](do-domu): a drunk man remembers only a few steps and
 wants to go home. It needs a VBXE FX core and an AtariMax 8 Mbit cartridge (or an
 emulator). Build it with `./build.sh` in that folder, or build and start it in
 Altirra with `./run.sh`. The output is `do-domu/do-domu.car`.
+
+## KOSMOTRONIK (VBXE)
+
+A tunnel race through space in neon colours, after the browser prototype Orbita in the same
+folder, is in [`vector/vbxe`](vector/vbxe). It has a vector engine in which the VBXE
+blitter computes and draws all lines, circles and stars itself. It needs a VBXE FX core.
+Build it with `./build.sh` in that folder, or build and start it in Altirra with
+`./run.sh`. The output is `vector/vbxe/kosmotronik.xex`.

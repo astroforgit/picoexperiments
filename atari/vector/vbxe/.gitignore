@@ -1,0 +1,4 @@
+gen/
+shots/
+__pycache__/
+*.mp3
