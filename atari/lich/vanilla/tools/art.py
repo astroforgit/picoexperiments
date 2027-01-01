@@ -23,7 +23,7 @@ import lairs as LR
 
 ART = LICH / 'art-exchange'
 PALETTE = [tuple(int(w[i:i + 2], 16) for i in (0, 2, 4))
-           for l in (LICH.parent / 'duplicator/tools/pal_colours.txt').read_text().splitlines()
+           for l in (HERE / 'tools/pal_colours.txt').read_text().splitlines()
            if l[:1] != '#' for w in l.split()]          # colour n * 2
 PICO = [(0, 0, 0), (29, 43, 83), (126, 37, 83), (0, 135, 81), (171, 82, 54), (95, 87, 79), (194, 195, 199),
         (255, 241, 232), (255, 0, 77), (255, 163, 0), (255, 255, 39), (0, 231, 88), (41, 173, 255),
@@ -394,7 +394,7 @@ def lettered(im, words, y, size=30):
     strip = Image.new('L', (w, h))
     strip.putdata([min(215, max(0, (n // w - (y - 16)) * 11)) for n in range(w * h)])
     im.paste((0, 0, 0), (0, 0), strip)
-    font = ImageFont.truetype(str(LICH / 'manual/fonts/GrenzeGotisch.ttf'), size)
+    font = ImageFont.truetype(str(HERE / 'fonts/GrenzeGotisch.ttf'), size)
     font.set_variation_by_axes([700])
     ink = Image.new('L', (w, h))
     ImageDraw.Draw(ink).text((w // 2, y), words, 255, font, 'mt')
