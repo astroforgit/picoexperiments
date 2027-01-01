@@ -23,7 +23,7 @@ DX = 0x30000            # page r: -half width of the lines of a disc with radius
 DY = 0x50000            # page r: y of these lines
 RAMP = 0x4ff00          # 0, 1, 2 ... 255
 ROWS = 0xf000           # line arrays: left/right edges in bank 3, width in 4, y in 5, colour in 7
-SPR = 0x60000           # sprites, 256 bytes a line: logo 0-47, panel 48-103, ships 104-151 and beside them the emblem
+SPR = 0x60000           # sprites, 256 bytes a line: logo 0-47, panel 48-103, ships 104-151
 HUD = 0x69800           # 256 x 16
 CHAIN_A = 0x6a800
 CHAIN_B2 = 0x40000
@@ -43,7 +43,8 @@ COMET = 8                   # discs of the explosion; the first four are also th
 B2CAP = [64, 48, 22, 22, 22, 96, 96, 64, 32, 32, 32, 160, 114, 106, 54, 54, 54]
 D_FAR2, D_FAR1, D_NEAR = 0, 5, 11
 O, D, F, ABS = 0x40, 0x10, 0x20, 0x80
-SPRITES = 3
+SPRITES = 6                 # ship, logo, panel, three strips of the title's pilot
+PILOT = ((DY + 0x100 + 200, 56), (DY + 0x100 + 200 + 76 * 256, 56), (DX + 0x100 + 200, 52))     # (beside the tables of discs)
 COPY, TRANS, ADD, OR, AND, XOR = range(6)
 
 
@@ -404,7 +405,7 @@ def chain_b2(base):
         else:
             assert ch.put([span(0, OR)], BATCH_R[i]) == brows[i]
     assert ch.at == sprites
-    ch.put([bcb(src=SPR, ssy=256, ssx=1, dsy=256, mask=255, mode=TRANS)], SPRITES)
+    ch.put([bcb(src=s, ssy=256, ssx=1, dsy=256, mask=255, mode=TRANS) for s in [SPR] * 3 + [p for p, _ in PILOT]])
     ch.end()
     return ch
 
@@ -455,7 +456,7 @@ def flash(pair):
 def sprite_art():
     """Logo and ships in colours of their own.  Returns bank image (256 wide) and the absolute colours 128-255."""
     pal = np.zeros((128, 3), np.uint8)
-    img = np.zeros((152, 256), np.uint8)
+    img = np.zeros((228, 256), np.uint8)
 
     def place(name, y, x, cols, keys):
         im = np.array(Image.open(ROOT / 'art' / name).convert('RGBA'))
@@ -469,9 +470,9 @@ def sprite_art():
                         pal[keys[key] - 128] = key
                     img[y + yy, x + xx] = keys[key]
         return im
-    keys = {}                                               # logo and emblem of the title share 24 colours
+    keys = {}                                               # logo and pilot of the title share 24 colours
     place('title-logo.png', 0, 0, LOGO_COLS, keys)
-    place('title-emblem.png', 104, 160, LOGO_COLS, keys)
+    place('title-pilot.png', 152, 0, LOGO_COLS, keys)
     place('ship.png', 104, 0, SHIP_COLS, {})
     ships = img[104:128, :160].copy()
     solid = ships > 0
@@ -704,6 +705,11 @@ def main():
                 at += len(p[1])
     for y in range(152):
         raw(SPR + y * 256, img[y].tobytes())
+    left = 0
+    for at, w in PILOT:
+        for y in range(76):
+            raw(at + y * 256, img[152 + y, left:left + w].tobytes())
+        left += w
     raw(THEME_AT, b''.join(t.tobytes() for t in themes) + b''.join(flash(c).tobytes() for c in THEMES))
     raw(GLOW, glow_table().tobytes())
     stars = star_list()

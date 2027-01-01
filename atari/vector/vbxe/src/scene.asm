@@ -1714,19 +1714,26 @@ f1      clc
         lda #23
         sta ps_h
         rts
-emblem  lda #160                ; the title: a picture where the tunnel vanishes
-        sta ps_sl
-        lda #104
-        sta ps_sm
-        lda #80
-        sta ps_x
-        lda #98
-        sta ps_y
-        lda #95
-        sta ps_w
-        lda #47
-        sta ps_h
-        rts
+emblem  ldx #2                  ; the title: the pilot in three strips
+em1     lda em_sl,x
+        sta ps_sl+3,x
+        lda em_sm,x
+        sta ps_sm+3,x
+        lda em_x,x
+        sta ps_x+3,x
+        lda em_w,x
+        sta ps_w+3,x
+        lda #70
+        sta ps_y+3,x
+        lda #75
+        sta ps_h+3,x
+        dex
+        bpl em1
+        bmi hide
+em_sl   dta 200,200,200
+em_sm   dta 1,77,1
+em_x    dta 46,102,158
+em_w    dta 55,55,51
 hide    lda #HIDDEN
         sta ps_y
         lda #0

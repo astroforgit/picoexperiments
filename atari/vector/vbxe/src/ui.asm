@@ -225,6 +225,16 @@ p1_     sta ps_y+2
         lda #HIDDEN
         sta ps_y+1
         sta ps_y+2
+        ldx #2                  ; and the pilot
+        lda #0
+s1      sta ps_w+3,x
+        sta ps_h+3,x
+        dex
+        bpl s1
+        lda #HIDDEN
+        sta ps_y+3
+        sta ps_y+4
+        sta ps_y+5
         lda #0
         sta ps_w+1
         sta ps_w+2

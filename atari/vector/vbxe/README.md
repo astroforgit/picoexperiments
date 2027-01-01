@@ -82,7 +82,8 @@ Change the numbers there and build again; drawing, collisions and tests follow.
 
 ## Sources
 
-Rules and idea: the browser prototype Orbita. Logo and cosmonaut of the title: made with an image generator
-(`art/title-*-source.png`), turned into pixels by `tools/title.py`. Ship and the far pictures: ART (`art/`, see
+Rules and idea: the browser prototype Orbita. Title (`art/title-source-art.png`, `art/title-logo-art.png`), ship and the far pictures: ART (`art/`, see
 `../channel`). The music (`music/orbita.py`) was written for this game with the repository's `makeatarimusic`;
 its instruments come from the RMT module `ingame1.rmt` of the example `gacek`.
+`tools/title.py` makes the pixels of the title (`title-logo.png`, `title-pilot.png`). An earlier design with a cosmonaut from
+the front is kept as `art/title-front-*.png`.
