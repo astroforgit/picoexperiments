@@ -10,7 +10,7 @@ import struct
 import subprocess
 from pathlib import Path
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageDraw
 
 ROOT = Path(__file__).resolve().parents[1]
 GEN = ROOT / 'gen'
@@ -45,6 +45,8 @@ B2CAP = [64, 48, 22, 22, 22, 96, 96, 64, 32, 32, 32, 160, 114, 106, 54, 54, 54]
 D_FAR2, D_FAR1, D_NEAR = 0, 5, 11
 O, D, F, ABS = 0x40, 0x10, 0x20, 0x80
 SPRITES = 6                 # ship, logo, panel, three strips of the title's pilot
+BRICKS = [3, 3, 4, 6, 8, 9, 11, 13, 15, 17]    # their size by the radius of the tunnel / 8; on the sheet of the ships at x = 160
+BRICKS_LARGE = [21, 21, 21, 25]        # for those that pass the eye, beside the tables of discs in bank 3
 PILOT = ((DY + 0x100 + 200, 56), (DY + 0x100 + 200 + 76 * 256, 56), (DX + 0x100 + 200, 52))     # (beside the tables of discs)
 COPY, TRANS, ADD, OR, AND, XOR = range(6)
 
@@ -350,7 +352,7 @@ def chain_b2(base):
     nr = sum(BATCH_R)
     L, Y, C = (b << 16 | ROWS for b in (3, 5, 7))
     R = L + 0x400
-    head_n = 3 + 6 + 5 + 4 + 6 + 2 * 3 + 1
+    head_n = 3 + 6 + 5 + 4 + 6 + 2 * 3 + 2
     setup = ch.base + size(head_n)
     edges = setup + size(6 * nd)
     polys = edges + 63 * ne
@@ -383,7 +385,7 @@ def chain_b2(base):
     fill = column(first, total + SPRITES, DST_HI, src=fb, ssx=0)
     fill += [bcb(dst=FB + 0xfff8)] * (5 - len(fill))
     head += fill
-    for name, field in (('sl', SRC_LO), ('sm', SRC_MID), ('x', DST_LO), ('y', DST_MID), ('w', W_LO), ('h', H_)):
+    for name, field in (('sl', SRC_LO), ('sm', SRC_MID), ('sh', SRC_HI), ('x', DST_LO), ('y', DST_MID), ('w', W_LO), ('h', H_)):
         head.append(scatter(ch, 'ps_' + name, SPRITES, sprites, field, 21))
     head += [bcb(dst=FB + 0xfff8)] * (head_n - len(head))
     assert len(head) == head_n, (len(head), head_n)
@@ -454,10 +456,60 @@ def flash(pair):
     return np.array([c * .45 + 255 * .55 for c in line_colours(pair)]).astype(np.uint8)
 
 
+BRICK_COLS = [0x94 + i for i in range(4)]
+BRICK_RGB = ['#3a0624', '#8f1038', '#f0305c', '#ff9ab0']    # outline, three sides of a brick by their light
+
+
+def brick_art(look, n):
+    """A tumbling brick, n x n pixels."""
+    big = 16 * n
+    im = Image.new('L', (big, big), 0)
+    a, b = ((.5, .6), (1.25, .75), (2.15, .5))[look]
+    def turn(p):
+        x, y, z = p
+        x, y = x * math.cos(a) - y * math.sin(a), x * math.sin(a) + y * math.cos(a)
+        y, z = y * math.cos(b) - z * math.sin(b), y * math.sin(b) + z * math.cos(b)
+        return x, y, z
+    size = (1, .68, .58)
+    spread = max(max(map(abs, turn([s * q for s, q in zip(c, size)])[:2])) for c in np.ndindex(2, 2, 2) for c in [[2 * v - 1 for v in c]])
+    faces = []
+    for axis in range(3):
+        for s in (-1, 1):
+            normal = turn([s * (k == axis) for k in range(3)])
+            if normal[2] <= 0:
+                continue
+            u, v = [k for k in range(3) if k != axis]
+            pts = []
+            for du, dv in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
+                p = [0, 0, 0]
+                p[axis], p[u], p[v] = s * size[axis], du * size[u], dv * size[v]
+                x, y, _ = turn(p)
+                pts.append((big / 2 + x / spread * big * .49, big / 2 + y / spread * big * .49))
+            faces.append((normal[0] * -.5 - normal[1] * .8 + normal[2] * .3, pts))
+    faces.sort(key=lambda f: f[0])
+    shades = [2, 3, 4][-len(faces):]
+    layers = np.zeros((5, n, n))
+    d = ImageDraw.Draw(im)
+    for shade, (_, pts) in zip(shades, faces):
+        d.polygon(pts, fill=shade)
+    px = np.asarray(im).reshape(n, 16, n, 16)
+    for c in range(5):
+        layers[c] = (px == c).sum((1, 3))
+    out = layers[1:].argmax(0) + 1
+    out[layers[0] > 140] = 0
+    pic = np.where(out > 0, 0x94 - 1 + out, 0)
+    if n >= 8:                                              # a dark line around the large ones
+        full = np.pad(out > 0, 1)
+        edge = (out > 0) & ~(full[:-2, 1:-1] & full[2:, 1:-1] & full[1:-1, :-2] & full[1:-1, 2:])
+        low = edge & (np.add.outer(np.arange(n), np.arange(n)) > n * .9)
+        pic[low] = 0x94
+    return pic.astype(np.uint8)
+
+
 def sprite_art():
     """Logo and ships in colours of their own.  Returns bank image (256 wide) and the absolute colours 128-255."""
     pal = np.zeros((128, 3), np.uint8)
-    img = np.zeros((228, 256), np.uint8)
+    img = np.zeros((228 + 3, 256), np.uint8)
 
     def place(name, y, x, cols, keys):
         im = np.array(Image.open(ROOT / 'art' / name).convert('RGBA'))
@@ -473,7 +525,7 @@ def sprite_art():
         return im
     keys = {}                                               # logo and pilot of the title share 24 colours
     place('title-logo.png', 0, 0, LOGO_COLS, keys)
-    place('title-pilot.png', 152, 0, LOGO_COLS, keys)
+    place('title-pilot.png', 155, 0, LOGO_COLS, keys)
     place('ship.png', 104, 0, SHIP_COLS, {})
     ships = img[104:128, :160].copy()
     solid = ships > 0
@@ -499,6 +551,12 @@ def sprite_art():
                  (TEXT_COLS[0], '#35eaff'), (TEXT_COLS[1], '#05081c'), (TEXT_COLS[2], '#ffffff'), (TEXT_COLS[3], '#8fdcf0'),
                  (TEXT_COLS[4], '#ffd24a')):
         pal[c - 128] = rgb(v)
+    for look in range(3):
+        for i, n in enumerate(BRICKS):
+            x = 160 + sum(BRICKS[:i])
+            img[104 + 17 * look:104 + 17 * look + n, x:x + n] = brick_art(look, n)
+    for i, h in enumerate(BRICK_RGB):
+        pal[BRICK_COLS[i] - 128] = rgb(h)
     comet = ['#ff6234', '#ffb326', '#fff39c', '#ffffff']
     for bits in range(8):
         for i, h in enumerate(comet):
@@ -537,12 +595,12 @@ SWITCH = 30                 # ticks
 BOOST = .55                 # faster than the calm speed by this part: everything of a dive is there
 
 
-def speed_profile(v0, v1, ticks, quick):
+def speed_profile(v0, v1, ticks, quick, until=None):
     """Distances of the ticks, exactly as the 6502 adds them up (src/rules.asm, advance)."""
     inv = (65536 + quick // 2) // quick
     acc, total = 0, 0
     d = v1 - v0
-    for _ in range(ticks):
+    for _ in range(ticks if until is None else until):
         acc = min(65535, acc + inv)
         total += v0 + ((abs(d) * SMOOTH[acc >> 8]) >> 8) * (1 if d >= 0 else -1)
     return total
@@ -558,16 +616,22 @@ def route_tables(ref):
     dl = [ticks[0]] + [b - a for a, b in zip(ticks, ticks[1:])]
     v = [round(g['speed'] * TICK / U * 256) for g in r]
     out = ''
+    # bricks: ticks and way from them to the wall, pattern, angle from the goal
+    br = [g.get('brick') for g in r]
     flags = [(1 if g['fall'] else 0) | (2 if g['ride'] else 0) | (8 if g['hole'] else 0) |
              (128 if g['sign'] < 0 else 0) for g in r]
     # a new speed is reached after half a second, not only at the next obstacle
     # (but the roller coaster changes it all the way)
     quick = [min(d, d if v[i] == v[max(0, i - 1)] or r[i]['coaster'] else SWITCH) for i, d in enumerate(dl)]
     length = [speed_profile(v[max(0, i - 1)], v[i], dl[i], quick[i]) for i in range(n)]
+    near = [(length[i] - speed_profile(v[i - 1], v[i], dl[i], quick[i], dl[i] - b['before']) + 128) >> 8 if b else 0 for i, b in enumerate(br[:n])]
     start = [speed_profile(v[i], v[i], 120, 120) for i in range(0, 30, 5)]
     n = ROUTE_END + 3
     out += dta('rt_kind', [KINDS.index(g['kind']) for g in r[:n]])
     out += dta('rt_ticks', dl[:n])
+    out += dta('rt_bt', [b['before'] if b else 0 for b in br[:n]]) + dta('rt_bl', near[:n], True)
+    out += dta('rt_bp', [b['pattern'] * 3 if b else 255 for b in br[:n]])
+    out += dta('rt_ba', [round(b['offset'] * 128 / math.pi) & 255 if b else 0 for b in br[:n]])
     out += dta('rt_inv', [(65536 + d // 2) // d for d in quick[:n]], True)
     out += dta('rt_v', v[:n], True)
     out += dta('rt_len', [(x + 128) >> 8 for x in length[:n]], True)
@@ -597,6 +661,16 @@ def collision_tables(ref):
         return [255 if m == 512 else 0 if m < 0 else m - u10(halves[pick]) for m in row]
     out = dta('hit_blade', margin(ref['blade'], ref['bladeHalves'], 1))
     out += dta('hit_wall', margin(ref['wall'], ref['wallHalves'], 1))
+    out += dta('hit_solid', margin([ref['solid']], [ref['solidHalf']], 0))
+    # bricks: three places of every pattern (255 = none), and how near in angle the ship may come by its own radius
+    flat = [b for p in ref['bricks'] for b in p + [[0, 255]] * (3 - len(p))]
+    out += dta('bp_a', [a & 255 for a, _ in flat]) + dta('bp_k', [k for _, k in flat])
+    out += dta('bp_r', [round(k * .92 / steps * 256) if k < 255 else 0 for _, k in flat])
+    out += dta('hit_brick', [min(127, round(w * 128 / math.pi)) for w in ref['brickWidth']])
+    out += dta('br_size', BRICKS + BRICKS_LARGE)
+    out += dta('br_x', [160 + sum(BRICKS[:i]) for i in range(len(BRICKS))] + [200 if n == 21 else 221 for n in BRICKS_LARGE])
+    out += dta('br_bank', [SPR >> 16] * len(BRICKS) + [DX >> 16] * len(BRICKS_LARGE))
+    out += f'BRICK_LARGE = {len(BRICKS)}\nBRICK_SIZES = {len(BRICKS + BRICKS_LARGE)}\n'
     # teeth: the angle itself for ten half widths, 0 = never
     out += dta('hit_tooth_w', [u10(h) for h in ref['toothHalves']])
     for i, row in enumerate(ref['tooth']):
@@ -707,13 +781,17 @@ def main():
                 at += n * p[2]
             else:
                 at += len(p[1])
-    for y in range(152):
+    for y in range(155):
         raw(SPR + y * 256, img[y].tobytes())
     left = 0
     for at, w in PILOT:
         for y in range(76):
-            raw(at + y * 256, img[152 + y, left:left + w].tobytes())
+            raw(at + y * 256, img[155 + y, left:left + w].tobytes())
         left += w
+    for look in range(3):
+        for n, x in ((21, 200), (25, 221)):
+            for y, row in enumerate(brick_art(look, n)):
+                raw(DX + (77 + 25 * look + y) * 256 + x, row.tobytes())
     raw(THEME_AT, b''.join(t.tobytes() for t in themes))
     raw(FLASH_AT, b''.join(flash(c).tobytes() for c in THEMES))            # (inside one page)
     raw(GLOW, glow_table().tobytes())

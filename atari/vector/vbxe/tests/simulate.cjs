@@ -7,6 +7,7 @@ const marks = process.argv.includes('marks');      // the marks of the title men
 const X = require('../tools/reference.cjs');
 const flights = +process.argv[2] || 600, N = 100, route = X.route(0, 260);
 const A = 72, R = 16, TAU = Math.PI * 2, SPIN = .056, CLIMB = .019;     // grid; radians and radius in a tick
+const B = require('../tools/balance.cjs'), bricked = [0, 0];
 const memo = new Map();
 const free = n => {             // grid of what is open, by angle against the goal, and how far each place is from trouble
   const g = route[n], key = [g.kind, g.lv, g.sign, g.hole && g.gate, n === 0].join();
@@ -47,8 +48,7 @@ function fly(p, first, died, seen, inner, count = N) {
     let best = 1e9, to = null, used = 0;
     const now = angle + g.goal;
     for (const c of f) {
-      if (g.held && Math.abs(c[1] - .805) > .01) continue;         // held on the orbit
-      if (!g.held && c[1] < p.lo * .92 || c[1] > p.hi * .92) continue;
+      if (c[1] < p.lo * .92 || c[1] > p.hi * .92) continue;
       const need = Math.max(Math.abs(wrap(c[0] - now)) / SPIN, Math.abs(c[1] - rad) / CLIMB), cost = need + c[2] + (need > ticks ? 200 : 0);
       if (cost < best) { best = cost; to = c; used = need }
     }
@@ -58,10 +58,16 @@ function fly(p, first, died, seen, inner, count = N) {
     const aim = to[0] + gauss() * p.miss * left + (n && moving.has(g.kind) || (g.hole && X.gates[g.gate].turn) ? gauss() * p.guess * (marks ? .6 : 1) * left : 0);
     const turn = wrap(aim - now), climb = to[1] + gauss() * p.radial * left - rad;
     if (rnd() < p.slip) { died[n]++; return n - first }          // not looking
-    angle += Math.sign(turn) * Math.min(Math.abs(turn), ticks * SPIN);
+    const before = angle;
+    if (g.brick) {              // on the way: where the ship is when the bricks come (a real player would also dodge them)
+      const t = Math.max(0, ticks - g.brick.before), at = angle + Math.sign(turn) * Math.min(Math.abs(turn), t * SPIN);
+      const r = Math.min(.92, Math.max(0, rad + Math.sign(climb) * Math.min(Math.abs(climb), t * CLIMB)));
+      bricked[0]++;
+      if (B.brickHit(g.brick, r, at)) { bricked[1]++; died[n]++; return n - first }
+    }
+    angle = before + Math.sign(turn) * Math.min(Math.abs(turn), ticks * SPIN);
     rad = Math.min(.92, Math.max(0, rad + Math.sign(climb) * Math.min(Math.abs(climb), ticks * CLIMB)));
-    if (g.held) rad = .83;
-    if (!g.held) { inner[0] += rad < .45; inner[1]++ }
+    if (!g.wave) { inner[0] += rad < .45; inner[1]++ }
     if (X.hit(n, rad, angle, 0)) { died[n]++; return n - first }
   }
   return count;
@@ -82,6 +88,7 @@ if (!only) {                    // every pilot is a process of its own
   result[name] = { median: q(.5), time: sec(q(.5)), inner: inner[0] / inner[1], far };
   console.log(`${name.padEnd(14)} ends at obstacle ${q(.25)} / ${q(.5)} / ${q(.75)} (quarter, half, three quarters), half after ${sec(q(.5))} s, ` +
     `${Math.round(100 * inner[0] / inner[1])} % near the middle`);
+  console.log(`   hit by bricks: ${bricked[1]} of ${bricked[0]} times (${(100 * bricked[1] / Math.max(1, bricked[0])).toFixed(1)} %)`);
   if (!perfect) {               // risk of every obstacle, measured from every start so that late ones count too
     const d = Array(260).fill(0), s = Array(260).fill(0);
     for (let k = 0; k < N; k += 5) for (let i = 0; i < flights / 2; i++) fly(pilots[name], k, d, s, [0, 0], 10);
@@ -99,7 +106,16 @@ if (!only) {                    // every pilot is a process of its own
 }
 function judge() {
 const b = result.beginner, a = result.average, mean = (x, from) => x.slice(from, from + 5).reduce((p, q) => p + q) / 5;
+// whoever starts on time and flies straight to an opening meets no brick: a try from everywhere an opening is left
+const blocked = [];
+route.slice(0, 242).forEach((g, n) => {
+  if (!g.brick) return;
+  const safe = X.gates && g.hole && !X.gates[g.gate].web ? X.gates[g.gate].depth : .83;
+  const k = g.brick.before, late = Math.round(g.delay * 50) - k;
+  if (Math.abs(n ? g.goal - route[n - 1].goal : 0) / SPIN + 10 > late || B.brickHit(g.brick, safe, -g.goal) || [-.25, .25].some(d => B.brickHit(g.brick, safe, -g.goal + d))) blocked.push(n) });
+console.log(`bricks before ${route.slice(0, 242).filter(g => g.brick).length} of 242 obstacles`);
 const checks = {
+  'the lane to the next opening is free of bricks': !blocked.length,
   'a flight along the wall ends soon': result['at the wall'].median < 6,
   'a flight in the middle ends soon': result['in the middle'].median < 6,
   'the first stage is easy (beginner >= 78 %)': b.stages[0] >= .78,

@@ -39,6 +39,8 @@ K_FAN = 0
 K_SPLIT = 6
 K_MAZE = 8
 K_HOLE = 13
+K_CLAW = 14                     ; this and all after it: walls of the waves, closed in the middle
+HUB = 84                       ; radius of their middle, 1/256 of the tunnel (tools/balance.cjs: hub)
 S_BLADE = 0
 S_WALL = 1
 S_TOOTH = 2
@@ -162,6 +164,7 @@ boomt   .ds 1
 outline .ds 1
 okgate  .ds 1
 comon   .ds 1
+idle    .ds 1                   ; kosmotronik-demo.xex: pictures since somebody did something
 jumpto  .ds 1                   ; for tests: 1 = start, 2 = start and fly itself
 qlen    .ds 1
 queue   .ds 4

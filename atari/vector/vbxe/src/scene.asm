@@ -843,7 +843,18 @@ finish  ldx ring
         lda #41
         jmp disc_mid
 f9      rts
-fwall   cpx #0
+fwall   lda okind
+        cmp #K_CLAW
+        bcc fopen
+        ldy bodydisc,x          ; walls of the waves: closed, with a light core
+        lda #HUB
+        jsr disc_mid
+        lda ring
+        bne f9
+        ldy #D_NEAR+1
+        lda #HUB/2
+        jmp disc_mid
+fopen   cpx #0
         bne fw1
         ldy #D_NEAR+1           ; light inner edge
         lda #164
@@ -1559,11 +1570,171 @@ g3      rts
 ; kinds: fan rim wall swing iris teeth split slalom maze pulse wide arch debris hole
 k_style dta 0,1,1,0,1,2,0,1,1,2,0,1,3,4,1,1,1
 k_count dta 4,3,2,3,3,5,2,2,1,4,2,2,1,1,1,3,2
-k_half_l dta <1617,<5111,<10535,<4068,<7093,<2451,<2555,<10952,<26301,<4537,<1930,<4902,0,0,<23902,<4902,<9909
-k_half_h dta >1617,>5111,>10535,>4068,>7093,>2451,>2555,>10952,>26301,>4537,>1930,>4902,0,0,>23902,>4902,>9909
+k_half_l dta <1617,<5111,<10535,<4068,<7093,<2451,<2555,<10952,<26301,<4537,<1930,<4902,0,0,<22338,<4172,<8553
+k_half_h dta >1617,>5111,>10535,>4068,>7093,>2451,>2555,>10952,>26301,>4537,>1930,>4902,0,0,>22338,>4172,>8553
 k_rate_l dta 96,<[-58],88,0,81,138,0,0,79,181,0,0,0,0,0,0,0
 k_rate_h dta 0,>[-58],0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
 k_sign  dta $80,0,$80,$80,$80,$80,0,0,0,$80,0,0,0,0,0,0,0
+
+; ------------------------------------------------------------ bricks
+
+; the bricks on the way to the next obstacle: sprites 3, 4, 5
+.proc bricks
+        ldx #2
+        lda #0
+b0      sta ps_w+3,x
+        sta ps_h+3,x
+        dex
+        bpl b0
+        lda #HIDDEN
+        sta ps_y+3
+        sta ps_y+4
+        sta ps_y+5
+        lda mode
+        cmp #1
+        beq b1
+        cmp #3                  ; (after a crash the one that was hit stays)
+        jne none
+b1      ldx run_idx
+        lda rt_bt,x
+        jeq none
+        sec                     ; how far: twice the way, they fly towards the ship as fast as it flies itself
+        lda run_rem+1
+        sbc rt_bl_l,x
+        sta zidx
+        lda run_rem+2
+        sbc rt_bl_h,x
+        bcc passed
+        lsr @                   ; * 2 / 4
+        ror zidx
+        sta zidx+1
+        cmp #2
+        jcs none
+        jsr centre
+        jmp b3
+passed  tay                     ; already behind the ship: past the eye, larger and larger
+        sec
+        lda #0
+        sbc zidx
+        sta zidx
+        tya
+        eor #255
+        adc #0                  ; (C = 1 only if the low byte was 0)
+        lsr @
+        jne none
+        lda zidx
+        ror @
+        cmp #64
+        jcs none
+        tax
+        lda zneg,x
+        sta rad
+        lda #MIDX
+        sta cenx
+        lda #MIDY
+        sta ceny
+b3
+        jsr goal_angle
+        ldx run_idx
+        lda ang
+        sta base
+        clc
+        lda ang+1
+        adc rt_ba,x
+        sta base+1
+        lda #2
+        sta part
+b4      ldx run_idx
+        lda rt_bp,x
+        clc
+        adc part
+        tax
+        lda bp_k,x
+        cmp #255
+        jeq next
+        lda base
+        sta ang
+        clc
+        lda base+1
+        adc bp_a,x
+        sta ang+1
+        ldy bp_r,x
+        lda rad
+        setmul
+        mulhi
+        setmul
+        jsr polar
+        lda rad
+        lsr @
+        lsr @
+        lsr @
+        cmp #BRICK_SIZES
+        bcc b5
+        lda #BRICK_SIZES-1
+b5      tay
+        ldx part
+        lda br_bank,y
+        sta ps_sh+3,x
+        tya
+        pha
+        lda br_x,y
+        sta ps_sl+3,x
+        lda br_size,y
+        tay
+        dey
+        lsr @
+        sta t0
+        lda xr
+        cmp #13
+        bcc next_
+        cmp #243
+        bcs next_
+        sec
+        sbc t0
+        sta ps_x+3,x
+        lda yr
+        cmp #12
+        bcc next_
+        cmp #188
+        bcs next_
+        sec
+        sbc t0
+        sta ps_y+3,x
+        tya
+        sta ps_w+3,x
+        sta ps_h+3,x
+        pla
+        sta t0
+        lda pics                ; they tumble
+        lsr @
+        lsr @
+        clc
+        adc part
+b6      cmp #3
+        bcc b7
+        sbc #3
+        bcs b6
+b7      tay
+        lda looks,y
+        ldy t0
+        cpy #BRICK_LARGE
+        bcc b8
+        tay
+        lda looks_-104,y
+b8      sta ps_sm+3,x
+        jmp next
+next_   pla
+next    dec part
+        jpl b4
+none    rts
+looks   dta 104,121,138
+looks_ = *
+        dta 77
+        :16 dta 0
+        dta 102
+        :16 dta 0
+        dta 127
+.endp
 
 ; ------------------------------------------------------------ explosion
 
@@ -1725,6 +1896,8 @@ em1     lda em_sl,x
         sta ps_sm+3,x
         lda em_x,x
         sta ps_x+3,x
+        lda em_sh,x
+        sta ps_sh+3,x
         lda em_w,x
         sta ps_w+3,x
         lda #70
@@ -1734,6 +1907,7 @@ em1     lda em_sl,x
         dex
         bpl em1
         bmi hide
+em_sh   dta (V_DY>>16),(V_DY>>16),(V_DX>>16)
 em_sl   dta 200,200,200
 em_sm   dta 1,77,1
 em_x    dta 46,102,158

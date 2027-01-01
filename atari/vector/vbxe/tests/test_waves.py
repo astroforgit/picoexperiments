@@ -28,7 +28,10 @@ for f in range(int(sys.argv[1]) * 50):
     flash += r[L['FLASHQ']] > 0
     if n != last:
         assert r[L['RT_THEME'] + last] == 8, last
-        seen.append(last); ticks.append(word('TICKS') - r[L['RT_TICKS'] + n] + r[L['RUN_LEFT']]); last = n
+        now = []                    # (a single look may fall into the middle of a step)
+        for _ in range(3):
+            now.append(word('TICKS') - r[L['RT_TICKS'] + n] + r[L['RUN_LEFT']]); a.run_frames(1); flash += r[L['FLASHQ']] > 0
+        seen.append(last); ticks.append(sorted(now)[1]); last = n
 off = [(n, t) for n, t in zip(seen, ticks) if t % 10]
 print(f'{len(seen)} walls, obstacles {seen[0]}-{max(seen)}, {len(set(seen))} different; off the beat: {off}; pictures with a flash {flash}')
 gaps = [b - c for c, b in zip(ticks, ticks[1:])]

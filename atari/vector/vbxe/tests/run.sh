@@ -11,6 +11,8 @@ for i in 36 54 72 90 108 126 144 162 180 198 216 234; do t "from$i" tests/test_f
 t screens tests/test_screens.py shots/screens.png
 for i in 1 30 75 110 150 195; do t "draw$i" tests/test_drawing.py $i 40; done
 t waves tests/test_waves.py 75 shots/endless.png
+t bricks tests/test_bricks.py 1 2000
+t demo tests/test_demo.py 60
 t controls tests/test_controls.py shots/controls.png
 (node tests/simulate.cjs 300 > "$out/pilots" 2>&1 || { echo 'FAILED: tests/simulate.cjs' >> "$out/pilots"; exit 1; }) & pids+=($!)
 bad=0; for p in "${pids[@]}"; do wait "$p" || bad=1; done

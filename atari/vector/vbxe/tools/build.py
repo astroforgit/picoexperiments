@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""kosmotronik.xex: tables and chains (gen.py), music, assembler, and the video memory as pieces that the loader unpacks."""
+"""kosmotronik.xex and kosmotronik-demo.xex (plays itself): tables and chains (gen.py), music, assembler, and the video memory as pieces that the loader unpacks."""
 import struct
 import subprocess
 import sys
@@ -33,11 +33,16 @@ def main():
     if not song.exists() or song.stat().st_mtime < (ROOT / 'music' / 'orbita.py').stat().st_mtime:
         subprocess.run([sys.executable, str(ROOT.parents[2] / 'makeatarimusic/tools/amusic.py'), 'build',
                         str(ROOT / 'music' / 'orbita.py')], check=True)
-    r = subprocess.run(['mads', 'kosmotronik.asm', '-o:gen/main.xex', '-t:gen/kosmotronik.lab', '-l:gen/kosmotronik.lst'],
+    program('kosmotronik')
+    program('kosmotronik-demo', '-d:AUTOPLAY=1')
+
+
+def program(name, *options):
+    r = subprocess.run(['mads', 'kosmotronik.asm', '-o:gen/main.xex', f'-t:gen/{name}.lab', f'-l:gen/{name}.lst', *options],
                        cwd=ROOT, capture_output=True, text=True)
     if r.returncode:
         sys.exit(r.stdout[-3000:] + r.stderr[-2000:])
-    lab = load_labels(GEN / 'kosmotronik.lab')
+    lab = load_labels(GEN / f'{name}.lab')
     xex, main_ = bytearray(b'\xff\xff'), (GEN / 'main.xex').read_bytes()
     segs, p = [], 0
     while p < len(main_):
@@ -49,17 +54,17 @@ def main():
         segs.append((a, main_[p + 4:p + 5 + b - a]))
         p += 5 + b - a
     loader = [s for s in segs if s[0] >= 0x8c00]
-    program = [s for s in segs if s[0] < 0x8c00]
+    code = [s for s in segs if s[0] < 0x8c00]
     seg = lambda a, d: struct.pack('<HH', a, a + len(d) - 1) + d
     for a, d in loader:
         xex += seg(a, d)
     for piece in pieces((GEN / 'stream.bin').read_bytes()):
         xex += seg(STAGE, piece) + seg(0x2e2, struct.pack('<H', lab['UPLOAD']))
-    for a, d in program:
+    for a, d in code:
         xex += seg(a, d)
     xex += seg(0x2e0, struct.pack('<H', lab['START']))
-    (ROOT / 'kosmotronik.xex').write_bytes(xex)
-    print('program $2000-$%04x, kosmotronik.xex %d bytes' % (lab['CODE_END'], len(xex)))
+    (ROOT / f'{name}.xex').write_bytes(xex)
+    print('program $2000-$%04x, %s.xex %d bytes' % (lab['CODE_END'], name, len(xex)))
 
 
 if __name__ == '__main__':

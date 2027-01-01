@@ -9,9 +9,9 @@ from fastemu import FastAtari, load_labels
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def game(pal=True):
-    a = FastAtari(ROOT / 'kosmotronik.xex', pal=pal)
-    a.L = load_labels(ROOT / 'gen' / 'kosmotronik.lab')
+def game(pal=True, name='kosmotronik'):
+    a = FastAtari(ROOT / f'{name}.xex', pal=pal)
+    a.L = load_labels(ROOT / 'gen' / f'{name}.lab')
     a.boot()
     return a
 

@@ -4,7 +4,7 @@ debugger script.  A portable profile is written to %TEMP%\\kosmotronik: the
 standard settings of atari/babajaga plus the VBXE FX 1.26 device, audio off.
 The user's own Altirra profile is not touched.
 
-    python3 tools/altirra.py OUTDIR script.txt     # or script lines on stdin
+    [GAME=kosmotronik-demo] python3 tools/altirra.py OUTDIR script.txt     # or script lines on stdin
 
 Script lines:
     wait N            run N PAL frames
@@ -17,6 +17,7 @@ Script lines:
 `jump 1` starts a flight, `jump 2` one that flies itself (from stage `practice` + 1).
 FRAME is the PAL length; on --ntsc use the same numbers of cycles.
 """
+import os
 import re
 import subprocess
 import sys
@@ -52,7 +53,7 @@ def main():
     ldir.mkdir(parents=True, exist_ok=True)
     for f in list(ldir.glob('*.png')) + list(ldir.glob('debug.log')):
         f.unlink()
-    (ldir / 'game.xex').write_bytes((ROOT / 'kosmotronik.xex').read_bytes())
+    (ldir / 'game.xex').write_bytes((ROOT / (os.environ.get('GAME', 'kosmotronik') + '.xex')).read_bytes())
     ini = (REPO / 'atari' / 'babajaga' / 'altirra-standard.ini').read_text()
     ini = ini.replace('"Devices" = "[]"', VBXE)
     ini = ini.replace('"Pause when inactive" = 1', '"Pause when inactive" = 0')

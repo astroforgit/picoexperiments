@@ -73,4 +73,5 @@ A tunnel race through space in neon colours, after the browser prototype Orbita 
 folder, is in [`vector/vbxe`](vector/vbxe). It has a vector engine in which the VBXE
 blitter computes and draws all lines, circles and stars itself. It needs a VBXE FX core.
 Build it with `./build.sh` in that folder, or build and start it in Altirra with
-`./run.sh`. The output is `vector/vbxe/kosmotronik.xex`.
+`./run.sh`. The output is `vector/vbxe/kosmotronik.xex`. `./demo.sh` starts
+`kosmotronik-demo.xex`, which plays itself.

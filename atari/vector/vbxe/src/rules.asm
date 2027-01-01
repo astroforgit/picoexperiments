@@ -314,7 +314,6 @@ s       asl t0
 big     rts
 .endp
 
-ORBIT = 43                      ; .83 of the radius
 ; one step of the game
 .proc rules_step
         inc ticks
@@ -359,19 +358,7 @@ level   lda bank
         dec bank
         jmp h2
 l1      inc bank
-h2      ldx run_idx             ; waves: the ship is held on one orbit, as in Super Hexagon
-        lda rt_theme,x
-        cmp #8
-        bne unheld
-        lda rk
-        cmp #ORBIT
-        beq h4
-        bcs inward
-        inc rk
-        bcc h4
-inward  dec rk
-        bcs h4
-unheld  lda stick
+h2      lda stick
         and #1
         beq h3
         lda rk
@@ -479,12 +466,24 @@ b1      lsr t1
         adc t3
         sta bend2+1
         plp
-        bcc on
+        bcs wall_
+        lda run_left+1          ; bricks, a while before the obstacle
+        bne on_
+        ldx run_idx
+        lda rt_bt,x
+        beq on_
+        cmp run_left
+        bne on_
         lda nohit
+        bne on_
+        jsr brick_hit
+        bcs dead
+on_     rts
+wall_   lda nohit
         bne free
         jsr crossing
         bcc free
-        lda #0                  ; crash
+dead    lda #0                  ; crash
         sta boomt
         lda #3
         sta mode
@@ -507,6 +506,47 @@ f1      lda #SFX_PASS
 f2      ldx #0
         jsr run_next
 on      rts
+.endp
+
+; C = 1: the ship is where a brick of run_idx is
+.proc brick_hit
+        jsr goal_angle
+        ldx run_idx
+        clc
+        lda ang+1
+        adc rt_ba,x
+        sta ang+1
+        lda #3
+        sta part
+        ldy rt_bp,x
+b1      lda bp_k,y
+        cmp #255
+        beq next
+        sec                     ; within 8 steps of its radius
+        sbc rk
+        bcs b2
+        eor #255
+        adc #1
+b2      cmp #9
+        bcs next
+        lda ang                 ; and of its angle (rounded)
+        asl @
+        lda ang+1
+        adc bp_a,y
+        bpl b3
+        eor #255
+        clc
+        adc #1
+b3      ldx rk
+        cmp hit_brick,x
+        bcc hit
+next    iny
+        dec part
+        bne b1
+        clc
+        rts
+hit     sec
+        rts
 .endp
 
 ; It flies itself (title, tests): towards the goal as tests/verify.cjs of the prototype does.
@@ -538,7 +578,19 @@ radius  ldx run_idx
         ldy rt_gate,x
         lda gk,y
         tay
-r1      cpy rk
+r1      lda run_idx             ; while there is time: a turn through the middle, every other time
+        lsr @
+        bcc r2
+        lda rt_bp,x
+        cmp #9                  ; (a brick is there)
+        beq r2
+        lda run_left+1
+        bne r3
+        lda run_left
+        cmp #42
+        bcc r2
+r3      ldy #14
+r2      cpy rk
         beq done
         bcs out
         lda stick
@@ -581,7 +633,7 @@ done    rts
         cmp #S_TOOTH
         beq tooth
         lda hit_blade,y
-        cmp #255                ; the hub
+hub     cmp #255                ; the hub
         jeq hit
 add     clc
         adc t0
@@ -589,7 +641,12 @@ add     clc
         bcc a1
         inc t1
 a1      jmp each
-wall    lda hit_wall,y
+wall    lda okind
+        cmp #K_CLAW             ; the walls of the waves: closed in the middle
+        bcc open
+        lda hit_solid,y
+        jmp hub
+open    lda hit_wall,y
         beq clear
         bne add
 tooth   lda okind

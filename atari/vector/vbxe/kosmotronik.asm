@@ -62,6 +62,11 @@ z4      sta WINDOW,x            ; parameters
         sta WINDOW+$600,x
         inx
         bne z4
+        ldx #5                  ; the sheet of every sprite
+        lda #V_SPR>>16
+z5      sta ps_sh,x
+        dex
+        bpl z5
         jsr colours_init
         jsr hud_clear
         jsr display_init
@@ -83,6 +88,7 @@ loop    jsr poll
         ldx #0
         jsr start_chain         ; tunnel and spokes, prepared already
         jsr obstacles
+        jsr bricks
         jsr ship
         lda #0
         sta comon
@@ -143,6 +149,11 @@ s1      sta tmpy
         dex
         beq crash
 ; 4: the end
+        .ifdef AUTOPLAY
+        lda #200                ; by itself back to the title after 8 seconds
+        jsr waited
+        bcs totitle
+        .endif
         jsr newfire
         bcs again
         lda #$1c
@@ -176,6 +187,19 @@ crash   clc
 no      rts
 title   jsr newfire
         bcs again
+        .ifdef AUTOPLAY
+        lda joy
+        and #15
+        beq tw_
+        lda #0
+        sta idle
+tw_     lda #125                ; 5 seconds of the title, then it flies
+        jsr waited
+        bcc tx_
+        lda #2
+        sta jumpto
+tx_
+        .endif
         lda jumpto
         beq t0_
         jsr to_flight
@@ -231,7 +255,15 @@ t2_     jsr panel_title
 t3_     lda #1
         sta demo
         jmp steps
-flight  lda joy                 ; the chosen controls
+flight
+        .ifdef AUTOPLAY
+        lda demo                ; fire: a game of one's own
+        beq fx_
+        jsr newfire
+        bcs again_
+fx_
+        .endif
+        lda joy                 ; the chosen controls
         sta t0
         ldx control
         and #12
@@ -278,6 +310,18 @@ t5_     lda mode
         dec tmpy
         jmp steps
 nostep  rts
+        .ifdef AUTOPLAY
+again_  jmp to_flight
+waited  inc idle                ; C = 1: for A pictures nobody did anything
+        cmp idle
+        bcs wa_
+        lda #0
+        sta idle
+        sec
+        rts
+wa_     clc
+        rts
+        .endif
 .endp
 
 .proc squares                   ; the tables of all products
@@ -336,6 +380,7 @@ q4      lda sq1l,y
 
 .proc to_title
         lda #0
+        sta idle
         sta mode
         sta practice
         lda #1
@@ -353,6 +398,7 @@ q4      lda sq1l,y
 
 .proc to_flight
         lda #0
+        sta idle
         sta nohit
         sta demo
         ldx practice

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Is the way through where it is drawn?  Flies itself through the course and looks at the picture just before each
-obstacle: where the ship flies through, no near obstacle may be drawn.   test_drawing.py FIRST COUNT"""
+obstacle: where the ship flies through, no near obstacle may be drawn; the walls of waves are closed in the middle.   test_drawing.py FIRST COUNT"""
 import sys
 from pathlib import Path
 import numpy as np
@@ -30,6 +30,18 @@ while len(done) < count:
     def part(lo, hi, c, w): return near[(d > lo * R) & (d < hi * R) & (np.abs((th - c + np.pi) % (2 * np.pi) - np.pi) < w)]
     here = part(.72, .9, 0, .09).mean()
     seen.setdefault(kind, []).append(round(float(here), 2))
+    if kind in ('claw', 'trio', 'duo'):                          # the bend of the tunnel may still move the wall aside
+        core = (pic & 0xd0) == 0x50                              # light, half as large as the closed middle
+        hub = None                                               # (also the light edge of a far one behind it)
+        if core.sum() > 30:
+            cx, cy = int(np.median(xx[core])), int(np.median(yy[core])); w = [cx, cx]
+            while core[cy, w[0] - 1]: w[0] -= 1
+            while core[cy, w[1] + 1]: w[1] += 1
+            high = [cy, cy]
+            while core[high[0] - 1, cx]: high[0] -= 1
+            while core[high[1] + 1, cx]: high[1] += 1
+            hub = np.hypot(xx - cx, yy - cy) < .8 * min(w[1] - w[0] + 1, high[1] - high[0] + 1)
+        if hub is None or (near | (pic >= 0x94) & (pic <= 0x97))[hub].mean() < .95: bad.append((n, kind, 'open in the middle'))
     if kind != 'hole' and here > .6: bad.append((n, kind, round(float(here), 2)))
 print({k: len(v) for k, v in seen.items()}, 'wrong:', bad)
 sys.exit(bool(bad))
