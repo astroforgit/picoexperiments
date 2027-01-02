@@ -137,7 +137,7 @@ if __name__ == '__main__':
         (OUT / d).mkdir(parents=True, exist_ok=True)
     with Pool(8, maxtasksperchild=1) as pool:
         print(pool.map(room, range(1, 13), 1))
-    hero = art.players(art.sheet()[0][232 + 8], {3, 11, 13}, {4, 2, 8, 9, 1, 5})
+    hero = art.players(art.hero_cells(art.sheet()[0][232 + 8], 8), {3, 11, 13}, {4, 2, 8, 9, 1, 5})
     im = Image.new('RGBA', (8, 16))
     for k in range(128):
         n = sum((hero[i * 16 + k // 8] >> 7 - k % 8 & 1) << i for i in (0, 1))

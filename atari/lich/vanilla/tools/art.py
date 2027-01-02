@@ -253,6 +253,19 @@ def lair_bank(lair, pages, depth):
 
 
 # ---------------------------------------------------------------- the hero and the weapons
+HERO_MENDS = {0: {(1, 1): 0, (0, 6): 3}, 1: {(0, 6): 3}, 8: {(1, 1): 0, (0, 6): 3}, 9: {(1, 1): 0},
+              10: {(1, 1): 0, (0, 4): 3}, 11: {(1, 1): 0}}
+
+
+def hero_cells(cells, n):
+    """Frame n of the hero.  A spike on his back and the tip of his tail touch him by a corner only,
+    which looks loose where points are twice as high: the spike goes, the tail is closed."""
+    out = list(cells)
+    for (x, y), c in HERO_MENDS.get(n, {}).items():
+        out[y * 8 + x] = c
+    return out
+
+
 def players(cells, first, second):
     """Two players: the colours of the first, of the second, the rest in both."""
     big = tall(cells)

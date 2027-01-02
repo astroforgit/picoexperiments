@@ -331,7 +331,7 @@ def main():
     for n, data in enumerate(art.letters(GLYPHS)):
         store('GLYPH', data, n)
     # green body, brown and dark clothes, light in both; the weapon: metal, wood and gold
-    hero = [art.players(pages[0][HERO_FIRST + n], {3, 11, 13}, {4, 2, 8, 9, 1, 5})
+    hero = [art.players(art.hero_cells(pages[0][HERO_FIRST + n], n), {3, 11, 13}, {4, 2, 8, 9, 1, 5})
             for n in range(HERO_N)]
     wpn = [art.players(pages[0][WPN_FIRST + n], {6, 7, 13, 12, 5}, {4, 2, 8, 9, 3}) for n in range(WPN_N)]
     store('HERO', b''.join(hero + [art.players_mirrored(d) for d in hero] + wpn + [art.players_mirrored(d) for d in wpn]))
