@@ -3,6 +3,7 @@ HPOSM0  = $d004
 SIZEP0  = $d008
 TRIG0   = $d010
 CONSOL  = $d01f
+GRAFP0  = $d00d
 COLPM0  = $d012
 COLPF0  = $d016
 COLPF1  = $d017

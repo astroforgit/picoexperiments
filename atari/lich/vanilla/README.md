@@ -34,6 +34,14 @@ Different are the pictures and how they get on the screen:
 - With many monsters in sight the game draws fewer pictures per second. A step takes 15 frames (PAL)
   at best.
 
+## Map and backpack
+
+**SELECT or TAB shows the floor as far as the hero has seen it**: walls, floor, the stairs in yellow and
+the hero, who blinks. Left and right move the map, any other button closes it; the game stands still
+meanwhile (`src/map.asm`). A line under the backpack tells what the chosen thing does
+(`src/iteminfo.asm`, texts in `tools/build.py`); of a thing the hero does not know yet it only says so.
+A message names the keys once, after the story. The VBXE version has neither.
+
 ## Music
 
 "Wyprawa" (the expedition), written for this version: a march for the title, a curious tune for floors 1
@@ -60,6 +68,7 @@ sound effects borrow voice 4 or 3 while they can be heard.
 | `src/render.asm` | fields composed in 64 character slots, two screens swapped in the blank |
 | `src/video.asm` | display lists, display interrupts, colours, players |
 | `src/vgame.asm`, `src/vturn.asm` | entities on the screen; the quicker loops over all entities |
+| `src/map.asm`, `src/iteminfo.asm` | the map; what a thing in the backpack does |
 | `src/vwin.asm`, `src/title.asm` | windows and messages; title, floor pictures, epilogue |
 | `../src/sound.asm`, `src/music.asm` | sound effects; the music and which section plays when |
 | `src/floor.asm` | the remembered floor in the RAM under the cartridge, copies out of the cartridge |
@@ -76,6 +85,9 @@ show the right picture, and that the quicker sight routine finds what the origin
 
 `test_view.py` checks the status line (red when a third of the health or less is left), damage numbers
 in front of walls and the size of the backpack.
+
+`test_map.py` compares the map with what the hero has seen, field by field, and checks that the game
+waits behind it, and the line about each kind of thing.
 
 `test_music.py` compares what POKEY gets in the running game with the song.
 

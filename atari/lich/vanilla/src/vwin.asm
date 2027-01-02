@@ -508,6 +508,13 @@ md_bag  stx md_main
         jsr win_lines           ; "Plecak"
         ldx md_main
         jsr win_lines
+        inc md_y                ; what the thing is good for
+        ldx md_main
+        ldy wn_cur,x
+        dey
+        bmi md_ni
+        jsr item_info
+md_ni   inc md_y
         ldx md_w
         cpx md_main
         beq md_size
@@ -552,7 +559,7 @@ md_s2   sta (dp),y
         lda md_i
         cmp #2
         bne md_s
-        lda #9
+        lda #11
         sta md_y
 md_size ; picture?
         jsr face_pic

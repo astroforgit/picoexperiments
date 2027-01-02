@@ -37,7 +37,7 @@ MODULES = [
     ('people', P, []),
     ('../lich', 0, [('; Curse', 'read_buttons'), ('; -+ no VBXE', None)]),
 ]
-OWNS = [('main', 0), ('sound', 0), ('render', 0), ('vgame', 0), ('floor', 0), ('video', 0), ('vwin', I), ('title', V), ('vturn', E)]
+OWNS = [('main', 0), ('sound', 0), ('render', 0), ('vgame', 0), ('floor', 0), ('video', 0), ('vwin', I), ('iteminfo', I), ('title', V), ('map', V), ('vturn', E)]
 # (module, from, up to, instead): loops that src/vturn.asm has in a quicker way, and the joystick,
 # which src/main.asm reads in every vertical blank
 PATCHES = [('buttons', '        lda PORTA', 'rb_nt   lda SKSTAT', '        jsr joy_get'),

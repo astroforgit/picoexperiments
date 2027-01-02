@@ -153,10 +153,15 @@ class Atari:
         keep = bytes(self.mem[loop + i] for i in range(3))
         for i, b in enumerate((0x4c, lo(at), hi(at))):  # the main loop comes by here the next time
             self.mem[loop + i] = b
-        self.until(lambda m: m.mem[at + 61] == 1 and at + 19 <= pc.value < at + 22, limit)
+        rests = lambda where: at + 19 <= where < at + 22
+        held = lambda: self.mem[0x1fe] | self.mem[0x1ff] << 8       # (NTSC: see waits)
+        self.until(lambda m: m.mem[at + 61] == 1 and (rests(pc.value) or rests(held())), limit)
         for i, b in enumerate(keep):
             self.mem[loop + i] = b
-        pc.value = loop
+        if rests(pc.value):
+            pc.value = loop
+        else:
+            self.mem[0x1fe], self.mem[0x1ff] = loop & 255, loop >> 8
         return self.mem[at + 60] & 1
 
 

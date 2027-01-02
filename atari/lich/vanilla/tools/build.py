@@ -197,11 +197,26 @@ def tables(game):
     return gone
 
 
+ITEM_TEXTS = {
+    's_ii_junk': 'Nikt nie wie, na co to komu.', 's_ii_fetch': 'Ktoś za tym płacze.',
+    's_ii_wpn': 'Tajemnica. Załóż, to się okaże.', 's_ii_food': 'Tajemnica. Użyj, to się okaże.',
+    's_ii_bad': 'Lewizna: wyjdzie ci bokiem.', 's_ii_heal': 'Leczy: ', 's_ii_max': 'Zdrowie na zawsze: +',
+    's_ii_hit': 'Cios +', 's_ii_stuck': ', przyrasta do łapy', 's_ii_now': ' (w łapie: +', 's_ii_end': ')',
+    's_ii_none': '', 's_ii_st2': ' i truje', 's_ii_st3': ' i mąci', 's_ii_st4': ' i kamieni', 's_ii_st5': ' i wysysa',
+}
+
+
 def strings():
     out = [re.sub(r'(?m)^s_empty .*\n', '', (LICH / 'gen/strings.asm').read_text())]
     for label, text in (('s_awans', 'awans: '), ('hdr_1', 'Urok: '), ('hdr_3', 'Nazwane: '), ('hdr_5', 'Masz: ')):
         out.append(f'{label} dta ' + ','.join(map(str, plain(text) + [255])))
     out.append('s_empty dta ' + ','.join(map(str, plain('-') + [255])))
+    say = lambda label, text, wide=0: f'{label} dta ' + ','.join(map(str, plain(text.center(wide) if wide else text) + [255] * (not wide)))
+    assert all(len(t) <= 38 for t in ITEM_TEXTS.values())
+    (GEN / 'maptext.asm').write_text('\n'.join([say('s_map_hint', 'SELECT: mapa   SPACJA: kto tu straszy'),
+                                                say('s_map_key', '<  miga: Dusiołek   żółte: schody  >', 40)]) + '\n')
+    (GEN / 'iteminfotext.asm').write_text('\n'.join([say(*t) for t in ITEM_TEXTS.items()]
+        + [f'ii_st_{k} dta ' + ','.join([f'{c}s_ii_none'] * 2 + [f'{c}s_ii_st{n}' for n in range(2, 6)]) for k, c in (('lo', '<'), ('hi', '>'))]) + '\n')
     (GEN / 'strings.asm').write_text('\n'.join(out) + '\n')
 
 

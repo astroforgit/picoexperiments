@@ -66,6 +66,7 @@ main_loop
         lda ticks
         beq main_loop
         dec ticks
+        jsr map_check
         jsr game_update
         jsr game_draw
         jmp main_loop
@@ -296,7 +297,26 @@ jv_1    sta j_cur
         bne jv_2
         sta j_fedge
 jv_2    sta j_fcur
-        rts
+        lda CONSOL              ; SELECT or TAB: the map (src/map.asm)
+        and #2
+        beq jv_3
+        lda SKSTAT
+        and #4
+        bne jv_4
+        lda KBCODE
+        and #$3f
+        eor #$2c
+        bne jv_4
+jv_3    ldy map_h               ; (once for every push)
+        bne jv_r
+        lda #1
+        sta map_req
+        bne jv_5
+jv_4    lda #0
+jv_5    sta map_h
+jv_r    rts
+map_h   dta 0
+map_req dta 0
 ; -> tmp: the buttons held or pushed since the last call.  First what is held, then what is new:
 ; the other way round an interrupt in between would make two pushes of one.
 joy_get lda j_fcur
