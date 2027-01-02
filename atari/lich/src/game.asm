@@ -195,7 +195,7 @@ make_new_level
         jsr mnl_go
         jmp entry_end
 mnl_go  jsr load_lair
-        jsr free_entities
+mnl_aga jsr free_entities
         jsr mnl_clean
         jsr fog_reset
         ; rooms = base + per_floor * level
@@ -211,6 +211,9 @@ mnl_r1  clc
 mnl_r2  sta num_rooms
         jsr clear_map
         jsr generate_level
+        lda ent_n               ; no room left for somebody, perhaps for the one with the key:
+        cmp #MAXENT             ; another floor
+        bcs mnl_aga
 mnl_here
         ldx pl
         lda e_tx,x

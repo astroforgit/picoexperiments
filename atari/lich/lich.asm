@@ -6,6 +6,8 @@
 ; World coordinates are pixels (tile * 8), 16 bit; the screen is the
 ; 128x128 PICO-8 screen drawn into VBXE framebuffers by the blitter.
 
+LOCKED_EXIT = 0                 ; 1: the stairs are in the locked chamber of the mission (vanilla/)
+
 ; ------------------------------------------------------------ hardware
 TRIG0   = $d010
 COLPF2  = $d018

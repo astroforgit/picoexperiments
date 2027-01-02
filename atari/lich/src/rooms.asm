@@ -346,6 +346,12 @@ pr_t1   cmp #RT_BOSS
         jmp pr_mobs
 pr_t2   cmp #RT_EXIT
         bne pr_t3
+        .if LOCKED_EXIT
+        lda rcx
+        sta ex_x
+        lda rcy
+        sta ex_y
+        .endif
         lda #P_TILE_EXIT
         jsr rset
         jmp pr_mobs

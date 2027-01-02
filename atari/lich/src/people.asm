@@ -62,7 +62,7 @@ qb_2    lda q_kind
         jcs qb_f
         lda q_cnt
         jeq quest_pay
-        jne qb_ask
+        jne qb_none
 qb_race lda #0                  ; back from the gate in time?
         ldx q_race
         sta q_race
@@ -117,7 +117,7 @@ qb_f    cmp #7
         jcs qb_ask
         cmp #5
         jeq qb_ask
-        bcs qb_fet
+        jcs qb_fet
         ldy #0              ; junk (3, type 2) or food (4, type 0)
         cmp #3
         bne qb_ty
@@ -128,17 +128,59 @@ qb_l    lda it_on,x
         beq qb_n
         lda it_type,x
         cmp q_c
-        beq qb_take
+        jeq qb_take
 qb_n    inx
         cpx #8
         bne qb_l
-        jmp qb_ask
+; nothing of the kind, or too few killed: if none is left on the floor outside
+; the locked chambers either, the character is content with the good will
+qb_none ldy ent_n
+qb_nl   dey
+        cpy #$ff                ; (there may be more than 128)
+        jeq quest_pay
+        ldx ent_list,y
+        cpx pl
+        beq qb_nl
+        sty q_i
+        lda q_kind
+        cmp #3
+        lda e_fl,x
+        bcs qb_nb
+        and #F_MOB              ; a living monster
+        beq qb_nn
+        lda e_hp,x
+        beq qb_nn
+        bpl qb_nv
+        bmi qb_nn
+qb_nb   and #F_USED             ; something to open
+        bne qb_nn
+        lda e_id,x
+        ldy #qb_box_n-1
+qb_nc   cmp qb_box,y
+        beq qb_nv
+        dey
+        bpl qb_nc
+        bmi qb_nn
+qb_nv   lda e_tx,x
+        sta a0
+        lda e_ty,x
+        sta a1
+        ldx v_n
+qb_nw   dex
+        bmi qb_ask0
+        jsr near_v
+        bcc qb_nw
+qb_nn   ldy q_i
+        jmp qb_nl
+qb_ask0 jmp qb_ask
+qb_box  dta 4,6,18,21,56,57,58,59,60
+qb_box_n = *-qb_box
 qb_fet  ldx #7                  ; the thing that a monster has swallowed
 qb_fl   lda it_on,x
         beq qb_fn
         lda it_id,x
         cmp #ITEM_FETCH
-        beq qb_take
+        jeq qb_take
 qb_fn   dex
         bpl qb_fl
 qb_mob  ldy ent_n               ; no such monster lives here: it comes
@@ -177,6 +219,10 @@ quest_pay
         ldy q_kind
         cpy #10
         bne qp_key
+        .if LOCKED_EXIT
+        ldx #1                  ; (and one for the stairs)
+        stx q_key
+        .endif
         ldx #q_carry-q_key      ; (this one fits a gate upstairs)
 qp_key  lda #1
         sta q_key,x

@@ -4,6 +4,8 @@ done, then play all of them (first talk, deed, reward, gate, chest).
 
     python3 tools/test_quests.py [--shots DIR]     (after ./build.sh)
 
+    python3 tools/test_quests.py --scan N          N floors of every depth: is all in place and in reach?
+
 The checks run as independent parts at the same time.
 """
 import subprocess
@@ -218,6 +220,9 @@ missing = 0
 LEVEL = game['floor_level'][FLOOR - 1]
 
 
+LOCKED = L.get('LOCKED_EXIT', 0)                        # (lich.asm, vanilla/src/equ.asm)
+
+
 def in_vault(x, y, k):
     return abs(x - v('V_X', k)) <= 2 and abs(y - v('V_Y', k)) <= 2
 
@@ -238,14 +243,23 @@ def check_floor(npc):
     free, _ = reach(True)
     assert at(who) in touched, 'the character cannot be reached'
     exits = [(x, y) for x in range(128) for y in range(32) if tile(x, y) == game['params']['tile_exit']]
-    assert len(exits) == 1 and exits[0] in shut, 'the stairs need the key'
-    want = (npc['wants'] != 'names') + (FLOOR in game['second_vaults'])
+    if LOCKED:                                          # the stock version: the stairs are in the first chamber
+        assert len(exits) == 1 and in_vault(*exits[0], 0), 'the stairs are not in the chamber'
+        assert exits[0] in free - shut, 'the stairs are open or out of reach'
+    else:
+        assert len(exits) == 1 and exits[0] in shut, 'the stairs need the key'
+    want = (LOCKED or npc['wants'] != 'names') + (FLOOR in game['second_vaults'])
     assert v('V_N') == want, (v('V_N'), want)
     for k in range(want):
         gates = [e for e in ents() if v('E_ID', e) in (10, 12) and in_vault(*at(e), k)]
         assert gates, 'a chamber without a gate'
         assert v('E_ID', next(e for e in ents() if at(e) == (v('V_X', k), v('V_Y', k)))) == 5
         assert (v('V_X', k) - 1, v('V_Y', k)) in free - shut, 'the chamber is open or out of reach'
+    shutter = lambda e: any(in_vault(*at(e), k) for k in range(want))
+    for e in ents():
+        i = v('E_ID', e)
+        assert i not in (10, 12) or shutter(e), 'a gate without a chamber'
+        assert game['monsters'][i - 1]['prop'] or at(e) in shut or shutter(e), ('a monster out of reach', i, at(e))
     return who
 
 
@@ -297,12 +311,41 @@ def answer(n):
     a.run_frames(6)
 
 
+def dried_up(npc):
+    """Nothing left to open or to kill, and too little done: the character gives the key all the same."""
+    who = None
+    while who is None:
+        who = check_floor(npc)
+    slay = npc['wants'] == 'slay'
+    near = lambda e: any(in_vault(*at(e), k) for k in range(v('V_N')))
+    if slay:
+        left = [e for e in ents() if v('E_FL', e) & 1 and 0 < v('E_HP', e) < 128 and not near(e)]
+    else:
+        left = [e for e in ents() if (game['monsters'][v('E_ID', e) - 1].get('container') or v('E_ID', e) == 6)
+                and not v('E_FL', e) & 0x20 and not near(e)]
+    for s in range(9):
+        r[L['IT_ON'] + s] = 0
+    r[L['INV_N']], r[L['PL_WPN']] = 0, 255
+    assert bump(who) == 0 and v('Q_ST') == 2
+    close()
+    for e in left:
+        assert bump(who) == 0 and v('Q_ST') == 2 and v('Q_KEY') == 0, 'the character gives in too early'
+        close()
+        call('DELHASH', e)
+        call('ENT_DEL', e)
+    assert bump(who) == 0 and v('Q_ST') == 3 and v('Q_KEY') == 1, 'nothing left, and no key'
+    close()
+    print(f"floor {FLOOR}: {npc['wants']}: the key after nothing was left of {len(left)}")
+
+
 def finish(gate_of, trait=3):
     """The key fits the chamber, whose first find is blessed."""
     for s in range(9):
         r[L['IT_ON'] + s] = 0
     r[L['INV_N']], r[L['PL_WPN']] = 0, 255
-    gate = next(e for e in ents() if v('E_ID', e) in (10, 12) and in_vault(*at(e), gate_of))
+    gates = [e for e in ents() if v('E_ID', e) in (10, 12) and in_vault(*at(e), gate_of)]
+    # (a door of its own rather than one that both chambers share: that one counts for the first)
+    gate = min(gates, key=lambda e: v('V_N') > 1 and in_vault(*at(e), 1 - gate_of))
     assert bump(gate) == 1 and v('E_ID', gate) == 0, 'the key does not fit'
     chest = next(e for e in ents() if at(e) == (v('V_X', gate_of), v('V_Y', gate_of)))
     assert bump(chest) == 1 and v('IT_TYPE') == 1 and v('IT_TRAIT') == trait
@@ -422,10 +465,39 @@ def stairs():
     print('the stairs lead back to the floor as it was')
 
 
+if '--scan' in sys.argv:                                # many floors: is everything in place and in reach?
+    n, npc = int(sys.argv[sys.argv.index('--scan') + 1]), next((c for c in game['npcs'] if c['floor'] == FLOOR), None)
+    a.run_frames(PART)
+    none = 0
+    for _ in range(n if PART < 11 else 0):
+        who = check_floor(npc)
+        if who is None:
+            none += 1
+            shut, _ = reach(False)                      # no mission: the way down is open
+            assert any(tile(x, y) == game['params']['tile_exit'] for x, y in shut), 'no mission and no stairs'
+            continue
+        shut, _ = reach(False)                          # nobody is seen or shoots through a closed gate
+        for g in [at(e) for e in ents() if v('E_ID', e) in (10, 12)]:
+            here = next((c for c in ((g[0] - 1, g[1]), (g[0] + 1, g[1]), (g[0], g[1] - 1), (g[0], g[1] + 1)) if c in shut), None)
+            if here:
+                put_hero(*here)
+                for e in ents():
+                    if not game['monsters'][v('E_ID', e) - 1]['prop'] and any(in_vault(*at(e), k) for k in range(v('V_N'))):
+                        assert v('FOG', at(e)[1] * 128 + at(e)[0]) == 2, ('a guard is seen through the gate', at(e), here)
+        if npc['wants'] == 'fetch':
+            beside(who)
+            assert bump(who) == 0 and v('Q_ST') == 2
+            close()
+            beast = [e for e in ents() if v('E_ID', e) == L['ID_FETCH']]
+            assert len(beast) == 1 and at(beast[0]) in reach(False)[0], 'the quest monster is out of reach'
+    print(f'PASS floor {FLOOR}: {n} floors, {none} without a mission')
+    raise SystemExit
 missing = 0
 if PART == 12:
     stairs()
 elif FLOOR <= 7:
+    if game['npcs'][FLOOR - 1]['wants'] in ('slay', 'junk', 'food'):
+        dried_up(game['npcs'][FLOOR - 1])
     npc = game['npcs'][FLOOR - 1]
     for _ in range(3):
         new_floor(FLOOR)
@@ -450,7 +522,7 @@ elif FLOOR <= 7:
         assert len(guards) >= game['params']['vault_guards'], 'the treasure is not guarded'
         assert sum(m['depth'] in (LEVEL, LEVEL + 1) for m in guards) >= game['params']['vault_guards'], 'weak guards'
         exits = [(x, y) for x in range(128) for y in range(32) if tile(x, y) == game['params']['tile_exit']]
-        assert len(exits) == 1 and exits[0] in shut, 'the stairs need the key'
+        assert len(exits) == 1 and (exits[0] in shut) != bool(LOCKED), 'the stairs need the key'
         boxes = [e for e in ents() if game['monsters'][v('E_ID', e) - 1].get('container')
                  and (v('E_TX', e), v('E_TY', e)) in shut]
         assert npc['wants'] not in ('smash', 'junk') or len(boxes) >= 3, 'too few pots outside the chamber'
@@ -460,7 +532,9 @@ elif FLOOR <= 7:
                     and (v('E_TX', e), v('E_TY', e)) in shut]
             assert len(mobs) >= npc['count'], 'too few monsters'
     assert missing < 3, 'no floor with a mission'
-    while v('Q_ST') != 1:
+    own = lambda k: any(v('E_ID', e) in (10, 12) and in_vault(*at(e), k) and not in_vault(*at(e), 1 - k) for e in ents())
+    # (two chambers may share a door, which opens with either key: here each has one of its own)
+    while v('Q_ST') != 1 or FLOOR in game['second_vaults'] and not (v('V_N') == 2 and own(0) and own(1)):
         new_floor(FLOOR)
     # ---- play the last floor: walk up to the character
     who = next(e for e in ents() if v('E_ID', e) == NPC and not is_visitor(e))
@@ -479,7 +553,7 @@ elif FLOOR <= 7:
         r[L['IT_ON'] + s] = 0
     r[L['INV_N']], r[L['PL_WPN']] = 0, 255
     a.run_frames(130)
-    gate = next(e for e in ents() if v('E_ID', e) in (10, 12) and in_vault(*at(e), 0))
+    gate = next(e for e in ents() if v('E_ID', e) in (10, 12) and in_vault(*at(e), 0) and not (v('V_N') > 1 and in_vault(*at(e), 1)))
     assert bump(gate) == 0 and v('E_ID', gate), 'the gate opened without the key'
     a.run_frames(160)
     assert bump(who) == 0
@@ -644,6 +718,10 @@ elif FLOOR <= 7:
             assert v('E_HP', guest) == 4
             r[L['E_HPMAX'] + hero] = r[L['E_HP'] + hero] = 60
             r[L['E_HP'] + foe] = 0
+            if LOCKED:                                  # the guards are beaten, the chest is out of the way
+                for e in [e for e in ents() if in_vault(*at(e), 0) and v('E_ID', e) not in (10, 12)]:
+                    call('DELHASH', e)
+                    call('ENT_DEL', e)
             # to the stairs: a real step, with her close behind
             x, y = next((x, y) for x in range(128) for y in range(32) if tile(x, y) == 16)
             key, dx, dy = next(k for k in (('r', -1, 0), ('l', 1, 0), ('d', 0, -1), ('u', 0, 1))
@@ -788,7 +866,7 @@ elif FLOOR < game['params']['last_floor']:
             second = [e for e in ents() if v('E_ID', e) in (10, 12) and in_vault(*at(e), 1) and not in_vault(*at(e), 0)]
             assert not second or bump(second[0]) == 0, 'one key for two chambers'
     else:                                               # the key fits upstairs
-        assert v('Q_CARRY') == 1 and v('Q_KEY') == 0
+        assert v('Q_CARRY') == 1 and v('Q_KEY') == LOCKED
         FLOOR = 10
         LEVEL = game['floor_level'][9]
         while check_floor(game['npcs'][10]) is None:

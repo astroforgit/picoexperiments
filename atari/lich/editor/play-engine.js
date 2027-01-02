@@ -190,7 +190,7 @@ class Game {
   walkable(x,y,los=false) {
     if(x<0||x>127||y<0||y>31)return false;
     if((this.g.flags[this.tile(x,y)]||0)&(los?2:1))return false;
-    if(los)return !this.entities.some(e=>e.hp>0&&e.x===x&&e.y===y&&(e.id===7||e.id===8));
+    if(los)return !this.entities.some(e=>e.hp>0&&e.x===x&&e.y===y&&[7,8,10,12].includes(e.id));
     return !this.entities.some(e=>e.hp>0&&e.x===x&&e.y===y&&!e.walkable);
   }
   los(a,b,sight) {
@@ -333,7 +333,7 @@ class Game {
       const e=this.entities.find(e=>e.role==='npc'&&!e.visitor);
       if(e){this.entities.splice(this.entities.indexOf(e),1);this.entities.push(this.makeEntity(this.g.monsters.findIndex(m=>m.role==='thief')+1,e.x,e.y));}
     }
-    else if(wants==='smash'||wants==='slay'){if(!first&&m.left===0){this.pay();return;}}
+    else if(wants==='smash'||wants==='slay'){if(!first&&(m.left===0||this.nothingLeft(wants))){this.pay();return;}}
     else if(wants==='fetch') {        // a thing that a monster has swallowed
       const it=this.inventory.find(i=>i&&this.g.items[i.id-1].found==='fetch');
       if(it&&!first){this.discard(it);this.pay();return;}
@@ -342,8 +342,14 @@ class Game {
     else if(wants==='junk'||wants==='food') {
       const it=first?null:this.inventory.find(i=>i&&i.type===(wants==='junk'?2:0));
       if(it){this.discard(it);this.pay();return;}
+      if(!first&&this.nothingLeft(wants)){this.pay();return;}
     }
     this.talk(m.n,'ask');
+  }
+  // nothing to kill or to open is left outside the locked chambers (qb_none in src/people.asm)
+  nothingLeft(wants) {
+    return wants!=='smash'&&!this.entities.some(e=>e!==this.hero&&e.hp>0&&!this.vaults.some(v=>Math.max(Math.abs(v[0]-e.x),Math.abs(v[1]-e.y))<=2)
+      &&(wants==='slay'?!e.prop:!e.used&&[4,6,18,21,56,57,58,59,60].includes(e.id)));
   }
   pickAnswer() {
     const m=this.mission,right=this.answer===this.rightAnswer(),stairs=this.asking==='stairs';

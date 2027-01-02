@@ -185,7 +185,8 @@ entities and mission are swapped with VRAM `$25000-$28fff` (`src/floors.asm`), s
 - Native code: `src/quest.asm` and the room generator (`src/rooms.asm`) run in the RAM under the VBXE window
   (`$9000-$9FFF`), the later characters (`src/people.asm`) in VRAM bank `$29` at the same addresses. Call both with
   `ovl`, and never use the window from there. The verses are in VRAM from `$2a000`, the rest from `$35a00`.
-- `python3 tools/test_quests.py` checks generated floors and plays every mission.
+- `python3 tools/test_quests.py` checks generated floors and plays every mission. With `--scan N` it only looks
+  at N floors of every depth: is everything in place and in reach?
 - `python3 tools/test_difficulty.py` chooses each difficulty on the title and checks monsters, rest and wizard.
 
 ## The original game

@@ -102,8 +102,10 @@ qr_g    jsr find_open
         jsr mset
 qr_g1   dec q_i
         bpl qr_g
+        .if !LOCKED_EXIT        ; (the chamber has the stairs: every floor needs one)
         clc
         rts
+        .endif
 qr_v1   lda #RT_VAULT
         jsr pool_add
         sec
@@ -169,6 +171,17 @@ vault_fill
         sta v_x,x
         lda rcy
         sta v_y,x
+        .if LOCKED_EXIT         ; the stairs, in the corner that no guard takes;
+        cpx #0                  ; no door comes beside them
+        bne vf_ex
+        ldy rcx
+        iny
+        ldx rcy
+        dex
+        lda #P_TILE_EXIT
+        jsr mset
+vf_ex   ldx v_n
+        .endif
         inc v_n
         lda m_code+5
         jsr rset
@@ -415,6 +428,14 @@ gl_ok   ldx lp
         jmp gl_iter
 gl_all  jsr quest_room      ; the mission's chamber comes last
         bcs gl_place
+        .if LOCKED_EXIT         ; the open way down is gone, now that the chamber stands
+        lda v_n
+        beq gl_placed
+        ldy ex_x
+        ldx ex_y
+        lda #T_FLOOR
+        jsr mset
+        .endif
 gl_placed
         ; An empty enabled roster must not loop forever while filling the budget.
         ldy #2
@@ -631,6 +652,8 @@ ds_t    sta tmp+7
 ds_ret  rts
 nd      = q_i+1
 door_tile = nd+1
+ex_x    = door_tile+1           ; the open stairs (LOCKED_EXIT)
+ex_y    = ex_x+1
 door_x  = $1ea0                 ; 16 each, low RAM zeroed by clear_ram
 door_y  = door_x+16
 

@@ -200,6 +200,10 @@ make_prop
         cpy #ID_DOORH
         beq mp_blos
         cpy #ID_DOORV
+        beq mp_blos
+        cpy #10                 ; gates too: nobody behind one can be seen, or shoot
+        beq mp_blos
+        cpy #12
         bne mp_1
 mp_blos ora #F_BLOS
 mp_1    cpy #ID_SPIKES
