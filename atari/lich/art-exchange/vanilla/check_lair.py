@@ -15,6 +15,7 @@ HERE = Path(__file__).resolve().parent
 ROWS = [range(48, 56), range(56, 64), [1, 2, 3, 32, 33, 34, 35, 36], range(37, 44), [16, 17]]
 SIZES = {'tiles.png': (64, 80), 'decor.png': (16, 24), 'props.png': (32, 32)}
 WALL_LEAST, FLOOR_LEAST = .36, .06
+DARK_LEAST = 28         # brightness of the dark colour, 0..255: remembered rooms have no other
 PROPS = {68: 0, 84: 0, 70: 1, 86: 1, 69: 2, 85: 2, 71: 3, 87: 3}
 CHART = {k: tuple(v) for k, v in json.loads((HERE / 'colours.json').read_text()).items()}
 
@@ -27,6 +28,9 @@ def check(folder):
     col = {k: CHART[v.upper()] for k, v in col.items()}
     if len(set(col.values()) | {(0, 0, 0)}) < 5:
         bad.append('two of the colours look the same')
+    glow = sum(a * b for a, b in zip((.3, .59, .11), col['dark']))
+    if glow < DARK_LEAST:
+        bad.append(f'dark: brightness {glow:.0f}, at least {DARK_LEAST} (remembered rooms are hard to see)')
     fine = {(0, 0, 0), col['dark'], col['light'], col['middle']}
     for name, size in SIZES.items():
         im = pics[name] = Image.open(folder / name).convert('RGBA')

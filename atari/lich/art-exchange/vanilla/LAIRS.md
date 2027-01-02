@@ -15,6 +15,8 @@ next one. **Only the stock version changes: please leave the VBXE lairs in `art-
    apart. Use the VBXE lairs for the idea and the mood, not for the pixels.
 4. **Keep the accent free for things and monsters.** Walls, floors, decorations and props use black, dark, light and middle
    only. Choose an accent that is far from the middle colour, and that is neither the hero's green nor close to it.
+5. **The dark colour must be seen on black.** Remembered rooms have no other colour. `90` is too dark, `92` is right; the
+   check wants a brightness of at least 28 (`40` and `50` just pass).
 
 ## Files, one folder for each floor
 
