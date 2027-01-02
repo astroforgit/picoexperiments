@@ -183,7 +183,7 @@ b_top   .ds 2
 b_fy    .ds 2
 b_x     .ds 2
 b_ok    .ds 2
-b_hud   .ds 2
+dl_dirty .ds 1                  ; bit per screen: the bands have other palettes
 colk    .ds 1                   ; for bg.asm
 band_p  .ds 1                   ; palette of the band, in and out
 row_i   .ds 1
@@ -205,6 +205,8 @@ pmlo    .ds 8                   ; per screen and player: lines in use
 pmhi    .ds 8
 pmhead  .ds 4                   ; page of the player in the screen being drawn
 clothes .ds 4                   ; colour 2 of the four sprite palettes
+votes   .ds 12                  ; for the colours of a band
+HUDTXT3 .ds 32                  ; the third status line, in mode B's arena
 rend_zp .ds ZSAVE
         .print 'variables end ', *
         ert * > $0C00
@@ -215,7 +217,8 @@ SPOBJ   = $0E00                 ; object of a sprite (every 4th byte)
 ROWD0   = $0F00                 ; [phys*32 + row]
 ROWD1   = $0F40
 PALSH   = $0F80                 ; the NES palette
-BPAL    = $0FA0                 ; palette of every second row [phys*16 + row/2]
+BPAL    = $0FA0                 ; palettes of every second row [phys*16 + row/2]: 2 bits for
+                                ; light, middle and dark
 HUDTXT  = $0FC0                 ; two lines of 32 characters
 NT_A    = $1800
 NT_B    = $1C00

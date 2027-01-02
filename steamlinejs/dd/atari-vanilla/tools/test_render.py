@@ -28,10 +28,12 @@ def shown(m, L, scr):
         if op & 15 == 0:
             dl.append((op, b''))
             continue
+        old = at
         if op & 0x40:
             at = m[p] | m[p + 1] << 8
             p += 2
         n = 40 if op & 0x10 else 32
+        assert op & 0x40 or old == at and op & 0x1F == 0x1E or len(dl) > 190, 'lines are 40 bytes apart'
         dl.append((op & 0xBF, bytes(m[at + 3:at + 36] if n == 40 else m[at:at + n])))     # (the rest is beside the picture)
         at += n
     pm = [bytes(m[0x2400 + scr * 0x800 + 256 * k:][:256]) for k in range(4)]

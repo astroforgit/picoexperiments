@@ -25,7 +25,10 @@ render  .rept ZSAVE
         jsr hide_mark
         jsr draw_status
 re_1    jsr bands
-        lda r_redo
+        ldx back
+        lda dl_dirty
+        and screen_bit,x
+        ora r_redo
         beq re_2
         jsr colour_sources
         jsr display_list
@@ -149,6 +152,10 @@ vi_6    sta r_top
         ldy #25
         lda r_fy
         ora r_mode
+        bne vi_7
+        dey
+        lda bg_bank             ; the arena has a third status line instead
+        cmp #26                 ; of its empty last row
         bne vi_7
         dey
 vi_7    sty r_rows
@@ -503,7 +510,7 @@ bg_call lda bg_bank
         iny
 bc_1    tya
         tax
-        ldy #$B6
+        ldy #$B8
         lda bg_bank
         and #15
         lsr
@@ -641,6 +648,7 @@ or_2    jsr row_source
         sta ROWT,x              ; it changes: all of the row
         lda #1
         sta r_redo
+        lda ROWT,x
         jsr slot_type
         ldx row_i
         ldy ROWD,x
@@ -792,9 +800,12 @@ tt_l    lsr bits
         bcc tt_s
         ldy colm
         lda (ntp),y
-        cmp #$D0
-        bcs tt_1
+        cmp #$C0
+        bcs tt_0
         lda #0
+tt_0    bne tt_1                ; character 0 is the blank: its own picture
+        bcc tt_1                ; is kept in an unused one
+        lda #$EF
 tt_1    and #$3F
         tax
         tya
@@ -859,8 +870,16 @@ ds_0    sta row_i
         jsr ds_row
         inc row_i
         ldx #<HUDTXT+32
-ds_row  stx lp
-        lda #>HUDTXT
+        jsr ds_row
+        lda bg_bank             ; the arena of mode B: energy
+        cmp #26
+        jne ds_x0
+        inc row_i
+        ldx #<HUDTXT3
+        lda #>HUDTXT3
+        bne ds_r1
+ds_row  lda #>HUDTXT
+ds_r1   stx lp
         sta lp+1
         ldy row_i
         lda back
@@ -894,6 +913,7 @@ ds_1    lda ROWD1,y
         lda #0
         sta DIRTY1+#,x
         .endr
+ds_x0   rts
 ds_2    jsr row_source
         lda t0                  ; column 0 is never seen
         and #$FE
@@ -986,7 +1006,7 @@ ba_2    stx row_i
 ; X = i * 4
 one_band
         lda ROWT,x
-        bne ba_x
+        jne ba_x
         lda ROWR,x
         and #$FE
         tay
@@ -1015,8 +1035,35 @@ one_band
         ldy colk
         lda BPAL,y
         sta band_p
-        ldy #6
+        ldx bg_bank             ; title, choice of fighters: by hand
+        cpx #27
+        bne ob_0
+        lda PALSH+9
+        cmp #$38
+        bne ob_1
+        tya
+        eor #16+3               ; the two bands of the logo
+        beq ob_01
+        cmp #7
+        bne ob_1
+ob_01   lda #$15
+        sta band_p
+        bne ob_2
+ob_0    cpx #31
+        bne ob_1
+        lda NT_B+$3D0
+        cmp #$BB
+        bne ob_1
+        tya
+        and #15
+        tax
+        lda choice_p,x
+        bmi ob_1
+        sta band_p
+        bpl ob_2
+ob_1    ldy #6
         jsr bg_call
+ob_2
         ldy colk
         lda band_p
         cmp BPAL,y
@@ -1024,11 +1071,21 @@ one_band
         sta BPAL,y
         lda #3
         sta col_dirty
+        sta dl_dirty
 ba_x    rts
+
+; rows of the choice of fighters: frame, hair, skin, names (palette * $15)
+choice_p
+        dta $FF,$FF,$FF,$3F,$00,$00,$15,$15,$3F,$00,$00,$15,$15,$3F,$3F,$3F
 
 ; ---- number the colour changes: one before every band, and wherever text
 ; begins or ends
 colour_sources
+        ldx back
+        lda screen_bit,x
+        eor #$FF
+        and dl_dirty
+        sta dl_dirty
         ldy #0                  ; change number
         ldx #0
 cs_1    tya
@@ -1044,7 +1101,24 @@ cs_1    tya
         lda ROWT,x
         cmp ROWT+4,x
         beq cs_3
-cs_2    iny
+cs_2    lda ROWT,x              ; the same colours go on?
+        ora ROWT+4,x
+        bne cs_4
+        stx zt
+        lda ROWR,x
+        lsr
+        tax
+        lda BPAL,x
+        sta bits
+        ldx zt
+        lda ROWR+4,x
+        lsr
+        tax
+        lda BPAL,x
+        ldx zt
+        cmp bits
+        beq cs_3
+cs_4    iny
 cs_3    inx
         inx
         inx
@@ -1165,6 +1239,20 @@ dl_8    lda status_dl,x
         inx
         cpx #status_end-status_dl
         bne dl_8
+        lda bg_bank
+        cmp #26
+        bne dl_end
+        tya                     ; the energy before the names, less space
+        sec
+        sbc #status_end-status_dl
+        tay
+        ldx #0
+dl_9    lda arena_dl,x
+        sta (sp1),y
+        iny
+        inx
+        cpx #arena_end-arena_dl
+        bne dl_9
 dl_end  lda #$41
         sta (sp1),y
         iny
@@ -1218,6 +1306,9 @@ dl_c2   plp
 status_dl
         dta $30,$42,a(HUDTXT),$02
 status_end
+arena_dl
+        dta $20,$42,a(HUDTXT3),$42,a(HUDTXT),$02
+arena_end
 fine_lo :8 dta <(#*40)
 fine_hi :8 dta >(#*40)
 
@@ -1256,20 +1347,27 @@ co_4    lda ROWR,x
         lsr
         tax
         lda BPAL,x
+        sta zt
+        and #3
         asl
         asl
         tax
-        stx zt
         lda PALSH+1,x
         tax
         lda nes_colour,x
         sta CPF,y
-        ldx zt
+        lda zt
+        and #$0C
+        tax
         lda PALSH+2,x
         tax
         lda nes_colour,x
         sta CPF+64,y
-        ldx zt
+        lda zt
+        lsr
+        lsr
+        and #$0C
+        tax
         lda PALSH+3,x
         tax
         lda nes_colour,x

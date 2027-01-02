@@ -571,6 +571,20 @@ fl_slow lda $0528,x
         jmp $CBA4
 fl_n    dta 0
         ert * > $CD16
+; ---- FEEE: the game's bank switch
+        org $FEEE
+        cmp ACTIVE_NES_BANK
+        beq fe_x
+        sta ACTIVE_NES_BANK
+        and #7
+        asl
+        adc #PRG_HIGH
+        sta hwb
+        sta fe_1+1
+fe_1    sta CART
+fe_x    lda PPU_CONTROL_STATE
+        rts
+        ert * > $FF16
 ; ---- in the place of the original metasprite routine
         org $F8B6
         icl '../gen/far-sites.asm'

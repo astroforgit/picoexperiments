@@ -1,13 +1,14 @@
 ; ------------------------------------------------------------------
 ; Background tiles: two NES tile sheets to a bank, with their own copy of
 ; the code.  $A000 sheet 0, $A800 sheet 1 (line by line); $B000/$B200 their
-; character sets; $B400/$B500 how much of a tile is not black (0-3)
+; character sets; $B400/$B500 how much of a tile is light (* 16) and
+; middle (0-3 each), $B600/$B700 dark
 ; ------------------------------------------------------------------
         opt h-
         icl '../gen/ram-labels.asm'
         org $A000
         ins '../gen/bg-data.bin'
-        ert * <> $B600
+        ert * <> $B800
         jmp tiles_0
         jmp tiles_1
         jmp band_0
@@ -66,15 +67,26 @@ ts_:1   inc colm
 tiles_0 tiles 0
 tiles_1 tiles 1
 
-; the palette that covers most of a band of two rows. ntp = upper row,
-; lp = the band's 8 attribute bytes, zt = 0 or 4: their half;
-; band_p = palette so far, in and out
+; the palettes of a band of two rows: each of the three colours comes from
+; the palette that shows most of it. ntp = upper row, lp = the band's 8
+; attribute bytes, zt = 0 or 4: their half; band_p = palettes so far, in and
+; out: light + 4 * middle + 16 * dark
+        .macro weigh TAB
+        tax
+        lda $B400+:1*$100,x
+        clc
+        adc bits
+        sta bits
+        lda $B600+:1*$100,x
+        adc kb
+        sta kb
+        .endm
         .macro band TAB
+        ldx #11
         lda #0
-        sta t0
-        sta t0+1
-        sta t0+2
-        sta t0+3
+bc_:1   sta votes,x
+        dex
+        bpl bc_:1
         lda ntp
         clc
         adc #32
@@ -83,30 +95,23 @@ tiles_1 tiles 1
         adc #0
         sta lp+3
         ldy #31
-ba_:1   lda (ntp),y
-        tax
-        lda $B400+:1*$100,x
+ba_:1   lda #0                  ; four tiles with the same palette
         sta bits
-        lda (lp+2),y
-        tax
-        lda $B400+:1*$100,x
-        clc
-        adc bits
-        dey
-        sta bits
+        sta kb
         lda (ntp),y
-        tax
-        lda $B400+:1*$100,x
-        adc bits
-        sta bits
+        weigh :1
         lda (lp+2),y
-        tax
-        lda $B400+:1*$100,x
-        adc bits
+        weigh :1
+        dey
+        lda (ntp),y
+        weigh :1
+        lda (lp+2),y
+        weigh :1
+        lda bits
+        ora kb
         beq bz_:1
-        sta bits
+        sty colm
         tya
-        sta colm
         lsr
         lsr
         tay
@@ -117,49 +122,111 @@ ba_:1   lda (ntp),y
         lsr
         lsr
         lsr
-bl_:1   ldy colm
-        pha
+bl_:1   tax
+        ldy colm
         tya
         and #2
         beq bm_:1
-        pla
+        txa
         lsr
         lsr
-        pha
-bm_:1   pla
+        tax
+bm_:1   txa
         and #3
         tax
-        lda t0,x
+        lda bits
+        lsr
+        lsr
+        lsr
+        lsr
         clc
-        adc bits
-        bcc bn_:1
-        lda #255
-bn_:1   sta t0,x
+        adc votes,x             ; 16 * 12 at most
+        sta votes,x
+        lda bits
+        and #15
+        adc votes+4,x
+        sta votes+4,x
+        lda kb
+        adc votes+8,x
+        sta votes+8,x
 bz_:1   dey
-        bpl ba_:1
+        jpl ba_:1
         jmp band_pick
         .endm
 band_0  band 0
 band_1  band 1
 band_pick
-        ldx band_p              ; a new one must clearly win
-        lda t0,x
+        ldx #3                  ; a quarter of all of a palette counts for every
+bq_1    lda votes,x             ; colour: where the picture hardly uses one, the
+        lsr                     ; figures still do
+        lsr
+        sta bits
+        lda votes+4,x
         lsr
         lsr
         clc
-        adc t0,x
-        bcc bp_0
-        lda #255
-bp_0    sta bits
-        ldx #3
-bp_1    lda t0,x
-        cmp bits
-        bcc bp_2
-        beq bp_2
+        adc bits
         sta bits
-        stx band_p
-bp_2    dex
+        lda votes+8,x
+        lsr
+        lsr
+        adc bits
+        sta bits
+        .rept 3
+        lda votes+4*#,x
+        clc
+        adc bits
+        bcc *+4
+        lda #255
+        sta votes+4*#,x
+        .endr
+        dex
+        bpl bq_1
+        lda band_p
+        asl
+        asl
+        sta kb                  ; dark first: bits 7-6
+        ldx #11
+bp_1    lda #0
+        asl kb
+        rol
+        asl kb
+        rol
+        sta t0                  ; the one so far: a new one must clearly win
+        stx colm
+        sec
+        lda colm
+        sbc #3
+        clc
+        adc t0
+        tay
+        lda votes,y
+        lsr
+        lsr
+        clc
+        adc votes,y
+        bcc *+4
+        lda #255
+        sta bits
+        ldy #3
+bp_2    lda votes,x
+        cmp bits
+        bcc bp_3
+        beq bp_3
+        sta bits
+        sty t0
+bp_3    dex
+        dey
+        bpl bp_2
+        lda band_p
+        asl
+        asl
+        ora t0
+        sta band_p
+        cpx #0
         bpl bp_1
+        and #$3F
+        sta band_p
         rts
 
         .macro letterset TAB

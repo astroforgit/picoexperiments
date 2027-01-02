@@ -76,9 +76,29 @@ def hflip(v):
     return (v & 3) << 6 | (v & 12) << 2 | (v & 48) >> 2 | v >> 6
 
 
-def weight(t):
-    n = sum(1 for p in t if p)
-    return 0 if n < 6 else 1 if n < 24 else 2 if n < 48 else 3
+def weight(t, colour):
+    """How much of a tile has a colour: 0-3."""
+    n = t.count(colour)
+    return 0 if n < 4 else 1 if n < 16 else 2 if n < 36 else 3
+
+
+# letters between pictures: three wide pixels instead of eight small ones
+FONT = """A.#.#.#####.##.##.# B##.#.###.#.##.###. C.###..#..#..#...## D##.#.##.##.##.###. E####..##.#..#..### F####..##.#..#..#..
+G.###..#..#.##.#.## H#.##.#####.##.##.# I###.#..#..#..#.### J..#..#..#..##.#.#. K#.##.###.#.##.##.# L#..#..#..#..#..###
+M#.#####.##.##.##.# N##.#.##.##.##.##.# O####.##.##.##.#### P##.#.###.#..#..#.. Q.#.#.##.##.#.#...# R####.##.###.#.##.#
+S.###..##..##..###. T###.#..#..#..#..#. U#.##.##.##.##.#### V#.##.##.##.##.#.#. W#.##.##.########.# X#.##.#.#..#.#.##.# Y#.##.#.#..#..#..#. Z###..#.#..#.#..###"""
+GLYPH = {g[0]: g[1:] for g in FONT.split()}
+
+
+def letter(t, n):
+    """Tile N of a sheet if it is a letter: the picture in our own font."""
+    if not (0xD0 <= n <= 0xEA and t == CHR[31][n] and any(t)):
+        return None
+    n = 0xDE if n == 0xEA else n        # another O
+    g, colour = GLYPH[chr(65 + n - 0xD0)], max(t)
+    rows = [sum(colour << (4 - 2 * x) for x in range(3) if g[3 * y + x] == '#') for y in range(6)]
+    top = min(k // 8 for k in range(64) if t[k])
+    return ([0] * top + rows[:1] + rows + [0] * 8)[:8]
 
 
 def by_line(tiles):
@@ -90,14 +110,17 @@ def charset(bank):
     """Tiles $C0-$FF as ANTIC 2 characters; $C0 (never text) is the blank."""
     out = bytearray()
     for t in range(0xC0, 0x100):
+        if bank == 26:                  # the arena's large letters begin at $C0
+            t = {0xC0: 0, 0xEF: 0xC0}.get(t, t)
         for y in range(8):
-            out.append(0 if t < 0xD0 else sum((CHR[bank][t][y * 8 + x] != 0) << (7 - x) for x in range(8)))
+            out.append(0 if t < 0xD0 and bank != 26 else sum((CHR[bank][t][y * 8 + x] != 0) << (7 - x) for x in range(8)))
     return bytes(out)
 
 
 def bg_set(bank):
-    tiles = [bg_tile(t) for t in CHR[bank]]
-    return by_line(tiles), charset(bank), bytes(weight(t) for t in CHR[bank])
+    tiles = [letter(t, n) or bg_tile(t) for n, t in enumerate(CHR[bank])]
+    return (by_line(tiles), charset(bank), bytes(weight(t, 1) << 4 | weight(t, 2) for t in CHR[bank]),
+            bytes(weight(t, 3) for t in CHR[bank]))
 
 
 def sprite_source(bank):

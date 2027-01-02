@@ -236,7 +236,7 @@ def main():
         banks[B['BANK_META'] + i] = mads('meta.asm', 'meta.bin', '-l:../gen/meta.lst')
     for i in range(8):
         sets = [gfx.bg_set(16 + 2 * i + k) for k in (0, 1)]
-        (GEN / 'bg-data.bin').write_bytes(b''.join(s[j] for j in range(3) for s in sets))
+        (GEN / 'bg-data.bin').write_bytes(b''.join(s[j] for j in range(4) for s in sets))
         banks[B['BANK_BG'] + i] = mads('bg.asm', 'bg.bin', '-l:../gen/bg.lst')
     code = []
     for shift in range(4):

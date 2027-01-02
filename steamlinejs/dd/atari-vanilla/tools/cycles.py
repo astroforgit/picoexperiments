@@ -110,7 +110,7 @@ def main():
                 tick = 0
             todo -= 1
     ram = names('ram.lst', 0x1000, 0x10000)
-    lists = [(B['BANK_SPR'], names('spr.lst', 0xB900, 0xC000)), (B['BANK_BG'], names('bg.lst', 0xB600, 0xC000)),
+    lists = [(B['BANK_SPR'], names('spr.lst', 0xB900, 0xC000)), (B['BANK_BG'], names('bg.lst', 0xB800, 0xC000)),
              (B['BANK_META'], names('meta.lst', 0xBE00, 0xC000)), (B['BANK_SYS'], names('sys.lst', 0xA000, 0xC000))]
     def table(bank):
         for first, t in lists:
