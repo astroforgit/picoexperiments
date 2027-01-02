@@ -198,10 +198,40 @@ def tables(game):
 
 
 def strings():
-    out = [(LICH / 'gen/strings.asm').read_text()]
+    out = [re.sub(r'(?m)^s_empty .*\n', '', (LICH / 'gen/strings.asm').read_text())]
     for label, text in (('s_awans', 'awans: '), ('hdr_1', 'Urok: '), ('hdr_3', 'Nazwane: '), ('hdr_5', 'Masz: ')):
         out.append(f'{label} dta ' + ','.join(map(str, plain(text) + [255])))
+    out.append('s_empty dta ' + ','.join(map(str, plain('-') + [255])))
     (GEN / 'strings.asm').write_text('\n'.join(out) + '\n')
+
+
+def story(intro):
+    """The story before floor 1, a page for every four verses: a verse of 13 syllables breaks after
+    the seventh, as it is spoken, and not where the narrow window of the VBXE version ends."""
+    text = LD.load_game(None)['windows']['ml_intro']
+    verses = []
+    for line in text:
+        if line.lstrip('"')[0] == '^':
+            verses.append(line)
+        else:
+            verses[-1] += ' ' + line
+    pages = [verses[i:i + 4] for i in range(0, len(verses), 4)]
+    assert len(pages) == int(re.search(r'INTRO_PAGES = (\d+)', (LICH / 'gen/intro.asm').read_text())[1])
+    for n, page in enumerate(pages):
+        rows = []
+        for v in page:
+            cuts = {}
+            for i, c in enumerate(v):
+                if c == ' ':
+                    sounds = re.sub('i(?=[aąeęoóu])', '', v[:i].lower())
+                    cuts[i] = len(re.findall('[aąeęioóuy]', sounds))
+            i = min(cuts, key=lambda i: abs(cuts[i] - 7))
+            rows += [v[:i], '  ' + v[i + 1:]]
+        rows += [''] * (9 - len(rows)) + [f'{n + 1}/{len(pages)}  >']
+        for y, row in enumerate(rows):
+            g = enc(row)
+            assert len(g) < 32, row
+            intro[n * 512 + y * 32:n * 512 + y * 32 + 32] = bytes(g + [255] * (32 - len(g)))
 
 
 # ---------------------------------------------------------------- what the hero sees
@@ -265,6 +295,7 @@ def main():
 
     # ---- texts: 4K banks of the VBXE version
     intro = bytearray((LICH / 'data/intro.bin').read_bytes())
+    story(intro)
     vram = epilogue.victory(bytes(0x34000) + bytes(intro) + bytes(0x40000 - 0x34000 - len(intro)))
     parts = [(0x34, vram[0x34000:0x35000]), (0x35, vram[0x35000:0x36000]), (0x36, vram[0x36000:0x37000]),
              (0x2a, (LICH / 'data/visitors.bin').read_bytes()[:4096]),
@@ -305,10 +336,13 @@ def main():
         small, full = small.get(), full.get()
     for (n, _), data in zip(sorted(art.small_pictures().items()), small):
         at = (AT['PICS'] + n // 8) * BANK + n % 8 * 1024
+        assert n != 64
         data = bytearray(data)
         for c in data[512:520]:                         # the colours come a little late in the first line
             data[(c & 63) * 8] = 0
         rom[at:at + len(data)] = data
+    at = (AT['PICS'] + 8) * BANK                        # picture 64: nothing
+    rom[at:at + 1024] = bytes(1024)
     shades = b''
     for k in range(8):
         shades += bytes((y & 0xf0 | (y & 15) - 2 * k) if (y & 15) >= 2 * k and k < 6 else 0 for y in range(256))

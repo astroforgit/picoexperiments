@@ -29,6 +29,8 @@ Different are the pictures and how they get on the screen:
 - Title, floor pictures, death and epilogue are 160 x 192 with three new colours on every line.
 - Windows are strips across the screen with the picture (64 x 64) above the text; messages appear in
   two lines under the dungeon, damage numbers over the heads.
+- The story before floor 1 has a page for every four verses, each broken after its seventh syllable
+  (`story` in `tools/build.py`).
 - With many monsters in sight the game draws fewer pictures per second. A step takes 15 frames (PAL)
   at best.
 
@@ -71,6 +73,9 @@ interrupt shows as flicker there, and in no single screenshot.
 
 `test_hero.py`, `test_slots.py` and `test_sight.py` check in every frame that the hero and each field
 show the right picture, and that the quicker sight routine finds what the original finds.
+
+`test_view.py` checks the status line (red when a third of the health or less is left), damage numbers
+in front of walls and the size of the backpack.
 
 `test_music.py` compares what POKEY gets in the running game with the song.
 

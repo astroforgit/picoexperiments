@@ -623,7 +623,13 @@ df_c    sta sf
         sta df_py
         cmp #GH*16
         jcs df_n
+        lda sf                  ; the accent colour would repaint a wall behind the number
+        beq df_cl
+        jsr df_wall
+        bcc df_cl
         lda #0
+        sta sf
+df_cl   lda #0
         sta df_k
 df_g    ldy df_k
         lda (sp),y
@@ -672,6 +678,55 @@ df_n    ldx df_i
         inx
         cpx #MAXFLT
         jne df_l
+        rts
+; C=1: one of the fields behind the number at df_px, df_py is a wall
+df_wall lda df_py
+        lsr
+        lsr
+        lsr
+        lsr
+        clc
+        adc cy
+        tax
+        jsr df_wrow
+        bcs df_wr
+        lda df_py
+        and #15
+        beq df_wno
+        inx
+df_wrow lda row_lo,x
+        sta tp
+        lda row_hi,x
+        sta tp+1
+        lda df_px
+        clc
+        adc df_hw
+        adc df_hw
+        sbc #0                  ; its last point (C=0)
+        lsr
+        lsr
+        lsr
+        clc
+        adc cx
+        sta df_k
+        lda df_px
+        lsr
+        lsr
+        lsr
+        clc
+        adc cx
+        tay
+df_wl   lda (tp),y
+        sec
+        sbc #48
+        cmp #16
+        bcc df_wyes
+        cpy df_k
+        iny
+        bcc df_wl
+df_wno  clc
+df_wr   rts
+df_wyes sec
         rts
 df_i    dta 0
 df_hw   dta 0

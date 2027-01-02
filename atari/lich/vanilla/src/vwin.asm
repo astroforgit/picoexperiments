@@ -739,12 +739,13 @@ fp_thing
         ldy wn_cur,x            ; the chosen thing of the backpack
         dey
         bmi fp_none
-        lda it_on,y
-        beq fp_none
+        lda it_on,y             ; an empty place: picture 64 is black, so the window keeps its size
+        beq fp_nil
         lda it_id,y
         cmp #31
-        bcs fp_none
-        ora #64
+        bcc fp_nil
+        lda #0
+fp_nil  ora #64
 fp_go   jsr pic_get
         lda #1
         sta win_pic
@@ -787,7 +788,24 @@ hud_mk  lda #0
         sta hud_k
         lda e_hpmax,x
         sta hud_k+1
-        jsr get_dmg
+        ; a third of the health or less: the line turns red
+        ldy #$02
+        lda hud_k
+        bmi hud_red
+        asl
+        bcs hud_ok
+        adc hud_k
+        bcs hud_ok
+        cmp hud_k+1
+        beq hud_red
+        bcs hud_ok
+hud_red ldy #$22
+hud_ok  cpy colours+CS_HUD*4+2
+        beq hud_hp
+        sty colours+CS_HUD*4+2
+        lda #$ff                ; all colours again (recolor)
+        sta faded
+hud_hp  jsr get_dmg
         sta hud_k+2
         lda pl_lvl
         sta hud_k+3

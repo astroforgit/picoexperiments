@@ -103,10 +103,12 @@ def call(label, x=0, **mem):
     text = text.replace('shot.step(a, key)\n            a.run_frames(240)', 'shot.step(a, key)\n            a.run_frames(480)')   # (a longer way in)
     text = text.replace("v('FADE_K') == 0:", "v('FADE_K') == 0 and v('VMODE') == 0:")
     # the last bank of these texts holds sprites, and the victory page is that of the cartridge edition
-    text = re.sub(r"assert bytes\(a\.vram\[0x34000:.*", 'assert bytes(a.vram[0x34000:0x36000]) == raw[:0x2000]', text)
+    text = re.sub(r"assert bytes\(a\.vram\[0x34000:.*", 'assert bytes(a.vram[0x34c00:0x36000]) == raw[0xc00:0x2000]', text)
     text = text.replace("shot.step(a, 'f')\n    a.run_frames(8)\n", "shot.step(a, 'f')\n    a.run_frames(8)\n    for _ in range(12):\n        if alert_rows():\n            break\n        a.run_frames(1)\n")
     text = text.replace("shot.step(a, '120')", "shot.step(a, '400')")     # (the picture of the floor)
     text = text.replace('\n# the event windows', '\nraise SystemExit')     # (called on the bare processor there)
+    # (the story, the first six pages, has other line breaks here)
+    text = text.replace("raw=(root/'data/intro.bin').read_bytes()\n", "raw=bytes(a.vram[0x34000:0x36000])\n")
     text = text.replace('page==0', 'page<0')            # (no picture for the VBXE version)
     # (the last of these steps is over before the hero is put beside the thief, or it hits him)
     text = text.replace("'he does not run'\n", "'he does not run'\n        a.run_frames(60)\n")
