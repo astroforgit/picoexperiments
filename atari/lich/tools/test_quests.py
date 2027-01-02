@@ -768,6 +768,7 @@ elif FLOOR < game['params']['last_floor']:
         assert (v('E_PG', thieves[0]), v('E_FBASE', thieves[0]), v('E_NFR', thieves[0])) == (3, 4, 4)
         errands()
         assert v('Q_ST') == 2
+        r[L['E_HP'] + thieves[0]] = 120                 # (he may run into the hero, who would catch him)
         for _ in range(30):                             # he runs away
             shot.step(a, 'l')
             shot.step(a, 'r')
@@ -783,8 +784,9 @@ elif FLOOR < game['params']['last_floor']:
         assert v('Q_KEY') == 1 and v('Q_CARRY') == 0
         finish(0)
         if FLOOR in game['second_vaults']:
-            second = next(e for e in ents() if v('E_ID', e) in (10, 12) and in_vault(*at(e), 1) and not in_vault(*at(e), 0))
-            assert bump(second) == 0, 'one key for two chambers'
+            # (a door in a wall that both chambers share opens with either key: qg_1 in src/people.asm)
+            second = [e for e in ents() if v('E_ID', e) in (10, 12) and in_vault(*at(e), 1) and not in_vault(*at(e), 0)]
+            assert not second or bump(second[0]) == 0, 'one key for two chambers'
     else:                                               # the key fits upstairs
         assert v('Q_CARRY') == 1 and v('Q_KEY') == 0
         FLOOR = 10

@@ -27,7 +27,7 @@ def run(job):
         code = subprocess.run([sys.executable, *([f'tools/test_{job[0]}.py', *job[1:]] if job[0] in ('steady', 'hero', 'slots', 'sight', 'music', 'view', 'map') else ['tools/compat.py', *job])], cwd=HERE, stdout=log, stderr=log).returncode
         log.seek(0)
         lines = log.read().strip().splitlines() or ['']
-    print('FAIL' if code else 'ok  ', *job, '|', lines[-1][:150], flush=True)
+    print('FAIL' if code else 'ok  ', *job, '|', lines[-1][:150], *(['\n    ' + '\n    '.join(lines[-14:])] if code else []), flush=True)
     return code
 
 
