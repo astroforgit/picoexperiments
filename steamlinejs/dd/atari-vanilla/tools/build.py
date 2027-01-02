@@ -221,7 +221,7 @@ def main():
         data = (FULL / 'gen' / ('bank6-atari.bin' if b == 6 else f'bank{b}.bin')).read_bytes()
         banks[B['PRG_LOW'] + 2 * b], banks[B['PRG_HIGH'] + 2 * b] = data[:BANK], data[BANK:]
 
-    (GEN / 'colours.asm').write_text(rows('nes_colour', gfx.nearest()) + rows('slot_lo', [slot(r) & 255 for r in range(60)])
+    (GEN / 'colours.asm').write_text(rows('nes_colour', gfx.nearest() + gfx.nearest(gfx.NTSC)) + rows('slot_lo', [slot(r) & 255 for r in range(60)])
                                      + rows('slot_hi', [slot(r) >> 8 for r in range(60)]))
     banks[B['BANK_SYS']] = mads('sys.asm', 'sys.bin', '-t:../gen/sys.lab', '-l:../gen/sys.lst')
     banks[B['BANK_START']] = mads('start.asm', 'start.bin')

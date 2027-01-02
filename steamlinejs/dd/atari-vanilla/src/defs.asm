@@ -113,6 +113,7 @@ olow    .ds 1                   ; lowest sprite index in use at the last build
 since   .ds 1                   ; ticks since the last picture
 owed    .ds 1                   ; ticks the television is ahead of the game
 tick_ph .ds 1
+col_set .ds 1                   ; 0 or 64: half of nes_colour for PAL, NTSC
 ntsc    .ds 1
 wv_x    .ds 1
 wv_y    .ds 1
@@ -122,9 +123,6 @@ pending .ds 1                   ; a finished picture waits for the blank
 back    .ds 1                   ; screen being drawn: 0/1
 stale   .ds 1                   ; no picture since the screen was off
 dlik    .ds 1
-nm_a    .ds 1
-nm_x    .ds 1
-nm_y    .ds 1
 hpos    .ds 8                   ; per screen: 4 players
 hscr    .ds 2
 ol_n    .ds 1                   ; objects of this build
@@ -205,6 +203,7 @@ pmlo    .ds 8                   ; per screen and player: lines in use
 pmhi    .ds 8
 pmhead  .ds 4                   ; page of the player in the screen being drawn
 clothes .ds 4                   ; colour 2 of the four sprite palettes
+band_new .ds 33                 ; bands whose attributes have changed [like BPAL]
 votes   .ds 12                  ; for the colours of a band
 HUDTXT3 .ds 32                  ; the third status line, in mode B's arena
 rend_zp .ds ZSAVE

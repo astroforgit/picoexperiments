@@ -36,6 +36,7 @@ def shown(m, L, scr):
         assert op & 0x40 or old == at and op & 0x1F == 0x1E or len(dl) > 190, 'lines are 40 bytes apart'
         dl.append((op & 0xBF, bytes(m[at + 3:at + 36] if n == 40 else m[at:at + n])))     # (the rest is beside the picture)
         at += n
+    assert not any(x[0] & y[0] & 0x80 for x, y in zip(dl, dl[1:])), 'two colour changes on lines next to each other'
     pm = [bytes(m[0x2400 + scr * 0x800 + 256 * k:][:256]) for k in range(4)]
     bands = m[L['rowband'] + 4 * (m[L['r_rows']] - 1)] + 1
     col = [bytes(m[base + scr * 32:][:bands]) for base in (0x3F00, 0x3F40, 0x3F80)]

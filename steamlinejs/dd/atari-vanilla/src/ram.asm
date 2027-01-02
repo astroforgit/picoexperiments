@@ -26,11 +26,13 @@ prg_bank
         bne setb
 
 ; ---- interrupts
-nmi     sta nm_a
+nmi     pha                     ; (on the stack: one can interrupt another)
         bit NMIST
         bpl vbi
-        stx nm_x
-        sty nm_y
+        txa
+        pha
+        tya
+        pha
         ldy dlik
         ldx CPF,y
         lda CPF+64,y
@@ -48,13 +50,14 @@ nmi     sta nm_a
         lda CPM+192,y
         sta COLPM0+3
         inc dlik
-        ldx nm_x
-        ldy nm_y
-        lda nm_a
+        pla
+        tay
+        pla
+        tax
+        pla
         rti
 
-vbi     pha
-        txa
+vbi     txa
         pha
         tya
         pha

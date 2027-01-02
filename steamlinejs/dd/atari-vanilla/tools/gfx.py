@@ -14,18 +14,18 @@ sys.path.insert(0, str(FULL / 'tools'))
 from nesmodel import load_chr, nes_palette_rgb  # noqa: E402
 
 CHR = load_chr()
-ATARI = [tuple(int(c[i:i + 2], 16) for i in (0, 2, 4))
-         for line in (ROOT / 'data/pal_colours.txt').read_text().splitlines() if line[:1] != '#' for c in line.split()]
+ATARI, NTSC = ([tuple(int(c[i:i + 2], 16) for i in (0, 2, 4)) for line in (ROOT / f'data/{name}_colours.txt').read_text().splitlines()
+                if line[:1] != '#' for c in line.split()] for name in ('pal', 'ntsc'))
 
 
-def nearest():
+def nearest(colours=ATARI):
     """NES colour -> Atari colour register value."""
     rgb = nes_palette_rgb()
 
     def lab(c):
         y = .299 * c[0] + .587 * c[1] + .114 * c[2]
         return y, (c[0] - y) * .9, (c[2] - y) * .8
-    at = [lab(c) for c in ATARI]
+    at = [lab(c) for c in colours]
     out = []
     for i in range(64):
         c = lab(rgb[3 * i:3 * i + 3])

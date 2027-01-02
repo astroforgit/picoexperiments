@@ -14,6 +14,7 @@ render  .rept ZSAVE
         sta rend_zp+#
         .endr
         inc drawn
+        jsr title_credit
         jsr view
         jsr row_table
         jsr clear_players
@@ -66,6 +67,41 @@ re_2    jsr colours
         sta pending
         rts
 screen_bit dta 1,2
+
+; ---- the title screen: one line of our own instead of the licence lines
+title_credit
+        lda bg_bank
+        cmp #27
+        bne tc_x
+        lda NT_B+25*32+10
+        cmp #$DB                ; the L of LICENSED: the original is complete
+        bne tc_x
+        ldx #31
+tc_1    lda #0
+        sta NT_B+20*32,x
+        sta NT_B+21*32,x
+        sta NT_B+25*32,x
+        sta NT_B+27*32,x
+        lda credit_text,x
+        sta NT_B+23*32,x
+        lda #$FF                ; rows 20-27 again, on both screens
+        sta DIRTY0+128+20*4,x
+        sta DIRTY1+128+20*4,x
+        dex
+        bpl tc_1
+        ldx #7
+tc_2    sta ROWD0+32+20,x
+        sta ROWD1+32+20,x
+        dex
+        bpl tc_2
+tc_x    rts
+; "ATARI CONVERSION ASTROFOR": A = $D0
+credit_text
+        :4 dta 0
+        dta $D0,$E3,$D0,$E1,$D8,0,$D2,$DE,$DD,$E5,$D4,$E1,$E2,$D8,$DE,$DD,0
+        dta $D0,$E2,$E3,$E1,$DE,$D5,$DE,$E1
+        :3 dta 0
+        ert *-credit_text <> 32
 
 ; ---- what to show: r_*
 view    ldx #0
@@ -971,8 +1007,42 @@ cp_3    inx
 bands   lda band_dirty
         jeq ba_x
         bmi ba_all
-        dec band_dirty          ; one band at a time
+        lda #2                  ; changed ones, two at most
+        sta colm
+        ldx #0
+ba_3    lda ROWR,x
+        lsr
+        tay
+        lda band_new,y
+        bne ba_5
+ba_4    inx
+        inx
+        inx
+        inx
+        txa
+        lsr
+        lsr
+        cmp r_rows
+        bcc ba_3
+        lda colm                ; or the next one
+        cmp #2
+        jne ba_x
+        dec band_dirty
         ldx bandn
+        jmp ba_6
+ba_5    lda #0
+        sta band_new,y
+        stx row_i
+        lda colm
+        pha
+        jsr one_band
+        pla
+        sta colm
+        ldx row_i
+        dec colm
+        bne ba_4
+        rts
+ba_6
         inx
         inx
         txa
@@ -986,6 +1056,10 @@ ba_1    sta bandn
         jmp one_band
 ba_all  lda #0
         sta band_dirty
+        ldx #31
+ba_7    sta band_new,x
+        dex
+        bpl ba_7
         ldx #0
 ba_2    stx row_i
         jsr one_band
@@ -1038,9 +1112,6 @@ one_band
         ldx bg_bank             ; title, choice of fighters: by hand
         cpx #27
         bne ob_0
-        lda PALSH+9
-        cmp #$38
-        bne ob_1
         tya
         eor #16+3               ; the two bands of the logo
         beq ob_01
@@ -1118,6 +1189,19 @@ cs_2    lda ROWT,x              ; the same colours go on?
         ldx zt
         cmp bits
         beq cs_3
+        lda r_fy                ; no change between rows if one of them is a
+        cmp #7                  ; single line: two changes on lines next to
+        bne cs_5                ; each other are more than the 6502 can do
+        cpx #0
+        beq cs_3
+cs_5    cmp #1
+        bne cs_4
+        txa
+        lsr
+        lsr
+        adc #2
+        cmp r_rows
+        beq cs_3
 cs_4    iny
 cs_3    inx
         inx
@@ -1136,11 +1220,22 @@ display_list
         asl
         ora #>DL0
         sta sp1+1
-        ldy #2
-        lda #$70
-dl_0    sta (sp1),y
-        dey
-        bpl dl_0
+        lda #$70                ; 24 empty lines; 16 on NTSC, where a normal
+        tay                     ; screen ends with line 231
+        ldx #$70
+        bit ntsc
+        bpl *+6
+        ldy #$60
+        ldx #$00
+        sty bits
+        ldy #0
+        sta (sp1),y
+        iny
+        lda bits
+        sta (sp1),y
+        iny
+        txa
+        sta (sp1),y
         lda #3
         sta sp1
         ldx #0
@@ -1344,7 +1439,14 @@ co_3    stx row_i
         jsr co_text
         jmp co_5
 co_4    lda ROWR,x
-        lsr
+        cpx #0
+        bne co_41
+        ldy r_fy                ; a first row of one line has the second's colours
+        cpy #7
+        bne co_40
+        lda ROWR+4
+co_40   ldy bits
+co_41   lsr
         tax
         lda BPAL,x
         sta zt
@@ -1353,6 +1455,7 @@ co_4    lda ROWR,x
         asl
         tax
         lda PALSH+1,x
+        ora col_set
         tax
         lda nes_colour,x
         sta CPF,y
@@ -1360,6 +1463,7 @@ co_4    lda ROWR,x
         and #$0C
         tax
         lda PALSH+2,x
+        ora col_set
         tax
         lda nes_colour,x
         sta CPF+64,y
@@ -1369,6 +1473,7 @@ co_4    lda ROWR,x
         and #$0C
         tax
         lda PALSH+3,x
+        ora col_set
         tax
         lda nes_colour,x
         sta CPF+128,y
@@ -1387,7 +1492,7 @@ co_6    inx
         lda ROWBAND,x
         cmp zt
         beq co_6
-        bne co_3
+        jne co_3
 co_7    iny
 co_text lda #$0E
         sta CPF,y
@@ -1418,6 +1523,7 @@ sp_2    sta hpos,x
         ldy #3
 sp_3    ldx colour2,y
         lda PALSH,x
+        ora col_set
         tax
         lda nes_colour,x
         sta clothes,y
@@ -1477,6 +1583,10 @@ sp_7    ; the loop's numbers
         adc r_fy
         sta spr_yk
         lda place_p,x
+        bit ntsc                ; (the picture is 8 lines higher there)
+        bpl *+5
+        sec
+        sbc #8
         sta spr_pk
         lda r_rows
         asl

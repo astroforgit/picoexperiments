@@ -118,8 +118,19 @@ ps_p1   lda pw_val
 
 ps_attr lda band_dirty          ; an attribute: only the colours change
         bmi pa_x
-        lda #15                 ; look at every band again, a few per picture
-        sta band_dirty
+        lda #15                 ; look at every band again, one per picture,
+        sta band_dirty          ; and at these two first
+        txa
+        and #$38
+        lsr
+        lsr
+        ldy pw_phys
+        beq *+4
+        ora #16
+        tax
+        lda #1
+        sta band_new,x
+        sta band_new+1,x
 pa_x    rts
 
 ; ---- $2007 read (dummy reads only): A = value, flags N/Z; X/Y and C/V kept

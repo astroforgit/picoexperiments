@@ -73,6 +73,8 @@ st_3    sta AUDF1,x
         and #$0E
         beq st_pal
         stx ntsc
+        lda #64
+        sta col_set
 st_pal  stx obj_bank
         stx bg_bank
         stx chars_bank
