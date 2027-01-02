@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run kosmotronik.xex in Altirra (Windows, from WSL) with VBXE, muted, driven by a
+"""Run kosmotronik.car (or GAME) in Altirra (Windows, from WSL) with VBXE, muted, driven by a
 debugger script.  A portable profile is written to %TEMP%\\kosmotronik: the
 standard settings of atari/babajaga plus the VBXE FX 1.26 device, audio off.
 The user's own Altirra profile is not touched.
@@ -53,7 +53,10 @@ def main():
     ldir.mkdir(parents=True, exist_ok=True)
     for f in list(ldir.glob('*.png')) + list(ldir.glob('debug.log')):
         f.unlink()
-    (ldir / 'game.xex').write_bytes((ROOT / (os.environ.get('GAME', 'kosmotronik') + '.xex')).read_bytes())
+    game = os.environ.get('GAME', 'kosmotronik.car')
+    game += '' if '.' in game else '.xex'
+    kind = game[-3:]
+    (ldir / ('game.' + kind)).write_bytes((ROOT / game).read_bytes())
     ini = (REPO / 'atari' / 'babajaga' / 'altirra-standard.ini').read_text()
     ini = ini.replace('"Devices" = "[]"', VBXE)
     ini = ini.replace('"Pause when inactive" = 1', '"Pause when inactive" = 0')
@@ -91,7 +94,7 @@ def main():
     emu = r'$env:USERPROFILE\OneDrive\Desktop\atari\emulator\Altirra64.exe'
     arglist = ['/nosi', '/w', '/portablealt', f'"{wdir}\\altirra.ini"', '/noautoprofile',
                '/hardware', '800xl', '/memsize', '64K', '/ntsc' if '--ntsc' in sys.argv else '/pal', '/nobasic', '/nostereo',
-               '/run', f'"{wdir}\\game.xex"', '/autotest', '/debug']
+               '/cart' if kind == 'car' else '/run', f'"{wdir}\\game.{kind}"', '/autotest', '/debug']
     for c in cmds:
         arglist.append('/debugcmd:"' + c.replace('"', '\\"') + '"')
     quoted = ','.join("'" + x.replace("'", "''") + "'" for x in arglist)

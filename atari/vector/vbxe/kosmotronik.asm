@@ -430,3 +430,10 @@ code_end
         .if code_end > $8c00
         .error "program too long"
         .endif
+
+        org $a000               ; the cartridge keeps this bank switched on, the XEX loads it into the RAM under BASIC
+        icl 'gen/route.asm'
+route_end_
+        .if route_end_ > $bfe0
+        .error "route too long"
+        .endif

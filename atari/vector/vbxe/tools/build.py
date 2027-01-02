@@ -13,18 +13,57 @@ from atari_emu import load_labels
 STAGE, STAGE_END = 0x3000, 0x8c00
 
 
-def pieces(stream):
+def pieces(stream, room=STAGE_END - STAGE):
     """Cut the stream between its records."""
     out, cur, p = [], b'', 0
     while p < len(stream):
         kind, _, _, n = struct.unpack_from('<BHBH', stream, p)
         size = 6 + n if kind == 1 else 6 + 1 + 2 + 1
-        if len(cur) + size + 1 > STAGE_END - STAGE:
+        if len(cur) + size + 1 > room:
             out.append(cur + b'\0')
             cur = b''
         cur += stream[p:p + size]
         p += size
     return out + [cur + b'\0']
+
+
+BANK = 8192
+TAIL = bytes([0x60,                                   # $bfe0: nothing to do before the start
+              0x8d, 0x00, 0xd5, 0x4c, 0x00, 0xa0])    # $bfe1: bank 0, start
+TAIL += b'\xff' * (26 - len(TAIL)) + struct.pack('<HBBH', 0xbfe1, 0, 4, 0xbfe0)
+
+
+def cartridge(name, lab, segs):
+    """name.car: CART type 42, AtariMax MaxFlash 8 Mbit."""
+    memory = bytearray(65536)
+    for a, d in segs:
+        memory[a:a + len(d)] = d
+    parts = pieces((GEN / 'stream.bin').read_bytes(), BANK)
+    loader, program = 2 + len(parts), 3 + len(parts)
+    pages = -(-(lab['CODE_END'] - 0x2000) // 256)
+    (GEN / 'cart.asm').write_text(''.join(f'{k} = {v}\n' for k, v in dict(
+        LOADER_BANK=loader, PIECES=len(parts), PROGRAM_BANK=program, PROGRAM_PAGES=pages,
+        UPLOAD_NEXT=lab['UPLOAD.NEXT'], DETECT=lab['DETECT'], START=lab['START']).items()))
+    r = subprocess.run(['mads', 'cart.asm', '-o:gen/boot.bin', '-l:gen/boot.lst'], cwd=ROOT, capture_output=True, text=True)
+    if r.returncode:
+        sys.exit(r.stdout[-3000:] + r.stderr[-2000:])
+    boot, rom = (GEN / 'boot.bin').read_bytes(), bytearray(b'\xff' * (128 * BANK))
+    def put(bank, data):
+        rom[bank * BANK:bank * BANK + len(data)] = data
+    for b in (0, 127):
+        put(b, boot)
+    put(1, memory[0xa000:lab['ROUTE_END_']])
+    for i, piece in enumerate(parts):
+        put(2 + i, piece)
+    put(loader, memory[0x8c00:0x9000])
+    banks = -(-pages // 32)
+    for i in range(banks):
+        put(program + i, memory[0x2000 + i * BANK:0x2000 + (i + 1) * BANK])
+    for b in (0, 1, 127):
+        assert len(boot) < BANK - 32
+        put(b, rom[b * BANK:(b + 1) * BANK - 32] + TAIL)
+    (ROOT / f'{name}.car').write_bytes(struct.pack('>4sIII', b'CART', 42, sum(rom) & 0xffffffff, 0) + rom)
+    print('%s.car: %d of 128 banks' % (name, program + banks + 1))
 
 
 def main():
@@ -33,7 +72,7 @@ def main():
     if not song.exists() or song.stat().st_mtime < (ROOT / 'music' / 'orbita.py').stat().st_mtime:
         subprocess.run([sys.executable, str(ROOT.parents[2] / 'makeatarimusic/tools/amusic.py'), 'build',
                         str(ROOT / 'music' / 'orbita.py')], check=True)
-    program('kosmotronik')
+    cartridge('kosmotronik', *program('kosmotronik'))
     program('kosmotronik-demo', '-d:AUTOPLAY=1')
 
 
@@ -53,8 +92,8 @@ def program(name, *options):
         b, = struct.unpack_from('<H', main_, p + 2)
         segs.append((a, main_[p + 4:p + 5 + b - a]))
         p += 5 + b - a
-    loader = [s for s in segs if s[0] >= 0x8c00]
-    code = [s for s in segs if s[0] < 0x8c00]
+    loader = [s for s in segs if 0x8c00 <= s[0] < 0xa000]
+    code = [s for s in segs if s[0] < 0x8c00 or s[0] >= 0xa000]
     seg = lambda a, d: struct.pack('<HH', a, a + len(d) - 1) + d
     for a, d in loader:
         xex += seg(a, d)
@@ -65,6 +104,7 @@ def program(name, *options):
     xex += seg(0x2e0, struct.pack('<H', lab['START']))
     (ROOT / f'{name}.xex').write_bytes(xex)
     print('program $2000-$%04x, %s.xex %d bytes' % (lab['CODE_END'], name, len(xex)))
+    return lab, segs
 
 
 if __name__ == '__main__':

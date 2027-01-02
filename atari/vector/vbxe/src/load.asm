@@ -6,7 +6,7 @@
         bne go
         jsr detect
         bcs go
-        rts
+        rts                     ; (the cartridge comes in at 'next', with the piece at p0)
 go      lda #<LOADAT
         sta p0
         lda #>LOADAT
@@ -21,12 +21,21 @@ g1      jsr get
         inx
         cpx #5
         bne g1
+        sec                     ; p0 + Y: from, p1 + Y: to
+        lda p0
+        sbc t0
+        sta p0
+        bcs g3
+        dec p0+1
+g3      lda #0
+        sta p1
+        ldx t3                  ; X, t4: how many
+        beq copy
+        inc t4
 copy    lda t1                  ; window: bank and address
         and #$0f
         ora #>WINDOW
         sta p1+1
-        lda t0
-        sta p1
         lda t1
         lsr @
         lsr @
@@ -42,24 +51,32 @@ copy    lda t1                  ; window: bank and address
         ora #$80
         ldy #VB_BANK
         sta (VB),y
-c1      jsr get
-        ldy #0
+        ldy t0
+c1      lda (p0),y
         sta (p1),y
-        inc t0
-        bne c2
-        inc t1
-        bne c2
-        inc t2
-c2      lda t3
-        bne c3
-        dec t4
-c3      dec t3
-        lda t3
-        ora t4
-        beq next
-        inc p1
+        iny
+        beq page
+c2      dex
         bne c1
-        jmp copy
+        dec t4
+        bne c1
+        tya
+        clc
+        adc p0
+        sta p0
+        bcc next
+        inc p0+1
+        jmp next
+page    sty t0                  ; (Y = 0)
+        inc p0+1
+        inc t1
+        bne c3
+        inc t2
+c3      dex
+        bne copy
+        dec t4
+        bne copy
+        jmp next
 rep     ldx #0                  ; a list of one block, which copies the record over and over
 r1      jsr get
         sta t0,x                ; t0-t2 from, t3 t4 size, sgn.. count, target
@@ -154,6 +171,12 @@ w       lda (VB),y
         rts
 yes     stx VB+1
         stx vb_ok
+        lda PORTB               ; BASIC off: the route goes to $A000, where the screen of the OS is too
+        ora #2
+        sta PORTB
+        lda #0
+        sta SDMCTL
+        sta $d400
         ldy #VB_MEMC
         lda #$98                ; window at $9000, 4 KB, for the processor
         sta (VB),y

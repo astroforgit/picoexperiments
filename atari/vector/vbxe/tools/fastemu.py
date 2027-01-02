@@ -53,8 +53,8 @@ def library():
 class FastAtari(Atari):
     m = None
 
-    def boot(self):
-        """Load the file as DOS does; the INI routines run on the C processor."""
+    def boot(self, car=None):
+        """Start the cartridge file car, or load the program as DOS does; the INI routines run on the C processor."""
         cpu, m = self.cpu, Machine()
         as_c = lambda buf: ctypes.cast((ctypes.c_ubyte * len(buf)).from_buffer(buf), P8)
         ram = self.mem.ram
@@ -67,6 +67,11 @@ class FastAtari(Atari):
         ram[0x224:0x226] = b'\x62\xe4'
         ram[0xe000:0xe400] = FONT
         self.set_input()
+        if car:
+            self.rom = bytearray(Path(car).read_bytes()[16:])
+            m.rom, m.cart, m.sp = as_c(self.rom), 127, 0xff
+            m.pc = int.from_bytes(self.rom[128 * 8192 - 6:][:2], 'little')
+            return
         d, p, run = self.xex, 0, None
         while p < len(d):
             s = int.from_bytes(d[p:p + 2], 'little'); p += 2

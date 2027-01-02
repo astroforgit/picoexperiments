@@ -4,9 +4,11 @@ The tunnel race of [`../browser/Orbita.html`](../browser/Orbita.html) as a nativ
 neon colours through black space, with stars, galaxies and a striped sun far away. It needs a VBXE with the FX core.
 
     ./demo.sh       # build and start kosmotronik-demo.xex, the game that plays itself
-    ./build.sh      # both programs (python3 with numpy and Pillow, MADS, node for the rules of the prototype)
-    ./run.sh        # build and start it in Altirra
+    ./build.sh      # cartridge and programs (python3 with numpy and Pillow, MADS, node for the rules of the prototype)
+    ./run.sh        # build and start the cartridge in Altirra; ./run.sh xex: the program file
     tests/run.sh    # all tests, about a minute
+
+`kosmotronik.car` is a 1 MB AtariMax MaxFlash 8 Mbit cartridge (CART type 42), `kosmotronik.xex` the same game as a program.
 
 ## Controls
 
@@ -103,6 +105,7 @@ the real collisions, until somebody presses fire (a game of one's own) or ESC (t
 - `test_drawing.py FIRST COUNT`: is the way through where it is drawn? (The collisions alone would not notice.)
 - `test_waves.py SECONDS OUT.png`: the endless waves, the beat of walls and music, also after a pause.
 - `test_rails.py`: long walls stop a ship that leaves its lane, and reach the ship on the picture; the world turns both ways.
+- `test_cart.py`: the cartridge starts from every bank it may be in, and loads exactly what the XEX loads.
 - `test_order.py FLIGHTS`: every flight has another order of waves, complete and without loops.
 - `test_bricks.py SEED COUNT`: a brick hits where `tools/balance.cjs` says, and is drawn there.
 - `test_demo.py SECONDS`: the demo starts by itself, flies without a crash, and comes back after a player's game.
@@ -121,3 +124,10 @@ Rules and idea: the browser prototype Orbita. Title (`art/title-source-art.png`,
 its instruments come from the RMT module `ingame1.rmt` of the example `gacek`.
 `tools/title.py` makes the pixels of the title (`title-logo.png`, `title-pilot.png`). An earlier design with a cosmonaut from
 the front is kept as `art/title-front-*.png`.
+
+## Memory and cartridge
+
+The program lies at `$2000-$8BFF` (about 6 KB are free), the window to the video memory at `$9000`, and the route at `$A000`.
+On the cartridge the route stays in its bank (1), which is switched on all the time; the XEX loads it into the RAM under BASIC.
+Banks 0 and 127 hold `cart.asm`, which fills the video memory from banks 2 and up in two seconds and then copies the program.
+More than 100 banks are empty. Code that runs while another bank than 1 is switched on must not read `rt_` tables.

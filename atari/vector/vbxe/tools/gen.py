@@ -731,7 +731,8 @@ def main():
     s += f'LINE_PAGES = {LINE_ROWS // 256}\n'
     (GEN / 'equ.asm').write_text(s)
     (GEN / 'tables.asm').write_text(tables(ref))
-    t = route + collision_tables(ref)
+    (GEN / 'route.asm').write_text(route)
+    t = collision_tables(ref)
     t += dta('bt_e', first(BATCH_E)) + dta('bt_eend', [a + b for a, b in zip(first(BATCH_E), BATCH_E)])
     t += dta('bt_p', first(BATCH_P)) + dta('bt_pend', [a + b for a, b in zip(first(BATCH_P), BATCH_P)])
     t += dta('bt_r', [ROWS + a for a in first(BATCH_R)], True) + dta('bt_rend', [ROWS + a + b for a, b in zip(first(BATCH_R), BATCH_R)], True)
