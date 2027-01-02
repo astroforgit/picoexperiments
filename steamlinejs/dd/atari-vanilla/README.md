@@ -14,6 +14,8 @@ flash cartridge that knows this type, or open it in an emulator. In Altirra:
 It runs on PAL and NTSC machines. The NTSC version has its own colour table and
 a picture 8 lines higher, so that the status lines stay on the screen.
 
+From WSL, `./run-emulator.sh` (`--ntsc`, `--mute`) starts it in Altirra.
+
 ## Controls
 
 | Action | Joystick | Keyboard |
