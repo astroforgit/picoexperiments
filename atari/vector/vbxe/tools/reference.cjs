@@ -66,8 +66,8 @@ if (require.main === module) {
   out.maze = ks.map(k => edge(d => X.one({ a: d, half: Math.PI - .62, style: 'wall' }, rad(k), 0)));
   out.gate = Object.fromEntries(X.gates.map((g, s) => [s, ks.map(k => edge(d => X.hole1(g, rad(k), d)))]));
   out.sectors = B.sectors; out.gates = X.gates; out.bricks = B.bricks; out.brickWidth = ks.map(k => B.brickWidth(rad(k)));
-  out.route = route.map(({ hole, kind, lv, sign, goal, t, delay, speed, v0, base, slot, fall, ride, core, gate, warp, wave, coaster, bx, by, brick, meteors, theme }) =>
-    ({ hole, kind, lv, sign, goal, t, delay, speed, v0, base, slot, fall, ride, core, gate, warp, wave, coaster, bx, by, brick, meteors, theme }));
+  out.route = route.map(({ hole, kind, lv, sign, goal, t, delay, speed, v0, base, slot, fall, ride, core, gate, warp, wave, coaster, bx, by, brick, meteors, theme, rail }) =>
+    ({ hole, kind, lv, sign, goal, t, delay, speed, v0, base, slot, fall, ride, core, gate, warp, wave, coaster, bx, by, brick, meteors, theme, rail }));
   fs.writeFileSync(path.join(__dirname, '../gen/reference.json'), JSON.stringify(out));
   if (process.argv[2]) {
     for (const k of ['blade', 'wall', 'tooth']) out[k].forEach((r, i) => console.log(k, out[k + 'Halves'][i],

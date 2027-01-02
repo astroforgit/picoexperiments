@@ -67,15 +67,21 @@ the other. A round is 25 obstacles in about 15 to 25 seconds (`rounds`):
    closed at the edge with an opening in the middle (`gates`: round, slot, trefoil, clover, pair). So the ship has to go in
    and out as well as around: more than a third of all walls are closed at the edge, and never more than seven open ones
    follow each other. Going from the wall to the middle takes a third of a second;
+   Some walls are **long** (`|` in `waves`): solid from the wall before to this one, so the ship has to hold its lane. Seen from
+   inside such a wall is the same slice as far as the ship, so `long` in `src/scene.asm` only moves its outer corners; the rules
+   test it in every step;
 2. **one other obstacle** in a fall, a bend or a warp; often its hole is in the middle, so nobody can stay at the wall;
 3. a short wave of four walls;
 4. a **shower of meteors** (`rocks`): ten groups of four, with a free lane that turns steadily.
 
 The first two waves of the rounds change places with their neighbours in every flight (`shuffle` in `src/rules.asm`), so the
 course cannot be learned by heart. Their last walls have no bend, so that every wave fits behind every other.
-After six rounds the hard ones repeat. Every wave has its own colours for tunnel, walls and sky (`THEMES` in `tools/gen.py`),
+Every wave has its own colours for tunnel, walls and sky (`THEMES` in `tools/gen.py`),
 its speed (`pulse`) and its way to sway. The time between two walls allows for the longest way to the next opening. The title
 also offers waves without end (`FALE BEZ KONCA`), with a record of their own.
+
+The world (lines, stars, sky) also turns by itself, every five obstacles the other way (`WTURN` in `src/rules.asm`). Walls, rocks
+and collisions do not take part in it, so it confuses the eye but is fair.
 
 Single **rocks** (`bricks`, `brick`) also fly between walls where there is time: never in a warp, and only in front of the
 closed part of the next wall. All rocks come at twice the speed of the tunnel, and touching one ends the flight. They are
@@ -96,6 +102,7 @@ the real collisions, until somebody presses fire (a game of one's own) or ESC (t
   its own memory, and how many pictures were late.
 - `test_drawing.py FIRST COUNT`: is the way through where it is drawn? (The collisions alone would not notice.)
 - `test_waves.py SECONDS OUT.png`: the endless waves, the beat of walls and music, also after a pause.
+- `test_rails.py`: long walls stop a ship that leaves its lane, and reach the ship on the picture; the world turns both ways.
 - `test_order.py FLIGHTS`: every flight has another order of waves, complete and without loops.
 - `test_bricks.py SEED COUNT`: a brick hits where `tools/balance.cjs` says, and is drawn there.
 - `test_demo.py SECONDS`: the demo starts by itself, flies without a crash, and comes back after a player's game.

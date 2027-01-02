@@ -175,6 +175,17 @@ w3      dec run_left,x
 no      rts
 .endp
 
+WTURN   = 120                   ; 2/65536 turns a tick: a turn in 5.5 seconds (a multiple of 4)
+; C = 1: obstacle A is in the second half of ten
+.proc mod10
+        sec
+m1      sbc #10
+        bcs m1
+        adc #10
+        cmp #5
+        rts
+.endp
+
 ENDLESS = 6                     ; practice: nothing but waves
 
 ; the runner goes to the next obstacle
@@ -318,6 +329,7 @@ place   dta 0,5,25,30,50,55,75,80,100,105,125,130,150,155,175,180,200,205,225,23
         sta secs
         sta mins
         sta sub50
+        sta spinv
         sta boomt
         sta boost
         sta wild
@@ -465,7 +477,32 @@ h4      inc sub50               ; clock
         lda #0
         sta secs
         inc mins
-h5      clc                     ; phases of the time
+h5      lda run_idx             ; the world turns, every five obstacles the other way
+        jsr mod10
+        lda spinv
+        bcs sp1
+        cmp #WTURN
+        beq sp3
+        clc
+        adc #4
+        jmp sp3
+sp1     cmp #256-WTURN
+        beq sp3
+        sec
+        sbc #4
+sp3     sta spinv
+        ldy #0
+        asl @
+        bcc sp4
+        dey
+        clc
+sp4
+        adc spin
+        sta spin
+        tya
+        adc spin+1
+        sta spin+1
+        clc                     ; phases of the time
         lda time8
         adc #<438
         sta time8
@@ -548,6 +585,15 @@ b1      lsr t1
         sta bend2+1
         plp
         bcs wall_
+        ldx run_idx             ; inside of a long wall
+        lda rt_flags,x
+        and #32
+        beq short
+        lda nohit
+        bne short
+        jsr crossing
+        bcs dead
+short
         lda run_left+1          ; bricks, a while before the obstacle
         bne on_
         ldx run_idx
@@ -916,6 +962,13 @@ no      clc
 ; ------------------------------------------------------------ camera: bends of the tunnel
 WARPBEND = 140
 .proc camera
+        clc
+        lda angle
+        adc spin
+        sta worlda
+        lda angle+1
+        adc spin+1
+        sta worlda+1
         sec                     ; faster than the stage: 0..255 for 135 %
         ldx run_idx
         lda run_v
@@ -1143,7 +1196,7 @@ track   ldx run_idx
         bne noloop
         ora #$80
 noloop  clc
-        adc angle+1
+        adc worlda+1
         sta skyang
         rts
 ; A + Y (signed), at most +-X

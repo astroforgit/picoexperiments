@@ -35,13 +35,14 @@ while seen < 20:
     pic = a.vram[0x10000 * (1 - r[L['BUFFER']]):][:200 * 256].reshape(200, 256)
     brick = (pic >= 0x94) & (pic <= 0x97)
     goal = r[L['RT_GOAL_L'] + n] + 256 * r[L['RT_GOAL_H'] + n] + r[L['RUN_TURN']] + 256 * r[L['RUN_TURN'] + 1] + r[L['ANGLE']] + 256 * r[L['ANGLE'] + 1]
+    bend = max(abs((r[L[k] + n] + 128) % 256 - 128) for k in ('RT_BX', 'RT_BY'))
     for i in range(4):
         p = r[L['RT_BP'] + n] + i
         if r[L['BP_K'] + p] == 255: continue
         th = (goal / 256 + r[L['RT_BA'] + n] + r[L['BP_A'] + p]) * np.pi / 128
         # (the picture is a few ticks old: the brick is smaller and nearer to the middle, which may be moved by a bend)
         size = r[L['BP_K'] + p] * 1.51
-        found = max(brick[np.hypot(xx - 128 + np.sin(th) * size * f, yy - 100 - np.cos(th) * size * f) < (26 if r[L['RT_THEME'] + n] == 9 else 14)].sum() for f in (.35, .42, .5, .6, .7, .8, .9, 1))
+        found = max(brick[np.hypot(xx - 128 + np.sin(th) * size * f, yy - 100 - np.cos(th) * size * f) < (26 if bend > 35 else 14)].sum() for f in (.35, .42, .5, .6, .7, .8, .9, 1))
         if found < 12: missing.append((n, i, int(found)))
     seen += 1
 print(f'{seen} groups of bricks seen, missing: {missing}')

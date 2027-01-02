@@ -592,7 +592,7 @@ def route_tables(ref):
     # bricks: ticks and way from them to the wall, pattern, angle from the goal
     br = [g.get('brick') for g in r]
     flags = [(1 if g['fall'] else 0) | (2 if g['ride'] else 0) | (8 if g['hole'] else 0) |
-             (128 if g['sign'] < 0 else 0) | (4 if g['wave'] else 0) | (16 if g['meteors'] else 0) for g in r]
+             (128 if g['sign'] < 0 else 0) | (4 if g['wave'] else 0) | (32 if g['rail'] else 0) | (16 if g['meteors'] else 0) for g in r]
     # a new speed is reached after half a second, not only at the next obstacle
     # (but the roller coaster changes it all the way)
     quick = [min(d, d if v[i] == v[max(0, i - 1)] or r[i]['coaster'] else SWITCH) for i, d in enumerate(dl)]
@@ -623,6 +623,7 @@ def route_tables(ref):
     # the loop: obstacle 242 is 142 again, turned by the difference of the goals
     assert all(r[i - 1]['bx'] == 0 == r[i - 1]['by'] for i in range(25, 230, 25))
     jump = round((r[ROUTE_END - 1]['goal'] - r[ROUTE_BACK - 1]['goal']) * A16) & 0xffff
+    assert all(a['kind'] == b['kind'] and a['goal'] == b['goal'] and b['kind'] in ref['sectors'] for a, b in zip(r, r[1:]) if b.get('rail'))
     out += f'ROUTE_END = {ROUTE_END}\nROUTE_BACK = {ROUTE_BACK}\nROUTE_TURN = {jump}\n'
     return out, dict(ticks=dl[:n], v=v[:n], length=[(x + 128) >> 8 for x in length[:n]], jump=jump)
 

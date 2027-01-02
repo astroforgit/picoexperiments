@@ -67,6 +67,8 @@ function fly(p, first, died, seen, inner, count = N) {
       bricked[0]++;
       if (B.brickHit(g.brick, r, at)) { bricked[1]++; died[n]++; return n - first }
     }
+    if (g.rail) for (let k = 0; k <= 50 * g.delay; k++)    // solid all the way
+      if (X.hit(n, Math.min(.92, Math.max(0, rad + Math.sign(climb) * Math.min(Math.abs(climb), k * CLIMB))), before + Math.sign(turn) * Math.min(Math.abs(turn), k * SPIN), 0)) { died[n]++; return n - first }
     angle = before + Math.sign(turn) * Math.min(Math.abs(turn), ticks * SPIN);
     rad = Math.min(.92, Math.max(0, rad + Math.sign(climb) * Math.min(Math.abs(climb), ticks * CLIMB)));
     if (!g.wave) { inner[0] += rad < .45; inner[1]++ }
@@ -121,12 +123,12 @@ console.log(`bricks before ${route.slice(0, 242).filter(g => g.brick).length} of
 const closed = route.slice(0, 242).map((g, n) => g.meteors ? null : !free(n).some(c => c[1] > .78)).filter(x => x !== null);
 console.log(`closed at the wall: ${closed.filter(x => x).length} of ${closed.length}`);
 // the same after the waves have changed places (src/rules.asm, shuffle)
-const place = []; for (let r = 0; r < 6; r++) place.push(25 * r, 25 * r + 5);
+const place = []; for (let r = 0; r < 10; r++) place.push(25 * r, 25 * r + 5);
 let longest = 0;
 for (let i = 0; i < 500; i++) {
   const wave = place.slice();
   for (let x = 1; x < wave.length; x++) { const t = Math.random() * 4 | 0; if (t < 3 && x + t < wave.length) [wave[x], wave[x + t]] = [wave[x + t], wave[x]]; }
-  const order = []; for (let r = 0; r < 6; r++) for (const s of [wave[2 * r], wave[2 * r + 1], 25 * r + 10]) for (let k = 0; k < 5; k++) order.push(s + k);
+  const order = []; for (let r = 0; r < 9; r++) for (const s of [wave[2 * r], wave[2 * r + 1], 25 * r + 10]) for (let k = 0; k < 5; k++) order.push(s + k);
   const row = order.map(n => free(n).some(c => c[1] > .78) ? '0' : '1').join('');
   longest = Math.max(longest, ...row.split('1').map(x => x.length));
 }

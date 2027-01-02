@@ -10,6 +10,7 @@ t ntsc tests/test_flight.py 0 1500 ntsc
 for i in 36 54 72 90 108 126 144 162 180 198 216 234; do t "from$i" tests/test_flight.py 0 1400 idx=$i; done
 t screens tests/test_screens.py shots/screens.png
 for i in 1 30 75 110 150 195; do t "draw$i" tests/test_drawing.py $i 40; done
+t rails tests/test_rails.py
 t order tests/test_order.py 8
 t waves tests/test_waves.py 75 shots/endless.png
 t bricks tests/test_bricks.py 1 2000

@@ -205,6 +205,9 @@ turns   .ds 1
 tmpx    .ds 1
 tmpy    .ds 1
 dirn    .ds 1
+spin    .ds 2                   ; how far the world (lines, stars, sky) has turned by itself
+spinv   .ds 1                   ; its speed, signed
+worlda  .ds 2                   ; angle + spin
         .if * > $700
         .error "page 6 full"
         .endif

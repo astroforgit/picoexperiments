@@ -188,9 +188,9 @@ spokes  dta 0,16,32,$ff,48,$ff,$ff,$ff,64
 
 ; twelve points of a ring at ringx/ringy + A: three angles, turned by quarters
 corners sta part
-        lda angle
+        lda worlda
         sta ang
-        lda angle+1
+        lda worlda+1
         sta ang+1
         lda rad
         setmul
@@ -353,7 +353,7 @@ s4      sec
         cpx #10
         bcc s5
         ldx #0
-s5      lda angle
+s5      lda worlda
         sta ang
         lda skyang
         clc
@@ -388,7 +388,7 @@ s6      lda skyl,y
 ; the turn: cosine and sine without signs, and the signs of the four products
         lda skyang
         sta t0
-        lda angle
+        lda worlda
         asl @
         rol t0
         asl @
@@ -551,9 +551,9 @@ s1      ldx part
         lsr @
         ror zidx
         sta zidx+1
-        lda angle
+        lda worlda
         sta ang
-        lda angle+1
+        lda worlda+1
         clc
         adc sturn,x
         sta ang+1
@@ -1202,6 +1202,7 @@ slice   lda cenx
         sta vy
         lda #1
         sta nv
+        jsr long
         ldx ring                ; number of chords from the width
         beq s1
         ldx #4
@@ -1258,7 +1259,25 @@ s5      clc
         bne s5
         jsr right_
         jsr vert2
+        jsr long
         jmp polygon
+; A long wall is solid from the wall before (just passed) to this one: seen from inside, the same slice as far as the ship.
+; So its outer corners are those of a slice at the ship; the second call puts the values back.
+long    lda ring
+        bne lg9
+        lda oflags
+        and #32
+        beq lg9
+        ldx #2
+lg1     lda cenx,x
+        ldy atship,x
+        sta atship,x
+        tya
+        sta cenx,x
+        dex
+        bpl lg1
+lg9     rts
+atship  dta MIDX,MIDY,RADIUS0
 chords  dta 2,4,6,8, 2,2,4,6
 
 ; ------------------------------------------------------------ gate: a plate with a hole

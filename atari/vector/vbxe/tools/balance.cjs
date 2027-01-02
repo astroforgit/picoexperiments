@@ -5,14 +5,14 @@
 // turn: they turn; web: four threads, open outside of 'inner'.
 exports.gates = [
   { depth: .32, size: .35, count: 1 },            // 0: one hole beside the middle
-  { depth: .60, size: .36, count: 1 },            // 1: one hole, farther out
+  { depth: .58, size: .39, count: 1 },            // 1: one hole, farther out
   { depth: 0, size: .30, count: 1 },              // 2: small, in the middle
   { depth: 0, size: .42, count: 1 },              // 3: in the middle
   { depth: 0, size: .55, count: 1 },              // 4: large, in the middle
   { web: 1, depth: .82, count: 4, inner: .38, width: .03 },                   // 5: a web
   { depth: .62, size: .32, count: 4 },            // 6: a ring of four
-  { depth: .62, size: .33, count: 3 },            // 7: three
-  { depth: .62, size: .32, count: 2 },            // 8: two
+  { depth: .60, size: .37, count: 3 },            // 7: three
+  { depth: .58, size: .39, count: 2 },            // 8: two
   { depth: .62, size: .32, count: 3, turn: 1 },   // 9: three that turn
   { web: 1, depth: .82, count: 4, inner: .38, width: .03, turn: 1 },   // 10: a web that turns
   { depth: 0, size: .66, count: 1 },             // 11: very large, in the middle
@@ -38,29 +38,46 @@ const waves = {
   pipe: 'large 0 clover 1 slot 1 trefoil 1 middle 0',       // stay in the middle, it turns around the ship
   cross: 'one 1 pair 1.5 one 1.5 middle 0 one 3',           // to the other side, the short way is the middle
   twins: 'pair 1 pair 1.5 middle 0 pair 1.5 slot 1',       // two holes half way
-  bats: 'trio 1 trio -1 clover 0 trio 1 trio 1',             // open and closed change places: left, right, left
-  spiral: 'claw 1 claw 1 middle 0 claw 1 claw 1',             // keep turning
+  bats: 'trio 1 trio -1 clover 0 trio 1 clover 0',             // open and closed change places: left, right, left
+  spiral: 'claw 1 claw 1 claw 1 middle 0 one 0',             // keep turning
   back: 'claw 1 claw 1 claw 1 claw -1 claw -1',             // a spiral that turns back
-  stairs: 'half 1.5 half 1.5 trefoil 0 half 1.5 half 1.5',   // halves like a winding staircase
+  stairs: 'half 1.5 half 1.5 half 1.5 trefoil 0',   // halves like a winding staircase
   quarters: 'duo 1 duo 1.5 duo -1.5 duo 1.5 duo 1.5',
-  quads: 'quad .75 quad .75 trefoil 0 quad -.75 quad .75',   // a chessboard
-  chase: 'block 2.5 block -2.5 large 0 block 2.5 block 2.5', // a piece where the ship is, very fast
-  whirl: 'star .6 star .6 slot 1 star .6 star .6',         // a drill
+  quads: 'quad .75 trefoil 0 quad .75 quad -.75',   // a chessboard
+  chase: 'block 2.5 large 0 block 2.5 block -2.5 large 0', // a piece where the ship is, very fast
+  whirl: 'star .6 star .6 slot 1 star .6 slot 1',         // a drill
   mix: 'trio 1 claw 1 trio -1 claw -1 duo 1.5',
   gates: 'half 2 large 0 quad .75 trefoil 0 half 2',
-  double: 'claw 1 claw 0 half 2 claw 0 claw -1',            // pairs (ART)
+  double: 'claw 1 claw 0 large 0 claw 2 claw 0',            // pairs (ART)
   echo: 'trio 1 claw 0 slot 0 claw 2 trio 0',               // the same once more, but another way survives (ART)
-  leap: 'claw -1 claw -1 claw 2 claw -1 claw -1',           // a spiral with a leap
+  leap: 'claw -1 claw -1 claw 2 middle 0 claw -1',           // a spiral with a leap
   zigzag: 'claw 1 claw 2 claw -2 claw 2 claw -2',
+  // a choice, or a stop (ART, after an analysis of the remakes of Super Hexagon)
+  airlock: 'duo 0 two 0 pair 0 middle 0 claw 1',            // choose a way, follow it inwards, then out to the only one
+  brake: 'claw 1 duo 1 two 0 pair 0 claw -1',                // turn, stop for two walls, turn back
+  latch: 'trio 0 three 0 side 0 side 0 claw 0',             // one direction is right all the way
+  kick: 'middle 0 half 1 one 0 side 0',                     // out of the middle and back
+  finish: 'half 0 one 0 one 0 large 0',                     // hold, hold, in
+  afterimage: 'half 0 claw 0 claw 0 one 0 middle 0',        // the way gets narrower, the middle is the way out
+  // long walls: '|' = solid from the wall before to this one (the same kind, no turn), so the ship stays in its lane
+  hall: 'half 1 half| 0 large 0 half 1 half| 0',
+  rails: 'duo 1 duo| 0 trio 1 trio| 0 clover 0',
+  canyon: 'half 1 half| 0 middle 0 claw 0 claw| 0',
+  gorge: 'claw 1 claw| 0 middle 0 side 1',
   across: 'claw 1 claw 3 duo 1.5 claw 3 block 2.5' };       // to the other side
 const rounds = [                                  // the three waves, the other obstacle: what the tunnel does, its name
-  ['easy pipe pump', 'd', 'clover'],
-  ['bats weave ladder', 's', 'wide'],
-  ['chase twins stairs', 'w', 'middle'],
-  ['spiral cross screw', 'f', 'fan'],
-  ['pump echo quads', 'u', 'trefoil'],
-  ['whirl screw gates', 'w', 'arch']];
-const slack = [.80, .62, .32, .25, .20, .16];     // seconds between two walls at least, besides the time for turning
+  ['easy hall pump', 'd', 'clover'],
+  ['bats pipe ladder', 's', 'wide'],
+  ['chase rails finish', 'w', 'middle'],
+  ['spiral airlock kick', 'f', 'fan'],
+  ['brake canyon quads', 'u', 'trefoil'],
+  ['whirl afterimage gorge', 'w', 'arch'],
+  ['cross echo gates', 'd', 'clover'],
+  ['rails twins stairs', 'f', 'fan'],
+  ['latch double screw', 'u', 'middle'],
+  ['canyon leap gorge', 'w', 'wide']];
+const RAIL = [.8, .8, .7, .7, .6];                // seconds through a long wall
+const slack = [.95, .62, .32, .25, .20, .16];     // seconds between two walls at least, besides the time for turning
 const rest = [1.5, 1.3, 1.15, 1.05, 1, .95];      // and before the first wall of a wave
 const pulse = [1, 1.12, .92];                     // the three waves of a round have speeds of their own
 exports.hub = 84 / 256;                           // radius of the closed middle (src/equ.asm: HUB)
@@ -120,10 +137,10 @@ exports.apply = (route, from) => {
   const at = (a, n) => a[Math.min(a.length - 1, n)];
   route.forEach((g, n) => {
     const round = Math.floor(n / 25), q = n % 25;
-    // after the six rounds the hard ones take turns
-    const row = rounds[round < 6 ? round : [4, 5, 2, 3][round % 4]];
+    const row = rounds[round % rounds.length];
     const s = q === 10 ? row[1] : q < 15 ? 'v' : 'm', part = q < 5 ? 0 : q < 10 ? 1 : 2, k = q < 10 ? q % 5 : q - 11;
     const wall = s === 'v' ? waves[row[0].split(' ')[part]].split(' ').slice(2 * k, 2 * k + 2) : null;
+    g.rail = !!wall && wall[0].endsWith('|'); if (g.rail) wall[0] = wall[0].slice(0, -1);
     const name = wall ? wall[0] : s === 'm' ? 'meteors' : row[2], ride = coaster[s];
     g.hole = name in G; g.gate = g.hole ? G[name] : 0; g.kind = g.hole ? 'hole' : name;
     g.lv = Math.min(5, round + (q > 9 ? 1 : 0));
@@ -151,7 +168,7 @@ exports.apply = (route, from) => {
     const way = Math.max(around, inward / CLIMB * TURN);
     if (!open(name)) { before = name; turned = 0 }
     last = name;
-    g.delay = !n ? 2.4 : g.wave ? k ? way / TURN / 50 + at(slack, round) + (n < 5 ? .3 : 0) : at(rest, round) + .3 : g.meteors ? q === 15 ? 1.2 : round < 2 ? 1.5 * SHOWER : SHOWER
+    g.delay = !n ? 2.4 : g.rail ? at(RAIL, round) : g.wave ? k ? way / TURN / 50 + at(slack, round) + (n < 5 ? .3 : 0) : at(rest, round) + .3 : g.meteors ? q === 15 ? 1.2 : round < 1 ? 2 * SHOWER : round < 2 ? 1.5 * SHOWER : SHOWER
       : ride ? ride[1] * at(hurry, round) : g.warp ? 1.8 : 1.9 * at(hurry, round);
     // the tunnel sways with the walls: from side to side, around, or up and down
     const sway = [[1, 0, -1, 0], [1, 0, -1, 0], [0, 0, 0, 0]][(round + part) % 3], rise = [[0, 0, 0, 0], [0, 1, 0, -1], [1, -1, 1, -1]][(round + part) % 3];
