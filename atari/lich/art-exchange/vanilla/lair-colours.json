@@ -1,0 +1,74 @@
+{
+ "1": {
+  "dark": "92",
+  "light": "0C",
+  "middle": "96",
+  "accent": "28"
+ },
+ "2": {
+  "dark": "50",
+  "light": "1C",
+  "middle": "26",
+  "accent": "C8"
+ },
+ "3": {
+  "dark": "92",
+  "light": "AC",
+  "middle": "A6",
+  "accent": "28"
+ },
+ "4": {
+  "dark": "40",
+  "light": "1E",
+  "middle": "16",
+  "accent": "38"
+ },
+ "5": {
+  "dark": "02",
+  "light": "0C",
+  "middle": "06",
+  "accent": "26"
+ },
+ "6": {
+  "dark": "C0",
+  "light": "2A",
+  "middle": "24",
+  "accent": "C8"
+ },
+ "7": {
+  "dark": "90",
+  "light": "9E",
+  "middle": "86",
+  "accent": "28"
+ },
+ "8": {
+  "dark": "E2",
+  "light": "EC",
+  "middle": "E6",
+  "accent": "A8"
+ },
+ "9": {
+  "dark": "50",
+  "light": "5E",
+  "middle": "56",
+  "accent": "1A"
+ },
+ "10": {
+  "dark": "20",
+  "light": "1C",
+  "middle": "34",
+  "accent": "C8"
+ },
+ "11": {
+  "dark": "C0",
+  "light": "DC",
+  "middle": "D4",
+  "accent": "28"
+ },
+ "12": {
+  "dark": "70",
+  "light": "1C",
+  "middle": "74",
+  "accent": "36"
+ }
+}
