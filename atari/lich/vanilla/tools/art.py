@@ -232,7 +232,7 @@ def letters(font):
         out = b''
         for n in range(128):
             px = font[n][1] if n < len(font) else [0] * 18
-            if n == 120:                    # "..."
+            if n == 118:                    # "..."
                 px = [0] * 12 + [1, 0, 1] + [0] * 3
             points, mask = [0] * 128, [0] * 128
             for y in range(12):
@@ -242,6 +242,11 @@ def letters(font):
                         for dx, dy in ((0, 0), (1, 0), (0, 1), (0, -1)):
                             if 0 <= x + dx < 4:
                                 mask[(y + 1 + dy) * 8 + x + dx] = 3
+            if n > 120:                     # health of a wounded monster: n - 120 of 8 points
+                for x in range(8):
+                    for y in (13, 14, 15):
+                        points[y * 8 + x] = 2 if y > 13 and x < n - 120 else 0
+                        mask[y * 8 + x] = 3
             out += pack(points) + pack(mask)
         banks.append(out)
     return banks

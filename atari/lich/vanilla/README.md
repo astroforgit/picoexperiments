@@ -31,6 +31,7 @@ Different are the pictures and how they get on the screen:
   two lines under the dungeon, damage numbers over the heads.
 - The story before floor 1 has a page for every four verses, each broken after its seventh syllable
   (`story` in `tools/build.py`).
+- A wounded monster has a bar at its feet: what is left of its health, in eighths.
 - With many monsters in sight the game draws fewer pictures per second. A step takes 15 frames (PAL)
   at best.
 
@@ -84,7 +85,7 @@ interrupt shows as flicker there, and in no single screenshot.
 show the right picture, and that the quicker sight routine finds what the original finds.
 
 `test_view.py` checks the status line (red when a third of the health or less is left), damage numbers
-in front of walls and the size of the backpack.
+in front of walls, the bars of wounded monsters and the size of the backpack.
 
 `test_map.py` compares the map with what the hero has seen, field by field, and checks that the game
 waits behind it, and the line about each kind of thing.
