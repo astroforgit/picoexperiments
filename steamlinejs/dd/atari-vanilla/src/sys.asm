@@ -1539,7 +1539,26 @@ sp_3    ldx colour2,y
         sta colm
         lda #0
         sta zt                  ; players given
-        tax
+        ; always in the same order, the heroes first: the order of drawing
+        ; changes, and with it the colours of the clothes would
+        ldx #1
+so_1    cpx ol_n
+        bcs so_4
+        stx kb
+        ldy ol_id,x
+        sty t0
+so_2    lda ol_id-1,x
+        cmp t0
+        bcc so_3
+        sta ol_id,x
+        dex
+        bne so_2
+so_3    lda t0
+        sta ol_id,x
+        ldx kb
+        inx
+        bne so_1
+so_4    ldx #0
 sp_4    cpx ol_n
         bcs sp_5
         ldy ol_id,x

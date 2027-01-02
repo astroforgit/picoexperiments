@@ -61,8 +61,8 @@ def main(part, parts):
         old[0x8000:0xC000] = nes[meta.GROUPS[g]]
         new[0xA000:0xC000] = bank(where[g])
         for f, (p, prog) in enumerate(frames[g]):
-            if not prog:
-                continue
+            if not 0x8000 <= p < 0xC000 or p == 0x9FFF or (meta.GROUPS[g], p) in meta.NO_FIGURE:
+                continue                        # no frame; an empty one must be empty in the original too
             for k in range(10):
                 obj = rnd.randrange(8)
                 setup(old, obj, g, f, k & 1, rnd, k > 1)

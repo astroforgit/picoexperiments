@@ -13,6 +13,7 @@ from gfx import FULL
 BANKS = {b: (FULL / f'gen/bank{b}.bin').read_bytes() for b in (3, 4, 7)}
 GROUPS = list(BANKS[7][0x3A84:0x3A9E])
 WHERE = 0xA000
+NO_FIGURE = (3, 0x9BF9), (4, 0xA412), (3, 0xA412), (4, 0x9BF9)   # pointers behind the end of a group's table
 
 
 def byte(b, a):
@@ -35,8 +36,7 @@ def chunk(b, p, n, attr):
 
 def program(b, p, single=False, depth=0):
     """[list of tiles | ('if', v, all that follows when $D2 differs)]"""
-    if depth > 9:
-        raise IndexError
+    assert depth < 24, f'bank {b}: the figure at ${p:04x} has no end'
     op, out = byte(b, p), []
     if op == 0:
         return out
@@ -69,9 +69,11 @@ def frames():
             p = word(b, a)
             if p > a and p < 0xBFFF and p != 0x9FFF:
                 end = min(end, p)
-            try:                                # ($9FFF and $C000 stand for no frame)
+            # $9FFF and $C000 stand for no frame
+            try:
                 fr.append((p, program(b, p) if 0x8000 <= p < 0xC000 and p != 0x9FFF else []))
             except IndexError:
+                assert (b, p) in NO_FIGURE, f'bank {b}: the figure at ${p:04x} cannot be read'
                 fr.append((p, []))
             a += 2
         out.append(fr)

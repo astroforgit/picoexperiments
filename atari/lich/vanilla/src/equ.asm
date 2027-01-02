@@ -1,5 +1,6 @@
 ; Names shared with the VBXE version (../lich.asm): the same rules run on the same variables,
 ; only the entity arrays have moved, because the cartridge covers $a000-$bfff.
+LOCKED_EXIT = 1                 ; the stairs are in the locked chamber of the mission
 SOUND   = 1
 USE_POT = 0         ; 1 = second joystick button on POT 0
 MAXENT  = 224

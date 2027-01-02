@@ -42,6 +42,10 @@ meanwhile (`src/map.asm`). A line under the backpack tells what the chosen thing
 (`src/iteminfo.asm`, texts in `tools/build.py`); of a thing the hero does not know yet it only says so.
 A message names the keys once, after the story. The VBXE version has neither.
 
+The stairs down stand in the locked chamber of the mission (`LOCKED_EXIT` in `src/equ.asm`), so floors 1 to 11
+ask for the key of their character. A floor without room for a mission keeps an open exit. In the VBXE version
+the switch is off and the stairs are in an open room.
+
 ## Music
 
 "Wyprawa" (the expedition), written for this version: a march for the title, a curious tune for floors 1
