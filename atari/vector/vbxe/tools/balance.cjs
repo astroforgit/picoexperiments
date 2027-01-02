@@ -4,8 +4,8 @@
 // Walls with holes.  depth, size: place and radius of the holes (1 = the tunnel); count: holes around the circle;
 // turn: they turn; web: four threads, open outside of 'inner'.
 exports.gates = [
-  { depth: .32, size: .29, count: 1 },            // 0: one hole beside the middle
-  { depth: .62, size: .30, count: 1 },            // 1: one hole, farther out
+  { depth: .32, size: .35, count: 1 },            // 0: one hole beside the middle
+  { depth: .60, size: .36, count: 1 },            // 1: one hole, farther out
   { depth: 0, size: .30, count: 1 },              // 2: small, in the middle
   { depth: 0, size: .42, count: 1 },              // 3: in the middle
   { depth: 0, size: .55, count: 1 },              // 4: large, in the middle
@@ -16,76 +16,98 @@ exports.gates = [
   { depth: .62, size: .32, count: 3, turn: 1 },   // 9: three that turn
   { web: 1, depth: .82, count: 4, inner: .38, width: .03, turn: 1 },   // 10: a web that turns
   { depth: 0, size: .66, count: 1 },             // 11: very large, in the middle
-  { depth: .50, size: .50, count: 1 }];           // 12: a ring beside the middle, for the warps
-const G = { side: 0, one: 1, tiny: 2, middle: 3, large: 4, web: 5, four: 6, three: 7, two: 8, turn3: 9, turnweb: 10, huge: 11, ring: 12 };
+  { depth: .50, size: .50, count: 1 },            // 12: a ring beside the middle, for the warps
+  // holes that overlap around the middle: the wall is closed, the middle open, each looks different
+  { depth: .19, size: .33, count: 2 },            // 13: a slot
+  { depth: .18, size: .33, count: 3 },            // 14: a trefoil
+  { depth: .17, size: .33, count: 4 },            // 15: a clover
+  { depth: .38, size: .32, count: 2 }];           // 16: a pair, half way to the wall
+const G = { side: 0, one: 1, tiny: 2, middle: 3, large: 4, web: 5, four: 6, three: 7, two: 8, turn3: 9, turnweb: 10, huge: 11, ring: 12, slot: 13, trefoil: 14, clover: 15, pair: 16 };
 
-// A round is 25 obstacles, five stages.  Two kinds of rounds take turns (A, B):
-//   A: calm and a dive | roller coaster with a loop | wave | warp | wave
-//   B: roller coaster with sharp bends | warp | dive, carousel | a long wave of ten walls
-// In calm parts something closes the edge ('large', 'middle', 'tiny') and something else the middle (blades, webs).
-// The roller coaster mixes both, and never two walls with an open middle after each other.  The walls of waves
-// are closed in the middle.
+// A round is 25 obstacles, five stages: wave, wave, ONE other obstacle, a short wave, a shower of meteors.
 // Waves, as in Super Hexagon: walls in a steady beat, the music's; the way through moves by a pattern.  The ship
-// may fly to the middle, but it is closed there.
-//   kind: claw = one way through, trio = three, duo = two;  steps: turns from wall to wall in 1/6 of the circle
-//   (the first one: from the obstacle before the wave)
-const waves = [
-  { kind: 'claw', steps: [1, 1, 1, 1, 1] },         // 0: a spiral: keep turning
-  { kind: 'trio', steps: [1, 1, -1, 1, -1] },       // 1: open and closed change places: left, right, left
-  { kind: 'claw', steps: [1, 1, 1, -1, -1] },       // 2: a spiral that turns back
-  { kind: 'duo', steps: [1, 1.5, -1.5, 1.5, 1.5] }, // 3: a quarter each time
-  { kind: 'claw', steps: [1, 2, -2, 2, -2] },       // 4: a zigzag, far
-  { kind: 'claw', steps: [-1, -1, 2, -1, -1] },     // 5: a spiral with a leap
-  { kind: 'claw', steps: [1, 3, 1, 1, 3] }];        // 6: to the other side
-// by round: the two waves (in B rounds they are one of ten walls)
-const program = [[0, 1], [0, 2], [3, 4], [1, 5], [2, 6], [5, 4]];
-const slack = [.75, .55, .42, .32, .26, .22];      // seconds between two walls at least, besides the time for turning
+// may fly to the middle, but it is closed there.  A wall: kind and turn from the wall before in 1/6 of the circle.
+//   claw = one way through, half = half is open, block = all but a piece is open, duo, trio, quad, star = 2, 3, 4, 5 ways
+const waves = {
+  easy: 'half 1 large 0 half 1.5 clover 0 half -1.5',       // the first one: around, in, out
+  // what Super Hexagon does around the circle, done between the wall and the middle
+  pump: 'claw 1 large 0 claw 1 clover 0 claw 1',            // out, in, out, in
+  ladder: 'duo 1 trefoil 0 duo 1.5 slot 0 duo 1.5',
+  weave: 'trio 1 slot 1 trio 1 trefoil 0 trio 1',
+  screw: 'one 1 side 1 middle 0 side 1 one 1',              // a spiral through the middle
+  pipe: 'large 0 clover 1 slot 1 trefoil 1 middle 0',       // stay in the middle, it turns around the ship
+  cross: 'one 1 pair 1.5 one 1.5 middle 0 one 3',           // to the other side, the short way is the middle
+  twins: 'pair 1 pair 1.5 middle 0 pair 1.5 slot 1',       // two holes half way
+  bats: 'trio 1 trio -1 clover 0 trio 1 trio 1',             // open and closed change places: left, right, left
+  spiral: 'claw 1 claw 1 middle 0 claw 1 claw 1',             // keep turning
+  back: 'claw 1 claw 1 claw 1 claw -1 claw -1',             // a spiral that turns back
+  stairs: 'half 1.5 half 1.5 trefoil 0 half 1.5 half 1.5',   // halves like a winding staircase
+  quarters: 'duo 1 duo 1.5 duo -1.5 duo 1.5 duo 1.5',
+  quads: 'quad .75 quad .75 trefoil 0 quad -.75 quad .75',   // a chessboard
+  chase: 'block 2.5 block -2.5 large 0 block 2.5 block 2.5', // a piece where the ship is, very fast
+  whirl: 'star .6 star .6 slot 1 star .6 star .6',         // a drill
+  mix: 'trio 1 claw 1 trio -1 claw -1 duo 1.5',
+  gates: 'half 2 large 0 quad .75 trefoil 0 half 2',
+  double: 'claw 1 claw 0 half 2 claw 0 claw -1',            // pairs (ART)
+  echo: 'trio 1 claw 0 slot 0 claw 2 trio 0',               // the same once more, but another way survives (ART)
+  leap: 'claw -1 claw -1 claw 2 claw -1 claw -1',           // a spiral with a leap
+  zigzag: 'claw 1 claw 2 claw -2 claw 2 claw -2',
+  across: 'claw 1 claw 3 duo 1.5 claw 3 block 2.5' };       // to the other side
+const rounds = [                                  // the three waves, the other obstacle: what the tunnel does, its name
+  ['easy pipe pump', 'd', 'clover'],
+  ['bats weave ladder', 's', 'wide'],
+  ['chase twins stairs', 'w', 'middle'],
+  ['spiral cross screw', 'f', 'fan'],
+  ['pump echo quads', 'u', 'trefoil'],
+  ['whirl screw gates', 'w', 'arch']];
+const slack = [.80, .62, .32, .25, .20, .16];     // seconds between two walls at least, besides the time for turning
+const rest = [1.5, 1.3, 1.15, 1.05, 1, .95];      // and before the first wall of a wave
+const pulse = [1, 1.12, .92];                     // the three waves of a round have speeds of their own
 exports.hub = 84 / 256;                           // radius of the closed middle (src/equ.asm: HUB)
-exports.sectors = { claw: { count: 1, half: Math.PI - 1 }, trio: { count: 3, half: .40 }, duo: { count: 2, half: .82 } };
-const W = '- - - - -';                            // a wave
-const rounds = [
-  ['fan web huge web huge', 'web duo web huge wide', W, 'web wide arch wide arch', W],
-  ['web huge web trio web', 'large ring wide ring arch', 'large wide large web swing', W, W],
-  ['fan large turnweb rim three', 'fan large web duo web', W, 'large wide arch wide arch', W],
-  ['middle fan large web trio', 'middle ring wide ring arch', 'middle split large fan wall', W, W],
-  ['teeth middle swing wall two', 'web trio web large turnweb', W, 'middle wide arch wide arch', W],
-  ['pulse large web duo turnweb', 'tiny ring wide ring arch', 'middle split tiny swing slalom', W, W]];
-// what the course does: f falls, b brakes, c carousel, n narrow part, w warp, x brakes after it, v wave,
-//   roller coaster: u up, d down, s a sharp bend, l L the two halves of a loop, e its end
-const states = ['...fbudlLevvvvvnwwwxvvvvv', '.usde.wwwxfBCcEvvvvvvvvvv'];
-const calm = [88, 95, 102, 107, 111, 114, 116, 118];     // speeds (the prototype: 36 to 70, in a fall up to 164)
-const fall = [145, 153, 161, 168, 174, 179, 182, 185];
-const warp = [225, 229, 233, 237, 241, 244, 247, 250];   // (faster, and the rings would seem to run backwards)
-const time = [1.6, 1.34, 1.14, 1.04, .97, .92, .89, .87];     // how much time there is, against 'pace'
-const pace = { '.': 1.75, n: 1.95, f: 1.45, B: 2, C: 1.9, c: 1.75, E: 2.1, b: 2, w: 1, x: 1.3 };
-const shortest = 1.05;                            // in a warp there is always time to see and turn
+exports.sectors = { claw: { count: 1, half: Math.PI - 1 }, trio: { count: 3, half: .40 }, duo: { count: 2, half: .82 },
+  half: { count: 1, half: 1.5 }, quad: { count: 4, half: .25 }, star: { count: 5, half: .16 }, block: { count: 1, half: .75 } };
+// what the course does: v wave, m meteors, f falls, w warp, roller coaster: u up, d down, s a sharp bend
+const calm = [100, 106, 112, 117, 121, 124, 126, 128];    // speeds (the prototype: 36 to 70, in a fall up to 164)
+const fall = [165, 172, 178, 182, 185, 188, 190, 192];
+const warp = [229, 233, 237, 241, 244, 247, 250, 250];   // (faster, and the rings would seem to run backwards)
 // the roller coaster: speed against 'calm', time, and where the tunnel goes at the next obstacle (right, down; 128 = out of sight)
-const coaster = { u: [.62, 2.0, 0, -66], d: [2.15, 1.5, 48, 78], l: [1.25, 1.7, 0, -84], L: [1.95, 1.5, 0, -84], s: [1.5, 1.5, 104, -24], e: [1, 1.6, 0, 0] };
+const coaster = { u: [.7, 2.2, 0, -66], d: [1.9, 2, 48, 78], s: [1.5, 1.6, 104, -24] };
 const hurry = [1.1, 1, .95, .9, .86, .84];
-const turn = [.3, .55, .8, 1, 1, 1, 1, 1];       // how far it is around the tunnel from one way through to the next
-const slots = { B: 4, C: 5, c: 7, E: 9, w: 10, x: 11, u: 12, d: 12, s: 12, e: 12, l: 13, L: 14 };         // for the camera: straight on, carousel begins, goes on, ends
+const slots = { w: 10, u: 12, d: 12, s: 12 };     // for the camera
+const colours = [0, 1, 8, 2, 3];                  // the waves take turns with these (THEMES in tools/gen.py)
+// Meteors: groups of four, one every SHOWER seconds.  Places as for bricks, angles from the free lane.
+const SHOWER = .4;
+const rocks = [                                   // five with a wide lane, five with a narrow one
+  [[128, 40], [85, 33], [-80, 42], [110, 20]], [[75, 42], [-95, 30], [150, 36], [-120, 18]], [[95, 42], [-85, 40], [180, 30], [70, 26]],
+  [[-76, 42], [-100, 26], [90, 36], [128, 42]], [[80, 36], [-110, 42], [115, 24], [-78, 30]],
+  [[140, 28], [-56, 40], [66, 42], [-100, 18]], [[84, 42], [58, 30], [-66, 34], [-130, 42]], [[-54, 34], [56, 42], [115, 34], [-95, 40]],
+  [[110, 42], [-62, 28], [60, 38], [-140, 30]], [[-75, 42], [64, 28], [-54, 38], [160, 40]]];
 
-// Bricks fly between two walls.  Three at most; a pattern: angle from the middle of the pattern (1/256 turn), radius (1/48).
+// Bricks fly between two walls.  Up to four; a pattern: angle from the middle of the pattern (1/256 turn), radius (1/48).
 // They are placed so that the way to the next opening stays free: LANE away from it, and late enough to get there first.
-const bricks = exports.bricks = [
+const bricks = [
   [[0, 42], [5, 31], [-4, 21]],                   // 0: a pile from the wall towards the middle
   [[-9, 41], [9, 41]],                            // 1: two at the wall
   [[0, 41], [64, 33], [-64, 33]],                 // 2: three around
-  [[0, 8], [0, 38]]];                             // 3: one in the middle, one at the wall
+  [[0, 8], [0, 38]], ...rocks];
+exports.bricks = bricks;                             // 3: one in the middle, one at the wall
+const TURN = exports.turn = .08, CLIMB = exports.climb = 2 * .92 / 48;    // radians and radius a tick (src/rules.asm)
 const LANE = .85, REACT = 24;                     // radians; ticks to see where to go
 // in front of the closed part where a wall has one: its angle from the way through
-const body = { claw: 1.4, trio: Math.PI / 3, duo: Math.PI / 2, three: Math.PI / 3, turn3: 1.05, two: Math.PI / 2, one: 1.5, wide: Math.PI / 2, arch: Math.PI / 2,
+const body = { claw: 1.4, trio: Math.PI / 3, duo: Math.PI / 2, three: Math.PI / 3, half: 2.7, block: Math.PI, turn3: 1.05, two: Math.PI / 2, one: 1.5, wide: Math.PI / 2, arch: Math.PI / 2,
   wall: Math.PI / 2, slalom: Math.PI / 2, web: 2.36, turnweb: 2.36, four: 2.36, fan: 2.36 };
 exports.brickHit = (b, rad, a) => b && bricks[b.pattern].some(([da, k]) => {          // a: angle of the tunnel
   const x = a + b.angle + da * Math.PI / 128, r = k * .92 / 48;
   return Math.abs(rad - r) <= 8.5 * .92 / 48 && Math.abs(x - 2 * Math.PI * Math.round(x / (2 * Math.PI))) < exports.brickWidth(rad) });
 exports.brickWidth = rad => rad < .17 ? Math.PI : Math.atan2(.17, rad);              // (a little less than what is drawn)
-const open = name => ['large', 'huge', 'middle', 'tiny'].includes(name);
-function brick(n, name, step, ticks, warp) {
-  if (n < 2 || warp || ticks < 50) return null;
+const open = name => name in G && exports.gates[G[name]].depth < .3;
+function brick(n, name, step, ticks, warp, inside) {
+  if (n < 2 || warp || ticks < 50 || name === 'quad' || name === 'star') return null;
   const before = ticks >= 80 ? 32 : 20;           // ticks from the bricks to the wall
-  if (Math.abs(step) / .056 + REACT > ticks - before) return null;
-  const pattern = ticks < 80 ? 1 - n % 2 : open(name) ? [1, 2][n % 2] : [0, 3, 1, 0][n % 4];
+  if (Math.abs(step) / TURN + REACT > ticks - before) return null;
+  // (a rock in the middle only where the ship surely comes from the wall)
+  const list = inside ? [0, 0, 1, 0] : [0, 3, 1, 0];
+  const pattern = ticks < 80 ? 1 - n % 2 : open(name) ? [1, 2][n % 2] : list[n % 4];
   const reach = Math.max(...bricks[pattern].filter(b => b[1] > 12).map(b => Math.abs(b[0]))) * Math.PI / 128;
   // on the side the ship comes from
   const from = -Math.sign(step || 1) * (body[name] || Math.max(Math.abs(step), LANE + reach));
@@ -94,38 +116,54 @@ function brick(n, name, step, ticks, warp) {
 
 exports.apply = (route, from) => {
   if (from) throw Error('the course is made from its start');
-  let t = 0, goal = 0;
+  let t = 0, goal = 0, before = '', turned = 0, last = '';
   const at = (a, n) => a[Math.min(a.length - 1, n)];
   route.forEach((g, n) => {
-    const round = Math.floor(n / 25), q = n % 25, state = states[round % 2], s = state[q];
+    const round = Math.floor(n / 25), q = n % 25;
     // after the six rounds the hard ones take turns
-    const row = round < 6 ? round : [4, 5, 2, 3][round % 4];
-    const wave = waves[program[row][s !== 'v' ? 0 : round % 2 ? Math.floor(q / 5) - 3 : q < 15 ? 0 : 1]];
-    const name = s === 'v' ? wave.kind : rounds[row][Math.floor(q / 5)].split(' ')[q % 5];
-    const ride = coaster[s];
+    const row = rounds[round < 6 ? round : [4, 5, 2, 3][round % 4]];
+    const s = q === 10 ? row[1] : q < 15 ? 'v' : 'm', part = q < 5 ? 0 : q < 10 ? 1 : 2, k = q < 10 ? q % 5 : q - 11;
+    const wall = s === 'v' ? waves[row[0].split(' ')[part]].split(' ').slice(2 * k, 2 * k + 2) : null;
+    const name = wall ? wall[0] : s === 'm' ? 'meteors' : row[2], ride = coaster[s];
     g.hole = name in G; g.gate = g.hole ? G[name] : 0; g.kind = g.hole ? 'hole' : name;
     g.lv = Math.min(5, round + (q > 9 ? 1 : 0));
     g.sign = [1, 1, -1, 1, -1, -1, 1][n % 7];
-    g.warp = s === 'w' || s === 'x';
-    if (g.warp) g.lv = 0;
-    g.coaster = !!ride;
-    const far = (g.warp ? .3 : ride ? .5 : 1) * (.76 + n * 17 % 9 * .113) * at(turn, round);
-    g.wave = s === 'v';
-    const step = g.wave ? wave.steps[q % 5] * Math.PI / 3 : g.sign * far;
+    g.warp = s === 'w'; if (g.warp) g.lv = 0;
+    g.coaster = !!ride; g.wave = s === 'v'; g.meteors = s === 'm'; g.fall = s === 'f'; g.ride = g.core = false;
+    const flip = (round + part) % 2 ? -1 : 1;       // every second wave is mirrored
+    const step = wall ? flip * wall[1] * Math.PI / 3 : g.meteors ? flip * Math.min(.7, .25 + .1 * round) : g.sign * (g.warp ? .3 : .6);
     goal = n ? goal + step : .8;
     g.goal = goal;
-    g.fall = s === 'f' || s === 'b' || s === 'B'; g.ride = 'CcE'.includes(s); g.core = s === 'n';
-    g.base = at(calm, round); g.speed = s === 'f' ? at(fall, round) : s === 'w' ? at(warp, round) : ride ? g.base * ride[0] : g.base;
-    g.slot = slots[s] || (s === 'f' ? (state[q - 1] === 'f' ? 3 : 2) : 0);
-    g.delay = !n ? 2.4 : g.wave ? q % 5 ? Math.abs(step) / .056 / 50 + at(slack, round) : 1.8 : ride ? ride[1] * at(hurry, round) : pace[s] * at(time, round);
-    if (g.warp) g.delay = Math.max(shortest, g.delay) + (route[n - 1].warp ? 0 : .35);
-    g.bx = ride ? ride[2] * g.sign : g.wave && round && state[q + 1] === 'v' ? (q % 2 ? 40 : -40) : 0;
-    g.by = ride ? ride[3] : 0;
+    g.theme = g.wave ? colours[(round * 3 + part) % 5] : g.meteors ? 4 : g.fall ? 5 : g.warp ? 7 : 9;
+    g.base = at(calm, round);
+    g.speed = g.fall ? at(fall, round) : g.warp ? at(warp, round) : g.base * (ride ? ride[0] : g.wave ? pulse[part] : 1.1);
+    g.slot = g.fall ? 2 : slots[s] || 0;
+    // (a block only needs a small move)
+    // the longest way: from the opening farthest from the next one that is open, and between wall and middle;
+    // in the middle every angle is right, so what counts there is the last wall that had an opening
+    const count = k => (exports.sectors[k] || (k in G ? exports.gates[G[k]] : { count: 1 })).count;
+    const gaps = k => [...Array(count(k)).keys()].map(i => i * 2 * Math.PI / count(k));
+    const off = a => Math.abs(a - 2 * Math.PI * Math.round(a / (2 * Math.PI)));
+    const place = k => k in G && !exports.gates[G[k]].web ? exports.gates[G[k]].depth : .78;
+    turned = k ? turned + step : step;
+    const around = open(name) ? 0 : name === 'block' ? .5 : wall && k && before ? Math.max(...gaps(before).map(a => Math.min(...gaps(name).map(b => off(a - b - turned))))) : Math.abs(step);
+    const inward = n && wall && k ? Math.max(0, Math.abs(place(name) - place(last)) - .1) : 0;
+    const way = Math.max(around, inward / CLIMB * TURN);
+    if (!open(name)) { before = name; turned = 0 }
+    last = name;
+    g.delay = !n ? 2.4 : g.wave ? k ? way / TURN / 50 + at(slack, round) + (n < 5 ? .3 : 0) : at(rest, round) + .3 : g.meteors ? q === 15 ? 1.2 : round < 2 ? 1.5 * SHOWER : SHOWER
+      : ride ? ride[1] * at(hurry, round) : g.warp ? 1.8 : 1.9 * at(hurry, round);
+    // the tunnel sways with the walls: from side to side, around, or up and down
+    const sway = [[1, 0, -1, 0], [1, 0, -1, 0], [0, 0, 0, 0]][(round + part) % 3], rise = [[0, 0, 0, 0], [0, 1, 0, -1], [1, -1, 1, -1]][(round + part) % 3];
+    const wide = 30 + 5 * Math.min(4, round);
+    g.bx = ride ? ride[2] * g.sign : g.wave || g.meteors ? wide * sway[q % 4] : 0;
+    g.by = ride ? ride[3] : g.wave || g.meteors ? wide * rise[q % 4] : 0;
+    if (q === 4 || q === 9 || q === 24) g.bx = g.by = 0;       // the waves change places (src/rules.asm, shuffle)
     // everything comes on the beat of the music (20 ticks) or half of it; a stage starts on a whole one
-    const grid = n % 5 ? .2 : .4;
+    const grid = n % 5 || g.meteors ? .2 : .4;
     g.delay = Math.ceil((t + g.delay) / grid - 1e-6) * grid - t;
     t = Math.round((t + g.delay) * 5) / 5; g.t = t;
-    g.brick = brick(n, name, step, Math.round(g.delay * 50), g.warp);
+    g.brick = g.meteors ? { pattern: 4 + (n * 2 + round) % 5 + (round > 2 && n % 2 ? 5 : 0), before: 10, offset: 0 } : brick(n, name, step, Math.round(g.delay * 50), g.warp, k < 1 || (n && route[n - 1].hole));
     if (g.brick) { g.brick.offset = Math.round(g.brick.offset * 128 / Math.PI) * Math.PI / 128; g.brick.angle = goal + g.brick.offset }
   });
 };

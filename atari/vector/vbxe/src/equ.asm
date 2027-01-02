@@ -45,6 +45,7 @@ S_BLADE = 0
 S_WALL = 1
 S_TOOTH = 2
 S_GATE = 4
+S_NONE = 5
 
 C_SKY   = 1                     ; tunnel colours: 4 shades of space, 5 depths of lines, 4 of their light, white
 C_RIM   = 5
@@ -212,6 +213,8 @@ sq1l    = $1800                 ; i * i / 4 for i < 512, made at the start (wher
 sq1h    = $1a00
 sq2l    = $1c00                 ; (i - 255)^2 / 4
 sq2h    = $1e00
+nxt     = $0800                 ; the obstacle after every obstacle (rules.asm, shuffle)
+wave    = $0900
 ringx   = $0700                 ; points of the spokes: 6 rings of 16 (12 used)
 ringy   = $0780
 hudnow  = $04e0                 ; 32 characters on the screen

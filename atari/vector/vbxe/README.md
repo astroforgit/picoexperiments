@@ -58,21 +58,28 @@ The shapes of the obstacles and the tables of collisions come from the JavaScrip
 `tools/reference.cjs` runs while building. The course has 242 obstacles and then repeats the last 100. The rules run 50 times a second on PAL and NTSC, also if a picture is late,
 and a crossing is judged at exactly its tick.
 
-The course itself is the Atari version's own: `tools/balance.cjs` says which obstacle comes when (`rounds`), what the
-tunnel does there (`state`: calm, narrow, dive, carousel, warp, wave), the speeds, the time and the walls with holes (`gates`).
-Something always closes the edge for a while, then something else the middle, so neither place is safe for long.
-The calm parts are as fast as the dives of the first version were (318 km/h); a dive is half as fast again and more.
-Most of the course is made of **waves** (`waves`, state `v`) as in Super Hexagon: walls in a steady beat whose way through
-moves by a pattern (spiral, left and right, zigzag, leap). The ship may fly to the middle everywhere; the walls of the waves
-(claw, trio, duo) are closed there by a disc (`hub`, the same as `HUB` in `src/equ.asm`). All walls come on the beat of the music (20 ticks) or half of it,
-and the lines flash with each one. The title also offers waves without end (`FALE BEZ KONCA`), with a record of their own.
-The **roller coaster** (`coaster`, states `u d s l L e`) climbs slowly, falls fast, throws the tunnel aside and flies loops, in
-which the sky turns once around. `bx`, `by` give the track of every obstacle.
-Once in 25 obstacles comes a **warp**: 2.5 times the normal speed in a yellow tunnel, with few and easy obstacles that
-need only a small move (`warp`, state `w`). It cannot be much faster: above 300 m/s the rings would seem to run backwards.
-Between the walls fly **bricks** (`bricks`, `brick`): up to three at a time, touching one ends the flight. They come only
-where there is time, never in a warp, and in front of the closed part of the next wall, so the way to its opening stays free.
-They fly towards the ship as fast as it flies itself and pass it. They are sprites, drawn in twelve sizes and three turns by `brick_art` in `tools/gen.py`.
+The course itself is the Atari version's own: `tools/balance.cjs`. Its base is Super Hexagon: short, fast, one thing after
+the other. A round is 25 obstacles in about 15 to 25 seconds (`rounds`):
+
+1. two **waves** of five walls in the beat of the music (20 ticks, or half of it). The way through moves by a pattern
+   (`waves`: spiral, staircase, chessboard, drill, chase, pairs ...). Two kinds of walls take turns: sectors with one to five
+   ways through and a closed middle (`hub`, the same as `HUB` in `src/equ.asm`), flown near the wall of the tunnel; and walls
+   closed at the edge with an opening in the middle (`gates`: round, slot, trefoil, clover, pair). So the ship has to go in
+   and out as well as around: more than a third of all walls are closed at the edge, and never more than seven open ones
+   follow each other. Going from the wall to the middle takes a third of a second;
+2. **one other obstacle** in a fall, a bend or a warp; often its hole is in the middle, so nobody can stay at the wall;
+3. a short wave of four walls;
+4. a **shower of meteors** (`rocks`): ten groups of four, with a free lane that turns steadily.
+
+The first two waves of the rounds change places with their neighbours in every flight (`shuffle` in `src/rules.asm`), so the
+course cannot be learned by heart. Their last walls have no bend, so that every wave fits behind every other.
+After six rounds the hard ones repeat. Every wave has its own colours for tunnel, walls and sky (`THEMES` in `tools/gen.py`),
+its speed (`pulse`) and its way to sway. The time between two walls allows for the longest way to the next opening. The title
+also offers waves without end (`FALE BEZ KONCA`), with a record of their own.
+
+Single **rocks** (`bricks`, `brick`) also fly between walls where there is time: never in a warp, and only in front of the
+closed part of the next wall. All rocks come at twice the speed of the tunnel, and touching one ends the flight. They are
+sprites in twelve sizes and three turns (`art/meteors.png`).
 If chosen on the title, four marks show the nearest safe opening of the next obstacle: gold, and white when the ship will pass.
 Change the numbers there and build again; drawing, collisions and tests follow.
 
@@ -89,6 +96,7 @@ the real collisions, until somebody presses fire (a game of one's own) or ESC (t
   its own memory, and how many pictures were late.
 - `test_drawing.py FIRST COUNT`: is the way through where it is drawn? (The collisions alone would not notice.)
 - `test_waves.py SECONDS OUT.png`: the endless waves, the beat of walls and music, also after a pause.
+- `test_order.py FLIGHTS`: every flight has another order of waves, complete and without loops.
 - `test_bricks.py SEED COUNT`: a brick hits where `tools/balance.cjs` says, and is drawn there.
 - `test_demo.py SECONDS`: the demo starts by itself, flies without a crash, and comes back after a player's game.
 - `test_screens.py OUT.png`: title, pause, crash, end panel, new starts.
@@ -101,7 +109,7 @@ the real collisions, until somebody presses fire (a game of one's own) or ESC (t
 
 ## Sources
 
-Rules and idea: the browser prototype Orbita. Title (`art/title-source-art.png`, `art/title-logo-art.png`), ship and the far pictures: ART (`art/`, see
+Rules and idea: the browser prototype Orbita. Title (`art/title-source-art.png`, `art/title-logo-art.png`), ship, meteors, the far pictures, the colours and two of the waves: ART (`art/`, see
 `../channel`). The music (`music/orbita.py`) was written for this game with the repository's `makeatarimusic`;
 its instruments come from the RMT module `ingame1.rmt` of the example `gacek`.
 `tools/title.py` makes the pixels of the title (`title-logo.png`, `title-pilot.png`). An earlier design with a cosmonaut from

@@ -15,7 +15,7 @@ def until(what, mode, frames):
     sys.exit(f'{what}: not in {frames} frames')
 
 
-f = until('the first flight', 1, 900)
+f = until('the first flight', 1, 900); a.run_frames(2)
 assert r[L['DEMO']] == 1 and r[L['NOHIT']] == 0
 low, seen = 48, set()
 for i in range(int(sys.argv[1]) * 50):
@@ -27,6 +27,6 @@ a.set_input(trig=1); a.run_frames(8); a.set_input()
 assert r[L['MODE']] == 1 and r[L['DEMO']] == 0 and r[L['RUN_IDX']] < 2, 'fire: a game of the player'
 until('the end of a game without a pilot', 4, 3000)
 until('the title', 0, 700)
-until('the next flight', 1, 700)
+until('the next flight', 1, 700); a.run_frames(2)
 assert r[L['DEMO']] == 1
 print(f'demo ok: starts after {f} frames, {len(seen)} obstacles without a crash, nearest to the middle {low} of 48')

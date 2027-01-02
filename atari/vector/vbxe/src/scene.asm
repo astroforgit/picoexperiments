@@ -681,12 +681,12 @@ done    rts
         sta okind
         tay
         lda k_style,y
-        sta ostyle
+        cmp #S_NONE             ; meteors: nothing but what 'bricks' draws
+        bne some
+        rts
+some    sta ostyle
         lda k_count,y
-        cpx #0                  ; the very first fan has three blades
-        bne cnt
-        lda #3
-cnt     sta ocount
+        sta ocount
         clc                     ; middle = goal + angle
         lda rt_goal_l,x
         adc oturn
@@ -1568,41 +1568,91 @@ g3      rts
 .endp
 
 ; kinds: fan rim wall swing iris teeth split slalom maze pulse wide arch debris hole
-k_style dta 0,1,1,0,1,2,0,1,1,2,0,1,3,4,1,1,1
-k_count dta 4,3,2,3,3,5,2,2,1,4,2,2,1,1,1,3,2
-k_half_l dta <1617,<5111,<10535,<4068,<7093,<2451,<2555,<10952,<26301,<4537,<1930,<4902,0,0,<22338,<4172,<8553
-k_half_h dta >1617,>5111,>10535,>4068,>7093,>2451,>2555,>10952,>26301,>4537,>1930,>4902,0,0,>22338,>4172,>8553
-k_rate_l dta 96,<[-58],88,0,81,138,0,0,79,181,0,0,0,0,0,0,0
-k_rate_h dta 0,>[-58],0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
-k_sign  dta $80,0,$80,$80,$80,$80,0,0,0,$80,0,0,0,0,0,0,0
+k_style dta 0,1,1,0,1,2,0,1,1,2,0,1,3,4,1,1,1,1,1,1,1,S_NONE
+k_count dta 4,3,2,3,3,5,2,2,1,4,2,2,1,1
+        waves_count
+k_half_l dta <1617,<5111,<10535,<4068,<7093,<2451,<2555,<10952,<26301,<4537,<1930,<4902,0,0
+        waves_half_l
+k_half_h dta >1617,>5111,>10535,>4068,>7093,>2451,>2555,>10952,>26301,>4537,>1930,>4902,0,0
+        waves_half_h
+k_rate_l dta 96,<[-58],88,0,81,138,0,0,79,181,0,0,0,0,0,0,0,0,90,0,0,0
+k_rate_h dta 0,>[-58],0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
+k_sign  dta $80,0,$80,$80,$80,$80,0,0,0,$80,0,0,0,0,0,0,0,0,$80,$80,0,0
 
 ; ------------------------------------------------------------ bricks
 
-; the bricks on the way to the next obstacle: sprites 3, 4, 5
+; the bricks on the way to the next obstacle, and the meteors of the next three: sprites 3 to 14
 .proc bricks
-        ldx #2
+        ldx #11
         lda #0
 b0      sta ps_w+3,x
         sta ps_h+3,x
         dex
         bpl b0
+        ldx #11
         lda #HIDDEN
-        sta ps_y+3
-        sta ps_y+4
-        sta ps_y+5
+b0_     sta ps_y+3,x
+        dex
+        bpl b0_
         lda mode
         cmp #1
         beq b1
         cmp #3                  ; (after a crash the one that was hit stays)
-        jne none
+        beq b1
+        rts
 b1      ldx run_idx
+        stx oidx
+        lda run_rem+1
+        sta oz
+        lda run_rem+2
+        sta oz+1
+        lda run_turn
+        sta oturn
+        lda run_turn+1
+        sta oturn+1
+        lda #3                  ; last sprite of the group
+g1      sta group
+        jsr one
+        ldx oidx
+        lda rt_flags,x
+        and #16
+        beq gend                ; what comes after a wall would be drawn over it
+        lda group
+        cmp #11
+        beq gend
+        lda oturn
+        sta stt
+        lda oturn+1
+        sta stt+1
+        jsr next_idx
+        stx oidx
+        lda rt_flags,x
+        and #16
+        beq gend
+        lda stt
+        sta oturn
+        lda stt+1
+        sta oturn+1
+        clc
+        lda oz
+        adc rt_len_l,x
+        sta oz
+        lda oz+1
+        adc rt_len_h,x
+        sta oz+1
+        lda group
+        clc
+        adc #4
+        bne g1
+gend    rts
+one     ldx oidx
         lda rt_bt,x
         jeq none
         sec                     ; how far: twice the way, they fly towards the ship as fast as it flies itself
-        lda run_rem+1
+        lda oz
         sbc rt_bl_l,x
         sta zidx
-        lda run_rem+2
+        lda oz+1
         sbc rt_bl_h,x
         bcc passed
         lsr @                   ; * 2 / 4
@@ -1634,17 +1684,28 @@ passed  tay                     ; already behind the ship: past the eye, larger 
         lda #MIDY
         sta ceny
 b3
-        jsr goal_angle
-        ldx run_idx
-        lda ang
-        sta base
+        ldx oidx
         clc
-        lda ang+1
+        lda rt_goal_l,x
+        adc oturn
+        sta base
+        lda rt_goal_h,x
+        adc oturn+1
+        sta base+1
+        clc
+        lda base
+        adc angle
+        sta base
+        lda base+1
+        adc angle+1
+        clc
         adc rt_ba,x
         sta base+1
-        lda #2
+        lda group
+        sta slot
+        lda #3
         sta part
-b4      ldx run_idx
+b4      ldx oidx
         lda rt_bp,x
         clc
         adc part
@@ -1672,7 +1733,7 @@ b4      ldx run_idx
         bcc b5
         lda #BRICK_SIZES-1
 b5      tay
-        ldx part
+        ldx slot
         lda br_bank,y
         sta ps_sh+3,x
         tya
@@ -1724,9 +1785,12 @@ b7      tay
 b8      sta ps_sm+3,x
         jmp next
 next_   pla
-next    dec part
+next    dec slot
+        dec part
         jpl b4
 none    rts
+group   dta 0
+slot    dta 0
 looks   dta 104,121,138
 looks_ = *
         dta 77

@@ -74,7 +74,7 @@ up      lda rt_v_l-1,y
         ldy practice
         cpy #ENDLESS
         bne rs1
-        ldy #2
+        ldy #0
 rs1     lda start_len_l,y
         sta run_rem+1,x
         lda start_len_h,y
@@ -201,9 +201,9 @@ ENDLESS = 6                     ; practice: nothing but waves
         bne done
         lda mode
         beq done
-        lda rt_theme,x
-        cmp #8
-        beq done
+        lda rt_flags,x
+        and #4
+        bne done
         clc                     ; everything else is skipped; the goals go on from here
         lda stt
         adc rt_goal_l-1,x
@@ -212,9 +212,9 @@ ENDLESS = 6                     ; practice: nothing but waves
         adc rt_goal_h-1,x
         sta stt+1
 n1      jsr one
-        lda rt_theme,x
-        cmp #8
-        bne n1
+        lda rt_flags,x
+        and #4
+        beq n1
         sec
         lda stt
         sbc rt_goal_l-1,x
@@ -223,18 +223,90 @@ n1      jsr one
         sbc rt_goal_h-1,x
         sta stt+1
 done    rts
-one     inx
-        cpx #ROUTE_END
-        bne done
-        ldx #ROUTE_BACK
-        clc
+one     ldy nxt,x
+        inx
+        sty t0
+        cpx t0
+        beq done
+        clc                     ; not the one behind it: turned by the difference of the goals
         lda stt
-        adc #<ROUTE_TURN
+        adc rt_goal_l-1,x
         sta stt
         lda stt+1
-        adc #>ROUTE_TURN
+        adc rt_goal_h-1,x
+        sta stt+1
+        ldx t0
+        sec
+        lda stt
+        sbc rt_goal_l-1,x
+        sta stt
+        lda stt+1
+        sbc rt_goal_h-1,x
         sta stt+1
         rts
+.endp
+
+; The order of the waves, new for every flight.  Round r has its first two waves at 25 r and 25 r + 5; each place may get
+; the wave of one of the next two places, so it does not get much harder or easier.  nxt: what comes after an obstacle.
+WAVES = 19                      ; all but the very first
+.proc shuffle
+        ldx #0
+s1      txa
+        clc
+        adc #1
+        sta nxt,x
+        inx
+        bne s1
+        lda #ROUTE_BACK
+        sta nxt+ROUTE_END-1
+        ldx #WAVES
+s2      lda place,x
+        sta wave,x
+        dex
+        bpl s2
+        ldx #1
+s3      lda RANDOM
+        rol                     ; (the two highest bits)
+        rol
+        rol
+        and #3                  ; 0, 3: stays, 1, 2: changes places with that one
+        sta t0
+        cmp #3
+        beq s4
+        txa
+        clc
+        adc t0
+        cmp #WAVES+1
+        bcs s4
+        tay
+        lda wave,x
+        pha
+        lda wave,y
+        sta wave,x
+        pla
+        sta wave,y
+s4      inx
+        cpx #WAVES
+        bcc s3
+        ldx #0
+s5      ldy place,x             ; from what is before the round
+        beq s6
+        lda wave,x
+        sta nxt-1,y
+s6      ldy wave,x              ; the first, the second, and on
+        lda wave+1,x
+        sta nxt+4,y
+        ldy wave+1,x
+        lda place+1,x
+        clc
+        adc #5
+        sta nxt+4,y
+        inx
+        inx
+        cpx #WAVES
+        bcc s5
+        rts
+place   dta 0,5,25,30,50,55,75,80,100,105,125,130,150,155,175,180,200,205,225,230
 .endp
 
 .proc fly_start                 ; practice = first stage - 1
@@ -267,8 +339,11 @@ one     inx
         adc practice
         cmp #ENDLESS*5
         bne fs1
-        lda #10                 ; the first wave
-fs1     ldx #0
+        lda #0                  ; the first wave
+fs1     pha
+        jsr shuffle
+        pla
+        ldx #0
         stx flashq
         jmp run_start
 .endp
@@ -322,15 +397,15 @@ big     rts
 s0      lda demo
         beq human
         jsr autopilot
-human   lda stick               ; left, right turn the tunnel: .056
+human   lda stick               ; left, right turn the tunnel: .08
         and #4
         beq h1
         sec
         lda angle
-        sbc #<584
+        sbc #<835
         sta angle
         lda angle+1
-        sbc #>584
+        sbc #>835
         sta angle+1
         lda bank                ; the ship leans
         beq h2
@@ -341,10 +416,10 @@ h1      lda stick
         beq level
         clc
         lda angle
-        adc #<584
+        adc #<835
         sta angle
         lda angle+1
-        adc #>584
+        adc #>835
         sta angle+1
         lda bank
         cmp #39
@@ -361,16 +436,22 @@ l1      inc bank
 h2      lda stick
         and #1
         beq h3
+        sec                     ; two steps: from the wall to the middle in half a second
         lda rk
-        beq h3
-        dec rk
+        sbc #2
+        bcs h2a
+        lda #0
+h2a     sta rk
 h3      lda stick
         and #2
         beq h4
+        clc
         lda rk
+        adc #2
         cmp #STEPS
-        bcs h4
-        inc rk
+        bcc h3a
+        lda #STEPS
+h3a     sta rk
 h4      inc sub50               ; clock
         lda sub50
         cmp #50
@@ -490,9 +571,9 @@ dead    lda #0                  ; crash
         lda #SFX_CRASH
         jmp sfx_start
 free    ldx run_idx
-        lda rt_theme,x
-        cmp #8
-        bne f0
+        lda rt_flags,x
+        and #4
+        beq f0
         lda #3                  ; the lines flash with every wall of a wave
         sta flashq
 f0      lda rt_kind,x
@@ -516,7 +597,7 @@ on      rts
         lda ang+1
         adc rt_ba,x
         sta ang+1
-        lda #3
+        lda #4
         sta part
         ldy rt_bp,x
 b1      lda bp_k,y
@@ -562,7 +643,7 @@ hit     sec
         jsr nearest
 a1      jsr angle10
         bcs turn
-        cmp #5
+        cmp #8
         bcc radius
 turn    lda ang+1
         bmi right
@@ -582,7 +663,7 @@ r1      lda run_idx             ; while there is time: a turn through the middle
         lsr @
         bcc r2
         lda rt_bp,x
-        cmp #9                  ; (a brick is there)
+        cmp #12                 ; (a brick is there)
         beq r2
         lda run_left+1
         bne r3
@@ -590,15 +671,18 @@ r1      lda run_idx             ; while there is time: a turn through the middle
         cmp #42
         bcc r2
 r3      ldy #14
-r2      cpy rk
+r2      tya
+        sec
+        sbc rk
+        bcc in_
+        cmp #2
+        bcc done
+        lda #2
+        bne go
+in_     cmp #$ff
         beq done
-        bcs out
-        lda stick
-        ora #1
-        sta stick
-        rts
-out     lda stick
-        ora #2
+        lda #1
+go      ora stick
         sta stick
 done    rts
 .endp
@@ -609,6 +693,8 @@ done    rts
         ldy rt_kind,x
         sty okind
         lda k_style,y
+        cmp #S_NONE
+        jeq clear
         cmp #S_GATE
         jeq gate
         jsr goal_angle
@@ -661,10 +747,7 @@ t1_     beq clear
         sta t1
 each    ldx okind
         lda k_count,x
-        ldx run_idx
-        bne n0
-        lda #3
-n0      sta part
+        sta part
         sta ocount
         tay
         lda okind

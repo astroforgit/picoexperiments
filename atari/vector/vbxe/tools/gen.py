@@ -10,7 +10,7 @@ import struct
 import subprocess
 from pathlib import Path
 import numpy as np
-from PIL import Image, ImageDraw
+from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[1]
 GEN = ROOT / 'gen'
@@ -44,7 +44,7 @@ COMET = 8                   # discs of the explosion; the first four are also th
 B2CAP = [64, 48, 22, 22, 22, 96, 96, 64, 32, 32, 32, 160, 114, 106, 54, 54, 54]
 D_FAR2, D_FAR1, D_NEAR = 0, 5, 11
 O, D, F, ABS = 0x40, 0x10, 0x20, 0x80
-SPRITES = 6                 # ship, logo, panel, three strips of the title's pilot
+SPRITES = 15                # ship, logo, panel; twelve bricks, of which the first three are also the title's pilot
 BRICKS = [3, 3, 4, 6, 8, 9, 11, 13, 15, 17]    # their size by the radius of the tunnel / 8; on the sheet of the ships at x = 160
 BRICKS_LARGE = [21, 21, 21, 25]        # for those that pass the eye, beside the tables of discs in bank 3
 PILOT = ((DY + 0x100 + 200, 56), (DY + 0x100 + 200 + 76 * 256, 56), (DX + 0x100 + 200, 52))     # (beside the tables of discs)
@@ -408,7 +408,7 @@ def chain_b2(base):
         else:
             assert ch.put([span(0, OR)], BATCH_R[i]) == brows[i]
     assert ch.at == sprites
-    ch.put([bcb(src=s, ssy=256, ssx=1, dsy=256, mask=255, mode=TRANS) for s in [SPR] * 3 + [p for p, _ in PILOT]])
+    ch.put([bcb(src=s, ssy=256, ssx=1, dsy=256, mask=255, mode=TRANS) for s in [SPR] * 3 + [p for p, _ in PILOT] + [SPR] * (SPRITES - 6)])
     ch.end()
     return ch
 
@@ -418,9 +418,12 @@ def rgb(s):
     return np.array([int(s[i:i + 2], 16) for i in (1, 3, 5)], float)
 
 
-# lines of the tunnel: near and far colour
-THEMES = [('#22e8ff', '#7a3cff'), ('#a89cff', '#254cff'), ('#3d8bff', '#19ffe0'), ('#d9a6ff', '#4a38ff'),     # stages
-          ('#ffa13d', '#355aff'), ('#d8fbff', '#1f7dff'), ('#4dffc3', '#7a4dff'), ('#fff27a', '#8a3cff'), ('#b4ff4a', '#1c7dff'), ('#ff9df5', '#2a6bff')]       # narrow part, descent, carousel, warp, wave, roller coaster
+# lines of the tunnel: near and far colour; the walls; a breath of colour for the sky
+THEMES = [('#126c96', '#4330b4', '#ffea66', '#162b61'), ('#7941aa', '#243898', '#60ffce', '#401960'),     # waves: 0, 1, 2, 3 and 8
+          ('#8a4c13', '#821849', '#92faff', '#502745'), ('#8c2862', '#403490', '#d6ff68', '#481f44'),     # (by ART)
+          ('#475580', '#202c6a', '#ffd68c', '#262e48'), ('#125780', '#2040ac', '#ffaaba', '#122a58'),     # meteors, descent
+          ('#126855', '#4033a0', '#ffc8ff', '#153950'), ('#806510', '#97452a', '#aaeaff', '#463018'),     # carousel, warp
+          ('#24673e', '#205268', '#ffb4ec', '#123c35'), ('#952464', '#492885', '#fff492', '#441737')]     # wave, roller coaster
 SHIP_COLS = [0x84 + i for i in range(12)] + [0x94 + i for i in range(12)]
 TEXT_COLS = [0xa4 + i for i in range(12)]                   # panel: 0 frame, 1 background, 2.. text
 LOGO_COLS = [0xb4 + i for i in range(12)] + [0xc4 + i for i in range(12)]
@@ -429,14 +432,19 @@ C_RIM = 5
 
 
 def line_colours(pair):
-    near, far = map(rgb, pair)
+    def neon(c):                                            # as bright as the hue allows, up to 1.7 times
+        return c * min(1.7, 255 / c.max())
+    near, far = (neon(rgb(c)) for c in pair[:2])
     return [(near * (1 - t) + far * t) * k for t, k in ((0, 1), (.3, .9), (.6, .78), (.85, .62), (1, .46))]
 
 
 def theme(pair):
     """16 colours of space and tunnel, and the same seen through far and near obstacles."""
     lines = line_colours(pair)
-    base = [np.zeros(3)] + [np.array(c, float) for c in ((34, 30, 68), (80, 75, 130), (142, 136, 190), (232, 232, 252))]
+    wall, sky, white = rgb(pair[2]), rgb(pair[3]), np.array([255, 255, 255.])
+    wall = np.clip(wall.mean() + (wall - wall.mean()) * 1.35, 0, 255)      # a little less pale
+    tint = lambda c, k: np.array(c, float) * (1 - k) + sky * (sum(c) / sky.sum()) * k
+    base = [np.zeros(3)] + [tint(c, k) for c, k in (((34, 30, 68), .7), ((80, 75, 130), .6), ((142, 136, 190), .4), ((232, 232, 252), .1))]
     base += lines + [c * .36 for c in lines[:4]] + [np.array([245, 250, 255.]), lines[0]]
     out = []
     for bits in range(8):
@@ -444,9 +452,9 @@ def theme(pair):
             d, f, o = bits & 1, bits & 2, bits & 4
             v = b
             if f:
-                v = v * .35 + (np.array([235, 96, 170.]) if d else np.array([128, 20, 92.]))    # (d: its edge)
+                v = v * .3 + (wall * .6 + white * .22 if d else wall * .5 + sky * .1)       # (d: its edge)
             if o:
-                v = b * .1 + (np.array([255, 176, 206.]) if d else np.array([214, 24, 104.])) * .95
+                v = b * .08 + (wall * .3 + white * .68 if d else wall * .95)
             out.append(v)
     return np.clip(np.array(out), 0, 255).astype(np.uint8)
 
@@ -457,53 +465,19 @@ def flash(pair):
 
 
 BRICK_COLS = [0x94 + i for i in range(4)]
-BRICK_RGB = ['#3a0624', '#8f1038', '#f0305c', '#ff9ab0']    # outline, three sides of a brick by their light
+BRICK_RGB = ['#260e28', '#94304a', '#ff6942', '#ffe29a']    # rocks (by ART), dark to light
 
 
 def brick_art(look, n):
-    """A tumbling brick, n x n pixels."""
-    big = 16 * n
-    im = Image.new('L', (big, big), 0)
-    a, b = ((.5, .6), (1.25, .75), (2.15, .5))[look]
-    def turn(p):
-        x, y, z = p
-        x, y = x * math.cos(a) - y * math.sin(a), x * math.sin(a) + y * math.cos(a)
-        y, z = y * math.cos(b) - z * math.sin(b), y * math.sin(b) + z * math.cos(b)
-        return x, y, z
-    size = (1, .68, .58)
-    spread = max(max(map(abs, turn([s * q for s, q in zip(c, size)])[:2])) for c in np.ndindex(2, 2, 2) for c in [[2 * v - 1 for v in c]])
-    faces = []
-    for axis in range(3):
-        for s in (-1, 1):
-            normal = turn([s * (k == axis) for k in range(3)])
-            if normal[2] <= 0:
-                continue
-            u, v = [k for k in range(3) if k != axis]
-            pts = []
-            for du, dv in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
-                p = [0, 0, 0]
-                p[axis], p[u], p[v] = s * size[axis], du * size[u], dv * size[v]
-                x, y, _ = turn(p)
-                pts.append((big / 2 + x / spread * big * .49, big / 2 + y / spread * big * .49))
-            faces.append((normal[0] * -.5 - normal[1] * .8 + normal[2] * .3, pts))
-    faces.sort(key=lambda f: f[0])
-    shades = [2, 3, 4][-len(faces):]
-    layers = np.zeros((5, n, n))
-    d = ImageDraw.Draw(im)
-    for shade, (_, pts) in zip(shades, faces):
-        d.polygon(pts, fill=shade)
-    px = np.asarray(im).reshape(n, 16, n, 16)
-    for c in range(5):
-        layers[c] = (px == c).sum((1, 3))
-    out = layers[1:].argmax(0) + 1
-    out[layers[0] > 140] = 0
-    pic = np.where(out > 0, 0x94 - 1 + out, 0)
-    if n >= 8:                                              # a dark line around the large ones
-        full = np.pad(out > 0, 1)
-        edge = (out > 0) & ~(full[:-2, 1:-1] & full[2:, 1:-1] & full[1:-1, :-2] & full[1:-1, 2:])
-        low = edge & (np.add.outer(np.arange(n), np.arange(n)) > n * .9)
-        pic[low] = 0x94
-    return pic.astype(np.uint8)
+    """A rock, n x n pixels: one of three turns, from art/meteors.png (a cell of 26 x 26 for every size)."""
+    sheet = np.asarray(Image.open(ROOT / 'art' / 'meteors.png').convert('RGBA'), dtype=int)
+    column = [3, 3, 4, 6, 8, 9, 11, 13, 15, 17, 21, 25].index(n)
+    cell = sheet[26 * look:26 * look + n, 26 * column:26 * column + n]
+    out = np.zeros((n, n), np.uint8)
+    for c, h in zip(BRICK_COLS, BRICK_RGB):
+        out[(cell[:, :, :3] == rgb(h)).all(2) & (cell[:, :, 3] > 0)] = c
+    assert (out > 0).sum() == (cell[:, :, 3] > 0).sum(), 'a colour of its own in meteors.png'
+    return out
 
 
 def sprite_art():
@@ -573,7 +547,7 @@ def sprite_art():
 U = 24 / 256                # metres in a length unit: the distance of two rings is 256 units
 TICK = .02
 A16 = 65536 / TAU
-KINDS = ['fan', 'rim', 'wall', 'swing', 'iris', 'teeth', 'split', 'slalom', 'maze', 'pulse', 'wide', 'arch', 'debris', 'hole', 'claw', 'trio', 'duo']
+KINDS = ['fan', 'rim', 'wall', 'swing', 'iris', 'teeth', 'split', 'slalom', 'maze', 'pulse', 'wide', 'arch', 'debris', 'hole', 'claw', 'trio', 'duo', 'half', 'quad', 'star', 'block', 'meteors']
 BLADE, WALL, TOOTH, ROCK, GATE = range(5)
 R0 = 79                     # radius of the tunnel in the plane of the ship
 ROUTE_END, ROUTE_BACK = 242, 142
@@ -619,7 +593,7 @@ def route_tables(ref):
     # bricks: ticks and way from them to the wall, pattern, angle from the goal
     br = [g.get('brick') for g in r]
     flags = [(1 if g['fall'] else 0) | (2 if g['ride'] else 0) | (8 if g['hole'] else 0) |
-             (128 if g['sign'] < 0 else 0) for g in r]
+             (128 if g['sign'] < 0 else 0) | (4 if g['wave'] else 0) | (16 if g['meteors'] else 0) for g in r]
     # a new speed is reached after half a second, not only at the next obstacle
     # (but the roller coaster changes it all the way)
     quick = [min(d, d if v[i] == v[max(0, i - 1)] or r[i]['coaster'] else SWITCH) for i, d in enumerate(dl)]
@@ -630,7 +604,7 @@ def route_tables(ref):
     out += dta('rt_kind', [KINDS.index(g['kind']) for g in r[:n]])
     out += dta('rt_ticks', dl[:n])
     out += dta('rt_bt', [b['before'] if b else 0 for b in br[:n]]) + dta('rt_bl', near[:n], True)
-    out += dta('rt_bp', [b['pattern'] * 3 if b else 255 for b in br[:n]])
+    out += dta('rt_bp', [b['pattern'] * 4 if b else 255 for b in br[:n]])
     out += dta('rt_ba', [round(b['offset'] * 128 / math.pi) & 255 if b else 0 for b in br[:n]])
     out += dta('rt_inv', [(65536 + d // 2) // d for d in quick[:n]], True)
     out += dta('rt_v', v[:n], True)
@@ -642,12 +616,13 @@ def route_tables(ref):
         out += dta(f'rt_{k}0', [0]) + dta(f'rt_{k}', [round(g[k]) & 255 for g in r[:n]])
     out += dta('rt_gate', [g['gate'] for g in r[:n]])
     out += dta('rt_lv', [g['lv'] for g in r[:n]])
-    out += dta('rt_theme', [7 if g['warp'] else 8 if g['wave'] else 9 if g['coaster'] else 4 if g['core'] else 5 if g['fall'] else 6 if g['ride'] else i // 5 % 4 for i, g in enumerate(r[:n])])
+    out += dta('rt_theme', [g['theme'] for g in r[:n]])
     bases = [round(g['base'] * TICK / U * 256) for g in r]
     out += dta('rt_base', bases[:n], True)
     out += dta('rt_ib', [min(255, round(255 * 64 / ((BOOST * b) / 32))) for b in bases[:n]])
     out += dta('start_len', [(x + 128) >> 8 for x in start], True)
     # the loop: obstacle 242 is 142 again, turned by the difference of the goals
+    assert all(r[i - 1]['bx'] == 0 == r[i - 1]['by'] for i in range(25, 230, 25))
     jump = round((r[ROUTE_END - 1]['goal'] - r[ROUTE_BACK - 1]['goal']) * A16) & 0xffff
     out += f'ROUTE_END = {ROUTE_END}\nROUTE_BACK = {ROUTE_BACK}\nROUTE_TURN = {jump}\n'
     return out, dict(ticks=dl[:n], v=v[:n], length=[(x + 128) >> 8 for x in length[:n]], jump=jump)
@@ -662,8 +637,8 @@ def collision_tables(ref):
     out = dta('hit_blade', margin(ref['blade'], ref['bladeHalves'], 1))
     out += dta('hit_wall', margin(ref['wall'], ref['wallHalves'], 1))
     out += dta('hit_solid', margin([ref['solid']], [ref['solidHalf']], 0))
-    # bricks: three places of every pattern (255 = none), and how near in angle the ship may come by its own radius
-    flat = [b for p in ref['bricks'] for b in p + [[0, 255]] * (3 - len(p))]
+    # bricks: four places of every pattern (255 = none), and how near in angle the ship may come by its own radius
+    flat = [b for p in ref['bricks'] for b in p + [[0, 255]] * (4 - len(p))]
     out += dta('bp_a', [a & 255 for a, _ in flat]) + dta('bp_k', [k for _, k in flat])
     out += dta('bp_r', [round(k * .92 / steps * 256) if k < 255 else 0 for _, k in flat])
     out += dta('hit_brick', [min(127, round(w * 128 / math.pi)) for w in ref['brickWidth']])
@@ -748,6 +723,9 @@ def main():
         s += f'{k} = ${v:x}\n'
     for name, k in (('sky_l', 0), ('sky_m', 8), ('sky_h', 16)):
         s += f'.macro {name}\n        dta ' + ','.join(f'${a >> k & 255:02x}' for pair in SKY for a in pair) + '\n.endm\n'
+    sec = [ref['sectors'].get(k) for k in KINDS[14:]]
+    for name, f in (('count', lambda w: w['count']), ('half_l', lambda w: round(w['half'] * A16) & 255), ('half_h', lambda w: round(w['half'] * A16) >> 8)):
+        s += f'.macro waves_{name}\n        dta ' + ','.join(str(f(w)) if w else '0' for w in sec) + '\n.endm\n'
     first = lambda c: [sum(c[:i]) for i in range(3)]
     s += f'EDGES = {sum(BATCH_E)}\nPOLYS = {sum(BATCH_P)}\n'
     s += f'LINE_PAGES = {LINE_ROWS // 256}\n'

@@ -27,7 +27,7 @@ for f in range(int(sys.argv[1]) * 50):
     n = r[L['RUN_IDX']]
     flash += r[L['FLASHQ']] > 0
     if n != last:
-        assert r[L['RT_THEME'] + last] == 8, last
+        assert r[L['RT_FLAGS'] + last] & 4, last
         now = []                    # (a single look may fall into the middle of a step)
         for _ in range(3):
             now.append(word('TICKS') - r[L['RT_TICKS'] + n] + r[L['RUN_LEFT']]); a.run_frames(1); flash += r[L['FLASHQ']] > 0

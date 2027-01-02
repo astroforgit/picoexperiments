@@ -62,7 +62,7 @@ z4      sta WINDOW,x            ; parameters
         sta WINDOW+$600,x
         inx
         bne z4
-        ldx #5                  ; the sheet of every sprite
+        ldx #14                 ; the sheet of every sprite
         lda #V_SPR>>16
 z5      sta ps_sh,x
         dex

@@ -36,7 +36,7 @@ X.solid = (half, rad, da) => outline.some(([x, y]) => {
 X.slices = (w, goal, rad, a) => {
   for (let i = 0; i < w.count; i++) if (X.solid(w.half, rad, a + goal + (i + .5) * Math.PI * 2 / w.count)) return true;
   return false };
-X.hit = (n, rad, a, dt) => B.sectors[X.at(n).kind] ? X.slices(B.sectors[X.at(n).kind], X.at(n).goal, rad, a) : X.at(n).hole ? !X.gate(X.at(n).gate, rad, a + X.at(n).goal) : hits(n, rad, a, dt);
+X.hit = (n, rad, a, dt) => X.at(n).meteors ? false : B.sectors[X.at(n).kind] ? X.slices(B.sectors[X.at(n).kind], X.at(n).goal, rad, a) : X.at(n).hole ? !X.gate(X.at(n).gate, rad, a + X.at(n).goal) : hits(n, rad, a, dt);
 X.hole1 = (g, rad, da) => {         // one hole with its middle at angle da
   if (!g.web) return one(g.depth, g.size, rad, da);
   const h = Math.PI / g.count;      // the field between two threads, outside of the cross thread
@@ -65,9 +65,9 @@ if (require.main === module) {
   out.toothHalves = [.225, .235, .25, .275, .3, .325, .35, .375, .4, .435]; out.tooth = sector('tooth', out.toothHalves);
   out.maze = ks.map(k => edge(d => X.one({ a: d, half: Math.PI - .62, style: 'wall' }, rad(k), 0)));
   out.gate = Object.fromEntries(X.gates.map((g, s) => [s, ks.map(k => edge(d => X.hole1(g, rad(k), d)))]));
-  out.gates = X.gates; out.bricks = B.bricks; out.brickWidth = ks.map(k => B.brickWidth(rad(k)));
-  out.route = route.map(({ hole, kind, lv, sign, goal, t, delay, speed, v0, base, slot, fall, ride, core, gate, warp, wave, coaster, bx, by, brick }) =>
-    ({ hole, kind, lv, sign, goal, t, delay, speed, v0, base, slot, fall, ride, core, gate, warp, wave, coaster, bx, by, brick }));
+  out.sectors = B.sectors; out.gates = X.gates; out.bricks = B.bricks; out.brickWidth = ks.map(k => B.brickWidth(rad(k)));
+  out.route = route.map(({ hole, kind, lv, sign, goal, t, delay, speed, v0, base, slot, fall, ride, core, gate, warp, wave, coaster, bx, by, brick, meteors, theme }) =>
+    ({ hole, kind, lv, sign, goal, t, delay, speed, v0, base, slot, fall, ride, core, gate, warp, wave, coaster, bx, by, brick, meteors, theme }));
   fs.writeFileSync(path.join(__dirname, '../gen/reference.json'), JSON.stringify(out));
   if (process.argv[2]) {
     for (const k of ['blade', 'wall', 'tooth']) out[k].forEach((r, i) => console.log(k, out[k + 'Halves'][i],

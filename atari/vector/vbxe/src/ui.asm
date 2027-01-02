@@ -227,16 +227,17 @@ p1_     sta ps_y+2
         lda #HIDDEN
         sta ps_y+1
         sta ps_y+2
-        ldx #2                  ; and the pilot
+        ldx #11                 ; the pilot and the bricks
         lda #0
 s1      sta ps_w+3,x
         sta ps_h+3,x
         dex
         bpl s1
+        ldx #11
         lda #HIDDEN
-        sta ps_y+3
-        sta ps_y+4
-        sta ps_y+5
+s2      sta ps_y+3,x
+        dex
+        bpl s2
         lda #0
         sta ps_w+1
         sta ps_w+2
@@ -503,7 +504,7 @@ s6      lda kmh,x
         jsr section
 ; two letters at most in a picture
 show    ldx #31
-        lda #2
+        lda #4
         sta tmpx
 d1      lda hudnew,x
         cmp hudnow,x
@@ -598,10 +599,18 @@ out_    cmp #6
         dta $2c
 turn    ldy #9
 say     ldx run_idx
-        lda rt_theme,x
+        lda rt_flags,x
+        and #4+16
+        beq say1
+        ldy #11
+        and #4
+        bne say2
+        ldy #13
+        bne say2
+say1    lda rt_theme,x
         cmp #7
         bcc say2
-        adc #2                  ; (C = 1) warp 10, wave 11
+        adc #2                  ; (C = 1) warp 10, roller coaster 12
         tay
 say2    lda sec_l,y
         sta p0
@@ -631,8 +640,8 @@ y2      lda practice
 y4      lda #0
 y3      sta hudnew+7
         rts
-sec_l   dta l(sec0),l(sec1),l(sec2),l(sec3),l(sec4),l(sec5),l(sec6),l(sec7),l(sec8),l(sec9),l(sec10),l(sec11),l(sec12)
-sec_h   dta h(sec0),h(sec1),h(sec2),h(sec3),h(sec4),h(sec5),h(sec6),h(sec7),h(sec8),h(sec9),h(sec10),h(sec11),h(sec12)
+sec_l   dta l(sec0),l(sec1),l(sec2),l(sec3),l(sec4),l(sec5),l(sec6),l(sec7),l(sec8),l(sec9),l(sec10),l(sec11),l(sec12),l(sec13)
+sec_h   dta h(sec0),h(sec1),h(sec2),h(sec3),h(sec4),h(sec5),h(sec6),h(sec7),h(sec8),h(sec9),h(sec10),h(sec11),h(sec12),h(sec13)
 sec0    dta d'    ETAP      '
 sec1    dta d'    GARD',PL_L,d'O    '
 sec2    dta d'   KARUZELA   '
@@ -644,6 +653,7 @@ sec7    dta d'   ',$5c,d' ',PL_S,d'RODEK   '
 sec8    dta d'   ',$5d,d' BRZEG    '
 sec12   dta d'    KOLEJKA   '
 sec11   dta d'     FALA     '
+sec13   dta d'    METEORY   '
 sec10   dta d'     WARP     '
 sec9    dta d'  ',$5e,d' OBR',PL_O,d'T ',$5f,d'   '
 .endp
@@ -749,11 +759,9 @@ hudcol  dta 0,0,4, 0,0,4, 240,248,255, 255,210,74       ; border; 1 background, 
         cmp theme
         beq same
         sta theme
-        cmp #7
-        bcc nowarp
         lda #SFX_WARP           ; a wave begins with the sound of the start
         ldx theme
-        cpx #7
+        cpx #7                  ; (of a warp: its own)
         beq snd
         lda #SFX_BEGIN
 snd
