@@ -346,6 +346,13 @@ class Machine:
     def s_do_critical_snes_nmi_chores(self): self.rts()
 
     def s_reset_2a03_audio(self): self.rts()
+    def s_music_command(self): self.rts()
+    def s_oam_dma(self): self.rts()       # end_frame takes the copy
+
+    def s_effect_apu_write(self):
+        # replaces the driver's self-modified STA $0Axx at $07B9
+        self.mem.ram[0x0A00 + self.mem.ram[0x07BA]] = self.cpu.a
+        self.rts()
 
     def s_convert_audio(self):
         self.rts()
