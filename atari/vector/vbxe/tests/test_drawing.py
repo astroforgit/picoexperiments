@@ -12,7 +12,7 @@ r[L['MARKSW']] = 0
 kinds = 'fan rim wall swing iris teeth split slalom maze pulse wide arch debris hole claw trio duo half quad star block meteors'.split()
 r[L['RUN_IDX']] = first; r[L['DEMO']] = 1
 a.run_frames(260)
-seen, bad, done = {}, [], set()
+seen, bad, done, sizes = {}, [], set(), []
 yy, xx = np.mgrid[:200, :256]
 while len(done) < count:
     a.run_frames(1)
@@ -32,17 +32,12 @@ while len(done) < count:
     here = part(.72, .9, 0, .09).mean()
     seen.setdefault(kind, []).append(round(float(here), 2))
     if kind in ('claw', 'trio', 'duo', 'half', 'quad', 'star', 'block'):                          # the bend of the tunnel may still move the wall aside
-        core = (pic & 0xd0) == 0x50                              # light, half as large as the closed middle
-        hub = None                                               # (also the light edge of a far one behind it)
-        if core.sum() > 30:
-            cx, cy = int(np.median(xx[core])), int(np.median(yy[core])); w = [cx, cx]
-            while core[cy, w[0] - 1]: w[0] -= 1
-            while core[cy, w[1] + 1]: w[1] += 1
-            high = [cy, cy]
-            while core[high[0] - 1, cx]: high[0] -= 1
-            while core[high[1] + 1, cx]: high[1] += 1
-            hub = np.hypot(xx - cx, yy - cy) < .6 * min(w[1] - w[0] + 1, high[1] - high[0] + 1)
-        if hub is None or (near | (pic >= 0x94) & (pic <= 0x97))[hub].mean() < .95: bad.append((n, kind, 'open in the middle'))
+        x, y, R_ = (int(a.vram[0x7e000 + L[k] - 0x9000 + L['D_NEAR']]) for k in ('PD_X', 'PD_Y', 'PD_R'))   # the closed middle
+        full = near | (pic >= 0x94) & (pic <= 0x97)
+        solid = max(full[np.hypot(xx - x - i, yy - y - j) < .8 * R_].mean()      # (perhaps of the next picture already: a few pixels beside it)
+                    for i in range(-5, 4, 2) for j in range(-4, 5, 2))
+        sizes.append(R_)
+        if R_ < 12 or solid < .95: bad.append((n, kind, 'open in the middle'))
     if kind != 'hole' and here > .6: bad.append((n, kind, round(float(here), 2)))
-print({k: len(v) for k, v in seen.items()}, 'wrong:', bad)
+print({k: len(v) for k, v in seen.items()}, 'hub', min(sizes, default=0), 'to', max(sizes, default=0), 'wrong:', bad)
 sys.exit(bool(bad))

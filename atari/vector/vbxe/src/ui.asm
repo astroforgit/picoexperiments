@@ -502,11 +502,19 @@ s6      lda kmh,x
         dex
         bpl s6
         jsr section
-; two letters at most in a picture
-show    ldx #31
-        lda #4
-        sta tmpx
-d1      lda hudnew,x
+; during the flight one letter a picture (each takes 3000 cycles), elsewhere four; the search goes round
+show    ldy #1
+        lda mode
+        cmp #1
+        beq sh1
+        ldy #4
+sh1     sty tmpx
+        lda #32
+        sta hudn
+d1      lda hudx
+        and #31
+        tax
+        lda hudnew,x
         cmp hudnow,x
         beq d2
         sta hudnow,x
@@ -532,11 +540,13 @@ col     sta tcol
         sta tdbl
         pla
         jsr putch
-        ldx tptr
+        dec hudx
         dec tmpx
         beq out
-d2      dex
-        bpl d1
+        bne d3
+d2      dec hudx
+d3      dec hudn
+        bne d1
 out     jmp par_bank
 kmh     dta d' KM/H'
 two     ldy #$10

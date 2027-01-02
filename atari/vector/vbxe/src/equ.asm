@@ -119,6 +119,14 @@ nacc    .ds 1
 elast   .ds 3                   ; edges, polygons used last time
 plast   .ds 3
 llast   .ds 1
+wlast   .ds 1
+wcount  .ds 1                   ; wires
+wrow    .ds 2
+wcol    .ds 1                   ; colour of the wires along a polygon, 0 none
+nx      .ds 1
+hudx    .ds 1                   ; where the search for changed letters goes on
+hudn    .ds 1
+wskip   .ds 1                   ; the side without one
 ; the way of the ship (the procedures take X = 0)
 run_idx .ds 1                   ; next obstacle
 run_left .ds 2                  ; ticks until it is reached
@@ -168,7 +176,7 @@ comon   .ds 1
 idle    .ds 1                   ; kosmotronik-demo.xex: pictures since somebody did something
 jumpto  .ds 1                   ; for tests: 1 = start, 2 = start and fly itself
 qlen    .ds 1
-queue   .ds 4
+queue   .ds 6
 oidx    .ds 1                   ; the obstacle that is drawn
 oz      .ds 2
 oticks  .ds 2

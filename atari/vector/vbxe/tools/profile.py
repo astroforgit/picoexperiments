@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Where does the time of a picture go?  profile.py [STAGE] [PICTURES]: cycles of every step of the main loop, and the
+"""Where does the time of a picture go?  profile.py [OBSTACLE] [PICTURES]: cycles of every step of the main loop, and the
 clocks of every blitter chain (a frame has 32760 cycles; the blitter gets about 235000 clocks in it)."""
 import sys
 import ctypes
@@ -7,9 +7,9 @@ from collections import defaultdict
 from look import game, start
 stage = int(sys.argv[1]) if len(sys.argv) > 1 else 0
 count = int(sys.argv[2]) if len(sys.argv) > 2 else 60
-a = start(game(), stage)
+a = start(game(), 0, nohit=1)
 L, m, r = a.L, a.m, a.mem.ram
-steps = 'LOOP PREPARE OBSTACLES EXPLOSION COMET_TRACK COMET SHIP STEP_ALL HUD THEME_STEP START_CHAIN WAIT_BLIT'.split()
+steps = 'LOOP PREPARE WIRES_BEGIN OBSTACLES WIRES_END BRICKS MARKS EXPLOSION SHIP STEP_ALL HUD THEME_STEP START_CHAIN WAIT_BLIT'.split()
 spent, worst, blits = defaultdict(int), defaultdict(int), defaultdict(list)
 # run from call to call: the main loop is a row of JSRs
 loop = L['LOOP']
@@ -20,6 +20,7 @@ def until(pc):
         if m.pc == pc:
             return
     raise SystemExit(f'never at ${pc:04x}')
+r[L['RUN_IDX']] = stage; a.run_frames(100)
 until(loop); m.stop_pc = -1
 calls, p = [], loop
 while p < L['STEP_ALL']:
@@ -46,10 +47,11 @@ while pics < count:
         spent[key] += d; worst[key] = max(worst[key], d)
         key, start_at = ops[pc], m.cycles
         if key == 'START_CHAIN': key = 'start %d' % m.x
-        if key in ('start 0', 'start 3', 'start 6', 'WAIT_BLIT'):
+        if key in ('start 0', 'start 3', 'start 6', 'start 9', 'start 12', 'WAIT_BLIT'):
             pass
     a.lib.run_to(ctypes.byref(m), loop, (ctypes.c_int * len(ops))(*ops), len(ops))
     if m.error: raise SystemExit(hex(m.error))
+print('late: %d of %d' % (sum(l > 2.4 * 35568 for l in lengths), len(lengths)))
 print('cycles a picture: mean %d worst %d' % (sum(lengths) / len(lengths), max(lengths)))
 for k in spent: print('%-14s mean %6d worst %6d' % (k, spent[k] / count, worst[k]))
 print('blitter clocks a picture: %d' % ((m.blit_clocks - c_clock) / count))

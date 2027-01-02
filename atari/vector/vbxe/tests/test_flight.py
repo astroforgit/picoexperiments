@@ -39,7 +39,7 @@ while a.frame - frame0 < frames:
 changed = np.flatnonzero(a.vram != before)
 ok = np.zeros(len(before), bool)
 for lo, hi in ((0, 0x20000), (0x3f000, 0x40000), (0x40000, 0x4fc01 + 0x100), (0x5f000, 0x60000), (L['V_HUD'], L['V_HUD'] + 0x1000),
-               (L['CHAIN_A'], L['V_THEMES']), (0x7e000, 0x7e800), (0x7f000, 0x80000)):
+               (L['CHAIN_A'], L['V_THEMES']), (0x7e000, 0x7e800), (0x7e900, 0x7ec02), (0x7f000, 0x80000)):
     ok[lo:hi] = True
 stray = changed[~ok[changed]]
 n = sum(gaps.values())

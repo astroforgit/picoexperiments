@@ -43,6 +43,9 @@ z3      lda bt_eend,x
         bpl z3
         lda #MAXLINES
         sta llast
+        sta wlast
+        lda #255
+        sta wskip
         lda $d014
         and #$0e
         sta ntsc
@@ -87,7 +90,13 @@ loop    jsr poll
         sta p_fb
         ldx #0
         jsr start_chain         ; tunnel and spokes, prepared already
+        jsr wires_begin
         jsr obstacles
+        jsr wires_end
+        ldx #9                  ; the lines once more, for the obstacles
+        jsr start_chain
+        ldx #12
+        jsr start_chain
         jsr bricks
         jsr ship
         lda #0

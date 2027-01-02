@@ -265,6 +265,10 @@ discw   = $0700                 ; (only now)
         sta queue
         lda queue+2
         sta queue+1
+        lda queue+3
+        sta queue+2
+        lda queue+4
+        sta queue+3
         dec qlen
         lda chains,x
         ldy #VB_BL0
@@ -295,6 +299,8 @@ no      rts
 chains  dta l(CHAIN_A),h(CHAIN_A),b(CHAIN_A>>16)
         dta l(CHAIN_C),h(CHAIN_C),b(CHAIN_C>>16)
         dta l(CHAIN_B2),h(CHAIN_B2),b(CHAIN_B2>>16)
+        dta l(CHAIN_W),h(CHAIN_W),b(CHAIN_W>>16)
+        dta l(CHAIN_B1),h(CHAIN_B1),b(CHAIN_B1>>16)
 
 ; xr,yr = centre + rad (already in setmul) at angle ang
 .proc polar
@@ -357,7 +363,7 @@ q3      clc                     ; 270-360: right and down
 .endp
 
 ; slk.slf = X / Y (X = width without sign, Y = height 1..255); sgn < 0: negative
-.proc slope
+.macro m_slope
         txa
         setmul
         tya
@@ -380,9 +386,7 @@ q3      clc                     ; 270-360: right and down
         bcc s1
         inx
 s1      stx slk
-        rts
-.endp
-
+.endm
 ; ------------------------------------------------------------ polygons
 
 ; X = batch: 0 the next obstacle, 1 and 2 those behind it
@@ -465,7 +469,7 @@ m3      dex
         sec
         lda t4
         sbc ytop
-        beq none
+        beq nope
         sta t4                  ; lines
         clc                     ; room for them, the polygon and its edges?
         adc rowp
@@ -475,17 +479,18 @@ m3      dex
         cpx rowend
         tay
         sbc rowend+1
-        bcs none
+        bcs nope
         lda ecount
         clc
         adc nv
         cmp eend
         beq fits
-        bcs none
+        bcs nope
 fits    lda pcount
         cmp pend
-        bcs none
-        txa                     ; rows after this polygon
+        bcc room
+nope    rts
+room    txa                     ; rows after this polygon
         pha
         tya
         pha
@@ -503,6 +508,13 @@ fits    lda pcount
         tya
         sta pp_h,x
         inc pcount
+        ldx ring                ; wires along its sides?  Not for light parts and not for the third obstacle
+        lda pcol
+        and #COL_D
+        beq w0
+        ldx #2
+w0      lda wirecol,x
+        sta wcol
         lda #0
         sta t3
 e1      ldx t3
@@ -510,8 +522,18 @@ e1      ldx t3
         sta xb
         lda vy,x
         sta yb
+        cpx wskip
+        bne e2
+        lda wcol                ; (the side between two halves)
+        pha
+        lda #0
+        sta wcol
         jsr edge
-        lda xb
+        pla
+        sta wcol
+        jmp e3
+e2      jsr edge
+e3      lda xb
         sta xa
         lda yb
         sta ya
@@ -525,11 +547,22 @@ e1      ldx t3
         sta rowp
 none    rts
 
+flat    lda wcol
+        beq none
+        lda pcol
+        pha
+        lda wcol
+        sta pcol
+        jsr wire
+        pla
+        sta pcol
+        rts
+
 ; from xa,ya to xb,yb.  Down: a right side, up: a left side.
 edge    sec
         lda yb
         sbc ya
-        beq none
+        beq flat
         bcc left
         sta t2
         lda ya
@@ -563,7 +596,7 @@ side    ror sgn                 ; C=0: negative -> bit 7 = 0
 pos     tax
         sty t4
         ldy t2
-        jsr slope
+        m_slope
         ldy ecount
         bit sgn
         bmi put
@@ -594,41 +627,124 @@ put2    sta pe_k,y
         adc t4                  ; (no carry from 4)
         sta pe_dm,y
         inc ecount
+        lda wcol
+        bne along
         rts
+; the wire along it, with the slope that is known already (see m_line)
+along   clc
+        lda wrow
+        adc t2
+        sta xr
+        lda wrow+1
+        adc #0
+        cmp #$f8+LINE_PAGES
+        bcs al9
+        sta yr
+        ldx wcount
+        cpx #MAXLINES
+        bcs al9
+        lda pe_f,y
+        sta pw_f,x
+        lda pe_k,y
+        sta pw_k,x
+        lda slk
+        sta pw_w,x
+        lda t4
+        beq al1
+        dec t0                  ; (a right side is 2 farther)
+        dec t0
+al1     lda t0
+        bit sgn
+        bmi al2
+        sec
+        sbc slk
+al2     sta pw_x,x
+        lda t1
+        sta pw_y,x
+        lda wrow
+        sta pw_dl,x
+        lda wrow+1
+        sta pw_dm,x
+        lda pe_h,y
+        sta pw_h,x
+        lda wcol
+        sta pw_c,x
+        lda xr
+        sta wrow
+        lda yr
+        sta wrow+1
+        inc wcount
+al9     rts
+wirecol dta 15,13,0
 .endp
 
 ; ------------------------------------------------------------ lines
 
-.proc lines_begin
+; The same lines are drawn twice a picture with their own parameters: pl (tunnel, spokes, speed lines), pw (wires of obstacles).
+.macro m_begin
         lda #0
-        sta lcount
-        sta lrow
+        sta :2
+        sta :3
         lda #$f8
-        sta lrow+1
+        sta :3+1
         rts
-.endp
-
-.proc lines_end
-        ldx lcount
+.endm
+.macro m_end
+        ldx :2
         txa
         pha
-l1      cpx llast
+l1      cpx :4
         bcs l2
         lda #0
-        sta pl_dl,x
-        sta pl_h,x
+        sta :1_dl,x
+        sta :1_h,x
         lda #$fc
-        sta pl_dm,x
+        sta :1_dm,x
         inx
         bne l1
 l2      pla
-        sta llast
+        sta :4
+        sec                     ; rows that are used * 21 + place of the control byte
+        lda :3+1
+        sbc #$f8
+        sta t1
+        lda :3
+        asl @
+        rol t1
+        asl @
+        rol t1                  ; 4
+        sta t0
+        ldx t1
+        clc
+        adc :3                  ; + 1
+        sta t2
+        txa
+        adc :3+1
+        sbc #$f8-1              ; (C = 0: less $f8)
+        sta t3
+        asl t0
+        rol t1
+        asl t0
+        rol t1                  ; + 16
+        clc
+        lda t0
+        adc t2
+        sta t2
+        lda t1
+        adc t3
+        sta t3
+        clc
+        lda t2
+        adc #<(B1_ROWS+20)
+        sta :1_e
+        lda t3
+        adc #>(B1_ROWS+20)
+        sta :1_e+1
         rts
-.endp
-
+.endm
 ; xa,ya - xb,yb in colour pcol; changes X, Y, t0-t2
-.proc line
-        lda lcount
+.macro m_line
+        lda :2
         cmp #MAXLINES
         bcs out
         sec
@@ -665,55 +781,127 @@ go      ror sgn
         adc #1
 pos     tax
         clc                     ; room?
-        lda lrow
+        lda :3
         adc t2
         sta xr
-        lda lrow+1
+        lda :3+1
         adc #0
         cmp #$f8+LINE_PAGES
         bcs out
         sta yr
         ldy t2
-        jsr slope
-        ldx lcount
+        m_slope
+        ldx :2
         lda slk                 ; width - 1
-        sta pl_w,x
+        sta :1_w,x
         bit sgn
         bmi p1_
         sec
         lda #0
         sbc slf
-        sta pl_f,x
+        sta :1_f,x
         lda #0
         sbc slk
-        sta pl_k,x
+        sta :1_k,x
         sec
         lda t0
         sbc slk
         jmp p2_
-p1_     sta pl_k,x
+p1_     sta :1_k,x
         lda slf
-        sta pl_f,x
+        sta :1_f,x
         lda t0
-p2_     sta pl_x,x
+p2_     sta :1_x,x
         lda t1
-        sta pl_y,x
-        lda lrow
-        sta pl_dl,x
-        lda lrow+1
-        sta pl_dm,x
+        sta :1_y,x
+        lda :3
+        sta :1_dl,x
+        lda :3+1
+        sta :1_dm,x
         ldy t2
         dey
         tya
-        sta pl_h,x
+        sta :1_h,x
         lda pcol
-        sta pl_c,x
+        sta :1_c,x
         lda xr
-        sta lrow
+        sta :3
         lda yr
-        sta lrow+1
-        inc lcount
+        sta :3+1
+        inc :2
         rts
+.endm
+.proc lines_begin
+        m_begin pl,lcount,lrow,llast
+.endp
+.proc lines_end
+        m_end pl,lcount,lrow,llast
+.endp
+.proc line
+        m_line pl,lcount,lrow,llast
+.endp
+.proc wires_begin
+        m_begin pw,wcount,wrow,wlast
+.endp
+.proc wires_end
+        m_end pw,wcount,wrow,wlast
+.endp
+.proc wire
+        m_line pw,wcount,wrow,wlast
+.endp
+; The same wire again, opposite the point cenx,ceny: it has the same slope.  Directly after wire.
+.proc twin
+        ldx wcount
+        beq out
+        cpx #MAXLINES
+        bcs out
+        clc
+        lda wrow
+        adc t2
+        sta xr
+        lda wrow+1
+        adc #0
+        cmp #$f8+LINE_PAGES
+        bcs out
+        sta yr
+        lda pw_f-1,x
+        sta pw_f,x
+        lda pw_k-1,x
+        sta pw_k,x
+        lda pw_w-1,x
+        sta pw_w,x
+        lda pw_h-1,x
+        sta pw_h,x
+        lda pw_c-1,x
+        sta pw_c,x
+        lda cenx                ; its upper end is opposite the lower end
+        asl @
+        sec
+        sbc xa
+        sec
+        sbc xb
+        clc
+        adc pw_x-1,x
+        sta pw_x,x
+        lda ceny
+        asl @
+        sec
+        sbc ya
+        sec
+        sbc yb
+        clc
+        adc pw_y-1,x
+        sta pw_y,x
+        lda wrow
+        sta pw_dl,x
+        lda wrow+1
+        sta pw_dm,x
+        lda xr
+        sta wrow
+        lda yr
+        sta wrow+1
+        inc wcount
+out     rts
 .endp
 
 ; A (signed) * Y / 256, signed

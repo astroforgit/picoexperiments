@@ -185,13 +185,13 @@ def star_list():
     return out
 
 
-def chain_a(rec=0x70000):
+def chain_a(rec=0x70000, stop=0x70000):
     """Space (black, a galaxy, stars) and the outlines of the rings."""
     ch = Chain(CHAIN_A)
     fb = par('p_fb', 1)
     n, caps = RINGS, RING_CAP
     total = 2 * sum(caps)
-    head_n = 44
+    head_n = 48
     sky = ch.base + size(head_n)
     st = [sky + size(3 + STARS * i) for i in range(7)]      # columns of blocks: 3 for x, 3 for y, drawing
     setup = st[6] + size(STARS)
@@ -202,6 +202,7 @@ def chain_a(rec=0x70000):
         at += size(2 * c)
     # the lines' parameters are read here too: then the 6502 may write those of the next picture very early
     head = line_scatter(ch, rec)
+    head += line_stop(ch.base + size(len(head)), stop)
 
     def ring(name, field, block):
         return bcb(src=par(name, n), ssx=0, ssy=1, dst=setup + size(block) + field, dsx=21, dsy=size(15), h=n, mask=255)
@@ -295,13 +296,33 @@ def edge_blocks(l_bank):
             bcb(dst=l_bank, mode=ADD)]
 
 
-def line_scatter(ch, rec):
+def line_scatter(ch, rec, p='pl_'):
     n = LINES
-    return [scatter(ch, 'pl_f', n, rec, SRC_MID, 126), scatter(ch, 'pl_k', n, rec + 21, SRC_MID, 126),
-            scatter(ch, 'pl_x', n, rec + 42, XOR_, 126), scatter(ch, 'pl_dl', n, rec, DST_LO, 126, 6),
-            scatter(ch, 'pl_dm', n, rec, DST_MID, 126, 6), scatter(ch, 'pl_h', n, rec, W_LO, 126, 6),
-            scatter(ch, 'pl_w', n, rec + 63, XOR_, 126), scatter(ch, 'pl_y', n, rec + 84, SRC_LO, 126),
-            scatter(ch, 'pl_c', n, rec + 105, XOR_, 126)]
+    return [scatter(ch, p + 'f', n, rec, SRC_MID, 126), scatter(ch, p + 'k', n, rec + 21, SRC_MID, 126),
+            scatter(ch, p + 'x', n, rec + 42, XOR_, 126), scatter(ch, p + 'dl', n, rec, DST_LO, 126, 6),
+            scatter(ch, p + 'dm', n, rec, DST_MID, 126, 6), scatter(ch, p + 'h', n, rec, W_LO, 126, 6),
+            scatter(ch, p + 'w', n, rec + 63, XOR_, 126), scatter(ch, p + 'y', n, rec + 84, SRC_LO, 126),
+            scatter(ch, p + 'c', n, rec + 105, XOR_, 126)]
+
+
+def line_stop(at, rows, p='pl_'):
+    """Four blocks from address at: the chain of lines ends behind the last row that is used (address of its control byte: pl_e)."""
+    src = par.names.get(p + 'e') or par(p + 'e', 2)
+    return column(rows, LINE_ROWS, CTRL, xor=COPY | 8, mask=0) + [
+        bcb(src=src, ssx=1, dst=at + size(3) + DST_LO, dsx=1, w=2, mask=255), bcb(dst=rows & 0xf0000)]
+
+
+def chain_w(base, rec, rows):
+    """The parameters of the wires of the obstacles for the same lines, which are computed and drawn once more."""
+    at = PAR + 0x900
+    for i, name in enumerate(('f', 'k', 'x', 'dl', 'dm', 'h', 'w', 'y', 'c')):     # four to a page, behind XDL
+        par.names['pw_' + name] = at + (i >> 2) * 256 + (i & 3) * LINES
+    ch = Chain(base)
+    par.names['pw_e'] = at + 3 * 256
+    ch.put(line_scatter(ch, rec, 'pw_'))
+    ch.put(line_stop(ch.at, rows, 'pw_'))
+    ch.end()
+    return ch
 
 
 def chain_b1(base):
@@ -314,7 +335,8 @@ def chain_b1(base):
     rec = base + size(head_n)
     col = rec + 126 * n
     first = col + size(2 * 5)
-    ch.rec = rec
+    ch.rec, ch.rows = rec, first
+    assert first >> 16 == first + size(cap) >> 16
     head = []
     # lines that are not used this time: y = 248, width 1
     head += [bcb(dst=Y, w=512, xor=248), bcb(dst=Y + 512, w=512, xor=248), bcb(dst=W, w=512), bcb(dst=W + 512, w=512)]
@@ -438,22 +460,35 @@ def line_colours(pair):
     return [(near * (1 - t) + far * t) * k for t, k in ((0, 1), (.3, .9), (.6, .78), (.85, .62), (1, .46))]
 
 
-def theme(pair):
-    """16 colours of space and tunnel, and the same seen through far and near obstacles."""
+# the walls by ART: near outline, far outline, glass
+WIRES = ['#ff6098 #ac2356 #2b0615', '#27ffd2 #139785 #04291f', '#ff7654 #b33a29 #2b0d08', '#52caff #2679b4 #071c30', '#ff8354 #b94630 #2e1008',
+         '#ff63bc #b52e79 #2d0820', '#ff6982 #b02e58 #2b0916', '#47ddff #217fa8 #062535', '#e990ff #9a42c5 #230c32', '#48ffd6 #159980 #062b24']
+NEARWIRE, FARWIRE = 15, 13                                  # colours of the lines (src/scene.asm: wirecol)
+
+
+def theme(pair, wires):
+    """16 colours of space and tunnel, and the same seen through far and near obstacles: glass, and its edges."""
     lines = line_colours(pair)
-    wall, sky, white = rgb(pair[2]), rgb(pair[3]), np.array([255, 255, 255.])
+    near, far, glass = (rgb(c) for c in wires.split())
+    sky, white = rgb(pair[3]), np.array([255, 255, 255.])
     tint = lambda c, k: np.array(c, float) * (1 - k) + sky * (sum(c) / sky.sum()) * k
     base = [np.zeros(3)] + [tint(c, k) for c, k in (((34, 30, 68), .7), ((80, 75, 130), .6), ((142, 136, 190), .4), ((232, 232, 252), .1))]
-    base += lines + [c * .36 for c in lines[:4]] + [np.array([245, 250, 255.]), lines[0]]
+    base += lines + [c * .36 for c in lines[:4]] + [np.array([245, 250, 255.]), np.zeros(3)]
     out = []
     for bits in range(8):
-        for b in base:
-            d, f, o = bits & 1, bits & 2, bits & 4
+        for i, b in enumerate(base):
+            d, f, o = bits & 1, bits & 2, bits & 4          # light edge, far obstacle, near obstacle
+            if i == FARWIRE:
+                b = np.zeros(3)
             v = b
             if f:
-                v = v * .3 + (wall * .6 + white * .22 if d else wall * .5 + sky * .1)       # (d: its edge)
+                v = far if d and not o else b * .65 + glass * 1.1
+                if i == FARWIRE:
+                    v = far
             if o:
-                v = b * .08 + (wall * .3 + white * .68 if d else wall * .95)
+                v = white * .85 + near * .15 if d else v * .4 + glass * 1.5
+            if i == NEARWIRE and (o or not f):              # (wires are seen a little beside their glass too)
+                v = near
             out.append(v)
     return np.clip(np.array(out), 0, 255).astype(np.uint8)
 
@@ -464,7 +499,7 @@ def flash(pair):
 
 
 BRICK_COLS = [0x94 + i for i in range(4)]
-BRICK_RGB = ['#260e28', '#94304a', '#ff6942', '#ffe29a']    # rocks (by ART), dark to light
+BRICK_RGB = ['#160d20', '#d33751', '#ff7950', '#ffe0c4']    # rocks (by ART), dark to light
 
 
 def brick_art(look, n):
@@ -704,19 +739,20 @@ def main():
     ref = json.loads(ref_file.read_text())
     a = chain_a()
     b1 = chain_b1(a.at)
-    a = chain_a(b1.rec)
+    a = chain_a(b1.rec, b1.rows)
     assert a.at == b1.base
     assert b1.at <= THEME_AT, hex(b1.at)
     c = chain_c(CHAIN_B2)
     b2 = chain_b2(c.at)
-    assert b2.at <= SKY[2][1], hex(b2.at)
+    w = chain_w(b2.at, b1.rec, b1.rows)
+    assert w.at <= SKY[2][1], hex(w.at)
     img, pal = sprite_art()
     route, info = route_tables(ref)
     (GEN / 'route.json').write_text(json.dumps(info))
     s = '; made by tools/gen.py\n'
     for k, v in par.names.items():
         s += f'{k} = ${0x9000 + v - PAR:04x}\n'
-    for k, v in dict(CHAIN_A=a.base, CHAIN_B1=b1.base, CHAIN_B2=b2.base, CHAIN_C=c.base, V_TM=TM, V_DX=DX, V_DY=DY, V_RAMP=RAMP, V_SPR=SPR,
+    for k, v in dict(CHAIN_A=a.base, CHAIN_B1=b1.base, CHAIN_B2=b2.base, CHAIN_C=c.base, CHAIN_W=w.base, B1_ROWS=b1.rows, V_TM=TM, V_DX=DX, V_DY=DY, V_RAMP=RAMP, V_SPR=SPR,
                      V_HUD=HUD, V_PAR=PAR, V_XDL=XDL, V_THEMES=THEME_AT, V_FLASH=FLASH_AT, NLAYERS=LAYERS, NRINGS=RINGS, MAXLINES=LINES, NCOMET=COMET,
                      NDISCS=len(B2CAP), D_FAR2=D_FAR2, D_FAR1=D_FAR1, D_NEAR=D_NEAR, RADIUS0=R0, STEPS=ref['steps'], C_OUTLINE=C_OUTLINE, TXT_FRAME=TEXT_COLS[0],
                      TXT_BACK=TEXT_COLS[1], TXT_WHITE=TEXT_COLS[2], TXT_BLUE=TEXT_COLS[3], TXT_GOLD=TEXT_COLS[4]).items():
@@ -738,13 +774,13 @@ def main():
     t += dta('bt_r', [ROWS + a for a in first(BATCH_R)], True) + dta('bt_rend', [ROWS + a + b for a, b in zip(first(BATCH_R), BATCH_R)], True)
     t += dta('shipy', [100 + round(R0 * .92 * k / ref['steps']) for k in range(ref['steps'] + 1)])
     (GEN / 'rules.asm').write_text(t)
-    themes = [theme(c) for c in THEMES]
+    themes = [theme(c, w) for c, w in zip(THEMES, WIRES)]
     # load-time stream: see src/load.asm
     stream = []
     def raw(addr, data):
         for i in range(0, len(data), 2048):
             stream.append(struct.pack('<BHBH', 1, addr + i & 0xffff, addr + i >> 16, len(data[i:i + 2048])) + data[i:i + 2048])
-    for ch in (a, b1, c, b2):
+    for ch in (a, b1, c, b2, w):
         at = ch.base
         for p in ch.parts:
             raw(at, bytes(p[1]))

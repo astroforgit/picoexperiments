@@ -40,9 +40,10 @@ chains that wait in the queue. Result: 25 pictures a second on PAL, all in 256 x
 
 | chain | draws |
 |---|---|
-| A | black, the far picture (128 x 76), 64 stars, 9 rings as outlines with light around them, 48 spokes, speed lines |
+| A | black, the far picture (128 x 76), 64 stars, 9 rings as outlines with light around them, 42 spokes, speed lines |
 | C | the four marks at the next opening; after a crash the explosion |
-| B2 | three obstacles (polygons and discs), ship, logo, panel |
+| W, B1 | W copies the parameters of the obstacles' wires, then the line part of A (B1) runs once more for them |
+| B2 | three obstacles (polygons and discs), rocks, ship, logo, panel |
 
 - **Stars** are turned and brought closer by the blitter too: page `f` of the slope table holds `f * i`, so that one
   byte per layer, size times cosine, turns 16 stars. The 6502 only calculates two products for each layer.
@@ -50,6 +51,9 @@ chains that wait in the queue. Result: 25 pictures a second on PAL, all in 256 x
 - **Obstacles** are single bits over the picture ($40 near, $10 its light, $20 far). The palette mixes them with what
   is behind, therefore the tunnel shines through without any extra drawing. $20 and $10 together are the thin light
   edge of a far ring or plate.
+- **Walls are glass with neon wires**, in the style of the tunnel. The palette turns the bits into tinted glass (`WIRES` in
+  `tools/gen.py`: near line, far line and glass of every theme). The wires along the sides use the slopes that the filled
+  polygon needs anyway; a rim or hub has a centre, so opposite sides share one calculation (`twin`).
 - **The pulse of light** that runs along the tunnel is one changed colour a picture.
 
 `tools/gen.py` makes the chains, `src/engine.asm` has the 6502 side, `src/scene.asm` decides what is in a picture.
@@ -87,7 +91,7 @@ and collisions do not take part in it, so it confuses the eye but is fair.
 
 Single **rocks** (`bricks`, `brick`) also fly between walls where there is time: never in a warp, and only in front of the
 closed part of the next wall. All rocks come at twice the speed of the tunnel, and touching one ends the flight. They are
-sprites in twelve sizes and three turns (`art/meteors.png`).
+wire polyhedra, sprites in twelve sizes and three turns (`art/meteors.png`).
 If chosen on the title, four marks show the nearest safe opening of the next obstacle: gold, and white when the ship will pass.
 Change the numbers there and build again; drawing, collisions and tests follow.
 
@@ -119,7 +123,7 @@ the real collisions, until somebody presses fire (a game of one's own) or ESC (t
 
 ## Sources
 
-Rules and idea: the browser prototype Orbita. Title (`art/title-source-art.png`, `art/title-logo-art.png`), ship, meteors, the far pictures, the colours and two of the waves: ART (`art/`, see
+Rules and idea: the browser prototype Orbita. Title (`art/title-source-art.png`, `art/title-logo-art.png`), ship, meteors, the look of the wire walls (`../art-wire`), the far pictures, the colours and two of the waves: ART (`art/`, see
 `../channel`). The music (`music/orbita.py`) was written for this game with the repository's `makeatarimusic`;
 its instruments come from the RMT module `ingame1.rmt` of the example `gacek`.
 `tools/title.py` makes the pixels of the title (`title-logo.png`, `title-pilot.png`). An earlier design with a cosmonaut from

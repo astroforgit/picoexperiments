@@ -487,6 +487,10 @@ l1      stx tmpx
         tay
         lda spokecol,y
         sta pcol
+; (the same as line, but faster; that one only where its check for room is needed)
+        lda lrow+1
+        cmp #$f8+LINE_PAGES-1
+        bcc fast
         lda ringx,x
         sta xa
         lda ringy,x
@@ -496,19 +500,99 @@ l1      stx tmpx
         lda ringy+16,x
         sta yb
         jsr line
+        jmp next
+fast    ldy lcount
+        sec
+        lda ringy+16,x
+        sbc ringy,x
+        bcs down
+        eor #$ff
+        adc #1
+        sta t2                  ; height
+        lda ringy+16,x
+        sta pl_y,y
+        lda ringx+16,x
+        sta t0
+        sec
+        lda ringx,x
+        sbc t0
+        jmp side
+down    bne d1
+        lda #1
+d1      sta t2
+        lda ringy,x
+        sta pl_y,y
+        lda ringx,x
+        sta t0
+        sec
+        lda ringx+16,x
+        sbc t0
+side    bcs right
+        eor #$ff
+        adc #1
+        tax
+        ldy t2
+        m_slope
+        ldy lcount
+        txa
+        sta pl_w,y              ; width - 1
+        sec
+        lda #0
+        sbc slf
+        sta pl_f,y
+        lda #0
+        sbc slk
+        sta pl_k,y
+        sec
+        lda t0
+        sbc slk
+        jmp both
+right   tax
+        ldy t2
+        m_slope
+        ldy lcount
+        txa
+        sta pl_w,y
+        sta pl_k,y
+        lda slf
+        sta pl_f,y
+        lda t0
+both    sta pl_x,y
+        lda lrow
+        sta pl_dl,y
+        clc
+        adc t2
+        sta lrow
+        lda lrow+1
+        sta pl_dm,y
+        adc #0
+        sta lrow+1
+        lda t2
+        sbc #0                  ; (C = 0: less 1)
+        sta pl_h,y
+        lda pcol
+        sta pl_c,y
+        inc lcount
+next    ldx tmpx
+        txa
+        lsr @
+        bcs l2
         jsr poll
         ldx tmpx
+        cpx #48                 ; far away every second one is enough
+        bcc l2
         inx
+l2      inx
         txa
         and #15
         cmp #12
-        bne l1
+        jcc l1
         txa
         clc
         adc #4
         tax
         cpx #64
-        bne l1
+        jne l1
         jsr streaks
         jmp lines_end
 .endp
@@ -852,8 +936,12 @@ fwall   lda okind
         lda ring
         bne f9
         ldy #D_NEAR+1
-        lda #HUB/2
-        jmp disc_mid
+        lda #HUB/6
+        jsr disc_mid
+        lda #HUB
+        jsr eight
+        lda #15
+        jmp loop_
 fopen   cpx #0
         bne fw1
         ldy #D_NEAR+1           ; light inner edge
@@ -1169,6 +1257,8 @@ wedge   lda half+1
         lda p0+1
         sbc half+1
         sta p0+1
+        lda #0
+        sta wskip
         jsr slice
         clc
         lda p0
@@ -1186,7 +1276,11 @@ wedge   lda half+1
         sta p0+1
         lda #0
         sta nv
+        lda #1
+        sta wskip
         jsr slice
+        lda #255
+        sta wskip
         pla
         sta half+1
         pla
@@ -1205,7 +1299,9 @@ slice   lda cenx
         jsr long
         ldx ring                ; number of chords from the width
         beq s1
-        ldx #4
+        ldy chordset-1,x
+        tya
+        tax
 s1      lda half+1
         cmp #$0c
         bcc s2
@@ -1278,7 +1374,8 @@ lg1     lda cenx,x
         bpl lg1
 lg9     rts
 atship  dta MIDX,MIDY,RADIUS0
-chords  dta 2,4,6,8, 2,2,4,6
+chords  dta 2,4,6,8, 2,2,4,6, 2,2,2,4     ; the next obstacle, the second, the third
+chordset dta 4,8
 
 ; ------------------------------------------------------------ gate: a plate with a hole
 gate    jsr gateport
@@ -1305,7 +1402,10 @@ plate2  ldx ring
         ldy bodydisc,x
         lda #255
         jsr disc_mid
-        ldx ring
+        lda ring
+        bne g0
+        jsr rim
+g0      ldx ring
         lda holedisc,x
         sta part                ; next disc
         ldx oslot
@@ -1502,7 +1602,11 @@ markd   cmp #3
 md1     sta mkd
         rts
 ; around xr,yr, A/256 of the tunnel
-octagon tay
+octagon jsr eight
+        lda #COL_O|COL_D
+        sta pcol
+        jmp polygon
+eight   tay
         lda rad
         setmul
         mulhi
@@ -1526,9 +1630,83 @@ oc1     lda ocx,x
         bpl oc1
         lda #8
         sta nv
-        lda #COL_O|COL_D
+        rts
+; a wire in colour A around the corners vx, vy; the second half of them lies opposite the first half
+loop_   sta pcol
+        ldx nv
+        txa
+        lsr @
+        sta nv
+        lda vx-1,x
+        sta xa
+        lda vy-1,x
+        sta ya
+        ldx #0
+lo1     stx nx
+        lda vx,x
+        sta xb
+        lda vy,x
+        sta yb
+        jsr wire
+        jsr twin
+        ldx nx
+        lda vx,x
+        sta xa
+        lda vy,x
+        sta ya
+        inx
+        cpx nv
+        bne lo1
+        rts
+; the plate: twelve corners around it, which turn with the tunnel, and three wires across it
+rim     lda angle
+        sta ang
+        lda angle+1
+        sta ang+1
+        lda rad
+        setmul
+        inc ring                ; (0 would be the ring at the ship)
+        lda #80
+        sta part
+        lda #3
+        sta stepa
+        jsr tunnel.c1
+        dec ring
+        lda #15
         sta pcol
-        jmp polygon
+        ldx #5
+ri1     stx nx
+        lda ringx+80,x
+        sta xa
+        lda ringy+80,x
+        sta ya
+        lda ringx+81,x
+        sta xb
+        lda ringy+81,x
+        sta yb
+        jsr wire
+        jsr twin
+        dec nx
+        ldx nx
+        bpl ri1
+        lda #13
+        sta pcol
+        ldx #4
+ri2     stx nx
+        lda ringx+80,x
+        sta xa
+        lda ringy+80,x
+        sta ya
+        lda ringx+86,x
+        sta xb
+        lda ringy+86,x
+        sta yb
+        jsr wire
+        ldx nx
+        dex
+        dex
+        bpl ri2
+        rts
 ; Y + part A: 0 t0, 1 t1, $80 -t0, $81 -t1
 ocadd   sty t2
         asl @
