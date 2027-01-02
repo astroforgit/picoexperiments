@@ -405,10 +405,10 @@ hd_1    ldy e_dir,x
         clc
         adc #HERO_N
 hd_2    sta hd_i
-        sta si                  ; black behind him, on the fields
-        lda #BANK_SHAD
+        lda #BANK_SHAD          ; plain floor behind him, on the fields
         sta sb
         lda #0
+        sta si
         sta sf
         lda adx
         and #6

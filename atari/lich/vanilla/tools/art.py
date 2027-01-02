@@ -140,12 +140,10 @@ def sprite(cells, level):
     return pack(points) + pack(mask)
 
 
-def shadow(cells):
-    """64 bytes: the black shape behind the players of the hero, one point wider all around."""
-    big = tall(cells)
-    on = lambda x, y: 0 <= x < 8 and 0 <= y < 16 and big[y * 8 + x]
-    mask = [3 if on(x, y) or on(x - 1, y) or on(x + 1, y) or on(x, y - 1) or on(x, y + 1) else 0 for y in range(16) for x in range(8)]
-    return bytes(32) + pack(mask)
+def ground():
+    """64 bytes: a field of plain floor behind the players of the hero.  It hides what he stands on,
+    which would show through the gaps of the figure; a black edge would be cut off at the field."""
+    return pack([1] * 128) + pack([3] * 128)
 
 
 def mirrored(data):
