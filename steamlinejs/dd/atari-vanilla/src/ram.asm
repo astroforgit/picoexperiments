@@ -316,8 +316,71 @@ de_x    ldx #0
         ldy #0
         rts
 
+; ---- START pauses the game, and a still picture looks like a crash: PAUSE
+; instead of TIME and its number (the original shows nothing)
+pause_sign
+        sta pause_on
+        lda VMADDL
+        pha
+        lda VMADDH
+        pha
+        lda pw_val
+        pha
+        ldy hud_nt
+        lda nt_page4,y
+        ora #3
+        sta pz_ld+2
+        tya
+        asl
+        asl
+        ora #$23
+        sta VMADDH
+        ldx #7
+        lda pause_on
+        beq pz_1
+pz_ld   lda $FF6D,x
+        sta pz_old,x
+        dex
+        bpl pz_ld
+pz_1    lda pz_old
+        cmp #$E3                ; no T of TIME: no status lines here
+        bne pz_x
+        ldx #7
+pz_2    stx pz_i
+        txa
+        clc
+        adc #$6D
+        sta VMADDL
+        lda pz_old,x
+        ldy pause_on
+        beq *+5
+        lda pz_text,x
+        sta pw_val
+        jsr ppu_store
+        ldx pz_i
+        dex
+        bpl pz_2
+        lda pause_on
+        bne pz_x
+        sta pz_old
+pz_x    pla
+        sta pw_val
+        pla
+        sta VMADDH
+        pla
+        sta VMADDL
+        rts
+pause_on dta 0
+pz_i    dta 0
+pz_old  dta 0,0,0,0,0,0,0,0
+pz_text dta 0,$DF,$D0,$E4,$E2,$D4,0,0
+
 ; ---- draw a picture if there is something new
-picture lda pending
+picture lda paused
+        cmp pause_on
+        beq *+5
+        jsr pause_sign
+        lda pending
         bne pi_x
         lda PPU_MASK_STATE
         and #8

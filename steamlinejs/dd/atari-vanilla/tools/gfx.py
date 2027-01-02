@@ -117,8 +117,28 @@ def charset(bank):
     return bytes(out)
 
 
+# The factory (sheet 17): the conveyor belt and the wall behind the pit share
+# the three colours of a strip. The belt has two, which move, and black; the
+# wall has the third, which stands still, with a black rail
+BELT = 0x79, 0x7A, 0x7B, 0x7D, 0x7E, 0x89, 0x8A, 0x8B, 0x8D, 0x8E
+RAIL = 0xA0, 0xA1, 0xA2
+
+
+def without(t, colour):
+    return [0 if v == colour else v for v in t]
+
+
+def bg_picture(bank, n):
+    t = CHR[bank][n]
+    if bank == 17 and n in BELT:
+        return [sum((v >> s & 3) % 3 << s for s in (0, 2, 4, 6)) for v in bg_tile(without(t, 3))]
+    if bank == 17 and n in RAIL:
+        t = without(t, 2)
+    return letter(t, n) or bg_tile(t)
+
+
 def bg_set(bank):
-    tiles = [letter(t, n) or bg_tile(t) for n, t in enumerate(CHR[bank])]
+    tiles = [bg_picture(bank, n) for n in range(256)]
     return (by_line(tiles), charset(bank), bytes(weight(t, 1) << 4 | weight(t, 2) for t in CHR[bank]),
             bytes(weight(t, 3) for t in CHR[bank]))
 

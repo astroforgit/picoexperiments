@@ -56,6 +56,8 @@ mflat   = $03
         lda my+1
         sbc $DE
         sta my+1
+        bpl *+3
+        rts                     ; deep in a pit: below the picture
         lda #<($EC-128)
         sec
         sbc my

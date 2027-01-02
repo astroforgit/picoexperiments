@@ -1134,14 +1134,18 @@ ob_0    cpx #31
         bpl ob_2
 ob_1    ldy #6
         jsr bg_call
-        lda bg_bank             ; the cave: the game swaps the light and the dark
-        cmp #21                 ; colour of the waterfall all the time. The wall
-        bne ob_2                ; and the figures must not take part in it
         lda band_p
         and #3
         cmp #2
         bne ob_2
-        lda band_p
+        lda bg_bank
+        cmp #17                 ; the factory: two moving colours for the belt,
+        bne ob_3                ; the third for the wall behind the pit: BELT in
+        lda #$3A                ; tools/gfx.py
+        sta band_p
+ob_3    cmp #21                 ; the cave: the game swaps the light and the dark
+        bne ob_2                ; colour of the waterfall all the time. The wall
+        lda band_p              ; and the figures must not take part in it
         eor #3                  ; palette 2 -> 1
         sta band_p
 ob_2

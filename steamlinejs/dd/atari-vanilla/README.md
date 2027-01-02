@@ -44,6 +44,11 @@ Fire or START opens the menu and starts the game. Player 2 uses joystick 2.
   and legs share a player and keep their colours.
 - A blow can be shorter than a picture takes. Its pose is then drawn in the next
   picture, so a punch or kick may be seen up to a tenth of a second late.
+- The conveyor belt of the factory (mission 0-1) has two blues
+  and black instead of three blues, so that the wall behind the pit keeps its
+  brown.
+- The word PAUSE stands in the status line while the game is paused; the
+  original shows nothing.
 - The waterfall in the cave (2-2) stands still: its changing colours would
   also change the wall and the figures.
 - The energy bar and other status symbols are white.

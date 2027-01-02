@@ -31,7 +31,7 @@ class Bot(Atari):
         m, px, py = self, self[0x5A] | self[0x62] << 8, self[0x72] | self[0x7A] << 8
         best = None
         for k in range(1, 8):
-            if m[0x4A + k] & 0x80 and m[0x3B4 + k]:
+            if m[0x4A + k] & 0x80 and m[0x427 + k] & 0x80:   # (one without energy still needs a last blow)
                 dx, dy = (m[0x5A + k] | m[0x62 + k] << 8) - px, (m[0x72 + k] | m[0x7A + k] << 8) - py
                 if best is None or abs(dx) + abs(dy) < best[0]:
                     best = abs(dx) + abs(dy), dx, dy

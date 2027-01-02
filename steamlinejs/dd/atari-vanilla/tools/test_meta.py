@@ -63,7 +63,7 @@ def setup(mem, obj, g, f, flip, rnd, near):
     mem[0:0x100] = bytes(rnd.randrange(256) for _ in range(256))
     mem[0x49], mem[0x503], mem[0x32] = obj, 0xFC, 0
     mem[0x9A + obj], mem[0xA2 + obj], mem[0xD2 + obj] = g, f | flip << 7, rnd.choice((0, 1, 2, 3, rnd.randrange(64)))
-    x, y = rnd.randrange(-40, 300) if near else 128, rnd.randrange(-20, 260) if near else 80
+    x, y = rnd.randrange(-40, 300) if near else 128, rnd.randrange(0, 260) if near else 80
     mem[0x8A + obj] = mem[0x92 + obj] = mem[0xDB] = mem[0xDC] = mem[0xDD] = mem[0xDE] = mem[0x39] = 0
     mem[0x5A + obj], mem[0x62 + obj] = x & 255, x >> 8 & 255
     mem[0x72 + obj], mem[0x7A + obj] = y & 255, y >> 8 & 255
