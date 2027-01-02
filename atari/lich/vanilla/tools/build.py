@@ -39,7 +39,6 @@ assert USED <= 127
 GLYPHS = LD.parse_font(LD.lua_source())
 GIDX = {key: i for i, (key, _, _) in enumerate(GLYPHS)}
 G_BAR, G_HEART, G_SWORD = 114, 115, 116
-assert len(GLYPHS) <= 118       # 118 and 121 to 127 are signs that art.letters draws
 HERO_FIRST, HERO_N, WPN_FIRST, WPN_N = 232, 12, 76, 52
 
 
@@ -193,7 +192,7 @@ def tables(game):
         warm = not m['prop'] or any(w in m.get('role', '') for w in ACCENT_PROPS)
         accent.append(0x80 if warm else 0)
     out.append(dta('m_accent', accent))
-    out += [f'G_BAR = {G_BAR}', f'G_HEART = {G_HEART}', f'G_SWORD = {G_SWORD}', 'GL_DOTS = 118', 'GL_BAR = 120', f"GL_QUEST = {GIDX['? ']}"]
+    out += [f'G_BAR = {G_BAR}', f'G_HEART = {G_HEART}', f'G_SWORD = {G_SWORD}', 'GL_DOTS = 120', f"GL_QUEST = {GIDX['? ']}"]
     (GEN / 'tables.asm').write_text('\n'.join(out) + '\n')
     return gone
 

@@ -305,35 +305,7 @@ de_ind  ldx de_e
         lda e_hp,x
         beq de_r
         bmi de_r
-        cmp e_hpmax,x           ; wounded: a bar at its feet, 1 to 7 points long
-        bcs de_nb
-        sta zt
-        lda e_fl,x
-        and #F_PROP
-        bne de_nb
-        sta zt+1                ; health * 8 / full health
-        ldy #3
-de_b1   asl zt
-        lda zt
-        cmp e_hpmax,x
-        bcc de_b2
-        sbc e_hpmax,x
-        sta zt
-de_b2   rol zt+1
-        dey
-        bne de_b1
-        lda zt+1
-        bne de_b3
-        lda #1                  ; (a little is never nothing)
-de_b3   ora #GL_BAR
-        sta si
-        lda #BANK_GLYPH
-        sta sb
-        sty sf
-        jsr de_pos
-        jsr place
-        ldx de_e
-de_nb   ; "?" when confused, "..." when it cannot move
+        ; "?" when confused, "..." when it cannot move
         ldy #GL_DOTS
         lda e_para,x
         bne de_i2
