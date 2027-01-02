@@ -320,7 +320,7 @@ def main():
     pages = art.sheet()
     lairs = LR.drawn()
     for floor in range(1, 13):
-        store('LAIR', art.lair_bank(lairs[floor], pages), floor - 1)
+        store('LAIR', art.lair_bank(lairs[floor], pages, floor), floor - 1)
     for p, cells in enumerate(pages):
         block = []
         for n, one in enumerate(cells):
@@ -335,7 +335,6 @@ def main():
             for n in range(HERO_N)]
     wpn = [art.players(pages[0][WPN_FIRST + n], {6, 7, 13, 12, 5}, {4, 2, 8, 9, 3}) for n in range(WPN_N)]
     store('HERO', b''.join(hero + [art.players_mirrored(d) for d in hero] + wpn + [art.players_mirrored(d) for d in wpn]))
-    store('SHAD', art.ground())
     for floor in range(1, 13):                          # fields that look the same share a slot
         at = (AT['LAIR'] + floor - 1) * BANK
         lit = [bytes(rom[at + n * 32:at + n * 32 + 32]) for n in range(64)]

@@ -10,6 +10,8 @@ Everything starts from the same sources (../art-exchange, the sprite sheets in .
 from functools import lru_cache
 from pathlib import Path
 import hashlib
+import json
+import os
 import pickle
 import sys
 import numpy as np
@@ -79,6 +81,22 @@ LAIR_COLOURS = [
     (0xc0, 0xdc, 0xd4, 0x28),   # 11 zapomnisko
     (0x70, 0x1c, 0x74, 0x36),   # 12 czarnodwor
 ]
+LAIR_DIR = Path(os.environ.get('LAIRS', ART / 'vanilla/lairs'))   # floors drawn for this version; the others are converted
+
+
+def drawn(floor):
+    """The folder with the pictures drawn for this floor, if there is one."""
+    return next(iter(p.parent for p in LAIR_DIR.glob(f'{floor}-*/tiles.png')), None)
+
+
+def _drawn_colours():
+    for floor in range(1, 13):
+        if drawn(floor):
+            col = json.loads((drawn(floor) / 'colours.json').read_text())
+            LAIR_COLOURS[floor - 1] = tuple(int(col[k], 16) for k in ('dark', 'light', 'middle', 'accent'))
+
+
+_drawn_colours()
 FLOORS = [1, 2, 3, *range(32, 37), *range(37, 44)]
 WALLS = range(48, 64)
 UNDERLAY = {*range(4, 16), *range(21, 32), 46, 47, *range(64, 76), *range(80, 92)}
@@ -140,10 +158,10 @@ def sprite(cells, level):
     return pack(points) + pack(mask)
 
 
-def ground():
+def hero_ground(field):
     """64 bytes: a field of plain floor behind the players of the hero.  It hides what he stands on,
     which would show through the gaps of the figure; a black edge would be cut off at the field."""
-    return pack([1] * 128) + pack([3] * 128)
+    return field + pack([3] * 128)
 
 
 def mirrored(data):
@@ -159,8 +177,28 @@ def over(field, thing):
     return bytes(f & ~m & 255 | p for f, p, m in zip(field, thing[:32], thing[32:]))
 
 
-def lair_bank(lair, pages):
-    """A bank: 128 fields of 32 bytes, then sprites of 64 bytes (64..: the tops of the tall things)."""
+def drawn_pictures(floor):
+    """The pictures of a floor drawn for this version: {tile: 32 bytes}, two decorations of an upper and
+    a lower sprite, {number of a tall thing's half: sprite}.  The points are used as they are."""
+    colours = [(0, 0, 0)] + [PALETTE[c // 2] for c in LAIR_COLOURS[floor - 1][:3]]
+    file = lambda name: Image.open(drawn(floor) / name).convert('RGBA')
+
+    def field(im, x, y):
+        return pack([colours.index(p[:3]) if p[3] else 0 for p in im.crop((x, y, x + 8, y + 16)).getdata()])
+
+    def thing(im, x, y):
+        return field(im, x, y) + pack([3 if p[3] else 0 for p in im.crop((x, y, x + 8, y + 16)).getdata()])
+    tiles, decor, props = file('tiles.png'), file('decor.png'), file('props.png')
+    halves = {}
+    for i, (top, base) in enumerate(zip(LR.TOPS, LR.BASES)):
+        halves[top], halves[base] = thing(props, i * 8, 0), thing(props, i * 8, 16)
+    return ({n: field(tiles, c * 8, r * 16) for r, row in enumerate(LR.ROWS) for c, n in enumerate(row)},
+            [(thing(decor, k * 8, 0), thing(decor, k * 8, 16)) for k in (0, 1)], halves)
+
+
+def lair_bank(lair, pages, depth):
+    """A bank: 128 fields of 32 bytes, then sprites of 64 bytes (64..67: the tops of the tall things,
+    68: the floor behind the hero)."""
     lit, tiles = lair['lit'], lair['tiles']
     value = lambda n: [lum(lit[c]) if c else 0 for c in tiles[n]]
     walls = sorted(v for n in WALLS for v in value(n))
@@ -183,6 +221,10 @@ def lair_bank(lair, pages):
     for n in (16, 17):
         out[n] = pack([(0, 1, 3, 2)[sum(v > c for c in cut)] for v in doubled(value(n))])
     base = pack([1] * 128)
+    fields, decor, halves = drawn_pictures(depth) if drawn(depth) else ({}, [], {})
+    if fields:
+        out[:64] = [fields.get(n, bytes(32)) for n in range(64)]
+        base = fields[1]
 
     def own(n):                             # colours of this lair: levels by brightness
         cells = tiles[n]
@@ -197,17 +239,17 @@ def lair_bank(lair, pages):
         if n in UNDERLAY:
             src = same.get(n, n)
             if src in LR.BASES:
-                thing = own(src)
+                thing = halves.get(src) or own(src)
             else:
                 cells = pages[0][n]
                 thing = sprite(cells, levels(cells))
             out[n] = over(base, thing)
     for i, n in enumerate(DECOR_OF):
         for kind in (0, 1):
-            out[DECOR_CODE + 2 * i + kind] = over(out[n], own(LR.DECOR[kind * 2 + (i > 1)]))
+            out[DECOR_CODE + 2 * i + kind] = over(out[n], decor[kind][i > 1] if decor else own(LR.DECOR[kind * 2 + (i > 1)]))
     data = b''.join(out)
-    tops = b''.join(own(n) for n in LR.TOPS)
-    return (data + tops).ljust(8192, b'\0')
+    tops = b''.join(halves.get(n) or own(n) for n in LR.TOPS)
+    return (data + tops + hero_ground(base)).ljust(8192, b'\0')
 
 
 # ---------------------------------------------------------------- the hero and the weapons

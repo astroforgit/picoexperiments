@@ -54,8 +54,11 @@ for floor in (1, 4, 9, 12):
     a.run(3)
     select(tab=floor == 4)
     assert a['vmode'] == 1, f'floor {floor}: no map'
+    a.until(lambda m: m['vdma'] != 0, 60)               # the screen stays off until the map is drawn
+    assert a['vdma'], f'floor {floor}: the screen stays off'
     bits = [[a.mem[0x8c00 + y * 32 + x // 4] >> 6 - x % 4 * 2 & 3 for x in range(128)] for y in range(32)]
-    assert bits == want, f'floor {floor}: the map is wrong'
+    wrong = [(x, y, want[y][x], bits[y][x], known(x, y)) for y in range(32) for x in range(128) if bits[y][x] != want[y][x]]
+    assert not wrong, f'floor {floor}: the map is wrong (x, y, wanted, shown, known now): {len(wrong)} {wrong[:12]} hero {a["e_tx", p], a["e_ty", p]}'
     looked += sum(map(bool, sum(want, [])))
     if to:
         a.shot(f'{to}map{floor}.png', 2)

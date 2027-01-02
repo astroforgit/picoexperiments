@@ -64,6 +64,7 @@ sound effects borrow voice 4 or 3 while they can be heard.
 |---|---|
 | `tools/port.py` | puts each module of `../src` in RAM or in a bank; calls between banks get stubs |
 | `tools/art.py` | converts all pictures (results are kept in `gen/cache`) |
+| `../art-exchange/vanilla/lairs/` | floors drawn for this version by ART (format: `LAIRS.md` there); `tools/art.py` uses them as they are and converts the rest |
 | `tools/build.py` | bank plan, tables, the image |
 | `src/render.asm` | fields composed in 64 character slots, two screens swapped in the blank |
 | `src/video.asm` | display lists, display interrupts, colours, players |

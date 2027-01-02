@@ -110,7 +110,7 @@ def room(floor):
     lair, pages = art.LR.drawn()[floor], art.sheet()
     like_vbxe(tiles, things, lair, pages).resize((640, 352), 0).save(OUT / f'rooms/{floor:02d}-vbxe.png')
     # the tiles of now, in the order of tiles.png
-    bank = art.lair_bank(lair, pages)
+    bank = art.lair_bank(lair, pages, floor)
     colours = [(0, 0, 0)] + [art.PALETTE[art.LAIR_COLOURS[floor - 1][k] // 2] for k in (0, 1, 2)]
     flat = Image.new('RGB', (160, 176))                 # the bare room, all in sight, a pixel for a point
     for y in range(H):
