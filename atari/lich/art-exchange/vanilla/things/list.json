@@ -1,0 +1,811 @@
+{
+ "things": {
+  "columns": 8,
+  "frames": 1,
+  "cells": [
+   {
+    "cell": 0,
+    "page": 0,
+    "picture": 13,
+    "name": "chest, closed",
+    "main": "middle"
+   },
+   {
+    "cell": 1,
+    "page": 0,
+    "picture": 12,
+    "name": "chest, opened",
+    "main": "middle"
+   },
+   {
+    "cell": 2,
+    "page": 0,
+    "picture": 15,
+    "name": "bookcase, full: lower half",
+    "main": "middle"
+   },
+   {
+    "cell": 3,
+    "page": 0,
+    "picture": 14,
+    "name": "bookcase, searched: lower half",
+    "main": "middle"
+   },
+   {
+    "cell": 4,
+    "page": 0,
+    "picture": 18,
+    "name": "bookcase, full: upper half",
+    "main": "middle"
+   },
+   {
+    "cell": 5,
+    "page": 0,
+    "picture": 139,
+    "name": "bookcase, searched: upper half",
+    "main": "middle"
+   },
+   {
+    "cell": 6,
+    "page": 0,
+    "picture": 65,
+    "name": "oak cabinet: lower half",
+    "main": "middle"
+   },
+   {
+    "cell": 7,
+    "page": 0,
+    "picture": 45,
+    "name": "oak cabinet: upper half",
+    "main": "middle"
+   },
+   {
+    "cell": 8,
+    "page": 0,
+    "picture": 29,
+    "name": "clay pot",
+    "main": "middle"
+   },
+   {
+    "cell": 9,
+    "page": 0,
+    "picture": 28,
+    "name": "clay pot, broken",
+    "main": "middle"
+   },
+   {
+    "cell": 10,
+    "page": 0,
+    "picture": 27,
+    "name": "jug",
+    "main": "middle"
+   },
+   {
+    "cell": 11,
+    "page": 0,
+    "picture": 26,
+    "name": "jug, broken",
+    "main": "middle"
+   },
+   {
+    "cell": 12,
+    "page": 0,
+    "picture": 113,
+    "name": "barrel",
+    "main": "middle"
+   },
+   {
+    "cell": 13,
+    "page": 0,
+    "picture": 112,
+    "name": "barrel, broken",
+    "main": "middle"
+   },
+   {
+    "cell": 14,
+    "page": 0,
+    "picture": 115,
+    "name": "crate",
+    "main": "middle"
+   },
+   {
+    "cell": 15,
+    "page": 0,
+    "picture": 114,
+    "name": "crate, broken",
+    "main": "middle"
+   },
+   {
+    "cell": 16,
+    "page": 0,
+    "picture": 117,
+    "name": "basket",
+    "main": "middle"
+   },
+   {
+    "cell": 17,
+    "page": 0,
+    "picture": 116,
+    "name": "basket, torn",
+    "main": "middle"
+   },
+   {
+    "cell": 18,
+    "page": 0,
+    "picture": 187,
+    "name": "sack",
+    "main": "middle"
+   },
+   {
+    "cell": 19,
+    "page": 0,
+    "picture": 186,
+    "name": "sack, torn",
+    "main": "middle"
+   },
+   {
+    "cell": 20,
+    "page": 0,
+    "picture": 179,
+    "name": "demijohn in wicker",
+    "main": "middle"
+   },
+   {
+    "cell": 21,
+    "page": 0,
+    "picture": 178,
+    "name": "demijohn, broken",
+    "main": "middle"
+   },
+   {
+    "cell": 22,
+    "page": 0,
+    "picture": 11,
+    "name": "dead body",
+    "main": "middle"
+   },
+   {
+    "cell": 23,
+    "page": 0,
+    "picture": 10,
+    "name": "dead body, searched",
+    "main": "middle"
+   },
+   {
+    "cell": 24,
+    "page": 0,
+    "picture": 4,
+    "name": "door in a horizontal wall, closed",
+    "main": "middle"
+   },
+   {
+    "cell": 25,
+    "page": 0,
+    "picture": 5,
+    "name": "door in a vertical wall, closed (seen from its edge)",
+    "main": "middle"
+   },
+   {
+    "cell": 26,
+    "page": 0,
+    "picture": 7,
+    "name": "iron gate in a horizontal wall",
+    "main": "middle"
+   },
+   {
+    "cell": 27,
+    "page": 0,
+    "picture": 9,
+    "name": "iron gate in a vertical wall",
+    "main": "middle"
+   },
+   {
+    "cell": 28,
+    "page": 0,
+    "picture": 6,
+    "name": "door in a horizontal wall, open: the frame",
+    "main": "middle"
+   },
+   {
+    "cell": 29,
+    "page": 0,
+    "picture": 8,
+    "name": "door in a vertical wall, open: the frame",
+    "main": "middle"
+   },
+   {
+    "cell": 30,
+    "page": 0,
+    "picture": 47,
+    "name": "trap: holes in the floor, spikes still inside",
+    "main": "accent"
+   },
+   {
+    "cell": 31,
+    "page": 0,
+    "picture": 46,
+    "name": "trap: spikes out",
+    "main": "accent"
+   },
+   {
+    "cell": 32,
+    "page": 0,
+    "picture": 25,
+    "name": "altar",
+    "main": "middle"
+   },
+   {
+    "cell": 33,
+    "page": 0,
+    "picture": 24,
+    "name": "anvil",
+    "main": "middle"
+   },
+   {
+    "cell": 34,
+    "page": 0,
+    "picture": 23,
+    "name": "workbench beside the anvil",
+    "main": "middle"
+   },
+   {
+    "cell": 35,
+    "page": 0,
+    "picture": 22,
+    "name": "well, full",
+    "main": "middle"
+   },
+   {
+    "cell": 36,
+    "page": 0,
+    "picture": 21,
+    "name": "well, dry",
+    "main": "middle"
+   },
+   {
+    "cell": 37,
+    "page": 0,
+    "picture": 31,
+    "name": "lever, up",
+    "main": "middle"
+   },
+   {
+    "cell": 38,
+    "page": 0,
+    "picture": 30,
+    "name": "lever, down",
+    "main": "middle"
+   },
+   {
+    "cell": 39,
+    "page": 0,
+    "picture": 154,
+    "name": "gravestone",
+    "main": "middle"
+   },
+   {
+    "cell": 40,
+    "page": 0,
+    "picture": 72,
+    "name": "urn: lower half",
+    "main": "middle"
+   },
+   {
+    "cell": 41,
+    "page": 0,
+    "picture": 44,
+    "name": "urn: upper half",
+    "main": "middle"
+   },
+   {
+    "cell": 42,
+    "page": 0,
+    "picture": 75,
+    "name": "candles, burning",
+    "main": "middle"
+   },
+   {
+    "cell": 43,
+    "page": 0,
+    "picture": 66,
+    "name": "table",
+    "main": "middle"
+   },
+   {
+    "cell": 44,
+    "page": 0,
+    "picture": 67,
+    "name": "chair",
+    "main": "middle"
+   },
+   {
+    "cell": 45,
+    "page": 0,
+    "picture": 73,
+    "name": "bench",
+    "main": "middle"
+   },
+   {
+    "cell": 46,
+    "page": 0,
+    "picture": 74,
+    "name": "bench with things on it",
+    "main": "middle"
+   },
+   {
+    "cell": 47,
+    "page": 0,
+    "picture": 82,
+    "name": "table, worn",
+    "main": "middle"
+   },
+   {
+    "cell": 48,
+    "page": 0,
+    "picture": 83,
+    "name": "chair, worn",
+    "main": "middle"
+   },
+   {
+    "cell": 49,
+    "page": 0,
+    "picture": 89,
+    "name": "bench, worn",
+    "main": "middle"
+   },
+   {
+    "cell": 50,
+    "page": 0,
+    "picture": 90,
+    "name": "bench with things on it, worn",
+    "main": "middle"
+   },
+   {
+    "cell": 51,
+    "page": 0,
+    "picture": 91,
+    "name": "candles, burnt down",
+    "main": "middle"
+   },
+   {
+    "cell": 52,
+    "page": 0,
+    "picture": 81,
+    "name": "broken chair",
+    "main": "middle"
+   },
+   {
+    "cell": 53,
+    "page": 0,
+    "picture": 88,
+    "name": "rubble",
+    "main": "middle"
+   },
+   {
+    "cell": 54,
+    "page": 0,
+    "picture": 64,
+    "name": "flat grating",
+    "main": "middle"
+   },
+   {
+    "cell": 55,
+    "page": 0,
+    "picture": 80,
+    "name": "flat grating, worn",
+    "main": "middle"
+   }
+  ]
+ },
+ "people": {
+  "columns": 8,
+  "frames": 1,
+  "cells": [
+   {
+    "cell": 0,
+    "page": 2,
+    "picture": 0,
+    "name": "character of floor 1",
+    "main": "accent"
+   },
+   {
+    "cell": 1,
+    "page": 2,
+    "picture": 1,
+    "name": "character of floor 2",
+    "main": "accent"
+   },
+   {
+    "cell": 2,
+    "page": 2,
+    "picture": 2,
+    "name": "character of floor 3",
+    "main": "accent"
+   },
+   {
+    "cell": 3,
+    "page": 2,
+    "picture": 3,
+    "name": "character of floor 4",
+    "main": "accent"
+   },
+   {
+    "cell": 4,
+    "page": 2,
+    "picture": 4,
+    "name": "character of floor 5",
+    "main": "accent"
+   },
+   {
+    "cell": 5,
+    "page": 2,
+    "picture": 5,
+    "name": "character of floor 6",
+    "main": "accent"
+   },
+   {
+    "cell": 6,
+    "page": 2,
+    "picture": 6,
+    "name": "character of floor 7",
+    "main": "accent"
+   },
+   {
+    "cell": 7,
+    "page": 2,
+    "picture": 7,
+    "name": "character of floor 8",
+    "main": "accent"
+   },
+   {
+    "cell": 8,
+    "page": 3,
+    "picture": 0,
+    "name": "visitor 1",
+    "main": "accent"
+   },
+   {
+    "cell": 9,
+    "page": 3,
+    "picture": 1,
+    "name": "visitor 2",
+    "main": "accent"
+   },
+   {
+    "cell": 10,
+    "page": 3,
+    "picture": 2,
+    "name": "visitor 3",
+    "main": "accent"
+   },
+   {
+    "cell": 11,
+    "page": 3,
+    "picture": 3,
+    "name": "character of floor 11",
+    "main": "accent"
+   },
+   {
+    "cell": 12,
+    "page": 0,
+    "picture": 171,
+    "name": "character of floor 9",
+    "main": "accent"
+   },
+   {
+    "cell": 13,
+    "page": 0,
+    "picture": 176,
+    "name": "visitor 4, a knight",
+    "main": "accent"
+   },
+   {
+    "cell": 14,
+    "page": 0,
+    "picture": 177,
+    "name": "visitor 5, a moth woman",
+    "main": "accent"
+   }
+  ]
+ },
+ "creatures": {
+  "columns": 4,
+  "frames": 4,
+  "cells": [
+   {
+    "cell": 0,
+    "page": 0,
+    "picture": 192,
+    "name": "szczurzydło (level 1)",
+    "main": "accent"
+   },
+   {
+    "cell": 1,
+    "page": 1,
+    "picture": 0,
+    "name": "mazidło (level 1)",
+    "main": "accent"
+   },
+   {
+    "cell": 2,
+    "page": 1,
+    "picture": 40,
+    "name": "popielacz (level 1)",
+    "main": "accent"
+   },
+   {
+    "cell": 3,
+    "page": 1,
+    "picture": 60,
+    "name": "tchnionek (level 1)",
+    "main": "accent"
+   },
+   {
+    "cell": 4,
+    "page": 0,
+    "picture": 224,
+    "name": "trupojadek (level 2)",
+    "main": "accent"
+   },
+   {
+    "cell": 5,
+    "page": 1,
+    "picture": 4,
+    "name": "ścierwidło (level 2)",
+    "main": "accent"
+   },
+   {
+    "cell": 6,
+    "page": 1,
+    "picture": 16,
+    "name": "kolczuch (level 2)",
+    "main": "accent"
+   },
+   {
+    "cell": 7,
+    "page": 1,
+    "picture": 64,
+    "name": "zębolot (level 2)",
+    "main": "accent"
+   },
+   {
+    "cell": 8,
+    "page": 0,
+    "picture": 244,
+    "name": "migotek (level 3)",
+    "main": "accent"
+   },
+   {
+    "cell": 9,
+    "page": 1,
+    "picture": 12,
+    "name": "biesiątko (level 3)",
+    "main": "accent"
+   },
+   {
+    "cell": 10,
+    "page": 1,
+    "picture": 28,
+    "name": "żądlarz (level 3)",
+    "main": "accent"
+   },
+   {
+    "cell": 11,
+    "page": 1,
+    "picture": 44,
+    "name": "grobelnik (level 3)",
+    "main": "accent"
+   },
+   {
+    "cell": 12,
+    "page": 1,
+    "picture": 68,
+    "name": "ogarkuś (level 3)",
+    "main": "accent"
+   },
+   {
+    "cell": 13,
+    "page": 1,
+    "picture": 104,
+    "name": "krwiopijek (level 3)",
+    "main": "accent"
+   },
+   {
+    "cell": 14,
+    "page": 0,
+    "picture": 196,
+    "name": "gnatołek (level 4)",
+    "main": "accent"
+   },
+   {
+    "cell": 15,
+    "page": 0,
+    "picture": 216,
+    "name": "jadoszczur (level 4)",
+    "main": "accent"
+   },
+   {
+    "cell": 16,
+    "page": 1,
+    "picture": 24,
+    "name": "pląsacz (level 4)",
+    "main": "accent"
+   },
+   {
+    "cell": 17,
+    "page": 1,
+    "picture": 72,
+    "name": "piaskun (level 4)",
+    "main": "accent"
+   },
+   {
+    "cell": 18,
+    "page": 1,
+    "picture": 88,
+    "name": "zjawidło (level 4)",
+    "main": "accent"
+   },
+   {
+    "cell": 19,
+    "page": 1,
+    "picture": 92,
+    "name": "syczak (level 4)",
+    "main": "accent"
+   },
+   {
+    "cell": 20,
+    "page": 0,
+    "picture": 228,
+    "name": "gałgałka (level 5)",
+    "main": "accent"
+   },
+   {
+    "cell": 21,
+    "page": 1,
+    "picture": 8,
+    "name": "niedomag (level 5)",
+    "main": "accent"
+   },
+   {
+    "cell": 22,
+    "page": 1,
+    "picture": 48,
+    "name": "gnatogryz (level 5)",
+    "main": "accent"
+   },
+   {
+    "cell": 23,
+    "page": 1,
+    "picture": 76,
+    "name": "nadymaj (level 5)",
+    "main": "accent"
+   },
+   {
+    "cell": 24,
+    "page": 1,
+    "picture": 100,
+    "name": "kleksica (level 5)",
+    "main": "accent"
+   },
+   {
+    "cell": 25,
+    "page": 1,
+    "picture": 108,
+    "name": "zwinidło (level 5)",
+    "main": "accent"
+   },
+   {
+    "cell": 26,
+    "page": 0,
+    "picture": 208,
+    "name": "gburzysko (level 6)",
+    "main": "accent"
+   },
+   {
+    "cell": 27,
+    "page": 1,
+    "picture": 20,
+    "name": "wściekleń (level 6)",
+    "main": "accent"
+   },
+   {
+    "cell": 28,
+    "page": 1,
+    "picture": 32,
+    "name": "śnigrobek (level 6)",
+    "main": "accent"
+   },
+   {
+    "cell": 29,
+    "page": 1,
+    "picture": 96,
+    "name": "niedotrup (level 6)",
+    "main": "accent"
+   },
+   {
+    "cell": 30,
+    "page": 0,
+    "picture": 200,
+    "name": "znikomek (level 7)",
+    "main": "accent"
+   },
+   {
+    "cell": 31,
+    "page": 1,
+    "picture": 52,
+    "name": "rdzawiec (level 7)",
+    "main": "accent"
+   },
+   {
+    "cell": 32,
+    "page": 1,
+    "picture": 80,
+    "name": "gębolot (level 7)",
+    "main": "accent"
+   },
+   {
+    "cell": 33,
+    "page": 1,
+    "picture": 112,
+    "name": "małpiszcz (level 7)",
+    "main": "accent"
+   },
+   {
+    "cell": 34,
+    "page": 1,
+    "picture": 36,
+    "name": "śmiercicha (level 8)",
+    "main": "accent"
+   },
+   {
+    "cell": 35,
+    "page": 1,
+    "picture": 56,
+    "name": "żarłosmok (level 8)",
+    "main": "accent"
+   },
+   {
+    "cell": 36,
+    "page": 1,
+    "picture": 84,
+    "name": "cienioł (level 8)",
+    "main": "accent"
+   },
+   {
+    "cell": 37,
+    "page": 1,
+    "picture": 116,
+    "name": "kłapidło (level 8)",
+    "main": "accent"
+   },
+   {
+    "cell": 38,
+    "page": 0,
+    "picture": 140,
+    "name": "kurzołak (fetch)",
+    "main": "accent"
+   },
+   {
+    "cell": 39,
+    "page": 0,
+    "picture": 212,
+    "name": "skrzynioł (special)",
+    "main": "accent"
+   },
+   {
+    "cell": 40,
+    "page": 0,
+    "picture": 248,
+    "name": "czarnoksiężnik (special)",
+    "main": "accent"
+   },
+   {
+    "cell": 41,
+    "page": 3,
+    "picture": 4,
+    "name": "złodziejaszek (thief)",
+    "main": "accent"
+   }
+  ]
+ }
+}
