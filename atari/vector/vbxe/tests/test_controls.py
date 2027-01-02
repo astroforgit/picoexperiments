@@ -16,10 +16,12 @@ def tap(frames=8, **k):
 
 word = lambda n: r[L[n]] | r[L[n] + 1] << 8
 a.run_frames(300)
-state = lambda: [r[L[n]] for n in ('MENUROW', 'PRACTICE', 'CONTROL', 'MARKSW')]
-assert state() == [0, 0, 0, 0], state()              # the marks are off at the start
-for key, want in ((LEFT, [0, 0, 0, 0]), (RIGHT, [0, 1, 0, 0]), (LEFT, [0, 0, 0, 0]),
-                  (UP, [2, 0, 0, 0]), (RIGHT, [2, 0, 0, 1])):
+state = lambda: [r[L[n]] for n in ('MENUROW', 'PRACTICE', 'LEVEL', 'NOENERGY', 'CONTIN', 'CONTROL', 'MARKSW')]
+at = lambda row, **k: [row] + [k.get(n, 0) for n in ('practice', 'level', 'noenergy', 'contin', 'control', 'marks')]
+assert state() == at(0), state()                     # medium, with energy, no going on, the marks off at the start
+for key, want in ((LEFT, at(0)), (RIGHT, at(0, practice=1)), (LEFT, at(0)), (DOWN, at(1)), (LEFT, at(1, level=1)), (RIGHT, at(1)),
+                  (DOWN, at(2)), (RIGHT, at(2, noenergy=1)), (RIGHT, at(2)), (DOWN, at(3)), (RIGHT, at(3, contin=1)), (RIGHT, at(3)),
+                  (UP, at(2)), (UP, at(1)), (UP, at(0)), (UP, at(5)), (RIGHT, at(5, marks=1))):
     tap(stick=key); assert state() == want, (key, state(), want)
 shots.append(a.screenshot(None, 2))
 
@@ -41,11 +43,11 @@ def leave():                        # ESC: pause, then the title
 
 
 assert marks(), 'marks on, but none drawn'
-tap(stick=LEFT); assert state() == [2, 0, 0, 0], state()
+tap(stick=LEFT); assert state() == at(5), state()
 assert not marks(), 'marks off, but drawn'
-tap(stick=DOWN); tap(stick=DOWN); assert state() == [1, 0, 0, 0], state()
-tap(stick=LEFT); assert state() == [1, 0, 3, 0], state()
-tap(stick=RIGHT); assert state() == [1, 0, 0, 0], state()
+tap(stick=UP); assert state() == at(4), state()
+tap(stick=LEFT); assert state() == at(4, control=3), state()
+tap(stick=RIGHT); assert state() == at(4), state()
 for c in range(4):
     assert r[L['CONTROL']] == c and r[L['MODE']] == 0
     shots.append(a.screenshot(None, 2))

@@ -27,7 +27,7 @@ def pieces(stream, room=STAGE_END - STAGE):
     return out + [cur + b'\0']
 
 
-BANK = 8192
+BANK, EASY = 8192, 126                                  # EASY_BANK in src/equ.asm
 TAIL = bytes([0x60,                                   # $bfe0: nothing to do before the start
               0x8d, 0x00, 0xd5, 0x4c, 0x00, 0xa0])    # $bfe1: bank 0, start
 TAIL += b'\xff' * (26 - len(TAIL)) + struct.pack('<HBBH', 0xbfe1, 0, 4, 0xbfe0)
@@ -53,6 +53,9 @@ def cartridge(name, lab, segs):
     for b in (0, 127):
         put(b, boot)
     put(1, memory[0xa000:lab['ROUTE_END_']])
+    size = lab['EZ_LEVEL_END'] - lab['EZ_LEVEL']
+    assert lab['RT_LEVEL'] == 0xa000 and size == lab['RT_LEVEL_END'] - 0xa000
+    put(EASY, memory[lab['EZ_LEVEL']:lab['EZ_LEVEL_END']] + memory[0xa000 + size:lab['ROUTE_END_']])
     for i, piece in enumerate(parts):
         put(2 + i, piece)
     put(loader, memory[0x8c00:0x9000])
@@ -63,7 +66,7 @@ def cartridge(name, lab, segs):
         assert len(boot) < BANK - 32
         put(b, rom[b * BANK:(b + 1) * BANK - 32] + TAIL)
     (ROOT / f'{name}.car').write_bytes(struct.pack('>4sIII', b'CART', 42, sum(rom) & 0xffffffff, 0) + rom)
-    print('%s.car: %d of 128 banks' % (name, program + banks + 1))
+    print('%s.car: %d of 128 banks' % (name, program + banks + 2))
 
 
 def main():

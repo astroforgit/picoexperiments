@@ -1768,10 +1768,6 @@ g3      rts
 k_style dta 0,1,1,0,1,2,0,1,1,2,0,1,3,4,1,1,1,1,1,1,1,S_NONE
 k_count dta 4,3,2,3,3,5,2,2,1,4,2,2,1,1
         waves_count
-k_half_l dta <1617,<5111,<10535,<4068,<7093,<2451,<2555,<10952,<26301,<4537,<1930,<4902,0,0
-        waves_half_l
-k_half_h dta >1617,>5111,>10535,>4068,>7093,>2451,>2555,>10952,>26301,>4537,>1930,>4902,0,0
-        waves_half_h
 k_rate_l dta 96,<[-58],88,0,81,138,0,0,79,181,0,0,0,0,0,0,0,0,90,0,0,0
 k_rate_h dta 0,>[-58],0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0
 k_sign  dta $80,0,$80,$80,$80,$80,0,0,0,$80,0,0,0,0,0,0,0,0,$80,$80,0,0
@@ -2121,6 +2117,9 @@ er      dta 2,2,1,1,2,2,1,3
         beq emblem
         cmp #3
         bcs hide
+        lda safe                ; after a crash it blinks
+        and #8
+        bne hide
         lda bank
         lsr @
         lsr @
@@ -2161,7 +2160,7 @@ em1     lda em_sl,x
         sta ps_sh+3,x
         lda em_w,x
         sta ps_w+3,x
-        lda #70
+        lda #63
         sta ps_y+3,x
         lda #75
         sta ps_h+3,x

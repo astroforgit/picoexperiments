@@ -17,10 +17,12 @@ def until(what, mode, frames):
 
 f = until('the first flight', 1, 900); a.run_frames(2)
 assert r[L['DEMO']] == 1 and r[L['NOHIT']] == 0
+full = r[L['ENERGY']]
 low, seen = 48, set()
 for i in range(int(sys.argv[1]) * 50):
     a.run_frames(1)
     assert r[L['MODE']] == 1, f'crash at {r[L["RUN_IDX"]]} after {i / 50:.0f} s'
+    assert r[L['ENERGY']] == full, f'it touched {r[L["RUN_IDX"]]}'
     low = min(low, r[L['RK']]); seen.add(r[L['RUN_IDX']])
 assert low < 20, low
 a.set_input(trig=1); a.run_frames(8); a.set_input()

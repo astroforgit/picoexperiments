@@ -149,7 +149,6 @@ ticks   .ds 2                   ; time of the flight in 1/50 s
 secs    .ds 1
 mins    .ds 1
 sub50   .ds 1
-best    .ds 2                   ; record: seconds, minutes
 practice .ds 1                  ; first stage - 1
 boost   .ds 1
 soft    .ds 1
@@ -199,7 +198,6 @@ roll    .ds 1                   ; the sky turns in a loop
 skyang  .ds 1
 flashq  .ds 1                   ; pictures until the flash of the lines ends
 stt     .ds 2
-best2   .ds 2                   ; record of the endless waves
 marksw  .ds 1                   ; chosen on the title: 1 = marks at the way through (0 at the start)
 menurow .ds 1                   ; line of the title that left and right change
 mkon    .ds 1                   ; marks at the way through: shown, place, distance, colour
@@ -216,10 +214,19 @@ dirn    .ds 1
 spin    .ds 2                   ; how far the world (lines, stars, sky) has turned by itself
 spinv   .ds 1                   ; its speed, signed
 worlda  .ds 2                   ; angle + spin
+level   .ds 1                   ; chosen on the title: 0 medium, 1 easy
+levnow  .ds 1                   ; the one whose course lies at $a000
+noenergy .ds 1                  ; chosen on the title: 1 = the first crash is the end
+energy  .ds 1                   ; parts that are left
+safe    .ds 1                   ; ticks in which nothing can hit the ship, after a crash
+clean   .ds 1                   ; obstacles passed since then
+contin  .ds 1                   ; chosen on the title: 1 = after the end fire goes on from the last obstacle
+contd   .ds 1                   ; 1: this flight went on after its end
         .if * > $700
         .error "page 6 full"
         .endif
 COLDST  = $0244
+EASY_BANK = 126                 ; cartridge: the course of the easy level
 sq1l    = $1800                 ; i * i / 4 for i < 512, made at the start (where DOS was)
 sq1h    = $1a00
 sq2l    = $1c00                 ; (i - 255)^2 / 4

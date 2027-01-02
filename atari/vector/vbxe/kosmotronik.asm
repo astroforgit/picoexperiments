@@ -163,12 +163,24 @@ s1      sta tmpy
         jsr waited
         bcs totitle
         .endif
-        jsr newfire
-        bcs again
-        lda #$1c
+        jsr newfire             ; fire starts again
+        bcs further
+        lda contin              ; (or goes on from there, and down starts again)
+        beq f4_
+        lda joyold
+        and #15
+        bne f4_
+        lda joy
+        and #2
+        bne again
+f4_     lda #$1c
         jsr newkey
         bcs totitle
         rts
+further lda contin
+        beq again
+        jsr go_on
+        jmp to_flight.enter
 again   jmp to_flight
 totitle jmp to_title
 pause   jsr newfire
@@ -234,29 +246,47 @@ t0_     lda joy                 ; up and down choose the line, left and right ch
         ldy #$ff                ; left: back
 c0_     tya
         dex
-        beq c1_
-        bpl c2_
+        bpl c1_
         clc                     ; line 0: first stage
         adc practice
         cmp #ENDLESS+1
         bcs t3_
         sta practice
         bcc t2_
-c1_     clc                     ; line 1: controls
+c1_     bne c2_
+        lda level               ; line 1: level
+        eor #1
+        sta level
+        jmp t2_
+c2_     dex
+        bne c3_
+        lda noenergy            ; line 2: energy
+        eor #1
+        sta noenergy
+        jmp t2_
+c3_     dex
+        bne c4_
+        lda contin              ; line 3: going on
+        eor #1
+        sta contin
+        jmp t2_
+c4_     dex
+        bne c5_
+        clc                     ; line 4: controls
         adc control
         and #3
         sta control
         jmp t2_
-c2_     lda marksw              ; line 2: marks
+c5_     lda marksw              ; line 5: marks
         eor #1
         sta marksw
         jmp t2_
 up_     dex
         bpl r0_
-        ldx #2
+        ldx #5
         bne r0_
 down_   inx
-        cpx #3
+        cpx #6
         bcc r0_
         ldx #0
 r0_     stx menurow
@@ -405,7 +435,58 @@ q4      lda sq1l,y
         jmp mus_start
 .endp
 
+; The course of the chosen level.  The cartridge has a bank for it; the program file has its part behind the program, and
+; that changes places with the one at $a000.
+.proc course_set
+        lda level
+        cmp levnow
+        beq done
+        sta levnow
+        lda rt_level            ; RAM or cartridge?
+        eor #$ff
+        sta rt_level
+        cmp rt_level
+        beq ram
+        ldx #1
+        lda level
+        beq bank_
+        ldx #EASY_BANK
+bank_   lda $d500,x
+done    rts
+ram     eor #$ff
+        sta rt_level
+        lda #<rt_level
+        sta p0
+        lda #>rt_level
+        sta p0+1
+        lda #<ez_level
+        sta p1
+        lda #>ez_level
+        sta p1+1
+        ldy #0
+s1      lda (p0),y
+        tax
+        lda (p1),y
+        sta (p0),y
+        txa
+        sta (p1),y
+        inc p0
+        bne s2
+        inc p0+1
+s2      inc p1
+        bne s3
+        inc p1+1
+s3      lda p0
+        cmp #<rt_level_end
+        bne s1
+        lda p0+1
+        cmp #>rt_level_end
+        bne s1
+        rts
+.endp
+
 .proc to_flight
+        jsr course_set
         lda #0
         sta idle
         sta nohit
@@ -414,7 +495,7 @@ q4      lda sq1l,y
         inx
         stx stage
         jsr fly_start
-        lda #1
+enter   lda #1
         sta mode
         jsr sprites_off
         lda #SFX_BEGIN
@@ -435,6 +516,7 @@ q4      lda sq1l,y
         icl 'gen/rules.asm'
 abscol  ins 'gen/abs.bin'
         icl 'gen/tables.asm'
+        icl 'gen/easy.asm'
 code_end
         .if code_end > $8c00
         .error "program too long"

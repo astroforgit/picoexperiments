@@ -6,6 +6,7 @@ the tables of circles and slopes, and then draws them.  See README.md, "The vect
 """
 import json
 import math
+import os
 import struct
 import subprocess
 from pathlib import Path
@@ -617,7 +618,20 @@ def speed_profile(v0, v1, ticks, quick, until=None):
 SMOOTH = [min(255, round(255.99 * (u := i / 255) * u * (3 - 2 * u))) for i in range(256)]
 
 
-def route_tables(ref):
+HALVES = [1617, 5111, 10535, 4068, 7093, 2451, 2555, 10952, 26301, 4537, 1930, 4902, 0, 0]     # of the prototype's kinds
+
+
+def route_tables(ref, easy=None):
+    """The course: rt_level .. rt_level_end (speed, time, holes, widths), then what both levels share.  With 'easy': also its part as ez_level."""
+    out, rest, info = level_tables(ref)
+    if not easy:
+        return out + rest, info
+    other, same, other_info = level_tables(easy)
+    assert same == rest and other_info['jump'] == info['jump'], 'the levels may only differ in what comes first'
+    return out + rest, info, other.replace('rt_', 'ez_').replace('k_half', 'ez_half')
+
+
+def level_tables(ref):
     r = ref['route']
     n = len(r) - 4
     ticks = [math.ceil(g['t'] * 50 - 1e-6) for g in r]
@@ -633,34 +647,36 @@ def route_tables(ref):
     quick = [min(d, d if v[i] == v[max(0, i - 1)] or r[i]['coaster'] else SWITCH) for i, d in enumerate(dl)]
     length = [speed_profile(v[max(0, i - 1)], v[i], dl[i], quick[i]) for i in range(n)]
     near = [(length[i] - speed_profile(v[i - 1], v[i], dl[i], quick[i], dl[i] - b['before']) + 128) >> 8 if b else 0 for i, b in enumerate(br[:n])]
-    start = [speed_profile(v[i], v[i], 120, 120) for i in range(0, 30, 5)]
     n = ROUTE_END + 3
-    out += dta('rt_kind', [KINDS.index(g['kind']) for g in r[:n]])
-    out += dta('rt_ticks', dl[:n])
-    out += dta('rt_bt', [b['before'] if b else 0 for b in br[:n]]) + dta('rt_bl', near[:n], True)
+    out += 'rt_level\n' + dta('rt_ticks', dl[:n]) + dta('rt_bl', near[:n], True)
     out += dta('rt_bp', [b['pattern'] * 4 if b else 255 for b in br[:n]])
     out += dta('rt_ba', [round(b['offset'] * 128 / math.pi) & 255 if b else 0 for b in br[:n]])
     out += dta('rt_inv', [(65536 + d // 2) // d for d in quick[:n]], True)
     out += dta('rt_v', v[:n], True)
     out += dta('rt_len', [(x + 128) >> 8 for x in length[:n]], True)
-    out += dta('rt_goal', [round(g['goal'] * A16) & 0xffff for g in r[:n]], True)
-    out += dta('rt_flags', flags[:n])
-    out += dta('rt_slot', [g['slot'] for g in r[:n]])
-    for k in ('bx', 'by'):                                  # (one more in front: the obstacle before the first)
-        out += dta(f'rt_{k}0', [0]) + dta(f'rt_{k}', [round(g[k]) & 255 for g in r[:n]])
     out += dta('rt_gate', [g['gate'] for g in r[:n]])
-    out += dta('rt_lv', [g['lv'] for g in r[:n]])
-    out += dta('rt_theme', [g['theme'] for g in r[:n]])
     bases = [round(g['base'] * TICK / U * 256) for g in r]
     out += dta('rt_base', bases[:n], True)
-    out += dta('rt_ib', [min(255, round(255 * 64 / ((BOOST * b) / 32))) for b in bases[:n]])
-    out += dta('start_len', [(x + 128) >> 8 for x in start], True)
+    sec = [ref['sectors'].get(k) for k in KINDS[14:]]
+    out += dta('k_half', HALVES + [round(w['half'] * A16) if w else 0 for w in sec], True) + 'rt_level_end\n'
+    assert all(d < 256 for d in dl[:n])
+    rest = dta('rt_kind', [KINDS.index(g['kind']) for g in r[:n]])
+    rest += dta('rt_bt', [b['before'] if b else 0 for b in br[:n]])
+    rest += dta('rt_goal', [round(g['goal'] * A16) & 0xffff for g in r[:n]], True)
+    rest += dta('rt_flags', flags[:n])
+    rest += dta('rt_slot', [g['slot'] for g in r[:n]])
+    for k in ('bx', 'by'):                                  # (one more in front: the obstacle before the first)
+        rest += dta(f'rt_{k}0', [0]) + dta(f'rt_{k}', [round(g[k]) & 255 for g in r[:n]])
+    rest += dta('rt_lv', [g['lv'] for g in r[:n]])
+    rest += dta('rt_theme', [g['theme'] for g in r[:n]])
+    calm = [round(g['base'] / ref['pace'] * TICK / U * 256) for g in r]                   # (the dives of the easy level are less steep)
+    rest += dta('rt_ib', [min(255, round(255 * 64 / ((BOOST * b) / 32))) for b in calm[:n]])
     # the loop: obstacle 242 is 142 again, turned by the difference of the goals
     assert all(r[i - 1]['bx'] == 0 == r[i - 1]['by'] for i in range(25, 230, 25))
     jump = round((r[ROUTE_END - 1]['goal'] - r[ROUTE_BACK - 1]['goal']) * A16) & 0xffff
     assert all(a['kind'] == b['kind'] and a['goal'] == b['goal'] and b['kind'] in ref['sectors'] for a, b in zip(r, r[1:]) if b.get('rail'))
-    out += f'ROUTE_END = {ROUTE_END}\nROUTE_BACK = {ROUTE_BACK}\nROUTE_TURN = {jump}\n'
-    return out, dict(ticks=dl[:n], v=v[:n], length=[(x + 128) >> 8 for x in length[:n]], jump=jump)
+    rest += f'ROUTE_END = {ROUTE_END}\nROUTE_BACK = {ROUTE_BACK}\nROUTE_TURN = {jump}\n'
+    return out, rest, dict(ticks=dl[:n], v=v[:n], length=[(x + 128) >> 8 for x in length[:n]], jump=jump)
 
 
 def collision_tables(ref):
@@ -728,15 +744,22 @@ def tables(ref):
     return out
 
 
+def references():
+    """What tools/reference.cjs says about both levels."""
+    tool, out = ROOT / 'tools' / 'reference.cjs', []
+    newest = max(p.stat().st_mtime for p in (tool, tool.with_name('balance.cjs')))
+    for level, name in (('medium', 'reference.json'), ('easy', 'reference-easy.json')):
+        file = GEN / name
+        if not file.exists() or file.stat().st_mtime < newest:
+            subprocess.run(['node', str(tool)], check=True, env={**os.environ, 'LEVEL': level})
+        out.append(json.loads(file.read_text()))
+    return out
+
+
 def main():
     GEN.mkdir(exist_ok=True)
     (ROOT / 'shots').mkdir(exist_ok=True)
-    ref_file = GEN / 'reference.json'
-    tool = ROOT / 'tools' / 'reference.cjs'
-    newest = max(p.stat().st_mtime for p in (tool, tool.with_name('balance.cjs')))
-    if not ref_file.exists() or ref_file.stat().st_mtime < newest:
-        subprocess.run(['node', str(tool)], check=True)
-    ref = json.loads(ref_file.read_text())
+    ref, easy = references()
     a = chain_a()
     b1 = chain_b1(a.at)
     a = chain_a(b1.rec, b1.rows)
@@ -747,7 +770,7 @@ def main():
     w = chain_w(b2.at, b1.rec, b1.rows)
     assert w.at <= SKY[2][1], hex(w.at)
     img, pal = sprite_art()
-    route, info = route_tables(ref)
+    route, info, level = route_tables(ref, easy)
     (GEN / 'route.json').write_text(json.dumps(info))
     s = '; made by tools/gen.py\n'
     for k, v in par.names.items():
@@ -760,14 +783,14 @@ def main():
     for name, k in (('sky_l', 0), ('sky_m', 8), ('sky_h', 16)):
         s += f'.macro {name}\n        dta ' + ','.join(f'${a >> k & 255:02x}' for pair in SKY for a in pair) + '\n.endm\n'
     sec = [ref['sectors'].get(k) for k in KINDS[14:]]
-    for name, f in (('count', lambda w: w['count']), ('half_l', lambda w: round(w['half'] * A16) & 255), ('half_h', lambda w: round(w['half'] * A16) >> 8)):
-        s += f'.macro waves_{name}\n        dta ' + ','.join(str(f(w)) if w else '0' for w in sec) + '\n.endm\n'
+    s += '.macro waves_count\n        dta ' + ','.join(str(w['count']) if w else '0' for w in sec) + '\n.endm\n'
     first = lambda c: [sum(c[:i]) for i in range(3)]
     s += f'EDGES = {sum(BATCH_E)}\nPOLYS = {sum(BATCH_P)}\n'
     s += f'LINE_PAGES = {LINE_ROWS // 256}\n'
     (GEN / 'equ.asm').write_text(s)
     (GEN / 'tables.asm').write_text(tables(ref))
     (GEN / 'route.asm').write_text(route)
+    (GEN / 'easy.asm').write_text(level)
     t = collision_tables(ref)
     t += dta('bt_e', first(BATCH_E)) + dta('bt_eend', [a + b for a, b in zip(first(BATCH_E), BATCH_E)])
     t += dta('bt_p', first(BATCH_P)) + dta('bt_pend', [a + b for a, b in zip(first(BATCH_P), BATCH_P)])

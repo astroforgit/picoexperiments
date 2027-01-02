@@ -4,6 +4,9 @@ PL_S = $80                      ; letters that the system does not have
 PL_O = $81
 PL_L = $82
 PL_N = $83
+E_FULL = $84                    ; energy: two parts, one, none
+E_HALF = $85
+E_NONE = $86
 
 ; letter A (screen code) at tx, page ty (bits 8-15) of 64 KB bank 6, colour tcol, size tdbl (0, 1)
 .proc putch
@@ -21,7 +24,7 @@ PL_N = $83
         ora #>ROMFONT
         sta p0+1
         bne have
-own     and #3
+own     and #7
         asl @
         asl @
         asl @
@@ -99,6 +102,9 @@ ownfont dta $0c,$3c,$60,$3c,$06,$06,$3c,0
         dta $0c,$3c,$66,$66,$66,$66,$3c,0
         dta 0,$60,$68,$70,$e0,$60,$7e,0
         dta $0c,$66,$76,$7e,$7e,$6e,$66,0
+        dta $77,$77,$77,$77,$77,$77,$77,0
+        dta $70,$70,$70,$70,$70,$70,$77,0
+        dta 0,0,0,0,0,0,$77,0
 glyph   .ds 8
 tx      .ds 1
 ty      .ds 1
@@ -143,7 +149,7 @@ c3      lda $ffff,x
 done    rts
 .endp
 
-M_START = 0
+M_START = 0                     ; (title: in the line of state)
 M_FULL  = 1
 M_TRAIN = 2
 M_HELP  = 3
@@ -155,9 +161,22 @@ M_KEYS  = 8
 M_STEER = 9
 M_MARKS = 13
 M_ENDLESS = 15
-msg_l   dta l(m0),l(m1),l(m2),l(m3),l(m4),l(m5),l(m6),l(endtext),l(m8),l(m9),l(m10),l(m11),l(m12),l(m13),l(m14),l(m15)
-msg_h   dta h(m0),h(m1),h(m2),h(m3),h(m4),h(m5),h(m6),h(endtext),h(m8),h(m9),h(m10),h(m11),h(m12),h(m13),h(m14),h(m15)
-m0      dta d'START',$ff
+M_LEVEL = 16
+M_ENERGY = 18
+M_CONTIN = 20
+M_KEYS2 = 22
+M_ONCE = 23
+msg_l   dta l(m0),l(m1),l(m2),l(m3),l(m4),l(m5),l(m6),l(endtext),l(m8),l(m9),l(m10),l(m11),l(m12),l(m13),l(m14),l(m15),l(m16),l(m17),l(m18),l(m19),l(m20),l(m21),l(m22),l(m23)
+msg_h   dta h(m0),h(m1),h(m2),h(m3),h(m4),h(m5),h(m6),h(endtext),h(m8),h(m9),h(m10),h(m11),h(m12),h(m13),h(m14),h(m15),h(m16),h(m17),h(m18),h(m19),h(m20),h(m21),h(m22),h(m23)
+m0      dta d'FIRE: START',$ff
+m16     dta d'POZIOM: ',PL_S,d'REDNI',$ff
+m17     dta d'POZIOM: ',PL_L,d'ATWY',$ff
+m18     dta d'ENERGIA: TAK',$ff
+m19     dta d'ENERGIA: NIE',$ff
+m20     dta d'KONTYNUACJA: NIE',$ff
+m21     dta d'KONTYNUACJA: TAK',$ff
+m22     dta d'FIRE: START   ESC: MENU',$ff
+m23     dta d'JESZCZE RAZ',$ff
 m1      dta d'PE',PL_L,d'NY LOT',$ff
 m2      dta d'TRENING: ETAP '
 m2n     dta d'2',$ff
@@ -171,8 +190,8 @@ m15     dta d'FALE BEZ KO',PL_N,d'CA',$ff
 m14     dta d'ZNACZNIKI: TAK',$ff
 m4      dta d'PAUZA',$ff
 m5      dta d'FIRE: DALEJ   ESC: KONIEC',$ff
-m6      dta d'JESZCZE RAZ',$ff
-m8      dta d'FIRE: START   ESC: MENU',$ff
+m6      dta d'FIRE: DALEJ',$ff
+m8      dta $5d,d': OD NOWA   ESC: MENU',$ff
 endtext dta d'CZAS 00:00  REKORD 00:00',$ff
 
 ; clear the panel and frame it
@@ -192,14 +211,15 @@ p1_     lda pb1,x
         sta rb+7
         lda #205
         sta rb+12
-        lda #45
+        lda #PANEL_H-2
         sta rb+14
         jsr runblock
         lda #0
         sta tback
         sta tdbl
         rts
-pb1     dta 0,0,0,0,0,0, 0,48,V_SPR>>16, 0,1,1, 207,0,47, 0,TXT_FRAME,0,0,0,0
+PANEL_H = 53
+pb1     dta 0,0,0,0,0,0, 0,48,V_SPR>>16, 0,1,1, 207,0,PANEL_H, 0,TXT_FRAME,0,0,0,0
 .endp
 
 .proc panel_on
@@ -212,9 +232,9 @@ pb1     dta 0,0,0,0,0,0, 0,48,V_SPR>>16, 0,1,1, 207,0,47, 0,TXT_FRAME,0,0,0,0
         sta ps_x+2
         lda #207
         sta ps_w+2
-        lda #47
+        lda #panel_clear.PANEL_H
         sta ps_h+2
-        lda #146
+        lda #141
         ldx mode
         cpx #2
         bne p1_
@@ -265,14 +285,6 @@ s2      sta ps_y+3,x
 
 .proc panel_title
         jsr panel_clear
-        lda #50
-        sta ty
-        lda #TXT_WHITE
-        sta tcol
-        inc tdbl
-        ldx #M_START
-        jsr centred
-        dec tdbl
         ldy #0
         jsr row
         ldx #M_FULL
@@ -288,12 +300,33 @@ s2      sta ps_y+3,x
 t1_     jsr centred
         ldy #1
         jsr row
+        lda level
+        clc
+        adc #M_LEVEL
+        tax
+        jsr centred
+        ldy #2
+        jsr row
+        lda noenergy
+        clc
+        adc #M_ENERGY
+        tax
+        jsr centred
+        ldy #3
+        jsr row
+        lda contin
+        clc
+        adc #M_CONTIN
+        tax
+        jsr centred
+        ldy #4
+        jsr row
         lda control
         clc
         adc #M_STEER
         tax
         jsr centred
-        ldy #2
+        ldy #5
         jsr row
         lda marksw
         clc
@@ -328,7 +361,7 @@ row     lda rowy,y
         lda #$5f
         jmp putch
 r1_     rts
-rowy    dta 67,76,85
+rowy    dta 51,59,67,75,83,91
 .endp
 .proc panel_pause
         jsr panel_clear
@@ -349,22 +382,8 @@ rowy    dta 67,76,85
         jmp par_bank
 .endp
 .proc panel_end
-        ldy #0                  ; a full flight and the endless waves have records
-        lda practice
-        beq e0
-        cmp #ENDLESS
-        bne e1
-        ldy #best2-best
-e0      lda best,y
-        cmp secs
-        lda best+1,y
-        sbc mins
-        bcs e1
-        lda secs
-        sta best,y
-        lda mins
-        sta best+1,y
-e1      tya
+        jsr record
+        tya
         pha
         lda mins
         ldx #5
@@ -375,12 +394,12 @@ e1      tya
         pla
         pha
         tay
-        lda best+1,y
+        lda record.bests+1,y
         ldx #19
         jsr two
         pla
         tay
-        lda best,y
+        lda record.bests,y
         ldx #22
         jsr two
         jsr panel_clear
@@ -389,8 +408,11 @@ e1      tya
         lda #TXT_WHITE
         sta tcol
         inc tdbl
+        ldx #M_ONCE
+        lda contin
+        beq e2
         ldx #M_AGAIN
-        jsr centred
+e2      jsr centred
         dec tdbl
         lda #71
         sta ty
@@ -402,8 +424,11 @@ e1      tya
         sta ty
         lda #TXT_BLUE
         sta tcol
+        ldx #M_KEYS2
+        lda contin
+        beq e3
         ldx #M_KEYS
-        jsr centred
+e3      jsr centred
         jmp par_bank
 two     ldy #$10                ; A as two digits to endtext + X
 t1_     cmp #10
@@ -444,9 +469,14 @@ hb      dta 0,0,0,0,0,0, 0,>V_HUD,V_HUD>>16, 0,1,1, 255,0,15, 0,1,0,0,0,0
 .proc hud
         lda mode
         bne on
-        ldx #31                 ; title: only the name of the author's source
-        lda #0
-t1_     sta hudnew,x
+        ldx #31                 ; title: how to start
+t1_     lda #0
+        cpx #10
+        bcc t2_
+        cpx #21
+        bcs t2_
+        lda m0-10,x
+t2_     sta hudnew,x
         dex
         bpl t1_
         jmp show
@@ -640,15 +670,25 @@ y1      lda (p0),y
         lda stage
         ldx #17
         jsr two
-y2      lda practice
-        beq y3
-        cmp #ENDLESS
+y2      ldx #2                  ; energy
+y3      stx t1
+        jsr energy_cell
+        ldx t1
+        cpx #0                  ; (nothing: a hint may stand in the other two)
+        beq y7
+        cmp #0
         beq y4
+y7      sta hudnew+7,x
+y4      dex
+        bpl y3
+        lda practice            ; a stage for training
+        beq y5
+        cmp #ENDLESS
+        beq y6
         lda #$34
-        sta hudnew+7
-        rts
-y4      lda #0
-y3      sta hudnew+7
+        bne y5
+y6      lda #0
+y5      sta hudnew
         rts
 sec_l   dta l(sec0),l(sec1),l(sec2),l(sec3),l(sec4),l(sec5),l(sec6),l(sec7),l(sec8),l(sec9),l(sec10),l(sec11),l(sec12),l(sec13)
 sec_h   dta h(sec0),h(sec1),h(sec2),h(sec3),h(sec4),h(sec5),h(sec6),h(sec7),h(sec8),h(sec9),h(sec10),h(sec11),h(sec12),h(sec13)

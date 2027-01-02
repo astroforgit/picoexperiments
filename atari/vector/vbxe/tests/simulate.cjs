@@ -1,4 +1,4 @@
-// Simulated pilots: how hard is the course?   node tests/simulate.cjs [FLIGHTS]
+// Simulated pilots: how hard is the course?   [LEVEL=easy] node tests/simulate.cjs [FLIGHTS]
 //   A pilot sees an obstacle when the last one is behind the ship and it is near enough, needs time to react, aims
 //   for the nearest way through that looks wide enough, and makes mistakes: in the angle, in the radius and about where
 //   a moving part will be.  (With the marks on,
@@ -146,6 +146,11 @@ const checks = {
   'never more than seven obstacles at the wall': !/0{8}/.test(closed.map(Number).join('')) && longest < 11,
   'nothing is unfair: a good pilot fails at no obstacle more than once in ten': g.stages.every(x => x > .85),
   'every round is harder than the one before': [0, 5, 10].every(k => mean(b.stages, k) > mean(b.stages, k + 5)) };
+if (B.easy) {                                      // the easy level: harder at the end than at the start is enough
+  delete checks['every round is harder than the one before'];
+  checks['it gets harder'] = mean(b.stages, 0) > mean(b.stages, 15);
+  checks['it is easier: an average pilot survives nine stages of ten'] = mean(result.average.stages, 0) > .9 && mean(result.average.stages, 15) > .9;
+}
 let bad = 0;
 for (const k in checks) { console.log(checks[k] ? 'ok    ' : 'FAILED', k); bad |= !checks[k] }
 process.exit(bad);

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """A flight that flies itself: survives, draws no streaks, writes nowhere else, keeps its pace.
-test_flight.py STAGE(0-5) FRAMES [ntsc] [idx=N: jump to this obstacle first]"""
+test_flight.py STAGE(0-5) FRAMES [ntsc] [easy] [idx=N: jump to this obstacle first]"""
 import sys
 from collections import Counter
 from pathlib import Path
@@ -8,7 +8,7 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'tools'))
 from look import game, start
 stage, frames = int(sys.argv[1]), int(sys.argv[2])
-a = start(game('ntsc' not in sys.argv), stage)
+a = start(game('ntsc' not in sys.argv), stage, level='easy' in sys.argv)
 L, r, m = a.L, a.mem.ram, a.m
 before = a.vram.copy()
 code = bytes(r[L['ENGINE_INIT']:L['CODE_END']])

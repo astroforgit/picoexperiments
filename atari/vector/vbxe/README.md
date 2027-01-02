@@ -16,14 +16,23 @@ neon colours through black space, with stars, galaxies and a striped sun far awa
 |---|---|
 | left, right | turn around the tunnel; on the title: change the chosen line |
 | up, down | to the middle of the tunnel, back to the wall; on the title: choose a line |
-| fire, space, return | start, go on |
+| fire, space, return | start, start again; with `KONTYNUACJA` on: go on from the last obstacle |
+| down, after the end | with `KONTYNUACJA` on: start again from the beginning |
 | P | pause |
 | ESC | pause, and from there back to the title |
 | M | music on and off |
 
 The arrow keys and W S A D work like the joystick.
-The title has three lines: the first stage, the controls and the marks at the safe opening (`ZNACZNIKI`, off at the
-start). There are four kinds of controls: normal, left and right turned over, up and down turned over, or both.
+The title has six lines: the first stage, the level, energy, going on, the controls and the marks at the safe opening
+(`ZNACZNIKI`, off at the start). There are four kinds of controls: normal, left and right turned over, up and down turned over, or both.
+
+- **Level** (`POZIOM`): medium, or easy: the same obstacles in the same order and number, but the ship is a quarter slower,
+  there is more time between them, and every opening is wider.
+- **Energy** (`ENERGIA`, on at the start): a crash takes one part of the bar instead of the ship: 4 parts on the medium level,
+  6 on the easy one. After a crash nothing hits the ship for 1.2 seconds (it blinks). Ten obstacles without a crash give one
+  part back. Without energy the first crash is the end.
+- **Going on** (`KONTYNUACJA`, off at the start): after the end of a flight fire goes on from the last obstacle with all the energy.
+- Every level has its own records, with and without energy. A flight that went on after its end sets no record.
 
 ## The vector engine
 
@@ -90,9 +99,10 @@ The world (lines, stars, sky) also turns by itself, every five obstacles the oth
 and collisions do not take part in it, so it confuses the eye but is fair.
 
 Single **rocks** (`bricks`, `brick`) also fly between walls where there is time: never in a warp, and only in front of the
-closed part of the next wall. All rocks come at twice the speed of the tunnel, and touching one ends the flight. They are
+closed part of the next wall. All rocks come at twice the speed of the tunnel, and touching one is a crash. They are
 wire polyhedra, sprites in twelve sizes and three turns (`art/meteors.png`).
 If chosen on the title, four marks show the nearest safe opening of the next obstacle: gold, and white when the ship will pass.
+The easy level is made by the same file (`LEVEL=easy`, `paces`, `wider`): speeds, pauses, holes and widths.
 Change the numbers there and build again; drawing, collisions and tests follow.
 
 ## The demo
@@ -117,7 +127,9 @@ the real collisions, until somebody presses fire (a game of one's own) or ESC (t
 - `simulate.cjs [FLIGHTS] [marks]`: simulated pilots (beginner, average, good, one who stays at the wall, one in the middle)
   fly the course. Shows how likely they survive each stage and which obstacles are hardest, and checks that the
   course starts easy and gets harder, and that the warps are easy. The pilots are a model: good for comparing, not a promise about people.
+- `test_energy.py OUT.png`: the bar on both levels, going on after the end, records.
 - `test_controls.py OUT.png`: the menu of the title, marks on and off, the four kinds of controls.
+- With `easy` at its end `test_hits.py` and `test_flight.py` check the easy level, with `LEVEL=easy` also `simulate.cjs`.
 - `tools/look.py`, `tools/profile.py`, `tools/clocks.py`: pictures, 6502 time, blitter time.
 - `tools/altirra.py`: the same in the real Altirra, without sound.
 
@@ -131,7 +143,9 @@ the front is kept as `art/title-front-*.png`.
 
 ## Memory and cartridge
 
-The program lies at `$2000-$8BFF` (about 6 KB are free), the window to the video memory at `$9000`, and the route at `$A000`.
+The program lies at `$2000-$8BFF` (about 200 bytes are free), the window to the video memory at `$9000`, and the route at `$A000`.
 On the cartridge the route stays in its bank (1), which is switched on all the time; the XEX loads it into the RAM under BASIC.
+The tables from `rt_level` to `rt_level_end` differ on the easy level. The cartridge has them in bank 126, a copy of bank 1 with
+this part changed; in the XEX they lie behind the program (`ez_level`) and change places with the others (`course_set`).
 Banks 0 and 127 hold `cart.asm`, which fills the video memory from banks 2 and up in two seconds and then copies the program.
 More than 100 banks are empty. Code that runs while another bank than 1 is switched on must not read `rt_` tables.

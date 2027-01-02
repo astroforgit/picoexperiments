@@ -1,17 +1,18 @@
 #!/usr/bin/env python3
-"""The 6502 and the JavaScript of the prototype must agree when the ship hits an obstacle.  test_hits.py [SEED] [COUNT]"""
-import json, subprocess, sys
+"""The 6502 and the JavaScript of the prototype must agree when the ship hits an obstacle.  test_hits.py SEED COUNT [easy]"""
+import json, os, subprocess, sys
 from collections import Counter
 from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'tools'))
 from look import game
-seed, count = (sys.argv[1:] + ['1', '3000'][len(sys.argv) - 1:])[:2]
-cases = json.loads(subprocess.run(['node', str(ROOT / 'tests/hits.cjs'), seed, count], capture_output=True, text=True, check=True).stdout)
+seed, count, easy = sys.argv[1], sys.argv[2], 'easy' in sys.argv
+cases = json.loads(subprocess.run(['node', str(ROOT / 'tests/hits.cjs'), seed, count], capture_output=True, text=True, check=True, env={**os.environ, 'LEVEL': 'easy' if easy else 'medium'}).stdout)
 a = game(); a.run_frames(240)
 r, L = a.mem.ram, a.L
 kinds = 'fan rim wall swing iris teeth split slalom maze pulse wide arch debris hole claw trio duo half quad star block meteors'.split()
 r[0xd40e] = 0
+r[L['LEVEL']] = easy; a.m.in_vbi = 1; a.call(L['COURSE_SET']); assert r[L['LEVNOW']] == easy
 bad, soft, seen = [], 0, Counter()
 r[L['RUN_TURN']] = r[L['RUN_TURN'] + 1] = 0
 # a small program in page 4: call the test, keep the carry

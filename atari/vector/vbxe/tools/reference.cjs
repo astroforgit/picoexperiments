@@ -57,7 +57,7 @@ if (require.main === module) {
     for (let i = 0; i < 20; i++) { const m = (lo + hi) / 2; if (test(sgn * m)) lo = m; else hi = m }
     return Math.round(lo / T * 1024);
   };
-  const ks = [...Array(STEPS + 1).keys()], out = { steps: STEPS, hull: X.hull };
+  const ks = [...Array(STEPS + 1).keys()], out = { steps: STEPS, hull: X.hull, pace: B.pace.calm };
   const sector = (style, halves) => halves.map(h => ks.map(k => edge(d => X.one({ a: d, half: h, style }, rad(k), 0))));
   out.bladeHalves = [.155, .185, .245, .39]; out.blade = sector('blade', out.bladeHalves);
   out.wallHalves = [.35, .47, .49, .68, 1.01, 1.05]; out.wall = sector('wall', out.wallHalves);
@@ -68,7 +68,7 @@ if (require.main === module) {
   out.sectors = B.sectors; out.gates = X.gates; out.bricks = B.bricks; out.brickWidth = ks.map(k => B.brickWidth(rad(k)));
   out.route = route.map(({ hole, kind, lv, sign, goal, t, delay, speed, v0, base, slot, fall, ride, core, gate, warp, wave, coaster, bx, by, brick, meteors, theme, rail }) =>
     ({ hole, kind, lv, sign, goal, t, delay, speed, v0, base, slot, fall, ride, core, gate, warp, wave, coaster, bx, by, brick, meteors, theme, rail }));
-  fs.writeFileSync(path.join(__dirname, '../gen/reference.json'), JSON.stringify(out));
+  fs.writeFileSync(path.join(__dirname, '../gen/' + (B.easy ? 'reference-easy.json' : 'reference.json')), JSON.stringify(out));
   if (process.argv[2]) {
     for (const k of ['blade', 'wall', 'tooth']) out[k].forEach((r, i) => console.log(k, out[k + 'Halves'][i],
       r.map(v => v < 0 ? '.' : v === 512 ? 'A' : v - Math.round(out[k + 'Halves'][i] / T * 1024)).join(' ')));

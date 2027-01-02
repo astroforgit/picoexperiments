@@ -57,3 +57,15 @@ for bank in (127, 0, 1):
     a.run_frames(300); r[L['JUMPTO']] = 2; a.run_frames(1500)
     print(f'bank {bank}: loaded after {n} frames, memory the same; flight: mode {r[L["MODE"]]}, obstacle {r[L["RUN_IDX"]]}')
     assert r[L['MODE']] == 1 and r[L['RUN_IDX']] >= 10 and a.m.cart == 1
+    # the easy level: a bank here, the other half changes places in the program file
+    size = L['RT_LEVEL_END'] - 0xa000
+    both = []
+    for m in (a, x):
+        q = m.mem.ram
+        for level in (1, 0, 1):
+            m.m.in_vbi = 1; q[L['LEVEL']] = level; m.call(L['COURSE_SET']); m.m.in_vbi = 0
+        now = rom[m.m.cart * 8192:][:route] if m is a else bytes(q[0xa000:0xa000 + route])
+        both.append(now)
+        m.m.in_vbi = 1; q[L['LEVEL']] = 0; m.call(L['COURSE_SET']); m.m.in_vbi = 0
+    assert a.m.cart == 1 and both[0] == both[1] and both[0][size:] == rom[8192 + size:8192 + route] and both[0][:size] != rom[8192:8192 + size]
+    assert bytes(x.mem.ram[0xa000:0xa000 + route]) == rom[8192:8192 + route]

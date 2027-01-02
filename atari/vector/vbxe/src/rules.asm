@@ -42,10 +42,18 @@ up      lda rt_v_l-1,y
         rts
 .endp
 
-; start at obstacle A (a multiple of 5)
+; start at obstacle A
 .proc run_start
         sta run_idx,x
-        tay
+        ldy #0
+        sty run_dist
+        sty run_dist+1
+        sty run_dist+2
+        sty run_turn
+        sty run_turn+1
+; 2.4 seconds to obstacle run_idx
+ahead   ldx #0
+        ldy run_idx
         lda #120                ; (a beat of the music is 20)
         sta run_left,x
         lda #0
@@ -56,11 +64,8 @@ up      lda rt_v_l-1,y
         sta run_dv,x
         sta run_dv+1,x
         sta run_rem,x
-        sta run_dist,x
-        sta run_dist+1,x
-        sta run_dist+2,x
-        sta run_turn,x
-        sta run_turn+1,x
+        sta run_rem+1,x
+        sta run_rem+2,x
         lda #<546
         sta run_inv,x
         lda #>546
@@ -71,14 +76,18 @@ up      lda rt_v_l-1,y
         lda rt_v_h,y
         sta run_v0+1,x
         sta run_v+1,x
-        ldy practice
-        cpy #ENDLESS
+        ldy #120                ; the way: 120 * speed
+rs1     clc
+        lda run_rem
+        adc run_v
+        sta run_rem
+        lda run_rem+1
+        adc run_v+1
+        sta run_rem+1
+        bcc rs2
+        inc run_rem+2
+rs2     dey
         bne rs1
-        ldy #0
-rs1     lda start_len_l,y
-        sta run_rem+1,x
-        lda start_len_h,y
-        sta run_rem+2,x
         rts
 .endp
 
@@ -357,7 +366,119 @@ fs1     pha
         pla
         ldx #0
         stx flashq
-        jmp run_start
+        stx contd
+        jsr run_start
+        jmp refill
+.endp
+
+; after a crash: on from the same place
+.proc go_on
+        ldx run_idx
+        lda rt_flags,x          ; (a long wall begins at the one before)
+        and #32
+        beq g1
+        dec run_idx
+g1      jsr run_start.ahead
+        lda #1                  ; no record any more
+        sta contd
+.endp
+.proc refill                    ; all the energy of this level
+        jsr energy_max
+        sta energy
+        lda #0
+        sta safe
+        sta clean
+        rts
+.endp
+.proc energy_max
+        lda #4
+        ldx level
+        beq e1
+        lda #6
+e1      rts
+.endp
+
+SAFE_T = 60                     ; ticks without another crash
+CLEAN_N = 10                    ; so many obstacles without a crash give back one part of the energy
+; The ship has hit something.  C = 1: that was the end.
+.proc hurt
+        lda noenergy
+        bne lost
+        dec energy
+        beq lost
+        lda #SAFE_T
+        sta safe
+        lda #0
+        sta clean
+        lda #3
+        sta flashq
+        lda #SFX_CRASH
+        jsr sfx_start
+        clc
+        rts
+lost    sec
+        rts
+.endp
+; letter X (0-2) of the bar: two parts each
+.proc energy_cell
+        lda noenergy
+        bne none
+        txa
+        asl @
+        sta t0
+        jsr energy_max          ; (X is lost)
+        cmp t0
+        beq none
+        bcc none
+        sec
+        lda energy
+        sbc t0
+        beq empty
+        bcc empty
+        cmp #2
+        bcs full
+        lda #E_HALF
+        rts
+full    lda #E_FULL
+        rts
+empty   lda #E_NONE
+        rts
+none    lda #0
+        rts
+.endp
+
+; The record of this kind of flight -> Y = its place in 'bests' (seconds, minutes); a better time is put there.
+; Stages for training have none, nor has a flight that went on after a crash.
+.proc record
+        lda #0
+        ldx practice
+        cpx #ENDLESS
+        bne r1
+        lda #2
+r1      ldx level
+        beq r2
+        ora #4
+r2      ldx noenergy
+        beq r3
+        ora #8
+r3      tay
+        lda contd
+        bne done
+        lda practice
+        beq r4
+        cmp #ENDLESS
+        bne done
+r4      lda bests,y
+        cmp secs
+        lda bests+1,y
+        sbc mins
+        bcs done
+        lda secs
+        sta bests,y
+        lda mins
+        sta bests+1,y
+done    rts
+bests   :16 dta 0
 .endp
 
 ; ang = goal of the next obstacle + angle
@@ -406,7 +527,10 @@ big     rts
         inc ticks
         bne s0
         inc ticks+1
-s0      lda demo
+s0      lda safe
+        beq s1
+        dec safe
+s1      lda demo
         beq human
         jsr autopilot
 human   lda stick               ; left, right turn the tunnel: .08
@@ -590,8 +714,11 @@ b1      lsr t1
         and #32
         beq short
         lda nohit
+        ora safe
         bne short
         jsr crossing
+        bcc short
+        jsr hurt
         bcs dead
 short
         lda run_left+1          ; bricks, a while before the obstacle
@@ -602,20 +729,37 @@ short
         cmp run_left
         bne on_
         lda nohit
+        ora safe
         bne on_
         jsr brick_hit
+        bcc on_
+        jsr hurt
         bcs dead
 on_     rts
-wall_   lda nohit
+wall_   lda safe                ; nothing counts just after a crash
+        bne f2
+        lda nohit
         bne free
         jsr crossing
-        bcc free
+        bcc good
+        jsr hurt
+        bcc f2
 dead    lda #0                  ; crash
         sta boomt
         lda #3
         sta mode
         lda #SFX_CRASH
         jmp sfx_start
+good    inc clean
+        lda clean
+        cmp #CLEAN_N
+        bcc free
+        lda #0
+        sta clean
+        jsr energy_max
+        cmp energy
+        beq free
+        inc energy
 free    ldx run_idx
         lda rt_flags,x
         and #4
