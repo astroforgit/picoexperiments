@@ -76,3 +76,6 @@ Build it with `./build.sh` in that folder, or build and start it in Altirra with
 `./run.sh`. The output is the 1 MB AtariMax cartridge
 `vector/vbxe/kosmotronik.car` and the program `kosmotronik.xex`. `./demo.sh` starts
 `kosmotronik-demo.xex`, which plays itself.
+
+[`vector/vanilla`](vector/vanilla) is the same race for a stock 64 KB Atari XL/XE without
+VBXE, on a 1 MB AtariMax cartridge: `vector/vanilla/kosmotronik-vanilla.car`.
