@@ -149,6 +149,11 @@ ticks_owed .ds 1
 nmi_depth .ds 1
 memb_save .ds 8
 vbxe_hi .ds 1
+music_off .ds 1          ; 1: switched off with M (the song goes on silently)
+MUS_POKEY .ds 16         ; music: AUDF1, AUDC1, ... AUDC4, AUDCTL, SKCTL
+music_due .ds 1          ; music frames still to compute
+od_late .ds 1            ; game ticks since the sprite copy was due
+s_owned .ds 4           ; the effect converter drives this POKEY channel
 s_trigger .ds 4         ; APU timer-high write strobes (zero is a valid write)
         .print 'variables end: ', *
         ert * > $0C00
@@ -225,6 +230,7 @@ st_clr  sta $0000,x
         sta DIRTY,x
         sta ROWDIRTY,x
         sta PALSH-$80,x
+        sta OAM_SH,x
         inx
         bne st_clr
         ldx #$4F
@@ -267,6 +273,7 @@ st_ntsc stx pitch_k
         jsr gfx_init
         lda #0
 gi_19   sta VBX+VB_MEMB         ; services in $4000-$7FFF visible
+        jsr mus_init
         lda #6
         sta ACTIVE_NES_BANK
         jsr prg_bank
@@ -376,7 +383,7 @@ vbxe_sites
         dta a(ex_ms1+2, ex_ms2+2, ex_mb+2)
         dta a(gi_1+2, gi_2+2, gi_3+2, gi_4+2, gi_5+2, gi_6+2, gi_7+2, gi_8+2, gi_9+2)
         dta a(gi_10+2, gi_11+2, gi_12+2, gi_13+2, gi_14+2, gi_15+2, gi_16+2, gi_17+2, gi_18+2)
-        dta a(gi_19+2)
+        dta a(gi_19+2, mv_1+2, mv_2+2)
         dta a(mb_7+2, mb_8+2, mb_9+2, mb_10+2)
         dta a(mb_4+2, mb_5+2, cu_bl0+2, cu_bl1+2, cu_bl2+2, cu_bs+2)
         dta a(0)
@@ -533,8 +540,9 @@ NSLOTS = MAXT + NBG + MAXS
 slot_lo :NSLOTS dta <(LISTCPU + # * 21)
 slot_hi :NSLOTS dta >(LISTCPU + # * 21)
 
+        icl 'music-vbi.asm'
         .print 'code end: ', *
-        ert * > NT_A
+        ert * > OAM_SH
 
 ; ---- tables above the relocated block and the expansion flags
         org $3A80
@@ -547,7 +555,12 @@ slot_hi :NSLOTS dta >(LISTCPU + # * 21)
         org $4000
         icl 'ppu.asm'
         icl 'sound.asm'
+        icl 'music.asm'
         .print 'services end: ', *
+        ert * > DLISTS
+        org $5000
+        icl '../music/ddmusic.asm'
+        .print 'music end: ', *
         ert * > $8000
 
 ; ---- the relocated bank-7 block

@@ -14,6 +14,7 @@ GEN = ROOT / 'gen'
 SRC = ROOT / 'src'
 TOOLS = ROOT / 'tools'
 MADS = os.environ.get('MADS', 'mads')
+PLAYER = ROOT.parents[2] / 'makeatarimusic/player/player.asm'
 OUT = ROOT / 'double-dragon.xex'
 
 # VRAM placement (see src/defs.asm)
@@ -56,10 +57,27 @@ def seg(start, data):
     return start.to_bytes(2, 'little') + (start + len(data) - 1).to_bytes(2, 'little') + bytes(data)
 
 
+# the game's music commands $20-$2B -> sections of music/ddmusic.py
+MUSIC_MAP = ('TITLE HIDEOUT CLIFFS ENDING FACTORY FOREST MISSION FORTRESS '
+             'STREET OVER CLEAR BOSS').split()
+
+
+def music_files():
+    """The shared player, writing into a RAM shadow so that src/music-vbi.asm
+    can leave single channels to the sound effects."""
+    text = PLAYER.read_text()
+    line = 'MUS_POKEY = $d200'
+    assert text.count(line) == 1, 'player.asm has changed'
+    (GEN / 'player.asm').write_text(text.replace(line, '; MUS_POKEY: see src/runtime.asm'))
+    (GEN / 'music-map.asm').write_text(
+        'music_map dta ' + ','.join('MUS_' + n for n in MUSIC_MAP) + '\n')
+
+
 def main():
     run(sys.executable, TOOLS / 'translate.py')
     run(sys.executable, TOOLS / 'make_data.py')
     print(run(sys.executable, TOOLS / 'relocate.py').strip())
+    music_files()
     out = run(MADS, 'runtime.asm', '-o:../gen/runtime.obx', '-l:../gen/runtime.lst',
               '-t:../gen/runtime.lab', cwd=SRC)
     print('\n'.join(l for l in out.splitlines() if 'end:' in l))

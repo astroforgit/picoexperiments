@@ -107,6 +107,7 @@ SC_A      = $0F00        ; hidden) and x
 SC_X      = $0F80
 EXPF_BG   = $3880        ; expanded-tile flags, one byte per tile
 EXPF_OBJ  = $3980
+OAM_SH    = $2700        ; sprite table as of the game's last sprite DMA
 DLISTS    = $4F00        ; PAL tick display lists (read by ANTIC, below the window)
 RELOC     = $3000        ; relocated bank-7 block (original $CFA1-$D80E)
 RELOC_SRC = $CFA1

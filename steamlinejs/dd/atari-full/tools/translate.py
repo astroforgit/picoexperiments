@@ -37,7 +37,7 @@ SERVICES = [
     'check_for_initial_obj_loads', 'store_vmaddh_to_proper_range',
     # Atari additions
     'prg_bank', 'hud_scroll', 'latch_scroll', 'wait_vblank', 'idle_spin', 'stack_reset',
-    'effect_apu_write',
+    'effect_apu_write', 'music_command', 'oam_dma',
 ]
 
 # Variables the banks reference by name. SNES hardware registers map to plain
@@ -162,6 +162,9 @@ local_stream_done
         rts
         :$ff16-* dta $ea
 '''
+    # FE14: the sprite DMA, left out of the SNES code.
+    a = find('  nops 10', find(';   STA SpriteDma_4014'))
+    rep[(a, a)] = f'        jsr ${vector("oam_dma"):04x}\n        dta ' + ','.join(['$ea'] * 7)
     # NES NMI: the SNES pushed an extra program bank byte.
     a = find('  PLA ; extra PLA for us because the Bank is there too')
     rep[(a, a)] = '        nop'
@@ -289,15 +292,20 @@ def build():
         if r.returncode:
             sys.exit(r.stdout + r.stderr)
         if bank == 5:
-            # Music headers start with $FF; reject them before track setup.
-            # Keep reset ($00), stop-effects ($FF) and all effect commands.
+            # Music headers start with $FF: those commands, and reset ($00),
+            # go to our own music player (src/music.asm) instead of the
+            # driver's tracks 0-3. Effects and stop-effects ($FF) are kept.
             path = GEN / 'bank5.bin'
             data = bytearray(path.read_bytes())
             for address, before, after in (
                 # Record timer-high writes, including zero (a valid trigger).
                 (0x873C, bytes.fromhex('4c b9 07'),
                  bytes([0x4C]) + vector('effect_apu_write').to_bytes(2, 'little')),
-                (0x8096, bytes.fromhex('f0 22'), bytes.fromhex('f0 72')),
+                # $8096 branches here for music; reset joins after its clearing.
+                (0x80BA, bytes.fromhex('a9 ff 8d 05 07 a9 78 8d 04 07'),
+                 bytes([0x20]) + vector('music_command').to_bytes(2, 'little') +
+                 bytes.fromhex('4c 0a 81 ea ea ea ea')),
+                (0x805B, bytes.fromhex('4c 0a 81'), bytes.fromhex('4c ba 80')),
                 # The tempo accumulator is used only by music tracks 0-3.
                 (0x8139, bytes.fromhex('20 04 87'), bytes.fromhex('ea ea ea')),
             ):

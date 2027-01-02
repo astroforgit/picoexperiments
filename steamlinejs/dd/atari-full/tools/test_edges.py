@@ -36,8 +36,8 @@ for back in (0, 1):
     fb = 0x40000 + back * 0x10000
     for x, y in [(x,y) for x in (0,1,247,248,249,254,255) for y in (0,1,230,231,232,233,238,239,255)]:
         for attr in (0, 0x40, 0x80, 0xC3, 0x20, 0):
-            r[0x200:0x300] = bytes([255,0,0,0]) * 64
-            r[0x2FC:0x300] = bytes([y, 0, attr, x])
+            r[0x2700:0x2800] = bytes([255,0,0,0]) * 64
+            r[0x27FC:0x2800] = bytes([y, 0, attr, x])
             r[lab['C_MASK']] = 0x10
             a.vram[fb:fb+240*256] = 0x20
             guard = a.vram[fb+240*256:fb+241*256].copy()
@@ -66,7 +66,7 @@ r[lab['OBJ_BANK']] = 0
 r[lab['BUDGET']] = 0
 r[0x3980] = 0
 r[0xF40] |= 0x10
-r[0x2FC:0x300] = bytes([238, 0, 0, 255])
+r[0x27FC:0x2800] = bytes([238, 0, 0, 255])
 a.call(lab['EMIT_SPRITES'])
 assert r[lab['ES_MISSING']] == 1, 'missing bottom-right tile was not deferred'
 r[lab['BUDGET']] = 1

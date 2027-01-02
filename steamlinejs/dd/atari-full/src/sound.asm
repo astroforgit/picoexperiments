@@ -5,8 +5,9 @@
 ; separately from their values: writing zero also starts a new note.
 ; Pulse 1/2 -> POKEY 1/2, triangle -> 3, noise -> 4; 8-bit, 64 kHz clock.
 ; Length counters, envelopes and the linear counter are stepped per call.
-; Music commands are rejected by the translated driver. Only active
-; effect channels are converted; inactive channels are silenced immediately.
+; Music has its own player (music.asm). Only channels with an active effect
+; are converted; a channel whose effect has ended is silenced once and then
+; belongs to the music again. The pulses' sweep units are stepped, too.
 ; ------------------------------------------------------------------
 APU     = $0A00
 
@@ -80,7 +81,9 @@ pulse   txa
         sta s_start,x
         lda #0
         sta s_trigger,x
-pu_1    lda APU+$15
+pu_1    jsr sweep
+        ldy pu_y
+        lda APU+$15
         and bit_tab,x
         bne pu_2
         sta s_len,x             ; channel disabled
@@ -88,8 +91,12 @@ pu_2    lda APU,y
         jsr envelope            ; A = volume after envelope/length
         sta s_vol
         ldy pu_y
-        ; timer: below 8 the NES pulse is silent
-        lda APU+2,y
+        lda sw_mute
+        beq pu_2b
+        lda #0
+        sta s_vol
+pu_2b   ; timer: below 8 the NES pulse is silent
+        lda s_lo,x
         sta s_t
         lda s_hi,x
         sta s_t+1
@@ -286,20 +293,33 @@ effect_active
         sta s_start,x
         sta s_hi,x
         sta s_trigger,x
+        cpx #2
+        bcs ea_own
+        sta s_lotrig,x
+        sta s_swdiv,x
+ea_own  lda s_owned,x
+        beq ea_free             ; the music drives this channel
         txa
         asl
         tay
         lda #0
         sta AUDC1,y
-        txa
+        sta s_owned,x
+ea_free txa
         asl
         asl
         tay
         lda #0
         sta APU+3,y
-        clc
+        cpx #2
+        bcs ea_no
+        lda APU+2,y
+        sta s_lo,x
+ea_no   clc
         rts
-ea_yes  sec
+ea_yes  lda #1
+        sta s_owned,x
+        sec
         rts
 
 ; s_t = 11-bit timer, s_oct = 0 pulse / 1 triangle -> s_audf for POKEY's
@@ -375,7 +395,28 @@ effect_apu_write
         sty apu_saved_y
         ldy $07BA
         sta APU,y
+        cpy #8
+        bcs aw_hi
+        tya                     ; the pulses: timer low and sweep writes
+        and #3
+        beq aw_done
+        cmp #3
+        beq aw_hi
+        pha
         tya
+        lsr
+        lsr
+        tay                     ; channel 0/1
+        pla
+        cmp #2
+        bne aw_sw
+        lda #1
+        sta s_lotrig,y
+        bne aw_done
+aw_sw   lda #1                  ; $4001/$4005: the sweep divider reloads
+        sta s_swrel,y
+        bne aw_done
+aw_hi   tya
         and #3
         cmp #3
         bne aw_done
@@ -394,3 +435,107 @@ aw_done ldy apu_saved_y
         plp
         rts
 apu_saved_y dta 0
+
+; The sweep unit of pulse X: two half-frame clocks per call. Register
+; EPPP NSSS: enabled, divider period - 1, down in period, shift. It changes
+; the channel's period s_hi:s_lo itself, as in the 2A03 (pulse 1 subtracts
+; one more). sw_mute = 1 when the unit silences the channel. Keeps X.
+sweep   lda s_lotrig,x
+        beq sw_0
+        lda #0
+        sta s_lotrig,x
+        lda APU+2,y
+        sta s_lo,x
+sw_0    lda APU+1,y
+        sta sw_reg
+        lda #2
+        sta sw_n
+sw_clk  jsr sw_target
+        lda s_swdiv,x
+        bne sw_rel
+        lda sw_reg
+        bpl sw_rel              ; not enabled
+        and #7
+        beq sw_rel              ; shift 0: no change
+        lda sw_mute
+        bne sw_rel
+        lda sw_t
+        sta s_lo,x
+        lda sw_t+1
+        sta s_hi,x
+sw_rel  lda s_swdiv,x
+        beq sw_ld
+        lda s_swrel,x
+        bne sw_ld
+        dec s_swdiv,x
+        jmp sw_nx
+sw_ld   lda sw_reg
+        lsr
+        lsr
+        lsr
+        lsr
+        and #7
+        sta s_swdiv,x
+        lda #0
+        sta s_swrel,x
+sw_nx   dec sw_n
+        bne sw_clk
+        jmp sw_target           ; the mute state after the last change
+
+; sw_t = the period after one step, sw_mute
+sw_target
+        lda s_hi,x
+        sta sw_t+1
+        lda s_lo,x
+        sta sw_t
+        lda sw_reg
+        and #7
+        tay
+        beq sg_2
+sg_1    lsr sw_t+1
+        ror sw_t
+        dey
+        bne sg_1
+sg_2    lda #0
+        sta sw_mute
+        lda s_hi,x
+        bne sg_3
+        lda s_lo,x
+        cmp #8
+        bcc sg_mute
+sg_3    lda sw_reg
+        and #8
+        bne sg_neg
+        lda s_lo,x
+        clc
+        adc sw_t
+        sta sw_t
+        lda s_hi,x
+        adc sw_t+1
+        sta sw_t+1
+        cmp #8                  ; above $7FF: silent, even when not enabled
+        bcs sg_mute
+        rts
+sg_neg  lda s_lo,x
+        cpx #1                  ; C = 0 for pulse 1: one more
+        sbc sw_t
+        sta sw_t
+        lda s_hi,x
+        sbc sw_t+1
+        sta sw_t+1
+        bcs sg_rts
+        lda #0
+        sta sw_t
+        sta sw_t+1
+sg_rts  rts
+sg_mute lda #1
+        sta sw_mute
+        rts
+s_lo    dta 0,0
+s_lotrig dta 0,0
+s_swdiv dta 0,0
+s_swrel dta 0,0
+sw_reg  dta 0
+sw_n    dta 0
+sw_t    dta a(0)
+sw_mute dta 0

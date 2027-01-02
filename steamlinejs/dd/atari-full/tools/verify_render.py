@@ -77,6 +77,8 @@ def reference(st):
             y, t, a, x = o[i * 4:i * 4 + 4]
             if y >= 0xEF or a & 0x20:
                 continue
+            if (y, t, x) == (0xBF, 0xFE, 0xF6):
+                continue            # the HUD marker's cover, left out on purpose
             tile = spr[t]
             if a & 0x40:
                 tile = tile[:, ::-1]
@@ -156,7 +158,7 @@ def main():
                     'mask': r[lab['C_MASK']], 'sx': r[lab['C_X']], 'sy': r[lab['C_Y']],
                     'ctrl': r[lab['C_CTRL']], 'hud_nt': r[lab['C_HUDNT']],
                     'split': r[lab['EB_S']], 'bg_bank': r[lab['BG_BANK']],
-                    'obj_bank': r[lab['OBJ_BANK']], 'oam': bytes(r[0x200:0x300]),
+                    'obj_bank': r[lab['OBJ_BANK']], 'oam': bytes(r[lab['OAM_SH']:lab['OAM_SH'] + 0x100]),
                 }
                 if s['bg_bank'] > 31 or s['obj_bank'] > 31:
                     continue

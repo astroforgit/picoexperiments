@@ -1,7 +1,8 @@
-"""Count gameplay frames composed without the HUD split (PAL and NTSC)."""
+"""Count gameplay frames composed without the HUD split (PAL and NTSC; --pal or --ntsc: one)."""
+import sys
 from pathlib import Path
 from atari_emu import Atari, load_labels
-for pal in (True, False):
+for pal in [p for p in (True, False) if ('--ntsc' if p else '--pal') not in sys.argv]:
     a = Atari(Path('../double-dragon.xex'), pal=pal); a.boot(); r = a.mem.ram
     lab = load_labels(Path('../gen/runtime.lab'))
     inp = lambda f: dict(consol=6) if f in range(380,386) or f in range(560,566) else (dict(stick=7, trig=f%8<2) if f > 900 else {})

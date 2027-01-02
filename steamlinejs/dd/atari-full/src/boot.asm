@@ -31,6 +31,15 @@ msg_l   lda message,y
         bne msg_l
 msg_h   jmp msg_h
 found   sta vb_hi
+        ldx #load_len-1         ; the OS screen shows that something happens
+ld_1    lda load_text,x
+        sec
+        sbc #32
+        ldy load_pos,x
+        sta (SAVMSC),y
+        dex
+        bpl ld_1
+        lda vb_hi
         sta up_mb+2
         sta up_mb0+2
         sta st_mb+2
@@ -56,6 +65,10 @@ pr_m    lda $D641
 pr_no   lda pr_c+2
         clc
         rts
+load_text dta c'DOUBLE DRAGON',c'LOADING'
+load_len = * - load_text
+load_pos :13 dta 2*40+13+#       ; row 2, row 4
+        :7 dta 4*40+16+#
 message dta c'VBXE FX 1.2X NOT FOUND AT D600 OR D700',0
 
 ; INIT after each payload: copy STAGE..+4095 to VRAM at (STAGE-3), 4K aligned
@@ -91,7 +104,28 @@ up_dst  sta $4000,y
         bne up_pg
         lda #0
 up_mb0  sta $D65D
+        ; one more piece of the bar: 2 pieces to a character
+        lda SAVMSC
+        clc
+        adc #<(40*7+2)
+        sta up_d
+        lda SAVMSC+1
+        adc #>(40*7+2)
+        sta up_d+1
+        lda up_d
+        sta up_bar+1
+        lda up_d+1
+        sta up_bar+2
+        lda up_n
+        inc up_n
+        lsr
+        tax
+        lda #$59                ; left half of a character (screen code of ATASCII 25)
+        bcc up_bar
+        lda #$80                ; a full one
+up_bar  sta $FFFF,x
         rts
+up_n    dta 0
 up_d    dta 0,0,0
 up_b    dta 0
 
@@ -122,16 +156,24 @@ st_mb2  sta $D65D
         jsr copy_pages
         lda #0
 st_mb3  sta $D65D
-        ; services: VRAM $48000.. -> $4000..$4FFF through a 4K MEMAC-A window
+        ; services and music: VRAM $48000.. -> $4000..$7FFF, 4K at a time
+        ; through a MEMAC-A window
         ; at $A000 (this code runs at $9xxx)
         lda #$A8
 st_mc   sta $D65E
-        lda #$80|($48000>>12)
+        lda st_bank
 st_ms   sta $D65F
-        ldx #>$4000
+        ldx st_page
         ldy #>$A000
-        lda #>$5000
+        lda st_page
+        clc
+        adc #$10
+        sta st_page
         jsr copy_pages
+        inc st_bank
+        lda st_bank
+        cmp #$84|($48000>>12)
+        bne st_ms
         lda #0
 st_ms2  sta $D65F
 st_mc2  sta $D65E
@@ -155,3 +197,5 @@ cp_d    sta $FF00,y
         bne cp_pg
         rts
 cp_end  dta 0
+st_bank dta $80|($48000>>12)
+st_page dta >$4000

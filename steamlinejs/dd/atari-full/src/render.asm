@@ -38,6 +38,7 @@ nmi     pha
         jmp nc_skip
 nmi_vbi sta NMIRES
         cld
+        jsr music_put           ; first, so that the music keeps its time
         lda in_vbi
         beq nm_go
         jmp nc_skip             ; our own work overran a frame: skip this tick
@@ -53,6 +54,7 @@ nm_r    lda zp_save,x
         sta ZP,x
         dex
         bpl nm_r
+        jsr music_calc          ; the blitter is at work already
         dec in_vbi
         ; game tick: every VBI on NTSC; on PAL the VBI of frames 0 and 4
         ; of the 5-frame cycle, the others come from display list interrupts
@@ -144,6 +146,35 @@ stack_reset
         sta memb_sh
 mb_10   sta VBX+VB_MEMB
         rts
+
+; FE14, the NES's sprite DMA: the renderer draws this copy of the sprite
+; table, never the one the game is writing. While a game frame is still being
+; built (bit 7 of $0107; a tick came too soon) the last complete copy stays,
+; for three ticks at most. A is free; X and Y are kept.
+oam_dma bit $0107
+        bpl od_go
+        inc od_late
+        lda od_late
+        cmp #4
+        bcc od_rts
+od_go   txa
+        pha
+        ldx #63
+od_1    lda $0200,x
+        sta OAM_SH,x
+        lda $0240,x
+        sta OAM_SH+$40,x
+        lda $0280,x
+        sta OAM_SH+$80,x
+        lda $02C0,x
+        sta OAM_SH+$C0,x
+        dex
+        bpl od_1
+        pla
+        tax
+        lda #0
+        sta od_late
+od_rts  rts
 
 vbi_work
         inc vframe
@@ -857,7 +888,7 @@ emit_bg lda #0
         sta eb_s
         lda c_hud
         beq eb_1
-        lda $0200               ; sprite 0 marks the split
+        lda OAM_SH               ; sprite 0 marks the split
         clc
         adc #5
         cmp #240
@@ -1118,10 +1149,10 @@ es_off  jsr es_hide1
         bne es_off
         rts
 es_go   ldx #252                ; OAM offset of entry 63; Y = cache index
-es_loop lda $0200,x
+es_loop lda OAM_SH,x
         cmp #$EF
         bcs es_hide             ; off screen
-        lda $0202,x
+        lda OAM_SH+2,x
         and #$20
         beq es_vis              ; (bit 5: behind the background: only the HUD marker)
 es_hide lda SC_A,y
@@ -1129,10 +1160,19 @@ es_hide lda SC_A,y
         bne es_hn
         jsr es_hide1
 es_hn   jmp es_next
-es_vis  lda $0201,x
-        cmp SC_T,y
+es_vis  lda OAM_SH+1,x
+        cmp #$FE                ; the black square that covers the HUD marker on
+        bne es_v1               ; the NES: useless here
+        lda OAM_SH+3,x
+        cmp #$F6
+        bne es_v0
+        lda OAM_SH,x
+        cmp #$BF
+        beq es_hide
+es_v0   lda #$FE
+es_v1   cmp SC_T,y
         bne es_s
-        lda $0202,x
+        lda OAM_SH+2,x
         eor SC_A,y
         and #$D0                ; flips changed, or the source must be rewritten
         beq es_px
@@ -1140,7 +1180,7 @@ es_s    jsr es_wsrc
         bcc es_px
         inc es_missing          ; never display a frame with missing sprite tiles
         jmp es_hide
-es_px   lda $0203,x             ; x
+es_px   lda OAM_SH+3,x             ; x
         cmp SC_X,y
         beq es_py
         sta SC_X,y
@@ -1154,7 +1194,7 @@ es_px   lda $0203,x             ; x
         and #4
         beq es_py
 es_wc   jsr es_wclip
-es_py   lda $0200,x             ; y
+es_py   lda OAM_SH,x             ; y
         cmp SC_Y,y
         beq es_pal
         sta SC_Y,y
@@ -1170,7 +1210,7 @@ es_py   lda $0200,x             ; y
         and #8
         beq es_pal
 es_hc   jsr es_hclip
-es_pal  lda $0202,x
+es_pal  lda OAM_SH+2,x
         eor SC_A,y
         and #$23                ; palette changed or the slot was hidden
         beq es_next
@@ -1208,7 +1248,7 @@ es_hide1
         ldy es_cy
         rts
 
-es_wpal lda $0202,x
+es_wpal lda OAM_SH+2,x
         and #$C3
         sta es_f
         lda SC_A,y
@@ -1274,7 +1314,7 @@ ehc_w   sta SC_A,y
         rts
 
 ; source: tile and flips (X = OAM offset, Y = cache index; both kept)
-es_wsrc lda $0201,x
+es_wsrc lda OAM_SH+1,x
         sta es_t
         sty es_cy
         tay
@@ -1290,7 +1330,7 @@ ews_e   ldy es_cy
         lda SC_A,y
         and #$EF
         sta SC_A,y
-        lda $0202,x
+        lda OAM_SH+2,x
         eor SC_A,y
         and #$C0
         beq ews_1
@@ -1683,6 +1723,12 @@ kr_ev   ldy kb_tail
         sta kb_tail
         lda kb_ring-1,y
         and #$3F
+        cmp #$25                ; M: music off and on
+        bne kr_k
+        lda music_off
+        eor #1
+        sta music_off
+        jmp kr_ev
 kr_k    ldx #key_bits-key_codes-1
 kr_f    cmp key_codes,x
         beq kr_found
