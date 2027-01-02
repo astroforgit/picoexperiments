@@ -419,11 +419,11 @@ def rgb(s):
 
 
 # lines of the tunnel: near and far colour; the walls; a breath of colour for the sky
-THEMES = [('#126c96', '#4330b4', '#ffea66', '#162b61'), ('#7941aa', '#243898', '#60ffce', '#401960'),     # waves: 0, 1, 2, 3 and 8
-          ('#8a4c13', '#821849', '#92faff', '#502745'), ('#8c2862', '#403490', '#d6ff68', '#481f44'),     # (by ART)
-          ('#475580', '#202c6a', '#ffd68c', '#262e48'), ('#125780', '#2040ac', '#ffaaba', '#122a58'),     # meteors, descent
-          ('#126855', '#4033a0', '#ffc8ff', '#153950'), ('#806510', '#97452a', '#aaeaff', '#463018'),     # carousel, warp
-          ('#24673e', '#205268', '#ffb4ec', '#123c35'), ('#952464', '#492885', '#fff492', '#441737')]     # wave, roller coaster
+THEMES = [('#082e52', '#382491', '#f63670', '#162852'), ('#442272', '#162975', '#12b9ae', '#321752'),     # waves: 0, 1, 2, 3 and 8
+          ('#20286e', '#501b79', '#fa573e', '#201c49'), ('#55163f', '#342979', '#339ef4', '#411942'),     # (by ART)
+          ('#263351', '#29235d', '#ef623a', '#262541'), ('#083556', '#263882', '#f33f85', '#142653'),     # meteors, descent
+          ('#113f41', '#202d70', '#ff486b', '#142b42'), ('#513019', '#712634', '#28b6ec', '#3e203b'),     # carousel, warp
+          ('#183750', '#393782', '#d75bff', '#1c3548'), ('#53183f', '#3a2476', '#20bfa2', '#461a3d')]     # wave, roller coaster
 SHIP_COLS = [0x84 + i for i in range(12)] + [0x94 + i for i in range(12)]
 TEXT_COLS = [0xa4 + i for i in range(12)]                   # panel: 0 frame, 1 background, 2.. text
 LOGO_COLS = [0xb4 + i for i in range(12)] + [0xc4 + i for i in range(12)]
@@ -432,8 +432,8 @@ C_RIM = 5
 
 
 def line_colours(pair):
-    def neon(c):                                            # as bright as the hue allows, up to 1.7 times
-        return c * min(1.7, 255 / c.max())
+    def neon(c):                                            # as bright as the hue allows, up to three times
+        return c * min(3, 255 / c.max())
     near, far = (neon(rgb(c)) for c in pair[:2])
     return [(near * (1 - t) + far * t) * k for t, k in ((0, 1), (.3, .9), (.6, .78), (.85, .62), (1, .46))]
 
@@ -442,7 +442,6 @@ def theme(pair):
     """16 colours of space and tunnel, and the same seen through far and near obstacles."""
     lines = line_colours(pair)
     wall, sky, white = rgb(pair[2]), rgb(pair[3]), np.array([255, 255, 255.])
-    wall = np.clip(wall.mean() + (wall - wall.mean()) * 1.35, 0, 255)      # a little less pale
     tint = lambda c, k: np.array(c, float) * (1 - k) + sky * (sum(c) / sky.sum()) * k
     base = [np.zeros(3)] + [tint(c, k) for c, k in (((34, 30, 68), .7), ((80, 75, 130), .6), ((142, 136, 190), .4), ((232, 232, 252), .1))]
     base += lines + [c * .36 for c in lines[:4]] + [np.array([245, 250, 255.]), lines[0]]
