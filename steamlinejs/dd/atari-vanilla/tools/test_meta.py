@@ -39,6 +39,26 @@ def visible(mem, first):
     return out
 
 
+def pair(a, b):
+    """Both lists without tiles at the left and right edge that only one has,
+    and with the original's x where a tile moved into a window (meta.SNAP)."""
+    i = j = 0
+    c, d = [], []
+    edge = lambda x: x < meta.SNAP or x >= 252 - meta.SNAP
+    while i < len(a) or j < len(b):
+        if i < len(a) and j < len(b) and a[i][:3] == b[j][:3] and abs(a[i][3] - b[j][3]) <= meta.SNAP:
+            c.append(a[i])
+            d.append(a[i])
+            i, j = i + 1, j + 1
+        elif i < len(a) and edge(a[i][3]):
+            i += 1
+        elif j < len(b) and edge(b[j][3]):
+            j += 1
+        else:
+            return a, b
+    return c, d
+
+
 def setup(mem, obj, g, f, flip, rnd, near):
     mem[0:0x100] = bytes(rnd.randrange(256) for _ in range(256))
     mem[0x49], mem[0x503], mem[0x32] = obj, 0xFC, 0
@@ -68,6 +88,7 @@ def main(part, parts):
                 setup(old, obj, g, f, k & 1, rnd, k > 1)
                 new[0:0x100] = old[0:0x100]
                 new[0x503] = 0xFC
+                new[lab['ms_pose']] = new[0xA2 + obj]
                 cyc[0] += call(old, 0xF8B3)
                 c = MPU(memory=new)
                 c.x = obj
@@ -80,6 +101,7 @@ def main(part, parts):
                     assert n < 100000, (g, f)
                 cyc[1] += c.processorCycles
                 a, b = visible(old, 0), visible(new, 0)
+                a, b = pair(a, b)
                 if len(a) > 50:                 # the table is full: cut off at different places
                     a, b = a[:45], b[:45]
                 assert a == b, f'group {g} frame {f} test {k} object {obj}:\n{a}\n{b}'

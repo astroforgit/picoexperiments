@@ -39,7 +39,13 @@ Fire or START opens the menu and starts the game. Player 2 uses joystick 2.
   colours and black. Each of the three comes from the NES palette that uses it
   most there, so small objects can take the colours of their surroundings.
 - Clothes are players of the Atari's player graphics. With more than four
-  figures in the picture the others use the colours of the background.
+  figures in the picture the others use the colours of the background. Parts of
+  a figure may lie one pixel beside their place in the original, so that body
+  and legs share a player and keep their colours.
+- A blow can be shorter than a picture takes. Its pose is then drawn in the next
+  picture, so a punch or kick may be seen up to a tenth of a second late.
+- The waterfall in the cave (2-2) stands still: its changing colours would
+  also change the wall and the figures.
 - The energy bar and other status symbols are white.
 
 ## Build
@@ -91,10 +97,12 @@ other. Text and status lines are ANTIC mode 2.
 ```sh
 python3 tools/test_render.py 0 0 8    # incremental picture = picture drawn from nothing
 python3 tools/test_meta.py 0 4        # figures against the original routine (part 0 of 4)
+python3 tools/test_poses.py shift     # every kick gets into a picture (fire: punches)
 python3 tools/test_sound.py 0 0       # song, effects, pause, M
 python3 tools/walk.py 0 0             # no wrong bank read, no illegal opcode
 tools/soak_all.sh 1300 4 [--ntsc] [--mortal]   # a bot in every section; pictures in gen/
 python3 tools/altirra.py OUTDIR [--ntsc] [--modeb]   # Altirra from WSL, always muted
+python3 tools/altirra.py OUTDIR --steady  # 40 frames in a row: no line may jump
 python3 tools/profile.py 0 0 1200     # pictures and ticks a second, where the time goes
 ```
 

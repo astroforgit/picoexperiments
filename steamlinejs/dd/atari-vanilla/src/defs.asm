@@ -132,6 +132,10 @@ ob_w2   .ds 8
 ob_h1   .ds 8                   ; (their high bytes)
 ob_h2   .ds 8
 ob_f2   .ds 8
+ms_pose .ds 1                   ; the pose to build
+shown_p .ds 8                   ; per object: the pose of the last picture,
+miss_p  .ds 8                   ; the first one after it, its figure + 1
+miss_g  .ds 8                   ; (0: none)
 ply     .ds 16                  ; object * 2 + window -> player, $FF none
 sfx_p   .ds 2                   ; effect stream, 0 = silent
 sfx_prio .ds 1

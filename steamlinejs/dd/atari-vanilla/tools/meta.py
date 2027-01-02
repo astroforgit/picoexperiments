@@ -6,6 +6,8 @@ Frame: window 1, window 1 flipped, window 2, window 2 flipped, then steps:
   $00                                                 end
 A window is the left edge of a 16 pixel wide player; the class, in the unused bits
 2-4 of the NES attribute, says where a tile lies: 0/1 left/right half of window 1, 2/3 of window 2, 4 in neither.
+A tile that misses a window by one or two NES pixels (up to one of ours) moves into it: otherwise legs and body
+take different players, and the clothes change their colour from step to step.
 """
 from collections import Counter
 from gfx import FULL
@@ -13,6 +15,7 @@ from gfx import FULL
 BANKS = {b: (FULL / f'gen/bank{b}.bin').read_bytes() for b in (3, 4, 7)}
 GROUPS = list(BANKS[7][0x3A84:0x3A9E])
 WHERE = 0xA000
+SNAP = 2
 NO_FIGURE = (3, 0x9BF9), (4, 0xA412), (3, 0xA412), (4, 0x9BF9)   # pointers behind the end of a group's table
 
 
@@ -88,16 +91,22 @@ def tiles_of(prog):
             yield from s
 
 
+def gap(x, w):
+    """How far a tile at x is from the nearer half of the window at w."""
+    return min(x - w, x - w - 8, key=abs)
+
+
 def windows(prog):
     """The two 16 pixel windows that hold the most tiles."""
     left, out = Counter(t[0] for t in tiles_of(prog)), []
     for _ in range(2):
-        best = max(left, key=lambda x: (left[x] + left.get(x + 8, 0), -abs(x + 8)), default=0)
-        if left and left[best] + left.get(best + 8, 0) == left[best] and left.get(best - 8):
-            best -= 8
+        def worth(w):
+            near = {x: abs(gap(x, w)) for x in left if abs(gap(x, w)) <= SNAP}
+            return sum(left[x] for x in near), -sum(left[x] * d for x, d in near.items()), -abs(w + 8)
+        best = max(sorted({x + d for x in left for d in (-8, 0)}), key=worth, default=0)
         out.append(best)
-        left.pop(best, None)
-        left.pop(best + 8, None)
+        for x in [x for x in left if abs(gap(x, best)) <= SNAP]:
+            del left[x]
     return out
 
 
@@ -116,6 +125,9 @@ def encode(prog, at):
             elif s:
                 code.append(len(s))
                 for x, y, tile, attr in s:
+                    near = min((gap(x, w) for w in wins), key=abs)
+                    if abs(near) <= SNAP:
+                        x -= near
                     d = [x - w for w in wins]
                     cls = 0 if d[0] == 0 else 1 if d[0] == 8 else 2 if d[1] == 0 else 3 if d[1] == 8 else 4
                     assert -127 <= y <= 127

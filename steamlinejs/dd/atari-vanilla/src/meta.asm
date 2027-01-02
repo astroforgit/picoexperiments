@@ -22,7 +22,7 @@ mflat   = $03
         sta mp
         lda $A001,y
         sta mp+1
-        lda $A2,x
+        lda ms_pose             ; $A2, or one that no picture has shown
         asl                     ; bit 7: mirrored
         tay
         lda #0

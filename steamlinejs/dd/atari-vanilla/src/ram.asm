@@ -31,27 +31,23 @@ nmi     pha                     ; (on the stack: one can interrupt another)
         bpl vbi
         txa
         pha
-        tya
-        pha
-        ldy dlik
-        ldx CPF,y
-        lda CPF+64,y
-        sta WSYNC
-        stx COLPF0
+        ldx dlik                ; 32 cycles up to WSYNC: a full line leaves about 45,
+        lda CPF,x               ; and a slow instruction may still have to end. Later
+        sta WSYNC               ; than that, the colours come one line too low
+        sta COLPF0
+        lda CPF+64,x
         sta COLPF0+1
-        lda CPF+128,y
+        lda CPF+128,x
         sta COLPF0+2
-        lda CPM,y
+        lda CPM,x
         sta COLPM0
-        lda CPM+64,y
+        lda CPM+64,x
         sta COLPM0+1
-        lda CPM+128,y
+        lda CPM+128,x
         sta COLPM0+2
-        lda CPM+192,y
+        lda CPM+192,x
         sta COLPM0+3
         inc dlik
-        pla
-        tay
         pla
         tax
         pla
@@ -373,17 +369,43 @@ cb_1    jsr $A000
         jmp setb
 
 ; ---- F8B3: the sprites of object $49
+; A blow lasts 1 to 7 ticks, a picture takes 6 to 8. So that none gets lost,
+; the first pose that came after the last picture is the one drawn, even if
+; the figure has left it
 metasprite
-        lda draw_ok
-        beq ms_x
         ldx $49
+        lda $A2,x
+        ldy draw_ok
+        beq ms_miss
+        sta ms_pose
+        lda miss_g,x
+        clc
+        sbc $9A,x               ; of the same figure? (number + 1)
+        bne ms_1
+        lda miss_p,x
+        sta ms_pose
+ms_1    lda ms_pose
+        sta shown_p,x
         ldy $9A,x
         lda meta_bank,y
         jsr setb
         jsr META_BUILD
+        ldx $49
+        lda #0
+        sta miss_g,x
 ms_x    lda #6
         sta ACTIVE_NES_BANK
         jmp prg_bank
+ms_miss ldy miss_g,x
+        bne ms_x
+        cmp shown_p,x
+        beq ms_x
+        sta miss_p,x
+        ldy $9A,x
+        iny
+        tya
+        sta miss_g,x
+        bne ms_x
 meta_bank
         icl '../gen/meta-banks.asm'
 
